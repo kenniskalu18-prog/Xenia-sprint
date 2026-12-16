@@ -5,6 +5,7 @@ import { submitQuizAction, completeLessonAction, reportQuestionAction } from "..
 import { Bee } from "@/components/Bee";
 import { Icon } from "@/components/Icons";
 import { Md, Notice } from "@/components/ui";
+import { BadgeUnlock, type NewBadge } from "@/components/BadgeUnlock";
 import { themeFor } from "@/lib/theme";
 
 type Q = { id: string; stem: string; image?: string | null; options: { id: string; text: string }[] };
@@ -21,6 +22,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
   const [error, setError] = useState<string | null>(null);
   const [review, setReview] = useState(false);
   const [reported, setReported] = useState<Record<string, boolean>>({});
+  const [badges, setBadges] = useState<NewBadge[]>([]);
   const [pending, start] = useTransition();
   const total = questions.length;
   const q = questions[idx];
@@ -29,7 +31,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
   const submit = (a: Record<string, string>) => start(async () => {
     setError(null);
     const r = await submitQuizAction(lessonId, a);
-    if (r.error) setError(r.error); else { setOut(r.data as Out); setStage("result"); setReview(false); }
+    if (r.error) setError(r.error); else { setOut(r.data as Out); setStage("result"); setReview(false); setBadges(r.badges ?? []); }
   });
   const next = () => {
     if (idx + 1 < total) setIdx(idx + 1); else submit(answers);
@@ -37,7 +39,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
   const retry = () => { setOut(null); setAnswers({}); setIdx(0); setStage("quiz"); setReview(false); window.scrollTo({ top: 0 }); };
   const complete = () => start(async () => {
     const r = await completeLessonAction(lessonId);
-    if (r.error) setError(r.error); else { setXp((r.data as { xp_awarded: number }).xp_awarded); setStage("result"); }
+    if (r.error) setError(r.error); else { setXp((r.data as { xp_awarded: number }).xp_awarded); setStage("result"); setBadges(r.badges ?? []); }
   });
 
   const bar = (
@@ -96,6 +98,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
   const bossWon = !!out?.boss && out.passed !== false;
   const gained = out ? out.xp_awarded : xp ?? 0;
   return (<div className="themed" style={themeFor(courseSlug)}>
+    {badges.length > 0 && <BadgeUnlock badges={badges} onDone={() => setBadges([])} />}
     {bar}
     <div className="max-w-2xl mx-auto px-4 pb-36 space-y-5">
       <div className="text-center space-y-3 pop" role="status">

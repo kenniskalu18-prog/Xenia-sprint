@@ -2,19 +2,27 @@
 import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@/lib/supabase/server";
 
+type Sb = Awaited<ReturnType<typeof supabaseServer>>;
+const earnedCodes = async (sb: Sb) => new Set(((await sb.from("user_achievements").select("code")).data ?? []).map((r) => r.code as string));
+/** Badges that appeared while `run` was executing (compares the user's badges before and after). */
+async function withNewBadges<T>(sb: Sb, run: () => Promise<{ data: T | null; error: { message: string } | null }>) {
+  const before = await earnedCodes(sb);
+  const { data, error } = await run();
+  if (error) return { error: error.message };
+  const { data: after } = await sb.from("user_achievements").select("code");
+  const fresh = (after ?? []).map((r) => r.code as string).filter((c) => !before.has(c));
+  let badges: { code: string; name: string; description: string }[] = [];
+  if (fresh.length) badges = (await sb.from("achievements").select("code,name,description").in("code", fresh)).data ?? [];
+  revalidatePath("/", "layout");
+  return { data, badges };
+}
 export async function submitQuizAction(lessonId: string, answers: Record<string, string>) {
   const sb = await supabaseServer();
-  const { data, error } = await sb.rpc("submit_quiz", { p_lesson: lessonId, p_answers: answers });
-  if (error) return { error: error.message };
-  revalidatePath("/", "layout");
-  return { data };
+  return withNewBadges(sb, async () => await sb.rpc("submit_quiz", { p_lesson: lessonId, p_answers: answers }));
 }
 export async function completeLessonAction(lessonId: string) {
   const sb = await supabaseServer();
-  const { data, error } = await sb.rpc("complete_lesson", { p_lesson: lessonId });
-  if (error) return { error: error.message };
-  revalidatePath("/", "layout");
-  return { data };
+  return withNewBadges(sb, async () => await sb.rpc("complete_lesson", { p_lesson: lessonId }));
 }
 export async function reportQuestionAction(questionId: string, reason: string) {
   const sb = await supabaseServer();

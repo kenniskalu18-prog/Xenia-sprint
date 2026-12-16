@@ -71,7 +71,7 @@ export function LearnPicker({ courses, initialSlug, initialSem }: { courses: PCo
                 </span>
               </span></>);
             return m.locked || soon ? <div key={m.id} className="mcard is-locked" aria-disabled>{inner}</div>
-              : <Link key={m.id} href={`/learn?c=${slug}&m=${m.id}`} className="mcard">{inner}</Link>;
+              : <Link key={m.id} prefetch href={`/learn?c=${slug}&m=${m.id}`} className="mcard">{inner}</Link>;
           })}
         </div>)}
     </div>

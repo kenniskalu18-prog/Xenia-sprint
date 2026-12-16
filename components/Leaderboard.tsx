@@ -4,6 +4,7 @@ import { Bee } from "@/components/Bee";
 import { Avatar } from "@/components/Avatar";
 import { themeFor } from "@/lib/theme";
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { LeagueCard } from "@/components/LeagueCard";
 
 export type LbRow = { rank: number; display_name: string; avatar: string; xp: number; accuracy: number; is_me: boolean };
 type Course = { id: string; slug: string; title: string };
@@ -11,7 +12,7 @@ type Mod = { id: string; title: string; code: string; course_id: string };
 type Sel = { scope: "week" | "all"; course: string | null; module: string | null };
 const key = (s: Sel) => `${s.scope}|${s.course ?? ""}|${s.module ?? ""}`;
 
-export function Leaderboard({ courses, modules, initial }: { courses: Course[]; modules: Mod[]; initial: Sel & { rows: LbRow[] } }) {
+export function Leaderboard({ totalXp, courses, modules, initial }: { totalXp: number; courses: Course[]; modules: Mod[]; initial: Sel & { rows: LbRow[] } }) {
   const [sel, setSel] = useState<Sel>({ scope: initial.scope, course: initial.course, module: initial.module });
   const cache = useRef(new Map<string, LbRow[]>([[key(initial), initial.rows]]));
   const [rows, setRows] = useState<LbRow[]>(initial.rows);
@@ -50,6 +51,8 @@ export function Leaderboard({ courses, modules, initial }: { courses: Course[]; 
           {me && <p className="mt-2 inline-flex rounded-full bg-white/20 px-3 py-1 text-sm font-black text-white">You are #{me.rank} · {me.xp} XP</p>}</div>
         <span className="mascot3d"><span className="m-body"><Bee pose="congrats" size={112} /></span></span>
       </header>
+
+      <LeagueCard xp={totalXp} />
 
       <div className="seg" role="tablist" aria-label="Period">
         {(["week", "all"] as const).map((p) => <button key={p} type="button" role="tab" aria-selected={sel.scope === p} className={sel.scope === p ? "on" : ""} onClick={() => pick({ ...sel, scope: p })}>{p === "week" ? "This week" : "All time"}</button>)}

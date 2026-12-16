@@ -3,12 +3,15 @@ import { requireUser } from "@/lib/session";
 import { Nav } from "@/components/Nav";
 import { TopBar } from "@/components/TopBar";
 import { Notice } from "@/components/ui";
+import { Suspense } from "react";
+import { NavProgress } from "@/components/NavProgress";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { profile, isStaff } = await requireUser();
   if (!profile.onboarded) redirect("/onboarding");
   return (
     <div className="md:pl-64">
+      <Suspense fallback={null}><NavProgress /></Suspense>
       <Nav isStaff={isStaff} />
       <TopBar />
       <main id="main" className="max-w-5xl mx-auto p-4 pb-28 md:pb-10 space-y-5">

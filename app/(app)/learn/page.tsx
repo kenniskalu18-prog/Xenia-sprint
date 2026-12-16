@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { requireUser, getStats } from "@/lib/session";
 import { loadLearn, nextLesson } from "@/lib/learn";
 import { enrolAction } from "../actions";
@@ -8,6 +9,7 @@ import { ScrollToNode } from "@/components/ScrollToNode";
 import { Avatar } from "@/components/Avatar";
 import { ProgressBar, Notice } from "@/components/ui";
 import { themeFor } from "@/lib/theme";
+import { moduleCover } from "@/lib/moduleArt";
 import { LearnPicker, type PCourse } from "@/components/LearnPicker";
 
 export const metadata = { title: "Learn" };
@@ -27,25 +29,17 @@ function trackPath(offs: number[], upto: number) {
 export default async function Learn({ searchParams }: { searchParams: Promise<{ c?: string; m?: string; s?: string; l?: string; welcome?: string }> }) {
   const { c, m: mParam, s: sParam, l: lParam, welcome } = await searchParams;
   const { sb, user, profile } = await requireUser();
-  const [{ courses, doneIds }, s, { data: board }, { data: ann }] = await Promise.all([
-    loadLearn(sb, user.id), getStats(),
-    sb.rpc("leaderboard", mParam ? { p_scope: "all", p_course: null, p_module: mParam } : { p_scope: "week", p_course: null }),
-    sb.from("announcements").select("id,title,body").eq("published", true).order("created_at", { ascending: false }).limit(2),
-  ]);
+  const [{ courses, doneIds }, s] = await Promise.all([loadLearn(sb, user.id), getStats()]);
   const mine = courses.filter((x) => x.enrolled);
   const course = courses.find((x) => x.slug === c) ?? mine[0] ?? null;
   const activeMod = course?.modules.find((x) => x.id === mParam) ?? null;
   const scoped = course && activeMod ? { ...course, modules: [activeMod] } : course;
   const next = scoped ? nextLesson(scoped, doneIds) : null;
   const sem = [1, 2, 3].includes(Number(sParam)) ? Number(sParam) : (activeMod?.semester ?? 1);
-  const rows = (board ?? []) as { rank: number; display_name: string; avatar: string; xp: number; is_me: boolean }[];
   const pickerList = course && !mine.some((x) => x.id === course.id) ? [...mine, course] : mine;
   const pickerCourses: PCourse[] = pickerList.map((x) => ({
     id: x.id, slug: x.slug, title: x.title, enrolled: x.enrolled, total: x.total, done: x.done,
-    mods: x.modules.map((m, mi) => {
-      const prev = x.modules.slice(0, mi).find((p) => p.lessons.length > 0 && p.lessons.some((l) => !doneIds.has(l.id)));
-      return { id: m.id, code: m.code, title: m.title, summary: m.summary, semester: m.semester, n: m.lessons.length, d: m.lessons.filter((l) => doneIds.has(l.id)).length, locked: !!prev && m.lessons.length > 0, lockedBy: prev?.code || prev?.title || "the previous module" };
-    }),
+    mods: x.modules.map((m) => ({ id: m.id, code: m.code, title: m.title, summary: m.summary, semester: m.semester, n: m.lessons.length, d: m.lessons.filter((l) => doneIds.has(l.id)).length, locked: false, lockedBy: "" })),
   }));
   const goal = s?.daily_goal ?? 1, today = s?.today_lessons ?? 0;
 
@@ -53,7 +47,7 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
     <div className="themed lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8 items-start" style={themeFor(course?.slug)}>
       <div className="max-w-xl mx-auto w-full space-y-4">
         {welcome && <Notice kind="ok">Welcome aboard, {profile.display_name}! Tap the glowing circle to start your first lesson.</Notice>}
-        {ann?.map((a) => <Notice key={a.id}><b>{a.title}</b>{a.body ? `: ${a.body}` : ""}</Notice>)}
+        <Suspense fallback={null}><Announcements /></Suspense>
 
         {!course && (
           <div className="text-center space-y-4 py-10"><Bee pose="welcome" size={150} />
@@ -94,8 +88,16 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
                         {boss && !done && !locked ? <span className="bubble boss-bubble" style={{ top: -22 }}>BOSS</span> : current && <span className="bubble" style={{ top: -22 }}>Start</span>}
                         <div className={`relative ${!locked ? `float float-${(i % 3) + 1}` : ""}`}>
                           {current && <span className="halo" aria-hidden />}
-                          {locked ? <span className={`node ${cls}`} aria-label={label}><Icon name="lock" size={30} /></span>
-                            : <Link href={`/lesson/${l.id}`} aria-label={label} className={`node ${cls}`}><Icon name={done ? "check" : boss ? "trophy" : current ? "star" : NODE_ICONS[i % NODE_ICONS.length]} size={34} /></Link>}
+                          {(() => {
+                            const pic = l.thumb ? `/media/${l.thumb}` : moduleCover(activeMod.code, course.slug);
+                            const inner = (<>
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img className="np-img" src={pic} alt="" loading={i < 4 ? "eager" : "lazy"} decoding="async" draggable={false} />
+                              <span className="np-badge" aria-hidden><Icon name={locked ? "lock" : done ? "check" : boss ? "trophy" : current ? "star" : "book"} size={16} /></span>
+                            </>);
+                            return locked ? <span className={`node node-pic ${cls}`} aria-label={label}>{inner}</span>
+                              : <Link href={`/lesson/${l.id}`} aria-label={label} className={`node node-pic ${cls}`}>{inner}</Link>;
+                          })()}
                         </div>
                         <span className="mt-3 text-[13px] font-extrabold text-center max-w-[10.5rem] leading-tight bg-white/80 rounded-lg px-1.5 py-0.5">{l.title}</span>
                         {l.is_sample && <span className="chip mt-1">Sample</span>}
@@ -119,15 +121,28 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
           <ProgressBar value={today} max={goal} label="Daily goal progress" />
           <p className="text-xs text-muted">{s?.goal_met ? "Goal done. Nicely paced!" : "Finish a lesson to keep your streak alive."} Days follow {s?.timezone ?? "Africa/Lagos"} time.</p>
         </section>
-        <section className="card space-y-2" aria-labelledby="lb">
-          <div className="flex items-center justify-between"><h2 id="lb" className="text-lg">{activeMod ? "Module board" : "This week"}</h2><Link className="text-sm font-black uppercase tracking-wide text-info" href={activeMod ? `/compete?course=${course?.id}&module=${activeMod.id}&scope=all` : "/compete"}>View all</Link></div>
-          {rows.length ? <ol className="space-y-1">{rows.slice(0, 5).map((r) => (
-            <li key={r.rank} className={`flex items-center gap-3 rounded-xl px-2 py-1.5 ${r.is_me ? "bg-gold-soft" : ""}`}>
-              <span className="w-5 text-center font-black text-muted">{r.rank}</span><Avatar avatar={r.avatar} name={r.display_name} size={32} />
-              <span className="flex-1 truncate font-extrabold">{r.display_name}</span><span className="text-sm font-black text-muted">{r.xp} XP</span></li>))}</ol>
-            : <p className="text-sm text-muted">Finish a lesson to appear on this week&apos;s board.</p>}
-        </section>
+        <Suspense fallback={<div className="skel h-48" />}><MiniBoard mod={activeMod?.id ?? null} course={course?.id ?? null} /></Suspense>
       </aside>
     </div>
   );
+}
+
+async function Announcements() {
+  const { sb } = await requireUser();
+  const { data: ann } = await sb.from("announcements").select("id,title,body").eq("published", true).order("created_at", { ascending: false }).limit(2);
+  return <>{ann?.map((a) => <Notice key={a.id}><b>{a.title}</b>{a.body ? `: ${a.body}` : ""}</Notice>)}</>;
+}
+async function MiniBoard({ mod, course }: { mod: string | null; course: string | null }) {
+  const { sb } = await requireUser();
+  const { data: board } = await sb.rpc("leaderboard", mod ? { p_scope: "all", p_course: null, p_module: mod } : { p_scope: "week", p_course: null });
+  const rows = (board ?? []) as { rank: number; display_name: string; avatar: string; xp: number; is_me: boolean }[];
+  return (
+    <section className="card space-y-2" aria-labelledby="lb">
+      <div className="flex items-center justify-between"><h2 id="lb" className="text-lg">{mod ? "Module board" : "This week"}</h2><Link className="text-sm font-black uppercase tracking-wide text-info" href={mod ? `/compete?course=${course}&module=${mod}&scope=all` : "/compete"}>View all</Link></div>
+      {rows.length ? <ol className="space-y-1">{rows.slice(0, 5).map((r) => (
+        <li key={r.rank} className={`flex items-center gap-3 rounded-xl px-2 py-1.5 ${r.is_me ? "bg-gold-soft" : ""}`}>
+          <span className="w-5 text-center font-black text-muted">{r.rank}</span><Avatar avatar={r.avatar} name={r.display_name} size={32} />
+          <span className="flex-1 truncate font-extrabold">{r.display_name}</span><span className="text-sm font-black text-muted">{r.xp} XP</span></li>))}</ol>
+        : <p className="text-sm text-muted">Finish a lesson to appear on this week&apos;s board.</p>}
+    </section>);
 }
