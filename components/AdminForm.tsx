@@ -32,3 +32,15 @@ export function StatusButtons({ action, table, id, status, isAdmin }: { action: 
     </form>
   );
 }
+
+export function ActionButton({ action, id, label, confirm }: { action: (s: R, f: FormData) => Promise<R>; id?: string; label: string; confirm?: string }) {
+  const [state, run, pending] = useActionState(action, undefined);
+  return (
+    <form action={run} onSubmit={(e) => { if (confirm && !window.confirm(confirm)) e.preventDefault(); }} className="flex flex-wrap items-center gap-2">
+      <input type="hidden" name="id" value={id ?? ""} />
+      <button className="btn btn-gold !min-h-9 !py-1 text-sm" disabled={pending}>{pending ? "Working…" : label}</button>
+      {state?.ok && <span className="text-ok text-sm font-semibold">{state.ok}</span>}
+      {state?.error && <span className="text-bad text-sm font-semibold">{state.error}</span>}
+    </form>
+  );
+}

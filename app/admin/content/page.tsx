@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/session";
-import { AForm, F, StatusButtons } from "@/components/AdminForm";
-import { createCourse, createModule, createLesson, setStatus } from "../actions";
+import { AForm, F, StatusButtons, ActionButton } from "@/components/AdminForm";
+import { createCourse, createModule, createLesson, setStatus, publishModule, archiveSamples } from "../actions";
 
 export const metadata = { title: "Content" };
 export default async function Content() {
@@ -11,13 +11,15 @@ export default async function Content() {
   return (<>
     <h1 className="text-2xl font-black">Courses, modules and lessons</h1>
     <p className="text-sm text-muted">Workflow: Draft → In review → Approved → Published → Archived. Editors draft and submit; admins approve and publish. Only published content reaches students.</p>
+    {isAdmin && <ActionButton action={archiveSamples} label="Archive all [SAMPLE] content" confirm="Hide all sample lessons and questions from students?" />}
     {courses?.map((c) => (
       <section key={c.id} className="card space-y-3" style={{ borderLeft: `6px solid ${c.color}` }}>
         <div className="flex flex-wrap justify-between gap-2"><h2 className="font-black text-lg">{c.title} <span className="text-xs text-muted">/{c.slug}</span></h2></div>
         <StatusButtons action={setStatus} table="courses" id={c.id} status={c.status} isAdmin={isAdmin} />
         {modules?.filter((m) => m.course_id === c.id).map((m) => (
           <div key={m.id} className="rounded-xl bg-paper p-3 space-y-2">
-            <div className="font-bold">{m.position}. {m.title}</div>
+            <div className="font-bold">{m.code ? `${m.code} · ` : ""}{m.title} <span className="chip">semester {m.semester}</span></div>
+            {isAdmin && m.status !== "published" || isAdmin && lessons?.some((l) => l.module_id === m.id && l.status !== "published") ? <ActionButton action={publishModule} id={m.id} label="Publish whole module (course, lessons, questions)" confirm="Publish this module and all its lessons and questions to students? Make sure it has been reviewed." /> : null}
             <StatusButtons action={setStatus} table="modules" id={m.id} status={m.status} isAdmin={isAdmin} />
             <ul className="divide-y divide-line text-sm">{lessons?.filter((l) => l.module_id === m.id).map((l) => (
               <li key={l.id} className="py-2 flex flex-wrap items-center justify-between gap-2"><span>{l.position}. {l.title} {l.is_sample && <span className="chip">sample</span>}</span>

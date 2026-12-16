@@ -108,3 +108,18 @@ export async function saveAward(_: R, fd: FormData): Promise<R> {
     approval_status: status, fulfilment_status: s(fd, "fulfilment_status") || "not_started", adjustment_reason: s(fd, "adjustment_reason"),
   }, { onConflict: "month,cohort_id" })).error, "Award record saved and audited.");
 }
+
+export async function publishModule(_: R, fd: FormData): Promise<R> {
+  const { sb } = await ctx();
+  const { data, error } = await sb.rpc("publish_module", { p_module: s(fd, "id") });
+  if (error) return { error: error.message };
+  revalidatePath("/learn"); done();
+  return { ok: `Published ${data?.lessons ?? 0} lessons and ${data?.questions ?? 0} questions.` };
+}
+export async function archiveSamples(_: R, fd: FormData): Promise<R> {
+  void fd; const { sb } = await ctx();
+  const { error } = await sb.rpc("archive_sample_content");
+  if (error) return { error: error.message };
+  revalidatePath("/learn"); done();
+  return { ok: "Sample content archived." };
+}
