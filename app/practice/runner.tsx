@@ -1,31 +1,46 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { practiceAnswerAction, type PracticeResult } from "../(app)/actions";
 import { sfx } from "@/lib/sfx";
 import { Bee } from "@/components/Bee";
 import { Icon } from "@/components/Icons";
 
 export type PQ = { id: string; stem: string; image?: string | null; options: { id: string; text: string }[] };
-const NEED = 5;
+const NEED = 7;
+const ROUND = 10;
+const SECS = 10;
 
-export function PracticeFlow({ questions, hearts, progress }: { questions: PQ[]; hearts: number; progress: number }) {
+export function PracticeFlow({ questions, hearts, progress }: { questions: PQ[]; hearts: number; progress: { correct: number; asked: number } }) {
   const [idx, setIdx] = useState(0);
   const [chosen, setChosen] = useState<string | null>(null);
   const [fb, setFb] = useState<PracticeResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [hl, setHl] = useState(hearts);
-  const [pr, setPr] = useState(progress);
+  const [pr, setPr] = useState(progress.correct);
+  const [asked, setAsked] = useState(progress.asked);
+  const [lost, setLost] = useState(false);
+  const [left, setLeft] = useState(SECS);
+  const [timedOut, setTimedOut] = useState(false);
+  const expireRef = useRef<() => void>(() => {});
   const [won, setWon] = useState(false);
   const [log, setLog] = useState<Record<string, { chosen: string; fb: PracticeResult }>>({});
   const [view, setView] = useState<number | null>(null);
   const q = questions[idx];
+  const live = !!q && !fb && !won && !lost && view === null && hearts < 5;
+  useEffect(() => {
+    if (!live) return;
+    const end = Date.now() + SECS * 1000; setLeft(SECS); let fired = false;
+    const t = setInterval(() => { const r = Math.max(0, Math.ceil((end - Date.now()) / 1000)); setLeft(r); if (r <= 0 && !fired) { fired = true; clearInterval(t); expireRef.current(); } }, 200);
+    return () => clearInterval(t);
+  }, [live, q?.id]);
+  expireRef.current = () => { if (!busy) void check(true); };
 
   const bar = (
     <header className="sticky top-0 z-10 bg-white"><div className="max-w-2xl mx-auto flex items-center gap-4 px-4 h-16">
       <Link href="/learn" aria-label="Leave practice" className="text-[#afafaf] hover:text-ink"><Icon name="close" size={28} /></Link>
-      <div role="progressbar" aria-label="Correct answers toward a heart" aria-valuenow={pr} aria-valuemin={0} aria-valuemax={NEED} className="flex-1 h-4 rounded-full bg-line overflow-hidden">
-        <div className="h-full rounded-full bg-bad transition-all duration-300" style={{ width: `${(pr / NEED) * 100}%` }} /></div>
+      <div role="progressbar" aria-label="Questions answered in this round" aria-valuenow={asked} aria-valuemin={0} aria-valuemax={ROUND} className="flex-1 h-4 rounded-full bg-line overflow-hidden">
+        <div className="h-full rounded-full bg-bad transition-all duration-300" style={{ width: `${(asked / ROUND) * 100}%` }} /></div>
       <span className="hearts-pill text-lg" aria-label={`${hl} hearts`}><Icon name="heart" size={28} />{hl}</span>
     </div></header>);
   const footer = (c: React.ReactNode) => <div className="fixed bottom-0 inset-x-0 z-20 border-t-2 border-line bg-white"><div className="max-w-2xl mx-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))] flex gap-3 items-center">{c}</div></div>;
@@ -34,22 +49,24 @@ export function PracticeFlow({ questions, hearts, progress }: { questions: PQ[];
 
   if (won) return (<div className="themed">{bar}<div className="max-w-md mx-auto px-4 pt-6 text-center space-y-4 pb-36 pop"><Bee pose="congrats" size={170} /><h1 className="text-3xl">Heart earned!</h1>
     <div className="flex justify-center gap-1.5">{[0, 1, 2, 3, 4].map((i) => <span key={i} className={`heart-slot ${i < hl ? "" : "empty"}`}><Icon name="heart" size={32} /></span>)}</div>
-    <p className="font-bold text-muted">You now have {hl} of 5 hearts.</p></div>
-    {footer(<>{hl < 5 && <button className="btn flex-1 !min-h-14" onClick={() => { setWon(false); setPr(0); setFb(null); setChosen(null); setIdx((i) => i + 1); }}>Practice more</button>}<Link href="/learn" className="btn btn-theme flex-1 !min-h-14">Continue</Link></>)}</div>);
+    <p className="font-bold text-muted">You got {pr} right. You now have {hl} of 5 hearts.</p></div>
+    {footer(<>{hl < 5 && <button className="btn flex-1 !min-h-14" onClick={() => { setWon(false); setPr(0); setAsked(0); setTimedOut(false); setFb(null); setChosen(null); setIdx((i) => i + 1); }}>Practice more</button>}<Link href="/learn" className="btn btn-theme flex-1 !min-h-14">Continue</Link></>)}</div>);
 
-  if (!q) return (<div className="themed">{bar}<div className="max-w-md mx-auto px-4 pt-6 text-center space-y-4 pb-36"><Bee pose="encourage" size={150} /><h1 className="text-3xl">No more questions right now</h1><p className="font-bold text-muted">You have used all the practice questions available. Come back later, or finish more lessons. You are at {pr} of {NEED} correct toward your next heart.</p></div>{footer(<Link href="/learn" className="btn btn-theme w-full !min-h-14">Back to learning</Link>)}</div>);
+  if (lost) return (<div className="themed">{bar}<div className="max-w-md mx-auto px-4 pt-6 text-center space-y-4 pb-36 pop"><Bee pose="encourage" size={150} /><h1 className="text-3xl">Not this time</h1><p className="font-bold text-muted">You need {NEED} correct out of {ROUND} to earn a heart. Every question gets {SECS} seconds. Try a fresh round.</p></div>{footer(<><Link href="/learn" className="btn flex-1 !min-h-14">Back to learning</Link><button className="btn btn-theme flex-1 !min-h-14" onClick={() => window.location.reload()}>Try again</button></>)}</div>);
 
-  const check = async () => {
-    if (!chosen || busy) return;
+  if (!q) return (<div className="themed">{bar}<div className="max-w-md mx-auto px-4 pt-6 text-center space-y-4 pb-36"><Bee pose="encourage" size={150} /><h1 className="text-3xl">No more questions right now</h1><p className="font-bold text-muted">You have used all the practice questions available. Come back later, or finish more lessons. Your round stands at {pr} correct out of {asked} answered.</p></div>{footer(<Link href="/learn" className="btn btn-theme w-full !min-h-14">Back to learning</Link>)}</div>);
+
+  const check = async (timeout = false) => {
+    if ((!chosen && !timeout) || busy) return;
     setBusy(true);
-    const r = await practiceAnswerAction(q.id, chosen);
+    const r = await practiceAnswerAction(q.id, timeout ? null : chosen);
     setBusy(false);
     if (!r) { setIdx((i) => i + 1); setChosen(null); return; }
-    setFb(r); setPr(r.progress); setHl(r.hearts); setLog((l) => ({ ...l, [q.id]: { chosen, fb: r } }));
+    setTimedOut(timeout); setFb(r); setPr(r.progress); setAsked(r.asked); setHl(r.hearts); setLog((l) => ({ ...l, [q.id]: { chosen: chosen ?? "", fb: r } }));
     if (r.correct) sfx.correct(); else sfx.wrong();
     if (r.earned) setTimeout(() => sfx.finish(), 400);
   };
-  const next = () => { if (fb?.earned) { setWon(true); return; } setFb(null); setChosen(null); setIdx((i) => i + 1); };
+  const next = () => { if (fb?.earned) { setWon(true); return; } if (fb?.done) { setLost(true); return; } setTimedOut(false); setFb(null); setChosen(null); setIdx((i) => i + 1); };
 
   if (view !== null && questions[view]) {
     const vq = questions[view]; const e = log[vq.id];
@@ -70,8 +87,9 @@ export function PracticeFlow({ questions, hearts, progress }: { questions: PQ[];
 
   return (<div className="themed">{bar}
     <section className="max-w-2xl mx-auto px-4 pb-56 space-y-5" aria-label="Practice">
-      <div className="flex items-center justify-between gap-3"><div className="text-xs font-black uppercase tracking-widest text-muted">Practice · {pr} of {NEED} correct for a heart</div>
+      <div className="flex items-center justify-between gap-3"><div className="text-xs font-black uppercase tracking-widest text-muted">Question {Math.min(asked + 1, ROUND)} of {ROUND} · {pr} correct, need {NEED}</div>
         {idx > 0 && Object.keys(log).length > 0 && <button type="button" className="text-sm font-black text-info" onClick={() => setView(Math.max(0, idx - 1))}>‹ Previous</button>}</div>
+      {!fb && <div className={`text-sm font-black ${left <= 3 ? "text-bad" : "text-muted"}`} aria-live="off">{left}s left</div>}
       <h2 className="text-2xl leading-snug">{q.stem}</h2>
       {q.image && <figure className="qfig"><img key={q.image} src={`/media/${q.image}`} alt="Diagram for this question." loading="eager" decoding="async" /></figure>}
       <div role="radiogroup" className="space-y-3">
@@ -84,8 +102,8 @@ export function PracticeFlow({ questions, hearts, progress }: { questions: PQ[];
     </section>
     {fb ? <div className={`fb fixed bottom-0 inset-x-0 z-20 ${fb.correct ? "fb-ok" : "fb-bad"}`} role="status"><div className="max-w-2xl mx-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-3">
         <div className="flex items-start gap-3"><span className={`grid place-items-center size-10 rounded-full text-white text-xl font-black shrink-0 ${fb.correct ? "bg-ok" : "bg-bad"}`} aria-hidden>{fb.correct ? "✓" : "✗"}</span>
-          <div className="min-w-0"><div className="text-xl font-black">{fb.correct ? "Correct!" : "Not quite"}</div>{fb.explanation && <p className="text-sm font-bold mt-1 leading-snug">{fb.explanation}</p>}</div></div>
-        <button className={`btn w-full !min-h-14 !text-base ${fb.correct ? "btn-ok" : "btn-bad"}`} onClick={next}>{fb.earned ? "Collect heart" : "Continue"}</button></div></div>
-      : footer(<button className="btn btn-theme flex-1 !min-h-14 !text-base" disabled={!chosen || busy} onClick={check}>{busy ? "Checking…" : "Check"}</button>)}
+          <div className="min-w-0"><div className="text-xl font-black">{fb.correct ? "Correct!" : timedOut ? "Time is up" : "Not quite"}</div>{fb.explanation && <p className="text-sm font-bold mt-1 leading-snug">{fb.explanation}</p>}</div></div>
+        <button className={`btn w-full !min-h-14 !text-base ${fb.correct ? "btn-ok" : "btn-bad"}`} onClick={next}>{fb.earned ? "Collect heart" : fb.done ? "See result" : "Continue"}</button></div></div>
+      : footer(<button className="btn btn-theme flex-1 !min-h-14 !text-base" disabled={!chosen || busy} onClick={() => check()}>{busy ? "Checking…" : "Check"}</button>)}
   </div>);
 }

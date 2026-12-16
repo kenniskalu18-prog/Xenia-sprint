@@ -99,8 +99,8 @@ export async function setLeaderboardVisibilityAction(visible: boolean): Promise<
 
 export type Checked = { correct: boolean; correct_option_id: string; explanation: string; hearts?: number; next_in?: number };
 
-export type PracticeResult = { correct: boolean; correct_option_id: string; explanation: string; progress: number; earned: boolean; hearts: number; next_in: number };
-export async function practiceAnswerAction(questionId: string, optionId: string): Promise<PracticeResult | null> {
+export type PracticeResult = { correct: boolean; correct_option_id: string; explanation: string; progress: number; asked: number; done: boolean; earned: boolean; hearts: number; next_in: number };
+export async function practiceAnswerAction(questionId: string, optionId: string | null): Promise<PracticeResult | null> {
   const sb = await supabaseServer();
   const { data } = await sb.rpc("practice_answer", { p_question: questionId, p_option: optionId });
   return (data as PracticeResult | null) ?? null;
