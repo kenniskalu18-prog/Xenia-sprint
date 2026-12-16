@@ -16,7 +16,7 @@ export default async function Content({ searchParams }: { searchParams: Promise<
     sb.from("modules").select("*").order("semester").order("position"),
     sb.from("lessons").select("id,title,status,module_id,position,is_sample").order("position")]);
   const mods = modules ?? [], ls = lessons ?? [];
-  const bucket = (m: (typeof mods)[number]): Tab => (m.status === "archived" ? "archived" : m.status === "published" && !ls.some((l) => l.module_id === m.id && l.status !== "published" && l.status !== "archived") ? "live" : "drafts");
+  const bucket = (m: (typeof mods)[number]): Tab => (m.status === "archived" ? "archived" : m.status === "published" && ls.some((l) => l.module_id === m.id && l.status === "published") && !ls.some((l) => l.module_id === m.id && l.status !== "published" && l.status !== "archived") ? "live" : "drafts");
   const counts: Record<Tab, number> = { live: 0, drafts: 0, archived: 0 };
   mods.forEach((m) => counts[bucket(m)]++);
   const liveSamples = mods.filter((m) => isSample(m.title) && m.status !== "archived").length;
@@ -55,7 +55,7 @@ export default async function Content({ searchParams }: { searchParams: Promise<
         <details key={m.id} className="card" style={{ borderLeft: `6px solid ${c?.color ?? "#D6AD18"}` }}>
           <summary className="cursor-pointer list-none flex flex-wrap items-center justify-between gap-2">
             <span className="font-black">{m.code ? `${m.code} · ` : ""}{m.title}</span>
-            <span className="flex flex-wrap gap-1 text-xs"><span className="chip">{c?.title}</span><span className="chip">Sem {m.semester}</span><span className="chip">{pub}/{mls.length} lessons live</span></span>
+            <span className="flex flex-wrap gap-1 text-xs"><span className="chip">{c?.title}</span><span className="chip">Sem {m.semester}</span><span className="chip">{mls.length === 0 ? "no content yet" : `${pub}/${mls.length} lessons live`}</span></span>
           </summary>
           <div className="mt-3 space-y-3">
             {isAdmin && tab === "drafts" && <ActionButton action={publishModule} id={m.id} label="Publish whole module" confirm="Publish this module with all its lessons and questions to students? Make sure it has been reviewed." />}
