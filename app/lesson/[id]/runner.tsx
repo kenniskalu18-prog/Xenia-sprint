@@ -17,11 +17,11 @@ import { Countdown } from "@/components/HeartsPill";
 type Q = { id: string; stem: string; image?: string | null; kind?: string; time_limit?: number; model3d?: { key: string; focus?: string[] } | null; options: { id: string; text: string }[] };
 type Result = { question_id: string; chosen: string | null; is_correct: boolean; correct_option_id: string; explanation: string };
 type Out = { score: number; total: number; xp_awarded: number; results: Result[]; passed?: boolean; boss?: boolean; unlocked?: { id: string; title: string } | null; xp_today?: number; xp_cap?: number };
-type Props = { lessonId: string; title: string; body: string; objectives: string[]; sourceRef: string | null; isSample: boolean; backHref: string; courseSlug: string | null; questions: Q[]; alreadyDone: boolean; hearts: number; nextIn: number; sections?: Sec[]; sectionsDone?: string[]; lockedBy?: string | null; saved: QuizState | null; ticks?: Record<string, boolean> };
+type Props = { lessonId: string; title: string; body: string; objectives: string[]; sourceRef: string | null; isSample: boolean; backHref: string; courseSlug: string | null; questions: Q[]; alreadyDone: boolean; hearts: number; nextIn: number; sections?: Sec[]; sectionsDone?: string[]; lockedBy?: string | null; saved: QuizState | null; lessonNo?: number; lessonTotal?: number; ticks?: Record<string, boolean> };
 
 const shuffle = <T,>(a: T[]): T[] => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 
-export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSample, backHref, courseSlug, questions, alreadyDone, hearts, nextIn, sections, sectionsDone, lockedBy, saved, ticks }: Props) {
+export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSample, backHref, courseSlug, questions, alreadyDone, hearts, nextIn, sections, sectionsDone, lockedBy, saved, ticks, lessonNo, lessonTotal }: Props) {
   const [stage, setStage] = useState<"read" | "quiz" | "result" | "out" | "unlock">("read");
   const [out, setOut] = useState<Out | null>(null);
   const [xp, setXp] = useState<number | null>(null);
@@ -141,6 +141,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
         <Link href={backHref} aria-label="Leave lesson" className="text-[#afafaf] hover:text-ink"><Icon name="close" size={28} /></Link>
         <div role="progressbar" aria-label="Lesson progress" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} className="flex-1 h-4 rounded-full bg-line overflow-hidden">
           <div className="h-full rounded-full bar-theme transition-all duration-300 relative" style={{ width: `${progress}%` }}><span className="absolute inset-x-2 top-1 h-1 rounded-full bg-white/40" /></div></div>
+        {lessonNo && lessonTotal ? <span className="lesson-no" aria-label={`Lesson ${lessonNo} of ${lessonTotal}`}>Lesson {lessonNo}<span className="of"> of {lessonTotal}</span></span> : null}
         <span className={`hearts-pill text-lg ${hit ? "shake" : ""}`} aria-label={`${hl} hearts left`}><Icon name="heart" size={28} />{hl}</span>
       </div>
     </header></>);

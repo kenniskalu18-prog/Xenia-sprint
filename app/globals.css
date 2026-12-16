@@ -623,3 +623,6 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display
 .track-row > :not(.row-num) { position: relative; z-index: 1; }
 .track-row > .row-num + * { z-index: 1; }
 html[data-theme="dark"] .track-row > .row-num, html[data-theme="black"] .track-row > .row-num { color: rgba(255,255,255,.07); }
+
+.lesson-no { font-weight: 900; font-size: .8rem; letter-spacing: .02em; color: var(--ink, #1f2937); background: #f3f4f6; border-radius: 999px; padding: .25rem .7rem; white-space: nowrap; }
+.lesson-no .of { color: #8a8f98; font-weight: 800; }
