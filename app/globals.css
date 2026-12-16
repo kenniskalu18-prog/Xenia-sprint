@@ -65,7 +65,7 @@ h1, h2, h3 { font-weight: 900; }
 
 /* Subject theme (set via inline CSS vars; falls back to gold) */
 .themed { --t: #ffc800; --t-d: #d9a600; --t-s: #fff6cf; --t-deep: #8a6500; --t-hi: #ffe680; }
-.btn-theme { --sh: var(--t-d); background: var(--t); border-color: var(--t); color: #fff; }
+.btn-theme { --sh: var(--t-d, #d9a600); background: var(--t, #ffc800); border-color: var(--t, #ffc800); color: #fff; }
 @media (hover: hover) { .btn-theme:hover { filter: brightness(1.06); } }
 .bar-theme { background: var(--t); }
 
