@@ -61,10 +61,10 @@ export function AvatarEditor({ uid, avatar, name }: { uid: string; avatar: strin
         <button type="button" className="btn !min-h-10" disabled={busy} onClick={() => file.current?.click()}>{busy ? "Saving…" : "Upload photo"}</button>
       </div>
       <div><div className="label text-center">Or pick a Xenia Bee</div>
-        <div className="flex flex-wrap justify-center gap-2">
+        <div className="grid grid-cols-6 gap-1.5 sm:gap-2 max-w-sm mx-auto">
           {AVATAR_POSES.map((p) => (
             <button key={p} type="button" disabled={busy} onClick={() => pickBee(p)} aria-label={`Use the ${p} bee`} aria-pressed={cur === `bee-${p}`}
-              className={`size-16 rounded-2xl border-2 grid place-items-center overflow-hidden ${cur === `bee-${p}` ? "border-gold bg-gold-soft" : "border-line"}`}><Bee pose={p} size={52} label="" /></button>))}
+              className={`aspect-square w-full rounded-xl sm:rounded-2xl border-2 grid place-items-center overflow-hidden ${cur === `bee-${p}` ? "border-gold bg-gold-soft" : "border-line"}`}><Bee pose={p} size={44} label="" /></button>))}
         </div></div>
       {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
     </div>);

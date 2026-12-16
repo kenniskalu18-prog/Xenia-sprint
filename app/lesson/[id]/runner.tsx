@@ -1,7 +1,9 @@
 "use client";
 import Link from "next/link";
-import { useState, useTransition } from "react";
-import { submitQuizAction, completeLessonAction, reportQuestionAction } from "../../(app)/actions";
+import { useEffect, useState, useTransition } from "react";
+import { submitQuizAction, completeLessonAction, reportQuestionAction, checkAnswerAction, type Checked } from "../../(app)/actions";
+import { sfx } from "@/lib/sfx";
+import { speak, stopSpeaking, voiceSupported, autoReadOn } from "@/lib/voice";
 import { Bee } from "@/components/Bee";
 import { Icon } from "@/components/Icons";
 import { Md, Notice } from "@/components/ui";
@@ -24,20 +26,26 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
   const [reported, setReported] = useState<Record<string, boolean>>({});
   const [badges, setBadges] = useState<NewBadge[]>([]);
   const [lost, setLost] = useState(0);
+  const [checked, setChecked] = useState<Record<string, Checked>>({});
+  const [checking, setChecking] = useState(false);
+  const [talking, setTalking] = useState(false);
   const [pending, start] = useTransition();
   const total = questions.length;
   const q = questions[idx];
+  const readQ = (qq: Q) => { setTalking(true); speak(`${qq.stem}. ${qq.options.map((o, k) => `${String.fromCharCode(65 + k)}. ${o.text}`).join(". ")}`, () => setTalking(false)); };
+  useEffect(() => { if (stage === "quiz" && q && autoReadOn()) readQ(q); return () => stopSpeaking(); // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage, idx]);
   const progress = stage === "read" ? 0 : stage === "result" ? 100 : Math.round((idx / total) * 100);
 
   const submit = (a: Record<string, string>) => start(async () => {
     setError(null);
     const r = await submitQuizAction(lessonId, a);
-    if (r.error) setError(r.error); else { setOut(r.data as Out); setStage("result"); setReview(false); setBadges(r.badges ?? []); setLost((r as { lost?: number }).lost ?? 0); }
+    if (r.error) setError(r.error); else { setOut(r.data as Out); setStage("result"); sfx.finish(); setReview(false); setBadges(r.badges ?? []); if ((r.badges ?? []).length) setTimeout(() => sfx.badge(), 900); setLost((r as { lost?: number }).lost ?? 0); }
   });
   const next = () => {
     if (idx + 1 < total) setIdx(idx + 1); else submit(answers);
   };
-  const retry = () => { setOut(null); setAnswers({}); setIdx(0); setStage("quiz"); setReview(false); window.scrollTo({ top: 0 }); };
+  const retry = () => { setOut(null); setAnswers({}); setChecked({}); setIdx(0); setStage("quiz"); setReview(false); window.scrollTo({ top: 0 }); };
   const complete = () => start(async () => {
     const r = await completeLessonAction(lessonId);
     if (r.error) setError(r.error); else { setXp((r.data as { xp_awarded: number }).xp_awarded); setStage("result"); setBadges(r.badges ?? []); }
@@ -73,24 +81,47 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
   /* ---------- QUIZ ---------- */
   if (stage === "quiz" && q) {
     const chosen = answers[q.id];
+    const fb = checked[q.id];
+    const doCheck = async () => {
+      if (!chosen || checking) return;
+      setChecking(true); stopSpeaking(); setTalking(false);
+      const r = await checkAnswerAction(q.id, chosen);
+      setChecking(false);
+      if (!r) { next(); return; }
+      setChecked((c) => ({ ...c, [q.id]: r }));
+      if (r.correct) sfx.correct(); else sfx.wrong();
+    };
     return (<div className="themed" style={themeFor(courseSlug)}>
       {bar}
-      <section className="max-w-2xl mx-auto px-4 pb-32 space-y-5" aria-label="Practice quiz">
-        <div className="text-xs font-black uppercase tracking-widest text-muted">Question {idx + 1} of {total}</div>
+      <section className="max-w-2xl mx-auto px-4 pb-56 space-y-5" aria-label="Practice quiz">
+        <div className="flex items-center justify-between gap-3">
+          <div className="text-xs font-black uppercase tracking-widest text-muted">Question {idx + 1} of {total}</div>
+          {voiceSupported() && <button type="button" className={`say ${talking ? "is-on" : ""}`} aria-label={talking ? "Stop reading" : "Read the question aloud"} onClick={() => { if (talking) { stopSpeaking(); setTalking(false); } else readQ(q); }}><Icon name="speaker" size={22} /></button>}
+        </div>
         <h2 id={`q-${q.id}`} className="text-2xl leading-snug">{q.stem}</h2>
-        {q.image && <figure className="qfig"><img key={q.image} src={`/media/${q.image}`} alt="Diagram for this question. The labelled parts are named in the question and options." loading="eager" decoding="async" /></figure>}
+        {q.image && <figure className="qfig"><img key={q.image} src={`/media/${q.image}`} alt="Diagram for this question." loading="eager" decoding="async" /></figure>}
         <div role="radiogroup" aria-labelledby={`q-${q.id}`} className="space-y-3">
-          {q.options.map((o) => { const on = chosen === o.id; return (
-            <label key={o.id} className={`flex items-center gap-3 rounded-2xl border-2 border-b-4 p-4 cursor-pointer font-bold active:translate-y-px ${on ? "border-info bg-info-soft text-info-dark" : "border-line hover:bg-snow"}`}>
-              <input type="radio" name={q.id} className="sr-only" checked={on} onChange={() => setAnswers((a) => ({ ...a, [q.id]: o.id }))} />
-              <span className={`grid place-items-center size-7 rounded-lg border-2 text-xs font-black ${on ? "border-info bg-info text-white" : "border-line text-muted"}`} aria-hidden>{String.fromCharCode(65 + q.options.indexOf(o))}</span>
+          {q.options.map((o) => { const on = chosen === o.id; const isRight = fb && fb.correct_option_id === o.id; const isWrong = fb && on && !fb.correct; return (
+            <label key={o.id} className={`flex items-center gap-3 rounded-2xl border-2 border-b-4 p-4 font-bold ${fb ? "cursor-default" : "cursor-pointer active:translate-y-px"} ${isRight ? "opt-ok" : isWrong ? "opt-bad shake" : on ? "border-info bg-info-soft text-info-dark" : "border-line hover:bg-snow"}`}>
+              <input type="radio" name={q.id} className="sr-only" checked={on} disabled={!!fb} onChange={() => { sfx.tap(); setAnswers((a) => ({ ...a, [q.id]: o.id })); }} />
+              <span className={`grid place-items-center size-7 rounded-lg border-2 text-xs font-black ${isRight ? "border-ok bg-ok text-white" : isWrong ? "border-bad bg-bad text-white" : on ? "border-info bg-info text-white" : "border-line text-muted"}`} aria-hidden>{isRight ? "✓" : isWrong ? "✗" : String.fromCharCode(65 + q.options.indexOf(o))}</span>
               <span className="flex-1">{o.text}</span></label>); })}
         </div>
         {error && <Notice kind="bad">{error}</Notice>}
       </section>
-      {footer(<>
-        {idx > 0 && <button className="btn" onClick={() => setIdx(idx - 1)}>Back</button>}
-        <button className="btn btn-theme flex-1 !min-h-14 !text-base" disabled={!chosen || pending} onClick={next}>{pending ? "Checking…" : idx + 1 < total ? "Continue" : "Finish"}</button></>)}
+      {fb ? (
+        <div className={`fb fixed bottom-0 inset-x-0 z-20 ${fb.correct ? "fb-ok" : "fb-bad"}`} role="status">
+          <div className="max-w-2xl mx-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-3">
+            <div className="flex items-start gap-3">
+              <span className={`grid place-items-center size-10 rounded-full text-white text-xl font-black shrink-0 ${fb.correct ? "bg-ok" : "bg-bad"}`} aria-hidden>{fb.correct ? "✓" : "✗"}</span>
+              <div className="min-w-0"><div className="text-xl font-black">{fb.correct ? "Correct!" : "Not quite"}</div>
+                {!fb.correct && <div className="text-sm font-black">Right answer: {q.options.find((o) => o.id === fb.correct_option_id)?.text}</div>}
+                {fb.explanation && <p className="text-sm font-bold mt-1 leading-snug">{fb.explanation}</p>}</div>
+            </div>
+            <button className={`btn w-full !min-h-14 !text-base ${fb.correct ? "btn-ok" : "btn-bad"}`} disabled={pending} onClick={next}>{pending ? "Checking…" : idx + 1 < total ? "Continue" : "Finish"}</button>
+          </div>
+        </div>)
+        : footer(<button className="btn btn-theme flex-1 !min-h-14 !text-base" disabled={!chosen || checking} onClick={doCheck}>{checking ? "Checking…" : "Check"}</button>)}
     </div>);
   }
 

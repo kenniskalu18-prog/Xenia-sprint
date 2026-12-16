@@ -58,3 +58,10 @@ export async function updateProfileAction(fd: FormData) {
   }).eq("id", user.id);
   revalidatePath("/", "layout");
 }
+
+export type Checked = { correct: boolean; correct_option_id: string; explanation: string };
+export async function checkAnswerAction(questionId: string, optionId: string): Promise<Checked | null> {
+  const sb = await supabaseServer();
+  const { data } = await sb.rpc("check_answer", { p_question: questionId, p_option: optionId });
+  return (data as Checked | null) ?? null;
+}

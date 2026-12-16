@@ -4,6 +4,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { Bee } from "@/components/Bee";
 import { Emblem, Wordmark } from "@/components/Brand";
 import { Icon, type IconName } from "@/components/Icons";
+import { SubjectArt } from "@/components/SubjectArt";
 import { LeagueShield } from "@/components/LeagueShield";
 import { LEAGUES } from "@/lib/league";
 import { THEMES } from "@/lib/theme";
@@ -66,10 +67,9 @@ export default async function Landing() {
           <div className="max-w-5xl mx-auto px-5"><p className="lp-eyebrow">The first cohort</p><h2 id="subj" className="lp-h2">Three subjects. One streak.</h2></div>
           <div className="snap-row lp-row" role="region" aria-label="Subjects" tabIndex={0}>
             {SUBJECTS.map((s) => { const t = THEMES[s.slug]; return (
-              <article key={s.slug} className="lp-subj" style={{ background: `linear-gradient(150deg, ${t.hi} -30%, ${t.t} 38%, ${t.d} 100%)`, boxShadow: `0 22px 30px -18px ${t.d}, 0 -5px 0 rgba(0,0,0,.14) inset` }}>
-                <span className="lp-subj-ico"><Icon name={s.icon} size={30} /></span>
-                <h3 className="text-2xl text-white mt-auto">{s.name}</h3>
-                <p className="text-white/90 text-sm font-bold leading-snug">{s.blurb}</p>
+              <article key={s.slug} className="lp-subj">
+                <div className="lp-art" style={{ background: `linear-gradient(150deg, ${t.hi} -30%, ${t.t} 40%, ${t.d} 105%)` }}><SubjectArt slug={s.slug as "anatomy" | "physiology" | "biochemistry"} /></div>
+                <div className="lp-subj-body"><span className="lp-tag" style={{ background: t.s, color: t.deep }}><Icon name={s.icon} size={14} />{s.name}</span><p>{s.blurb}</p></div>
               </article>); })}
             <article className="lp-subj lp-subj-more"><span className="lp-subj-ico"><Icon name="plus" size={28} /></span><h3 className="text-xl mt-auto">More soon</h3><p className="text-sm font-bold text-muted leading-snug">New subjects arrive as the class grows.</p></article>
           </div>

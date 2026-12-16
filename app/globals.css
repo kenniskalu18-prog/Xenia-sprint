@@ -461,10 +461,13 @@ html[data-theme="dark"] .lp-hero, html[data-theme="black"] .lp-hero { background
 .lp-h2 { font-size: clamp(1.6rem, 4.6vw, 2.3rem); line-height: 1.12; letter-spacing: -.01em; margin-top: 6px; }
 .lp-row { max-width: 64rem; margin: 6px auto 0; padding-left: 20px; padding-right: 20px; }
 @media (min-width: 900px) { .lp-row { justify-content: center; } }
-.lp-subj { display: flex; flex-direction: column; gap: 8px; width: 250px; height: 270px; padding: 20px; border-radius: 28px; position: relative; overflow: hidden; }
-.lp-subj::before { content: ""; position: absolute; width: 170px; height: 170px; right: -50px; top: -50px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.4), rgba(255,255,255,0) 70%); }
+.lp-subj { display: flex; flex-direction: column; width: 250px; min-height: 290px; border-radius: 28px; position: relative; overflow: hidden; background: var(--color-paper); border: 2px solid var(--color-line); border-bottom-width: 6px; }
+.lp-art { height: 160px; padding: 14px 18px 4px; position: relative; overflow: hidden; }
+.lp-subj-body { padding: 14px 16px 18px; display: grid; gap: 8px; }
+.lp-subj-body p { font-size: 13.5px; font-weight: 700; line-height: 1.4; color: var(--color-muted); }
+.lp-tag { display: inline-flex; align-items: center; gap: 6px; justify-self: start; padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; }
 .lp-subj-ico { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 18px; background: rgba(255,255,255,.22); border: 2px solid rgba(255,255,255,.45); color: #fff; position: relative; }
-.lp-subj-more { background: var(--color-paper); border: 3px dashed var(--color-line); box-shadow: none; }
+.lp-subj-more { padding: 20px; gap: 8px; border: 3px dashed var(--color-line); border-bottom-width: 3px; }
 .lp-subj-more .lp-subj-ico { background: var(--color-snow); border-color: var(--color-line); color: var(--color-muted); }
 .lp-subj-more::before { display: none; }
 .lp-step { position: relative; display: grid; gap: 8px; padding: 22px 20px; border-radius: 24px; background: var(--color-paper); border: 2px solid var(--color-line); border-bottom-width: 5px; }
@@ -480,3 +483,18 @@ html[data-theme="dark"] .lp-leagues, html[data-theme="black"] .lp-leagues { back
 .lp-final { background: linear-gradient(180deg, var(--color-paper), #FFF8DA); border-top: 1.5px solid var(--color-line); }
 html[data-theme="dark"] .lp-final, html[data-theme="black"] .lp-final { background: linear-gradient(180deg, var(--color-paper), #1F2030); }
 .lp-foot { border-top: 1.5px solid var(--color-line); background: var(--color-paper); }
+
+/* switch */
+.tgl { flex: none; width: 52px; height: 30px; border-radius: 99px; background: var(--color-line); position: relative; transition: background .15s; }
+.tgl i { position: absolute; left: 3px; top: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,.25); transition: transform .15s; }
+.tgl.is-on { background: #58A700; } .tgl.is-on i { transform: translateX(22px); }
+/* quiz feedback */
+.opt-ok { border-color: var(--color-ok) !important; background: var(--color-ok-soft) !important; color: var(--color-ok-dark) !important; }
+.opt-bad { border-color: var(--color-bad) !important; background: var(--color-bad-soft) !important; color: var(--color-bad-dark) !important; }
+.fb { border-top: 3px solid transparent; animation: fbup .22s ease-out both; }
+.fb-ok { background: var(--color-ok-soft); border-color: var(--color-ok); color: var(--color-ok-dark); }
+.fb-bad { background: var(--color-bad-soft); border-color: var(--color-bad); color: var(--color-bad-dark); }
+@keyframes fbup { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+.shake { animation: shake .35s; } @keyframes shake { 20%,60% { transform: translateX(-6px); } 40%,80% { transform: translateX(6px); } }
+.say { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; border: 2px solid var(--color-line); border-bottom-width: 4px; background: var(--color-paper); color: var(--color-info); flex: none; }
+.say.is-on { background: var(--color-info-soft); }

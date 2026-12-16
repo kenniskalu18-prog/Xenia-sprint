@@ -4,6 +4,7 @@ import { updateProfileAction } from "../actions";
 import { signOut } from "../../(auth)/actions";
 import { Icon, type IconName } from "@/components/Icons";
 import { ThemePicker } from "@/components/ThemePicker";
+import { SoundSettings } from "@/components/SoundSettings";
 
 export const metadata = { title: "Settings" };
 
@@ -32,6 +33,11 @@ export default async function Settings() {
           <ThemePicker />
           <p className="text-xs text-muted">Saved on this device. Black uses a pure black background and saves battery on OLED screens.</p>
         </div>
+      </section>
+
+      <section className="set-group" aria-labelledby="s-sound">
+        <h2 id="s-sound" className="set-h">Sound and voice</h2>
+        <div className="set-card"><SoundSettings /></div>
       </section>
 
       <form action={updateProfileAction} className="space-y-6">
