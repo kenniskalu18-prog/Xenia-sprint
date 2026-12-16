@@ -75,7 +75,12 @@ export function Md({ text }: { text: string }) {
       out.push(<ol key={out.length}>{items.map((x, k) => <li key={k}>{inline(x)}</li>)}</ol>);
       continue;
     }
-    if (t.startsWith(">")) { out.push(<blockquote key={out.length}>{inline(t.replace(/^>\s?/, ""))}</blockquote>); i++; continue; }
+    if (t.startsWith(">")) {
+      const txt = t.replace(/^>\s?/, "");
+      const k = /^\*\*(Mnemonic|Example|Clinical|From the slides|From the textbook|Remember)/.exec(txt)?.[1];
+      const cls = k ? { Mnemonic: "bq-mnem", Example: "bq-ex", Clinical: "bq-clin", "From the slides": "bq-slide", "From the textbook": "bq-text", Remember: "bq-rem" }[k] : undefined;
+      out.push(<blockquote key={out.length} className={cls}>{inline(txt)}</blockquote>); i++; continue;
+    }
     // paragraph: merge consecutive plain lines
     const para: string[] = [t]; i++;
     while (i < lines.length && lines[i].trim() && !/^(#{1,4}\s|[-*•]\s|\d+[.)]\s|>|\||!\[)/.test(lines[i].trim())) { para.push(lines[i].trim()); i++; }

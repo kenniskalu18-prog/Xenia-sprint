@@ -76,3 +76,19 @@ export async function practiceAnswerAction(questionId: string, optionId: string)
   const { data } = await sb.rpc("practice_answer", { p_question: questionId, p_option: optionId });
   return (data as PracticeResult | null) ?? null;
 }
+
+/** Free check for section practice: no hearts lost, no XP. */
+export async function sectionCheckAction(questionId: string, optionId: string): Promise<Checked | null> {
+  const sb = await supabaseServer();
+  const { data } = await sb.rpc("check_answer", { p_question: questionId, p_option: optionId });
+  return (data as Checked | null) ?? null;
+}
+export async function setSectionDoneAction(sectionId: string, done: boolean) {
+  const sb = await supabaseServer();
+  const { data: { user } } = await sb.auth.getUser();
+  if (!user) return { error: "Sign in again." };
+  const { error } = done
+    ? await sb.from("section_progress").upsert({ user_id: user.id, section_id: sectionId }, { ignoreDuplicates: true })
+    : await sb.from("section_progress").delete().eq("user_id", user.id).eq("section_id", sectionId);
+  return error ? { error: "Could not save." } : { ok: true };
+}

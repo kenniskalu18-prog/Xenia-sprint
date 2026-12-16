@@ -7,16 +7,17 @@ import { stopSpeaking } from "@/lib/voice";
 import { Bee } from "@/components/Bee";
 import { Icon } from "@/components/Icons";
 import { Md, Notice } from "@/components/ui";
+import { Sections, type Sec } from "@/components/Sections";
 import { BadgeUnlock, type NewBadge } from "@/components/BadgeUnlock";
 import { themeFor } from "@/lib/theme";
 import { Countdown } from "@/components/HeartsPill";
 
-type Q = { id: string; stem: string; image?: string | null; options: { id: string; text: string }[] };
+type Q = { id: string; stem: string; image?: string | null; kind?: string; options: { id: string; text: string }[] };
 type Result = { question_id: string; chosen: string | null; is_correct: boolean; correct_option_id: string; explanation: string };
 type Out = { score: number; total: number; xp_awarded: number; results: Result[]; passed?: boolean; boss?: boolean };
-type Props = { lessonId: string; title: string; body: string; objectives: string[]; sourceRef: string | null; isSample: boolean; backHref: string; courseSlug: string | null; questions: Q[]; alreadyDone: boolean; hearts: number; nextIn: number };
+type Props = { lessonId: string; title: string; body: string; objectives: string[]; sourceRef: string | null; isSample: boolean; backHref: string; courseSlug: string | null; questions: Q[]; alreadyDone: boolean; hearts: number; nextIn: number; sections?: Sec[]; sectionsDone?: string[] };
 
-export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSample, backHref, courseSlug, questions, alreadyDone, hearts, nextIn }: Props) {
+export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSample, backHref, courseSlug, questions, alreadyDone, hearts, nextIn, sections, sectionsDone }: Props) {
   const [stage, setStage] = useState<"read" | "quiz" | "result" | "out">("read");
   const [idx, setIdx] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -71,7 +72,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
       <div className="flex items-center gap-3"><Bee pose="study" size={84} /><div><div className="text-xs font-black uppercase tracking-widest text-muted">Lesson</div><h1 className="text-2xl leading-tight">{title}</h1></div></div>
       {isSample && <Notice>Sample content: unverified demonstration material, not official CCMAS teaching.</Notice>}
       {objectives.length > 0 && <div className="rounded-2xl bg-info-soft p-4"><div className="font-black text-info-dark mb-1">You will learn</div><ul className="list-disc pl-5 text-sm font-bold space-y-0.5">{objectives.map((o) => <li key={o}>{o}</li>)}</ul></div>}
-      <Md text={body} />
+      {sections && sections.length > 0 ? <Sections lessonId={lessonId} sections={sections} done={sectionsDone ?? []} /> : <Md text={body} />}
       {sourceRef && <p className="text-xs text-muted">Source: {sourceRef}</p>}
       {error && <Notice kind="bad">{error}</Notice>}
     </div>
@@ -97,7 +98,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
       {bar}
       <section className="max-w-2xl mx-auto px-4 pb-56 space-y-5" aria-label="Practice quiz">
         <div className="flex items-center justify-between gap-3">
-          <div className="text-xs font-black uppercase tracking-widest text-muted">Question {idx + 1} of {total}</div>
+          <div className="text-xs font-black uppercase tracking-widest text-muted flex items-center gap-2">Question {idx + 1} of {total}{q.kind === "clinical" && <span className="sec-chip !bg-bad-soft !text-bad-dark">Clinical</span>}</div>
         </div>
         <h2 id={`q-${q.id}`} className="text-2xl leading-snug">{q.stem}</h2>
         {q.image && <figure className="qfig"><img key={q.image} src={`/media/${q.image}`} alt="Diagram for this question." loading="eager" decoding="async" /></figure>}

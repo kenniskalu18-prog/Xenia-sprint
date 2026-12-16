@@ -508,3 +508,23 @@ html[data-theme="dark"] .lp-final, html[data-theme="black"] .lp-final { backgrou
 .hearts-sheet > div { width:100%; max-width:28rem; background:#fff; border-radius:24px 24px 0 0; padding:1.25rem 1.25rem max(1.25rem, env(safe-area-inset-bottom)); animation: fbup .22s ease-out both; }
 html[data-theme="dark"] .hearts-sheet > div, html[data-theme="black"] .hearts-sheet > div { background: var(--surface); color: var(--color-ink); }
 .heart-slot { color: var(--color-bad); } .heart-slot.empty { color: var(--color-line); }
+
+/* Notes callouts */
+.prose-lesson blockquote.bq-mnem { background:#F1E8FF; border-color:#8E4EC6; color:#4B2A73; }
+.prose-lesson blockquote.bq-ex { background:#E4F1FF; border-color:#1CB0F6; color:#0B4F7A; }
+.prose-lesson blockquote.bq-clin { background:#FFE8E8; border-color:#EA2B2B; color:#8A1414; }
+.prose-lesson blockquote.bq-slide { background:#FFF7D6; border-color:#FFC800; color:#6B5300; font-weight:600; }
+.prose-lesson blockquote.bq-text { background:#E8F7DC; border-color:#58A700; color:#2F5E00; font-weight:600; }
+.prose-lesson blockquote.bq-rem { background:#EEF0F3; border-color:#8E96A3; color:#2F3540; }
+html[data-theme="dark"] .prose-lesson blockquote[class*="bq-"], html[data-theme="black"] .prose-lesson blockquote[class*="bq-"] { background: var(--surface); color: var(--color-ink); }
+/* Sections */
+.sec { border:2px solid var(--color-line); border-radius:18px; background:#fff; overflow:hidden; }
+html[data-theme="dark"] .sec, html[data-theme="black"] .sec { background: var(--surface); }
+.sec-h { width:100%; display:flex; align-items:center; gap:.75rem; padding:.9rem 1rem; text-align:left; font-weight:900; }
+.sec-n { display:grid; place-items:center; flex:none; width:2rem; height:2rem; border-radius:999px; border:2px solid var(--color-line); font-size:.85rem; color:var(--color-muted); }
+.sec-n.done { background:var(--color-ok); border-color:var(--color-ok); color:#fff; }
+.sec-chip { font-size:.65rem; font-weight:900; letter-spacing:.08em; text-transform:uppercase; padding:.15rem .5rem; border-radius:999px; background:var(--color-snow); color:var(--color-muted); }
+.sec-vid { position:relative; display:block; width:100%; aspect-ratio:16/9; border-radius:14px; overflow:hidden; background:#000; }
+.sec-vid img, .sec-vid iframe { width:100%; height:100%; object-fit:cover; border:0; }
+.sec-vid .play { position:absolute; inset:0; display:grid; place-items:center; }
+.sec-vid .play span { width:3.5rem; height:3.5rem; border-radius:999px; background:rgba(0,0,0,.65); display:grid; place-items:center; color:#fff; font-size:1.4rem; }
