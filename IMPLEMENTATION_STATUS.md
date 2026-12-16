@@ -34,7 +34,7 @@ Classmate battles, squads, peer recognition, flashcards, image identification, C
 - Supabase built-in email is rate-limited; configure SMTP before inviting a class.
 - Privacy and terms pages are drafts for review by class leadership.
 - All course content is [SAMPLE] demonstration text, not CCMAS.
-- Mascot poses are original SVG; the supplied emblem is used unmodified (only downscaled) on a light surface.
+- Mascot: the supplied Xenia Bee artwork sheet, cut out into poses (public/mascot). The supplied emblem is used unmodified (only downscaled) on a light surface.
 
 ## Tests actually run
 - `npm test`: 9 passed (Lagos day boundary, streaks, tie-break, prize cap, XP rules).

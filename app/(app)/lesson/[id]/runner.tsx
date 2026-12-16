@@ -35,7 +35,7 @@ export function LessonRunner({ lessonId, questions, alreadyDone }: { lessonId: s
 
   return (
     <section className="space-y-4" aria-label="Practice quiz">
-      <h2 className="text-xl font-black">Practice quiz</h2>
+      <div className="flex items-center gap-3"><Bee pose="study" size={56} /><h2 className="text-xl font-black">Practice quiz</h2></div>
       {out && (
         <div className="card flex items-center gap-3 pop" role="status">
           <Bee pose={perfect ? "congrats" : out.score / out.total >= 0.5 ? "celebrate" : "encourage"} size={72} />

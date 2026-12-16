@@ -16,7 +16,7 @@ export default async function Landing() {
         <div className="space-y-4"><h1 className="text-4xl font-black leading-tight">Study medicine one <span className="bg-gold px-2 rounded-lg">sprint</span> at a time.</h1>
           <p className="text-lg text-muted">{BRAND.tagline} Short lessons, instant explanations, streaks and friendly weekly leaderboards for Anatomy, Physiology and Biochemistry.</p>
           <div className="flex gap-3"><Link href="/signup" className="btn btn-gold">Join your class</Link><Link href="/help" className="btn">How it works</Link></div></div>
-        <div className="flex justify-center"><Bee pose="celebrate" size={220} /></div>
+        <div className="flex justify-center"><Bee pose="hero" size={380} /></div>
       </section>
       <section className="grid sm:grid-cols-3 gap-3 text-sm">
         {[["Learn", "Bite-size lessons and MCQs with explanations for every answer."], ["Grow", "XP, daily streaks and badges that reward real learning."], ["Compete", "Weekly class leaderboards that are fair to beginners."]].map(([t, d]) => <div key={t} className="card"><div className="font-black text-lg">{t}</div><p className="text-muted">{d}</p></div>)}

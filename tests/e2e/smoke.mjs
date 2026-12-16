@@ -19,6 +19,9 @@ async function login(ctx, email) {
 }
 
 // Student on a phone-sized screen
+const land = await (await browser.newContext({ viewport: { width: 1100, height: 760 } })).newPage();
+await land.goto(base + "/"); await land.waitForLoadState("networkidle"); await land.screenshot({ path: "shots/landing.png" });
+ok("landing page shows mascot", await land.locator("img[alt*='Xenia Bee']").count() > 0);
 const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
 const s = await login(mobile, process.env.SMOKE_STUDENT);
 await s.waitForURL(/onboarding/, { timeout: 20000 });
