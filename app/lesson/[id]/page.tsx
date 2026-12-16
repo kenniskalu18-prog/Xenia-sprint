@@ -15,5 +15,5 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
   const course = (mod as unknown as { courses: { slug: string; title: string } } | null)?.courses;
   const questions = (qs ?? []).map((q) => ({ id: q.id, stem: q.stem, options: [...(q.question_options ?? [])].sort((a, b) => a.position - b.position) }));
   return <LessonFlow lessonId={lesson.id} title={lesson.title} body={lesson.body || "Add approved class content here."} objectives={lesson.objectives ?? []}
-    sourceRef={lesson.source_ref} isSample={lesson.is_sample} backHref={course ? `/learn?c=${course.slug}` : "/learn"} questions={questions} alreadyDone={!!done} />;
+    sourceRef={lesson.source_ref} isSample={lesson.is_sample} courseSlug={course?.slug ?? null} backHref={course ? `/learn?c=${course.slug}` : "/learn"} questions={questions} alreadyDone={!!done} />;
 }

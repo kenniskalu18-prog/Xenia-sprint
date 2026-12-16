@@ -1,8 +1,8 @@
-export function ProgressBar({ value, max = 100, label }: { value: number; max?: number; label: string }) {
+export function ProgressBar({ value, max = 100, label, themed }: { value: number; max?: number; label: string; themed?: boolean }) {
   const pct = max > 0 ? Math.min(100, Math.round((value / max) * 100)) : 0;
   return (
     <div role="progressbar" aria-label={label} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} className="h-4 rounded-full bg-line overflow-hidden">
-      <div className="h-full rounded-full bg-gold transition-all relative" style={{ width: `${pct}%` }}><span className="absolute inset-x-2 top-1 h-1 rounded-full bg-white/40" /></div>
+      <div className={`h-full rounded-full transition-all relative ${themed ? "bar-theme" : "bg-gold"}`} style={{ width: `${pct}%` }}><span className="absolute inset-x-2 top-1 h-1 rounded-full bg-white/40" /></div>
     </div>
   );
 }
@@ -43,6 +43,13 @@ export function Md({ text }: { text: string }) {
       out.push(lvl <= 2 ? <h2 key={out.length}>{inline(h[2])}</h2> : <h3 key={out.length}>{inline(h[2])}</h3>);
       i++; continue;
     }
+    const im = /^!\[([^\]]*)\]\((\/lessons\/[a-z0-9\-_/]+\.(?:svg|webp|png|jpg))(?:\s+"([^"]*)")?\)$/i.exec(t);
+    if (im) {
+      // Only same-site /lessons/ images are allowed.
+      // eslint-disable-next-line @next/next/no-img-element
+      out.push(<figure key={out.length} className="fig"><img src={im[2]} alt={im[1]} loading="lazy" />{(im[3] || im[1]) && <figcaption>{im[3] || im[1]}</figcaption>}</figure>);
+      i++; continue;
+    }
     if (/^(-{3,}|\*{3,})$/.test(t)) { out.push(<hr key={out.length} />); i++; continue; }
     if (t.startsWith("|") && i + 1 < lines.length && /^\|?\s*:?-{2,}/.test(lines[i + 1].trim())) {
       const head = cells(t); i += 2;
@@ -71,7 +78,7 @@ export function Md({ text }: { text: string }) {
     if (t.startsWith(">")) { out.push(<blockquote key={out.length}>{inline(t.replace(/^>\s?/, ""))}</blockquote>); i++; continue; }
     // paragraph: merge consecutive plain lines
     const para: string[] = [t]; i++;
-    while (i < lines.length && lines[i].trim() && !/^(#{1,4}\s|[-*•]\s|\d+[.)]\s|>|\|)/.test(lines[i].trim())) { para.push(lines[i].trim()); i++; }
+    while (i < lines.length && lines[i].trim() && !/^(#{1,4}\s|[-*•]\s|\d+[.)]\s|>|\||!\[)/.test(lines[i].trim())) { para.push(lines[i].trim()); i++; }
     out.push(<p key={out.length}>{inline(para.join(" "))}</p>);
   }
   return <div className="prose-lesson">{out}</div>;

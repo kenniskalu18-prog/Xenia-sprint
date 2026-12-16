@@ -6,9 +6,20 @@ import { Bee } from "@/components/Bee";
 import { Icon } from "@/components/Icons";
 import { Avatar } from "@/components/Avatar";
 import { ProgressBar, Notice } from "@/components/ui";
+import { themeFor } from "@/lib/theme";
 
 export const metadata = { title: "Learn" };
-const OFFSETS = [0, 46, 70, 46, 0, -46, -70, -46];
+const OFFSETS = [0, 62, 92, 62, 0, -62, -92, -62];
+const ROW = 150;
+function trackPath(offs: number[], upto: number) {
+  const pts = offs.map((o, i) => [160 + o, 46 + i * ROW]);
+  let d = `M ${pts[0][0]} ${pts[0][1]}`;
+  for (let i = 1; i <= Math.min(upto, pts.length - 1); i++) {
+    const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
+    d += ` C ${x0} ${y0 + ROW * 0.55}, ${x1} ${y1 - ROW * 0.55}, ${x1} ${y1}`;
+  }
+  return d;
+}
 
 export default async function Learn({ searchParams }: { searchParams: Promise<{ c?: string; m?: string; s?: string; welcome?: string }> }) {
   const { c, m: mParam, s: sParam, welcome } = await searchParams;
@@ -29,7 +40,7 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
   const goal = s?.daily_goal ?? 1, today = s?.today_lessons ?? 0;
 
   return (
-    <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8 items-start">
+    <div className="themed lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8 items-start" style={themeFor(course?.slug)}>
       <div className="max-w-xl mx-auto w-full space-y-4">
         {welcome && <Notice kind="ok">Welcome aboard, {profile.display_name}! Tap the glowing circle to start your first lesson.</Notice>}
         {ann?.map((a) => <Notice key={a.id}><b>{a.title}</b>{a.body ? `: ${a.body}` : ""}</Notice>)}
@@ -38,7 +49,8 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
         <nav aria-label="Subjects" className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
           {mine.map((x) => (
             <Link key={x.id} href={`/learn?c=${x.slug}`} aria-current={course?.id === x.id ? "page" : undefined}
-              className={`shrink-0 inline-flex items-center gap-2 rounded-2xl border-2 px-3.5 py-2 font-black text-sm ${course?.id === x.id ? "border-gold bg-gold-soft text-gold-deep" : "border-line text-muted"}`}>
+              style={course?.id === x.id ? { borderColor: "var(--t)", background: "var(--t-s)", color: "var(--t-deep)" } : undefined}
+              className={`shrink-0 inline-flex items-center gap-2 rounded-2xl border-2 px-3.5 py-2 font-black text-sm ${course?.id === x.id ? "" : "border-line text-muted"}`}>
               <span aria-hidden>{courseEmoji(x.slug, x.title)}</span>{x.title}</Link>))}
           <Link href="/subjects" className="shrink-0 inline-flex items-center gap-1.5 rounded-2xl border-2 border-dashed border-line px-3.5 py-2 font-black text-sm text-muted"><Icon name="plus" size={16} />{mine.length ? "Subjects" : "Pick subjects"}</Link>
         </nav>
@@ -52,23 +64,25 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
           {!course.enrolled && (
             <div className="card flex items-center justify-between gap-3"><span className="font-bold">You are not enrolled in {course.title}.</span>
               <form action={enrolAction}><input type="hidden" name="course" value={course.id} /><input type="hidden" name="op" value="join" /><button className="btn btn-gold !min-h-10">Enrol</button></form></div>)}
-          <div className="rounded-3xl p-4 text-white flex items-center justify-between gap-3" style={{ background: course.color }}>
-            <div><div className="text-xs font-black uppercase tracking-widest opacity-80">{course.done}/{course.total} lessons</div><h1 className="text-2xl leading-tight">{course.title}</h1></div>
-            <span className="text-4xl" aria-hidden>{courseEmoji(course.slug, course.title)}</span>
+          <div className="rounded-3xl p-4 text-white flex items-center justify-between gap-3 relative overflow-hidden" style={{ background: "linear-gradient(135deg, var(--t-hi) -40%, var(--t) 35%, var(--t-d) 110%)", boxShadow: "0 6px 0 var(--t-d)" }}>
+            <span aria-hidden className="absolute -right-6 -top-6 size-32 rounded-full bg-white/15" /><span aria-hidden className="absolute right-16 -bottom-10 size-24 rounded-full bg-white/10" />
+            <div className="relative"><div className="text-xs font-black uppercase tracking-widest opacity-90">{course.done}/{course.total} lessons</div><h1 className="text-2xl leading-tight">{course.title}</h1></div>
+            <span className="text-4xl float relative" aria-hidden>{courseEmoji(course.slug, course.title)}</span>
           </div>
 
           {!activeMod && (<section aria-label="Modules" className="space-y-3">
             <div className="flex gap-2" role="tablist" aria-label="Semester">{[1, 2, 3].map((n) => (
               <Link key={n} href={`/learn?c=${course.slug}&s=${n}`} aria-current={sem === n ? "page" : undefined}
-                className={`flex-1 text-center rounded-2xl border-2 px-2 py-2 text-xs font-black uppercase tracking-wide ${sem === n ? "border-gold bg-gold-soft text-gold-deep" : "border-line text-muted"}`}>{SEM[n - 1]} semester</Link>))}</div>
+                style={sem === n ? { borderColor: "var(--t)", background: "var(--t-s)", color: "var(--t-deep)" } : undefined}
+                className={`flex-1 text-center rounded-2xl border-2 px-2 py-2 text-xs font-black uppercase tracking-wide ${sem === n ? "" : "border-line text-muted"}`}>{SEM[n - 1]} semester</Link>))}</div>
             {course.modules.filter((x) => x.semester === sem).map((x) => {
               const d = x.lessons.filter((l) => doneIds.has(l.id)).length;
               return (
-                <Link key={x.id} href={`/learn?c=${course.slug}&m=${x.id}`} className="card block space-y-2 hover:border-gold">
-                  <div className="flex items-center justify-between gap-2"><span className="chip">{x.code || "Module"}</span><span className="text-xs font-black text-muted">{x.lessons.length ? `${d}/${x.lessons.length} lessons` : "Coming soon"}</span></div>
+                <Link key={x.id} href={`/learn?c=${course.slug}&m=${x.id}`} className="card block space-y-2 hover:[border-color:var(--t)]">
+                  <div className="flex items-center justify-between gap-2"><span className="chip" style={{ background: "var(--t-s)", color: "var(--t-deep)" }}>{x.code || "Module"}</span><span className="text-xs font-black text-muted">{x.lessons.length ? `${d}/${x.lessons.length} lessons` : "Coming soon"}</span></div>
                   <h2 className="text-lg leading-tight">{x.title}</h2>
                   {x.summary && <p className="text-sm text-muted font-semibold">{x.summary}</p>}
-                  {x.lessons.length > 0 && <ProgressBar value={d} max={x.lessons.length} label={`${x.title} progress`} />}
+                  {x.lessons.length > 0 && <ProgressBar themed value={d} max={x.lessons.length} label={`${x.title} progress`} />}
                 </Link>);
             })}
             {!course.modules.some((x) => x.semester === sem) && <div className="card text-center space-y-2"><Bee pose="study" size={100} /><p className="font-bold">{SEM[sem - 1]} semester modules are coming soon.</p></div>}
@@ -78,23 +92,42 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
             <Link href={`/learn?c=${course.slug}&s=${activeMod.semester}`} className="inline-flex items-center gap-1 text-sm font-black uppercase tracking-wide text-info">← All modules</Link>
             <section aria-label={activeMod.title} className="space-y-1">
               <div className="rounded-2xl border-2 border-line px-4 py-3 text-center"><div className="text-[11px] font-black uppercase tracking-widest text-muted">{activeMod.code}</div><h2 className="text-lg">{activeMod.title}</h2></div>
-              <ol className="flex flex-col items-center py-6">
-                {activeMod.lessons.map((l, i) => {
-                  const done = doneIds.has(l.id), locked = !!l.prerequisite_lesson_id && !doneIds.has(l.prerequisite_lesson_id), current = next?.id === l.id;
-                  const off = OFFSETS[i % OFFSETS.length];
-                  const cls = done ? "node-done" : current ? "node-current" : locked ? "node-locked" : "node-open";
-                  const label = `${l.title}${done ? ", completed" : current ? ", up next" : locked ? ", locked" : ""}`;
-                  return (
-                    <li key={l.id} className="relative flex flex-col items-center w-full pb-9" style={{ transform: `translateX(${off}px)` }}>
-                      {current && <span className="absolute -top-7 z-10 rounded-xl border-2 border-line bg-white px-3 py-1 text-xs font-black uppercase tracking-wider text-gold-deep shadow-[0_3px_0_#e5e5e5] after:content-[''] after:absolute after:left-1/2 after:-bottom-[7px] after:-translate-x-1/2 after:size-3 after:rotate-45 after:bg-white after:border-r-2 after:border-b-2 after:border-line">Start</span>}
-                      {locked ? <span className={`node ${cls}`} aria-label={label}><Icon name="lock" size={30} /></span>
-                        : <Link href={`/lesson/${l.id}`} aria-label={label} className={`node ${cls}`}><Icon name={done ? "check" : current ? "star" : "book"} size={34} /></Link>}
-                      <span className="mt-3 text-sm font-extrabold text-center max-w-[11rem] leading-tight">{l.title}</span>
-                      {l.is_sample && <span className="chip mt-1">Sample</span>}
-                      {current && <span className="absolute pointer-events-none" style={{ [off <= 0 ? "left" : "right"]: "calc(50% + 70px)", top: -24 }}><Bee pose="welcome" size={88} /></span>}
-                    </li>);
-                })}
-              </ol>
+              <div className="track">
+                <div className="track-inner" style={{ height: activeMod.lessons.length * ROW + 30 }}>
+                  {activeMod.lessons.length > 0 && (() => {
+                    const offs = activeMod.lessons.map((_, i) => OFFSETS[i % OFFSETS.length]);
+                    const reached = activeMod.lessons.reduce((m, l, i) => (doneIds.has(l.id) || next?.id === l.id ? i : m), 0);
+                    const H = activeMod.lessons.length * ROW + 30;
+                    return (<svg className="track-svg" width="320" height={H} viewBox={`0 0 320 ${H}`} aria-hidden>
+                      <path d={trackPath(offs, offs.length)} fill="none" stroke="#fff" strokeOpacity=".9" strokeWidth="22" strokeLinecap="round" />
+                      <path d={trackPath(offs, offs.length)} fill="none" stroke="var(--t)" strokeOpacity=".22" strokeWidth="14" strokeLinecap="round" />
+                      <path d={trackPath(offs, offs.length)} fill="none" stroke="#fff" strokeOpacity=".8" strokeWidth="3" strokeDasharray="2 12" strokeLinecap="round" />
+                      <path d={trackPath(offs, reached)} fill="none" stroke="var(--t)" strokeWidth="14" strokeLinecap="round" />
+                      <path d={trackPath(offs, reached)} fill="none" stroke="#fff" strokeOpacity=".55" strokeWidth="3" strokeDasharray="2 12" strokeLinecap="round" />
+                    </svg>);
+                  })()}
+                  <ol>
+                  {activeMod.lessons.map((l, i) => {
+                    const done = doneIds.has(l.id), locked = !!l.prerequisite_lesson_id && !doneIds.has(l.prerequisite_lesson_id), current = next?.id === l.id;
+                    const off = OFFSETS[i % OFFSETS.length];
+                    const cls = done ? "node-done" : current ? "node-current" : locked ? "node-locked" : "node-open";
+                    const label = `${l.title}${done ? ", completed" : current ? ", up next" : locked ? ", locked" : ""}`;
+                    return (
+                      <li key={l.id} className="track-row" style={{ top: i * ROW + 10, transform: `translateX(${off}px)` }}>
+                        {current && <span className="bubble" style={{ top: -22 }}>Start</span>}
+                        <div className={`relative ${!locked ? `float float-${(i % 3) + 1}` : ""}`}>
+                          {current && <span className="halo" aria-hidden />}
+                          {locked ? <span className={`node ${cls}`} aria-label={label}><Icon name="lock" size={30} /></span>
+                            : <Link href={`/lesson/${l.id}`} aria-label={label} className={`node ${cls}`}><Icon name={done ? "check" : current ? "star" : "book"} size={34} /></Link>}
+                        </div>
+                        <span className="mt-3 text-[13px] font-extrabold text-center max-w-[10.5rem] leading-tight bg-white/80 rounded-lg px-1.5 py-0.5">{l.title}</span>
+                        {l.is_sample && <span className="chip mt-1">Sample</span>}
+                        {current && <span className="mascot" style={{ left: off > 0 ? 24 : 208, top: -22 }}><Bee pose="welcome" size={96} /><span className="mascot-shadow" /></span>}
+                      </li>);
+                  })}
+                  </ol>
+                </div>
+              </div>
               {!activeMod.lessons.length && <div className="card text-center space-y-2"><Bee pose="study" size={110} /><p className="font-bold">Lessons for this module are coming soon.</p></div>}
             </section></>)}
           {!course.modules.length && <div className="card text-center space-y-2"><Bee pose="study" size={110} /><p className="font-bold">No lessons here yet.</p><p className="text-sm text-muted">Approved class content will appear on this path.</p></div>}

@@ -5,13 +5,14 @@ import { submitQuizAction, completeLessonAction, reportQuestionAction } from "..
 import { Bee } from "@/components/Bee";
 import { Icon } from "@/components/Icons";
 import { Md, Notice } from "@/components/ui";
+import { themeFor } from "@/lib/theme";
 
 type Q = { id: string; stem: string; options: { id: string; text: string }[] };
 type Result = { question_id: string; chosen: string | null; is_correct: boolean; correct_option_id: string; explanation: string };
 type Out = { score: number; total: number; xp_awarded: number; results: Result[] };
-type Props = { lessonId: string; title: string; body: string; objectives: string[]; sourceRef: string | null; isSample: boolean; backHref: string; questions: Q[]; alreadyDone: boolean };
+type Props = { lessonId: string; title: string; body: string; objectives: string[]; sourceRef: string | null; isSample: boolean; backHref: string; courseSlug: string | null; questions: Q[]; alreadyDone: boolean };
 
-export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSample, backHref, questions, alreadyDone }: Props) {
+export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSample, backHref, courseSlug, questions, alreadyDone }: Props) {
   const [stage, setStage] = useState<"read" | "quiz" | "result">("read");
   const [idx, setIdx] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -44,14 +45,14 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
       <div className="max-w-2xl mx-auto flex items-center gap-4 px-4 h-16">
         <Link href={backHref} aria-label="Leave lesson" className="text-[#afafaf] hover:text-ink"><Icon name="close" size={28} /></Link>
         <div role="progressbar" aria-label="Lesson progress" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} className="flex-1 h-4 rounded-full bg-line overflow-hidden">
-          <div className="h-full rounded-full bg-gold transition-all duration-300 relative" style={{ width: `${progress}%` }}><span className="absolute inset-x-2 top-1 h-1 rounded-full bg-white/40" /></div></div>
+          <div className="h-full rounded-full bar-theme transition-all duration-300 relative" style={{ width: `${progress}%` }}><span className="absolute inset-x-2 top-1 h-1 rounded-full bg-white/40" /></div></div>
       </div>
     </header>);
   const footer = (children: React.ReactNode, tone = "") => (
     <div className={`fixed bottom-0 inset-x-0 z-20 border-t-2 border-line bg-white ${tone}`}><div className="max-w-2xl mx-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))] flex gap-3 items-center">{children}</div></div>);
 
   /* ---------- READ ---------- */
-  if (stage === "read") return (<>
+  if (stage === "read") return (<div className="themed" style={themeFor(courseSlug)}>
     {bar}
     <div className="max-w-2xl mx-auto px-4 pb-32 space-y-4">
       <div className="flex items-center gap-3"><Bee pose="study" size={84} /><div><div className="text-xs font-black uppercase tracking-widest text-muted">Lesson</div><h1 className="text-2xl leading-tight">{title}</h1></div></div>
@@ -61,14 +62,14 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
       {sourceRef && <p className="text-xs text-muted">Source: {sourceRef}</p>}
       {error && <Notice kind="bad">{error}</Notice>}
     </div>
-    {footer(total ? <button className="btn btn-gold w-full !min-h-14 !text-base" onClick={() => { setStage("quiz"); window.scrollTo({ top: 0 }); }}>Start quiz</button>
-      : <button className="btn btn-gold w-full !min-h-14 !text-base" disabled={pending} onClick={complete}>{pending ? "Saving…" : alreadyDone ? "Done (no extra XP)" : "Complete lesson"}</button>)}
-  </>);
+    {footer(total ? <button className="btn btn-theme w-full !min-h-14 !text-base" onClick={() => { setStage("quiz"); window.scrollTo({ top: 0 }); }}>Start quiz</button>
+      : <button className="btn btn-theme w-full !min-h-14 !text-base" disabled={pending} onClick={complete}>{pending ? "Saving…" : alreadyDone ? "Done (no extra XP)" : "Complete lesson"}</button>)}
+  </div>);
 
   /* ---------- QUIZ ---------- */
   if (stage === "quiz" && q) {
     const chosen = answers[q.id];
-    return (<>
+    return (<div className="themed" style={themeFor(courseSlug)}>
       {bar}
       <section className="max-w-2xl mx-auto px-4 pb-32 space-y-5" aria-label="Practice quiz">
         <div className="text-xs font-black uppercase tracking-widest text-muted">Question {idx + 1} of {total}</div>
@@ -84,14 +85,14 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
       </section>
       {footer(<>
         {idx > 0 && <button className="btn" onClick={() => setIdx(idx - 1)}>Back</button>}
-        <button className="btn btn-gold flex-1 !min-h-14 !text-base" disabled={!chosen || pending} onClick={next}>{pending ? "Checking…" : idx + 1 < total ? "Continue" : "Finish"}</button></>)}
-    </>);
+        <button className="btn btn-theme flex-1 !min-h-14 !text-base" disabled={!chosen || pending} onClick={next}>{pending ? "Checking…" : idx + 1 < total ? "Continue" : "Finish"}</button></>)}
+    </div>);
   }
 
   /* ---------- RESULT ---------- */
   const perfect = out && out.score === out.total;
   const gained = out ? out.xp_awarded : xp ?? 0;
-  return (<>
+  return (<div className="themed" style={themeFor(courseSlug)}>
     {bar}
     <div className="max-w-2xl mx-auto px-4 pb-36 space-y-5">
       <div className="text-center space-y-3 pop" role="status">
@@ -123,6 +124,6 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
     </div>
     {footer(<>
       {out && <button className="btn" onClick={retry}>Try again</button>}
-      <Link href={backHref} className="btn btn-gold flex-1 !min-h-14 !text-base">Continue</Link></>)}
-  </>);
+      <Link href={backHref} className="btn btn-theme flex-1 !min-h-14 !text-base">Continue</Link></>)}
+  </div>);
 }

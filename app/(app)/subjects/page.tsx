@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/session";
 import { loadLearn, courseEmoji } from "@/lib/learn";
 import { enrolAction } from "../actions";
 import { ProgressBar } from "@/components/ui";
+import { THEMES } from "@/lib/theme";
 
 export const metadata = { title: "Subjects" };
 export default async function Subjects() {
@@ -14,7 +15,7 @@ export default async function Subjects() {
       <div className="space-y-3">
         {courses.map((c) => (
           <div key={c.id} className="card flex items-center gap-4">
-            <span className="grid place-items-center size-16 rounded-2xl text-3xl shrink-0" style={{ background: c.color }} aria-hidden>{courseEmoji(c.slug, c.title)}</span>
+            <span className="grid place-items-center size-16 rounded-2xl text-3xl shrink-0" style={{ background: `linear-gradient(135deg, ${(THEMES[c.slug] ?? THEMES.default).hi}, ${(THEMES[c.slug] ?? THEMES.default).t})`, boxShadow: `0 4px 0 ${(THEMES[c.slug] ?? THEMES.default).d}` }} aria-hidden>{courseEmoji(c.slug, c.title)}</span>
             <div className="flex-1 min-w-0 space-y-1.5">
               <h2 className="text-lg leading-tight">{c.title}</h2>
               <p className="text-xs text-muted line-clamp-2">{c.description}</p>
