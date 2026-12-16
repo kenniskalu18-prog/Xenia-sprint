@@ -36,7 +36,7 @@ export default async function Settings() {
       </section>
 
       <section className="set-group" aria-labelledby="s-sound">
-        <h2 id="s-sound" className="set-h">Sound and voice</h2>
+        <h2 id="s-sound" className="set-h">Sound</h2>
         <div className="set-card"><SoundSettings /></div>
       </section>
 

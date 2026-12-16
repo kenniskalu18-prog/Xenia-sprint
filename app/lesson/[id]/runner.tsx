@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 import { submitQuizAction, completeLessonAction, reportQuestionAction, checkAnswerAction, type Checked } from "../../(app)/actions";
 import { sfx } from "@/lib/sfx";
-import { speak, stopSpeaking, voiceSupported, autoReadOn } from "@/lib/voice";
+import { stopSpeaking } from "@/lib/voice";
 import { Bee } from "@/components/Bee";
 import { Icon } from "@/components/Icons";
 import { Md, Notice } from "@/components/ui";
@@ -31,13 +31,10 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
   const [hit, setHit] = useState(false);
   const [checked, setChecked] = useState<Record<string, Checked>>({});
   const [checking, setChecking] = useState(false);
-  const [talking, setTalking] = useState(false);
-  const [pending, start] = useTransition();
+    const [pending, start] = useTransition();
   const total = questions.length;
   const q = questions[idx];
-  const readQ = (qq: Q) => { setTalking(true); speak(`${qq.stem}. ${qq.options.map((o, k) => `${String.fromCharCode(65 + k)}. ${o.text}`).join(". ")}`, () => setTalking(false)); };
-  useEffect(() => { if (stage === "quiz" && q && autoReadOn()) readQ(q); return () => stopSpeaking(); // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stage, idx]);
+  useEffect(() => () => stopSpeaking(), []);
   const progress = stage === "read" ? 0 : stage === "result" ? 100 : Math.round((idx / total) * 100);
 
   const submit = (a: Record<string, string>) => start(async () => {
@@ -89,7 +86,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
     const fb = checked[q.id];
     const doCheck = async () => {
       if (!chosen || checking) return;
-      setChecking(true); stopSpeaking(); setTalking(false);
+      setChecking(true); stopSpeaking();
       const r = await checkAnswerAction(q.id, chosen);
       setChecking(false);
       if (!r) { next(); return; }
@@ -101,7 +98,6 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
       <section className="max-w-2xl mx-auto px-4 pb-56 space-y-5" aria-label="Practice quiz">
         <div className="flex items-center justify-between gap-3">
           <div className="text-xs font-black uppercase tracking-widest text-muted">Question {idx + 1} of {total}</div>
-          {voiceSupported() && <button type="button" className={`say ${talking ? "is-on" : ""}`} aria-label={talking ? "Stop reading" : "Read the question aloud"} onClick={() => { if (talking) { stopSpeaking(); setTalking(false); } else readQ(q); }}><Icon name="speaker" size={22} /></button>}
         </div>
         <h2 id={`q-${q.id}`} className="text-2xl leading-snug">{q.stem}</h2>
         {q.image && <figure className="qfig"><img key={q.image} src={`/media/${q.image}`} alt="Diagram for this question." loading="eager" decoding="async" /></figure>}
