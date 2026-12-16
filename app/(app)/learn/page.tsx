@@ -60,7 +60,7 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
           {!activeMod && <LearnPicker courses={pickerCourses} initialSlug={course.slug} initialSem={sem} />}
 
           {activeMod && (<>
-            <section aria-label={activeMod.title} className="space-y-3">
+            <section aria-label={activeMod.title} className="learn-bleed">
               {(() => {
                 const mdone = activeMod.lessons.filter((l) => doneIds.has(l.id)).length, mtot = activeMod.lessons.length;
                 const pics = activeMod.lessons.filter((l) => l.thumb).slice(0, 3).map((l) => `/media/${l.thumb}`);

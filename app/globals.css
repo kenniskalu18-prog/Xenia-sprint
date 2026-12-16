@@ -70,7 +70,7 @@ h1, h2, h3 { font-weight: 900; }
 .bar-theme { background: var(--t); }
 
 /* Learning track */
-.track { position: relative; padding: 24px 0 20px; margin: 0 -16px; border-radius: 28px;
+.track { position: relative; padding: 24px 0 20px; margin: 0; border-radius: 0;
   background:
     radial-gradient(circle at 10% 6%, color-mix(in srgb, var(--t) 20%, transparent) 0 110px, transparent 111px),
     radial-gradient(circle at 96% 30%, color-mix(in srgb, var(--t) 16%, transparent) 0 140px, transparent 141px),
@@ -576,7 +576,7 @@ html[data-theme="dark"] .atlas-sel, html[data-theme="black"] .atlas-sel { backgr
 html[data-theme="dark"] .pct-chip:not(.started), html[data-theme="black"] .pct-chip:not(.started) { background: transparent; color: rgba(255,255,255,.85); }
 
 /* Flat module header (no 3D bar) */
-.mod-hero { display: grid; grid-template-columns: minmax(0, 1fr) 128px; gap: 8px; align-items: center; padding: 20px 14px 20px 20px; border-radius: 26px; background: var(--t); color: #fff; overflow: hidden; position: relative; }
+.mod-hero { display: grid; grid-template-columns: minmax(0, 1fr) 128px; gap: 8px; align-items: center; padding: 22px 16px 44px 20px; border-radius: 0; background: linear-gradient(180deg, var(--t) 0%, var(--t) 74%, color-mix(in srgb, var(--t) 12%, #fff) 100%); color: #fff; overflow: hidden; position: relative; }
 .mod-hero::after { content: ""; position: absolute; right: -40px; top: -50px; width: 190px; height: 190px; border-radius: 50%; background: rgba(255,255,255,.12); pointer-events: none; }
 .mod-hero-text { position: relative; z-index: 1; min-width: 0; }
 .mod-hero-kicker { font-size: 12px; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; opacity: .85; }
@@ -587,7 +587,11 @@ html[data-theme="dark"] .pct-chip:not(.started), html[data-theme="black"] .pct-c
 .mod-hero-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 999px; background: #fff; color: var(--t-d); font-size: 13px; font-weight: 900; }
 .mod-hero-btn:active { opacity: .85; }
 .mod-hero-art { position: relative; z-index: 1; width: 128px; height: 150px; }
-.mod-pic { position: absolute; width: 78px; height: 78px; object-fit: cover; border-radius: 20px; background: #fff; border: 3px solid #fff; }
+.mod-pic { position: absolute; width: 78px; height: 78px; object-fit: cover; border-radius: 16px; background: #fff; border: 0; }
 .mod-pic-0 { right: 0; top: 0; }
 .mod-pic-1 { left: 0; top: 40px; }
 .mod-pic-2 { right: 8px; bottom: 0; }
+
+.learn-bleed { margin: -16px -16px -112px; }
+@media (min-width: 768px) { .learn-bleed { margin-bottom: -40px; } }
+.learn-bleed .track { min-height: 60vh; }
