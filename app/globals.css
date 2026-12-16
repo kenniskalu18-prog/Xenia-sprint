@@ -263,7 +263,9 @@ html, body { overflow-x: clip; touch-action: manipulation; overscroll-behavior-x
 .mc-emoji { position: absolute; left: 50%; top: 56%; transform: translate(-50%,-50%); font-size: 60px; line-height: 1; filter: drop-shadow(0 10px 8px rgba(0,0,0,.3)); }
 .mc-lock { position: absolute; right: 12px; top: 12px; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: rgba(0,0,0,.35); color: #fff; }
 .mcard.is-locked .mc-art { filter: grayscale(.9) brightness(.95); }
-.mc-body { display: flex; flex-direction: column; padding: 14px 16px 16px; flex: 1; }
+.mc-body { position: relative; display: flex; flex-direction: column; padding: 14px 16px 16px; flex: 1; overflow: hidden; }
+.mc-body > * { position: relative; z-index: 1; }
+.mc-body > .mc-num { position: absolute; z-index: 0; right: 10px; bottom: -14px; font-size: 84px; line-height: 1; font-weight: 900; font-style: italic; letter-spacing: -.04em; color: rgba(20,20,40,.06); pointer-events: none; user-select: none; }
 .mc-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 12px; }
 .mc-go { border-radius: 999px; background: var(--t); color: #fff; padding: 6px 13px; font-size: 12.5px; font-weight: 900; box-shadow: 0 3px 0 var(--t-d); }
 .seg button { flex: 1; text-align: center; border-radius: 15px; padding: 10px 8px; font-size: 13px; font-weight: 900; color: #8a8a96; transition: all .2s; }

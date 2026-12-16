@@ -63,6 +63,7 @@ export function LearnPicker({ courses, initialSlug, initialSem }: { courses: PCo
                 {m.locked ? <span className="mc-lock"><Icon name="lock" size={22} /></span> : !soon && <span className="mc-ring"><Ring value={m.d} max={m.n} size={44} stroke={5} /></span>}
               </span>
               <span className="mc-body">
+                <span className="mc-num" aria-hidden>{i + 1}</span>
                 <span className="block text-[17px] font-black leading-tight">{m.title}</span>
                 {m.summary && <span className="mt-1 block text-[12.5px] font-semibold text-muted line-clamp-2">{m.summary}</span>}
                 <span className="mc-foot">
