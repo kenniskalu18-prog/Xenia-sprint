@@ -3,16 +3,32 @@ import { requireUser } from "@/lib/session";
 import { PartQuiz } from "./quiz";
 import type { SecQ } from "@/components/Sections";
 
-export default async function PartQuizPage({ searchParams }: { searchParams: Promise<{ part?: string }> }) {
-  const { part } = await searchParams;
-  const key = (part ?? "").toLowerCase().replace(/[^a-z0-9-]/g, "");
+type SP = { part?: string; t?: string; lv?: string; ty?: string; n?: string };
+const UUID = /^[0-9a-f-]{36}$/i;
+
+export default async function PartQuizPage({ searchParams }: { searchParams: Promise<SP> }) {
+  const sp = await searchParams;
   const { sb } = await requireUser();
-  const { data } = key ? await sb.from("questions").select("id,stem,image,kind,question_options(id,text,position)").contains("parts", [key]).is("model3d", null).limit(60) : { data: [] };
-  const qs: SecQ[] = (data ?? []).map((q) => ({ id: q.id, stem: q.stem, image: q.image, kind: q.kind, options: [...(q.question_options ?? [])].sort((a, b) => a.position - b.position) }));
+  let qs: SecQ[] = []; let title = "Quiz"; let count = 10;
+  if (sp.t) {
+    const ids = sp.t.split(",").filter((x) => UUID.test(x)).slice(0, 40);
+    const lv = ["mixed", "easy", "medium", "hard"].includes(sp.lv ?? "") ? sp.lv! : "mixed";
+    const ty = ["all", "diagrams", "clinical"].includes(sp.ty ?? "") ? sp.ty! : "all";
+    const n = Math.max(1, Math.min(100, Number(sp.n) || 20));
+    const { data } = ids.length ? await sb.rpc("topic_quiz", { p_topics: ids, p_level: lv, p_type: ty, p_n: n }) : { data: [] };
+    qs = (data as SecQ[] | null) ?? []; count = n;
+    const { data: names } = ids.length ? await sb.from("quiz_topics").select("name").in("id", ids) : { data: [] };
+    title = (names ?? []).length > 2 ? `${names![0].name} and ${names!.length - 1} more` : (names ?? []).map((x) => x.name).join(" and ") || "Quiz";
+  } else {
+    const key = (sp.part ?? "").toLowerCase().replace(/[^a-z0-9-]/g, "");
+    const { data } = key ? await sb.from("questions").select("id,stem,image,kind,question_options(id,text,position)").contains("parts", [key]).is("model3d", null).limit(60) : { data: [] };
+    qs = (data ?? []).map((q) => ({ id: q.id, stem: q.stem, image: q.image, kind: q.kind, options: [...(q.question_options ?? [])].sort((a, b) => a.position - b.position) }));
+    title = `${key.replace(/-/g, " ") || "Part"} quiz`; count = 10;
+  }
   return (<div className="space-y-4">
     <Link href="/atlas" className="text-sm font-black text-info">‹ Back to the Atlas</Link>
-    <h1 className="text-3xl capitalize">{key.replace(/-/g, " ") || "Part"} quiz</h1>
-    {qs.length === 0 ? <p className="text-muted font-bold">No questions for this part yet.</p> : <PartQuiz qs={qs} />}
-    <p className="text-xs text-muted font-semibold">Part quizzes are practice only: no hearts lost and no XP.</p>
+    <h1 className="text-3xl capitalize">{title}</h1>
+    {qs.length === 0 ? <p className="text-muted font-bold">No questions match yet.</p> : <PartQuiz qs={qs} count={count} />}
+    <p className="text-xs text-muted font-semibold">Practice only: no hearts lost and no XP.</p>
   </div>);
 }

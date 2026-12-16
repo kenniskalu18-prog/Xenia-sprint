@@ -8,6 +8,7 @@ import { sectionCheckAction, setSectionDoneAction, saveChecksAction, type Checke
 export type SecQ = { id: string; stem: string; image?: string | null; kind?: string; options: { id: string; text: string }[] };
 export type Sec = { id: string; position: number; title: string; body: string; source: "slides" | "textbook" | "both"; textbook_ref: string; videos: { id: string; title: string; channel?: string }[]; summary: string; checks: string[]; models?: { key: string; focus?: string[]; caption?: string }[]; status?: string; questions: SecQ[] };
 
+export const SEC_COLORS = ["#1CB0F6", "#CE82FF", "#FF9600", "#FF4B4B", "#00B894", "#FF6FB5", "#4C6EF5", "#8E5BD9", "#F2B100", "#0FA3A3"];
 const SRC = { slides: "From class slides", textbook: "From the textbook", both: "Slides and textbook" } as const;
 
 function Video({ v }: { v: Sec["videos"][number] }) {
@@ -23,8 +24,8 @@ function Video({ v }: { v: Sec["videos"][number] }) {
   </div>);
 }
 
-export function Practice({ qs }: { qs: SecQ[] }) {
-  const set = useMemo(() => [...qs].sort(() => Math.random() - 0.5).slice(0, 10), [qs]);
+export function Practice({ qs, count = 10 }: { qs: SecQ[]; count?: number }) {
+  const set = useMemo(() => [...qs].sort(() => Math.random() - 0.5).slice(0, count), [qs, count]);
   const [i, setI] = useState(0);
   const [chosen, setChosen] = useState<string | null>(null);
   const [fb, setFb] = useState<Checked | null>(null);
@@ -76,7 +77,7 @@ export function Sections({ lessonId, sections, done: doneIds, ticks: savedTicks 
     {sections.map((s, n) => { const isOpen = open === s.id; const d = done.has(s.id); return (
       <section key={s.id} id={`sec-${s.id}`} className="sec" style={{ scrollMarginTop: 80 }}>
         <button type="button" className="sec-h" aria-expanded={isOpen} onClick={() => openSec(s.id)}>
-          <span className={`sec-n ${d ? "done" : ""}`}>{d ? "✓" : n + 1}</span>
+          <span className={`sec-n ${d ? "done" : ""}`} style={d ? undefined : { background: SEC_COLORS[n % SEC_COLORS.length], borderColor: SEC_COLORS[n % SEC_COLORS.length], color: "#fff" }}>{d ? "✓" : n + 1}</span>
           <span className="flex-1 min-w-0"><span className="block text-lg leading-tight">{s.title}</span>
             <span className="sec-chip">{SRC[s.source]}</span>{s.status && s.status !== "published" && <span className="sec-chip ml-1 !bg-gold-soft !text-gold-deep">Draft preview</span>}</span>
           <span className="text-muted font-black" aria-hidden>{isOpen ? "▲" : "▼"}</span></button>
