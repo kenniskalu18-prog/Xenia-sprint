@@ -113,7 +113,7 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
                           if (i === 0 || i % 3 !== 1 || (cur >= 0 && Math.abs(i - cur) <= 1) || i >= activeMod.lessons.length - 1) return null;
                           const k = Math.floor(i / 3);
                           return k % 2 === 1
-                            ? <span className="decor" style={{ left: off > 0 ? -6 : 258, top: 4 }}><Chest open={done} size={70} /></span>
+                            ? <span className="decor" style={{ left: off > 0 ? -12 : 250, top: 0 }}><Chest tier={(["common", "rare", "epic", "mega"] as const)[(k >> 1) % 4]} open={done} size={84} /></span>
                             : <span className="decor mascot-decor" style={{ left: off > 0 ? -14 : 250, top: -10 }}><Bee pose={(["study", "celebrate", "encourage", "welcome", "congrats"] as const)[(k >> 1) % 5]} size={80} /></span>;
                         })()}
                         {current && <span className="mascot" style={{ left: off > 0 ? 24 : 208, top: -22 }}><Bee pose="welcome" size={96} /><span className="mascot-shadow" /></span>}
