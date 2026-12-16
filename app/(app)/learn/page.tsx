@@ -108,8 +108,14 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
                         </div>
                         <span className="node-label">{l.title}</span>
                         {l.is_sample && <span className="chip mt-1">Sample</span>}
-                        {!current && i % 4 === 3 && i < activeMod.lessons.length - 1 && <span className="decor" style={{ left: off > 0 ? 4 : 250, top: 6 }}><Chest open={done} size={62} /></span>}
-                        {!current && i % 4 === 1 && <span className="decor mascot-decor" style={{ left: off > 0 ? -6 : 236, top: -14 }}><Bee pose={(["study", "celebrate", "encourage", "welcome", "congrats"] as const)[(i >> 2) % 5]} size={84} /></span>}
+                        {(() => {
+                          const cur = activeMod.lessons.findIndex((x) => x.id === next?.id);
+                          if (i === 0 || i % 3 !== 1 || (cur >= 0 && Math.abs(i - cur) <= 1) || i >= activeMod.lessons.length - 1) return null;
+                          const k = Math.floor(i / 3);
+                          return k % 2 === 1
+                            ? <span className="decor" style={{ left: off > 0 ? -6 : 258, top: 4 }}><Chest open={done} size={70} /></span>
+                            : <span className="decor mascot-decor" style={{ left: off > 0 ? -14 : 250, top: -10 }}><Bee pose={(["study", "celebrate", "encourage", "welcome", "congrats"] as const)[(k >> 1) % 5]} size={80} /></span>;
+                        })()}
                         {current && <span className="mascot" style={{ left: off > 0 ? 24 : 208, top: -22 }}><Bee pose="welcome" size={96} /><span className="mascot-shadow" /></span>}
                       </li>);
                   })}

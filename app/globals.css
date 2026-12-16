@@ -374,7 +374,7 @@ a:active, button:active { opacity: .92; }
 .hearts-pill { color: #ef4444; }
 
 /* ---- map v3: calm dark world, sticky unit banner, ticks, checkpoints ---- */
-.unit-banner { position: sticky; top: 3.5rem; z-index: 15; display: flex; align-items: center; gap: 12px; padding: 14px 14px 14px 18px; border-radius: 20px; color: #fff;
+.unit-banner { display: flex; align-items: center; gap: 12px; padding: 14px 14px 14px 18px; border-radius: 20px; color: #fff;
   background: linear-gradient(135deg, var(--t), var(--t-d)); border-bottom: 5px solid var(--t-deep, rgba(0,0,0,.35)); box-shadow: 0 10px 20px -10px color-mix(in srgb, var(--t) 70%, transparent); }
 .unit-kicker { font-size: 12px; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; opacity: .85; }
 .unit-title { font-size: 20px; line-height: 1.15; color: #fff; }
