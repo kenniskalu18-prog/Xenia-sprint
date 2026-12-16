@@ -115,7 +115,25 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
     if (!rest.length) { finish(); return; }
     setOpts(shuffle(pool[rest[0]].options));
   };
-  const startOver = () => { if (window.confirm("Start over? Your saved progress on this quiz will be lost and you will get a fresh set of questions.")) begin(true); };
+  const [confirmOver, setConfirmOver] = useState(false);
+  const [overMs, setOverMs] = useState(0);
+  const OVER_WAIT = 5000;
+  useEffect(() => {
+    if (!confirmOver) { setOverMs(0); return; }
+    const t0 = Date.now(); const t = setInterval(() => { const e = Date.now() - t0; setOverMs(Math.min(OVER_WAIT, e)); if (e >= OVER_WAIT) clearInterval(t); }, 100);
+    return () => clearInterval(t);
+  }, [confirmOver]);
+  const startOver = () => setConfirmOver(true);
+  const overModal = confirmOver ? (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/55 p-4" role="alertdialog" aria-modal="true" aria-labelledby="over-t">
+      <div className="w-full max-w-sm rounded-3xl bg-white p-5 space-y-4 shadow-xl">
+        <h2 id="over-t" className="text-2xl text-bad-dark">Restart this quiz?</h2>
+        <p className="font-bold text-muted text-sm">Your saved progress ({pct}% complete) will be deleted and you will get a fresh set of questions. This cannot be undone.</p>
+        <div className="h-3 rounded-full bg-line overflow-hidden" role="progressbar" aria-label="Wait before you can confirm" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((overMs / OVER_WAIT) * 100)}><div className="h-full rounded-full bg-bad" style={{ width: `${(overMs / OVER_WAIT) * 100}%`, transition: "width .1s linear" }} /></div>
+        <p className="text-xs font-black text-muted text-center">{overMs < OVER_WAIT ? `You can confirm in ${Math.ceil((OVER_WAIT - overMs) / 1000)}s` : "You can confirm now"}</p>
+        <button type="button" className="btn btn-theme w-full !min-h-14" onClick={() => setConfirmOver(false)}>Keep my progress</button>
+        <button type="button" className="btn btn-bad w-full !min-h-12" disabled={overMs < OVER_WAIT || pending} onClick={() => { setConfirmOver(false); begin(true); }}>Yes, restart</button>
+      </div></div>) : null;
   violateRef.current = async (why, msg) => {
     if (busy.current || stage !== "quiz") return; busy.current = true;
     const r = await quizViolationAction(lessonId, why);
@@ -165,7 +183,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
         <button className="btn btn-theme w-full !min-h-14 !text-base relative overflow-hidden" disabled={pending} onClick={() => begin(false)}>
           {answeredN > 0 && <span className="absolute inset-y-0 left-0 bg-black/20 transition-all" style={{ width: `${pct}%` }} aria-hidden />}
           <span className="relative">{pending ? "Loading…" : answeredN > 0 ? `Continue quiz · ${pct}% complete` : alreadyDone ? "Retake quiz" : "Start quiz"}</span></button>
-        {answeredN > 0 && <button type="button" className="w-full text-xs font-bold underline text-muted" onClick={startOver}>Start over with new questions</button>}</div>
+        {answeredN > 0 && <button type="button" className="w-full rounded-xl border-2 border-bad/40 py-2 text-sm font-black text-bad-dark" onClick={startOver}>Restart quiz</button>}{overModal}</div>
       : <button className="btn btn-theme w-full !min-h-14 !text-base" disabled={pending} onClick={complete}>{pending ? "Saving…" : alreadyDone ? "Done (no extra XP)" : "Complete lesson"}</button>)}
   </div>);
 
@@ -243,7 +261,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
       <div className="flex justify-center gap-1.5">{[0, 1, 2, 3, 4].map((i) => <span key={i} className="heart-slot empty"><Icon name="heart" size={30} /></span>)}</div>
       <p className="font-bold text-muted">Next heart in <b className="text-ink"><Countdown secs={nx} /></b>. You get one back every 20 minutes, up to 5.</p>
       <p className="text-sm font-black text-ok-dark">Your quiz is saved at {pct}%. Come back and continue where you stopped.</p>
-      <p className="text-sm font-semibold text-muted">Want one now? Practice: get 5 answers right, with no hearts lost, to earn a heart. Or read the lesson again while you wait.</p>
+      <p className="text-sm font-semibold text-muted">Want one now? Practice: get 7 of 10 right, 10 seconds each, with no hearts lost, to earn a heart. Or read the lesson again while you wait.</p>
     </div>
     {footer(<><Link href="/practice" className="btn btn-theme flex-1 !min-h-14">Practice for a heart</Link><button className="btn flex-1 !min-h-14" onClick={() => { setStage("read"); window.scrollTo({ top: 0 }); }}>Read lesson</button></>)}
   </div>);
