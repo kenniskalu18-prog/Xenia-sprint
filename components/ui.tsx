@@ -43,9 +43,9 @@ export function Md({ text }: { text: string }) {
       out.push(lvl <= 2 ? <h2 key={out.length}>{inline(h[2])}</h2> : <h3 key={out.length}>{inline(h[2])}</h3>);
       i++; continue;
     }
-    const im = /^!\[([^\]]*)\]\((\/lessons\/[a-z0-9\-_/]+\.(?:svg|webp|png|jpg))(?:\s+"([^"]*)")?\)$/i.exec(t);
+    const im = /^!\[([^\]]*)\]\((\/media\/[a-z0-9-]+)(?:\s+"([^"]*)")?\)$/i.exec(t);
     if (im) {
-      // Only same-site /lessons/ images are allowed.
+      // Only same-site /media/ figures are allowed (served to signed-in users only).
       // eslint-disable-next-line @next/next/no-img-element
       out.push(<figure key={out.length} className="fig"><img src={im[2]} alt={im[1]} loading="lazy" />{(im[3] || im[1]) && <figcaption>{im[3] || im[1]}</figcaption>}</figure>);
       i++; continue;
