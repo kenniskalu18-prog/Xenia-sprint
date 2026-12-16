@@ -20,17 +20,59 @@ export function Notice({ kind = "info", children }: { kind?: "info" | "ok" | "ba
   return <div role={kind === "bad" ? "alert" : "status"} className={`rounded-2xl px-4 py-3 text-sm font-bold ${c}`}>{children}</div>;
 }
 export function Md({ text }: { text: string }) {
-  // Minimal, safe markdown: headings, bullets, quotes, bold. No raw HTML is ever rendered.
-  const inline = (s: string) => s.split(/(\*\*[^*]+\*\*)/g).map((p, i) => (p.startsWith("**") ? <strong key={i}>{p.slice(2, -2)}</strong> : p));
-  const out: React.ReactNode[] = []; let list: string[] = [];
-  const flush = () => { if (list.length) { out.push(<ul key={out.length}>{list.map((l, i) => <li key={i}>{inline(l)}</li>)}</ul>); list = []; } };
-  text.split("\n").forEach((line) => {
-    if (line.startsWith("- ")) return void list.push(line.slice(2));
-    flush();
-    if (line.startsWith("## ")) out.push(<h2 key={out.length}>{line.slice(3)}</h2>);
-    else if (line.startsWith("> ")) out.push(<blockquote key={out.length}>{inline(line.slice(2))}</blockquote>);
-    else if (line.trim()) out.push(<p key={out.length}>{inline(line)}</p>);
-  });
-  flush();
+  // Small, safe markdown renderer: headings, bullet/numbered lists, tables, quotes, rules, bold/italic/code.
+  // No raw HTML is ever rendered (everything is built as React nodes).
+  const inline = (s: string): React.ReactNode[] =>
+    s.split(/(\*\*[^*]+\*\*|\*[^*\s][^*]*\*|`[^`]+`)/g).map((p, i) => {
+      if (p.startsWith("**") && p.endsWith("**") && p.length > 4) return <strong key={i}>{p.slice(2, -2)}</strong>;
+      if (p.startsWith("`") && p.endsWith("`") && p.length > 2) return <code key={i}>{p.slice(1, -1)}</code>;
+      if (p.startsWith("*") && p.endsWith("*") && p.length > 2) return <em key={i}>{p.slice(1, -1)}</em>;
+      return p;
+    });
+  const cells = (l: string) => l.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim());
+  const lines = text.replace(/\r/g, "").split("\n");
+  const out: React.ReactNode[] = [];
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    const t = line.trim();
+    if (!t) { i++; continue; }
+    const h = /^(#{1,4})\s+(.*)$/.exec(t);
+    if (h) {
+      const lvl = h[1].length;
+      out.push(lvl <= 2 ? <h2 key={out.length}>{inline(h[2])}</h2> : <h3 key={out.length}>{inline(h[2])}</h3>);
+      i++; continue;
+    }
+    if (/^(-{3,}|\*{3,})$/.test(t)) { out.push(<hr key={out.length} />); i++; continue; }
+    if (t.startsWith("|") && i + 1 < lines.length && /^\|?\s*:?-{2,}/.test(lines[i + 1].trim())) {
+      const head = cells(t); i += 2;
+      const rows: string[][] = [];
+      while (i < lines.length && lines[i].trim().startsWith("|")) { rows.push(cells(lines[i])); i++; }
+      out.push(
+        <div key={out.length} className="tbl-wrap"><table>
+          <thead><tr>{head.map((c, k) => <th key={k}>{inline(c)}</th>)}</tr></thead>
+          <tbody>{rows.map((r, a) => <tr key={a}>{r.map((c, k) => <td key={k}>{inline(c)}</td>)}</tr>)}</tbody>
+        </table></div>
+      );
+      continue;
+    }
+    if (/^[-*•]\s+/.test(t)) {
+      const items: string[] = [];
+      while (i < lines.length && /^[-*•]\s+/.test(lines[i].trim())) { items.push(lines[i].trim().replace(/^[-*•]\s+/, "")); i++; }
+      out.push(<ul key={out.length}>{items.map((x, k) => <li key={k}>{inline(x)}</li>)}</ul>);
+      continue;
+    }
+    if (/^\d+[.)]\s+/.test(t)) {
+      const items: string[] = [];
+      while (i < lines.length && /^\d+[.)]\s+/.test(lines[i].trim())) { items.push(lines[i].trim().replace(/^\d+[.)]\s+/, "")); i++; }
+      out.push(<ol key={out.length}>{items.map((x, k) => <li key={k}>{inline(x)}</li>)}</ol>);
+      continue;
+    }
+    if (t.startsWith(">")) { out.push(<blockquote key={out.length}>{inline(t.replace(/^>\s?/, ""))}</blockquote>); i++; continue; }
+    // paragraph: merge consecutive plain lines
+    const para: string[] = [t]; i++;
+    while (i < lines.length && lines[i].trim() && !/^(#{1,4}\s|[-*•]\s|\d+[.)]\s|>|\|)/.test(lines[i].trim())) { para.push(lines[i].trim()); i++; }
+    out.push(<p key={out.length}>{inline(para.join(" "))}</p>);
+  }
   return <div className="prose-lesson">{out}</div>;
 }

@@ -52,6 +52,15 @@ h1, h2, h3 { font-weight: 900; }
 .prose-lesson h2 { font-size: 1.2rem; font-weight: 900; margin: 1.3rem 0 .4rem; }
 .prose-lesson p, .prose-lesson li { line-height: 1.7; font-weight: 600; }
 .prose-lesson ul { list-style: disc; padding-left: 1.3rem; }
+.prose-lesson h3 { font-size: 1.05rem; font-weight: 900; margin: 1.1rem 0 .3rem; }
+.prose-lesson ol { list-style: decimal; padding-left: 1.4rem; }
+.prose-lesson hr { border: 0; border-top: 2px solid var(--color-line); margin: 1.2rem 0; }
+.prose-lesson code { background: var(--color-gold-soft); padding: .05rem .35rem; border-radius: 6px; font-size: .92em; }
+.prose-lesson .tbl-wrap { overflow-x: auto; margin: .8rem 0; border: 2px solid var(--color-line); border-radius: 14px; }
+.prose-lesson table { border-collapse: collapse; width: 100%; font-size: .92rem; }
+.prose-lesson th { background: var(--color-gold-soft); text-align: left; font-weight: 900; }
+.prose-lesson th, .prose-lesson td { padding: .5rem .7rem; border-bottom: 1px solid var(--color-line); vertical-align: top; font-weight: 600; }
+.prose-lesson tr:last-child td { border-bottom: 0; }
 .prose-lesson blockquote { border-left: 5px solid var(--color-gold); padding: .5rem 1rem; background: var(--color-gold-soft); border-radius: 0 14px 14px 0; color: var(--color-gold-deep); font-weight: 700; }
 
 /* Learning path nodes */
