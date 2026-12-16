@@ -592,6 +592,8 @@ html[data-theme="dark"] .pct-chip:not(.started), html[data-theme="black"] .pct-c
 .mod-pic-1 { left: 0; top: 40px; }
 .mod-pic-2 { right: 8px; bottom: 0; }
 
-.learn-bleed { margin: -16px -16px -112px; }
-@media (min-width: 768px) { .learn-bleed { margin-bottom: -40px; } }
+.learn-bleed { margin: -16px -16px 0; }
+.learn-bleed .track { padding-bottom: 96px; }
+.learn-bleed .track::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 190px; background: linear-gradient(180deg, transparent, #fff 92%); pointer-events: none; }
+html[data-theme="dark"] .learn-bleed .track::after, html[data-theme="black"] .learn-bleed .track::after { display: none; }
 .learn-bleed .track { min-height: 60vh; }
