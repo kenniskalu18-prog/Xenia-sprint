@@ -17,6 +17,8 @@ export function PracticeFlow({ questions, hearts, progress }: { questions: PQ[];
   const [hl, setHl] = useState(hearts);
   const [pr, setPr] = useState(progress);
   const [won, setWon] = useState(false);
+  const [log, setLog] = useState<Record<string, { chosen: string; fb: PracticeResult }>>({});
+  const [view, setView] = useState<number | null>(null);
   const q = questions[idx];
 
   const bar = (
@@ -28,14 +30,14 @@ export function PracticeFlow({ questions, hearts, progress }: { questions: PQ[];
     </div></header>);
   const footer = (c: React.ReactNode) => <div className="fixed bottom-0 inset-x-0 z-20 border-t-2 border-line bg-white"><div className="max-w-2xl mx-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))] flex gap-3 items-center">{c}</div></div>;
 
-  if (hearts >= 5 && !won) return (<div>{bar}<div className="max-w-md mx-auto px-4 pt-6 text-center space-y-4 pb-36"><Bee pose="congrats" size={150} /><h1 className="text-3xl">Hearts are full</h1><p className="font-bold text-muted">You have all 5 hearts. Practice is here for when you run low.</p></div>{footer(<Link href="/learn" className="btn btn-theme w-full !min-h-14">Back to learning</Link>)}</div>);
+  if (hearts >= 5 && !won) return (<div className="themed">{bar}<div className="max-w-md mx-auto px-4 pt-6 text-center space-y-4 pb-36"><Bee pose="congrats" size={150} /><h1 className="text-3xl">Hearts are full</h1><p className="font-bold text-muted">You have all 5 hearts. Practice is here for when you run low.</p></div>{footer(<Link href="/learn" className="btn btn-theme w-full !min-h-14">Back to learning</Link>)}</div>);
 
-  if (won) return (<div>{bar}<div className="max-w-md mx-auto px-4 pt-6 text-center space-y-4 pb-36 pop"><Bee pose="congrats" size={170} /><h1 className="text-3xl">Heart earned!</h1>
+  if (won) return (<div className="themed">{bar}<div className="max-w-md mx-auto px-4 pt-6 text-center space-y-4 pb-36 pop"><Bee pose="congrats" size={170} /><h1 className="text-3xl">Heart earned!</h1>
     <div className="flex justify-center gap-1.5">{[0, 1, 2, 3, 4].map((i) => <span key={i} className={`heart-slot ${i < hl ? "" : "empty"}`}><Icon name="heart" size={32} /></span>)}</div>
     <p className="font-bold text-muted">You now have {hl} of 5 hearts.</p></div>
     {footer(<>{hl < 5 && <button className="btn flex-1 !min-h-14" onClick={() => { setWon(false); setPr(0); setFb(null); setChosen(null); setIdx((i) => i + 1); }}>Practice more</button>}<Link href="/learn" className="btn btn-theme flex-1 !min-h-14">Continue</Link></>)}</div>);
 
-  if (!q) return (<div>{bar}<div className="max-w-md mx-auto px-4 pt-6 text-center space-y-4 pb-36"><Bee pose="encourage" size={150} /><h1 className="text-3xl">No more questions right now</h1><p className="font-bold text-muted">You have used all the practice questions available. Come back later, or finish more lessons. You are at {pr} of {NEED} correct toward your next heart.</p></div>{footer(<Link href="/learn" className="btn btn-theme w-full !min-h-14">Back to learning</Link>)}</div>);
+  if (!q) return (<div className="themed">{bar}<div className="max-w-md mx-auto px-4 pt-6 text-center space-y-4 pb-36"><Bee pose="encourage" size={150} /><h1 className="text-3xl">No more questions right now</h1><p className="font-bold text-muted">You have used all the practice questions available. Come back later, or finish more lessons. You are at {pr} of {NEED} correct toward your next heart.</p></div>{footer(<Link href="/learn" className="btn btn-theme w-full !min-h-14">Back to learning</Link>)}</div>);
 
   const check = async () => {
     if (!chosen || busy) return;
@@ -43,15 +45,33 @@ export function PracticeFlow({ questions, hearts, progress }: { questions: PQ[];
     const r = await practiceAnswerAction(q.id, chosen);
     setBusy(false);
     if (!r) { setIdx((i) => i + 1); setChosen(null); return; }
-    setFb(r); setPr(r.progress); setHl(r.hearts);
+    setFb(r); setPr(r.progress); setHl(r.hearts); setLog((l) => ({ ...l, [q.id]: { chosen, fb: r } }));
     if (r.correct) sfx.correct(); else sfx.wrong();
     if (r.earned) setTimeout(() => sfx.finish(), 400);
   };
   const next = () => { if (fb?.earned) { setWon(true); return; } setFb(null); setChosen(null); setIdx((i) => i + 1); };
 
-  return (<div>{bar}
+  if (view !== null && questions[view]) {
+    const vq = questions[view]; const e = log[vq.id];
+    const back = () => setView(view + 1 >= idx ? null : view + 1);
+    return (<div className="themed">{bar}
+      <section className="max-w-2xl mx-auto px-4 pb-56 space-y-5" aria-label="Review earlier question">
+        <div className="text-xs font-black uppercase tracking-widest text-muted">Reviewing an earlier question</div>
+        <h2 className="text-2xl leading-snug">{vq.stem}</h2>
+        {vq.image && <figure className="qfig"><img src={`/media/${vq.image}`} alt="Diagram for this question." /></figure>}
+        <div className="space-y-3">{vq.options.map((o, k) => { const right = e?.fb.correct_option_id === o.id; const wrong = e?.chosen === o.id && !e.fb.correct; return (
+          <div key={o.id} className={`flex items-center gap-3 rounded-2xl border-2 border-b-4 p-4 font-bold ${right ? "opt-ok" : wrong ? "opt-bad" : "border-line"}`}>
+            <span className={`grid place-items-center size-7 rounded-lg border-2 text-xs font-black ${right ? "border-ok bg-ok text-white" : wrong ? "border-bad bg-bad text-white" : "border-line text-muted"}`}>{right ? "✓" : wrong ? "✗" : String.fromCharCode(65 + k)}</span><span className="flex-1">{o.text}</span></div>); })}</div>
+        {e?.fb.explanation && <div className={`rounded-2xl p-3 text-sm font-bold ${e.fb.correct ? "fb-ok" : "fb-bad"}`}><b>{e.fb.correct ? "Correct!" : "Not quite."}</b> {e.fb.explanation}</div>}
+      </section>
+      {footer(<>{view > 0 && <button className="btn flex-1 !min-h-14" onClick={() => setView(view - 1)}>Previous</button>}<button className="btn btn-theme flex-1 !min-h-14" onClick={back}>{view + 1 >= idx ? "Back to current question" : "Next"}</button></>)}
+    </div>);
+  }
+
+  return (<div className="themed">{bar}
     <section className="max-w-2xl mx-auto px-4 pb-56 space-y-5" aria-label="Practice">
-      <div className="text-xs font-black uppercase tracking-widest text-muted">Practice · {pr} of {NEED} correct for a heart</div>
+      <div className="flex items-center justify-between gap-3"><div className="text-xs font-black uppercase tracking-widest text-muted">Practice · {pr} of {NEED} correct for a heart</div>
+        {idx > 0 && Object.keys(log).length > 0 && <button type="button" className="text-sm font-black text-info" onClick={() => setView(Math.max(0, idx - 1))}>‹ Previous</button>}</div>
       <h2 className="text-2xl leading-snug">{q.stem}</h2>
       {q.image && <figure className="qfig"><img key={q.image} src={`/media/${q.image}`} alt="Diagram for this question." loading="eager" decoding="async" /></figure>}
       <div role="radiogroup" className="space-y-3">
