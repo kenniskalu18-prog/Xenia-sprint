@@ -70,13 +70,7 @@ h1, h2, h3 { font-weight: 900; }
 .bar-theme { background: var(--t); }
 
 /* Learning track */
-.track { position: relative; border-radius: 32px; overflow: hidden; padding: 18px 0 8px;
-  background:
-    radial-gradient(circle at 12% 8%, color-mix(in srgb, var(--t) 22%, transparent) 0 120px, transparent 121px),
-    radial-gradient(circle at 92% 38%, color-mix(in srgb, var(--t) 18%, transparent) 0 150px, transparent 151px),
-    radial-gradient(circle at 8% 78%, color-mix(in srgb, var(--t) 16%, transparent) 0 110px, transparent 111px),
-    radial-gradient(color-mix(in srgb, var(--t) 28%, transparent) 1.5px, transparent 1.6px) 0 0 / 22px 22px,
-    linear-gradient(180deg, var(--t-s), #fff 140%); border: 2px solid color-mix(in srgb, var(--t) 25%, #fff); }
+.track { position: relative; padding: 8px 0; }
 .track-inner { position: relative; width: 320px; margin: 0 auto; }
 .track-svg { position: absolute; inset: 0; pointer-events: none; }
 .track-row { position: absolute; left: 0; width: 320px; height: 150px; display: flex; flex-direction: column; align-items: center; }
@@ -173,7 +167,7 @@ a.node:active { transform: translateY(7px); box-shadow: 0 1px 0 var(--t-d); }
 .seg { display: flex; padding: 5px; gap: 4px; border-radius: 20px; background: #efeff4; box-shadow: inset 0 2px 5px rgba(0,0,0,.08); }
 .seg a { flex: 1; text-align: center; border-radius: 15px; padding: 10px 8px; font-size: 13px; font-weight: 900; letter-spacing: .03em; color: #8a8a96; transition: all .2s; }
 .seg a.on { background: #fff; color: var(--t-deep, #8A6500); box-shadow: 0 4px 10px -2px rgba(0,0,0,.18), 0 -3px 0 var(--t, #FFC800) inset; }
-.pillrow { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 8px; scrollbar-width: none; }
+.pillrow { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px; }
 .pillrow::-webkit-scrollbar { display: none; }
 .pill { flex: 0 0 auto; border-radius: 999px; background: #fff; padding: 8px 15px; font-size: 13px; font-weight: 900; color: #6d6d78; box-shadow: 0 2px 8px -2px rgba(0,0,0,.15), 0 0 0 1.5px #ececf1; transition: all .2s; }
 .pillrow.sm .pill { padding: 6px 12px; font-size: 12px; }
@@ -213,3 +207,16 @@ a.node:active { transform: translateY(7px); box-shadow: 0 1px 0 var(--t-d); }
 .badge-sweep { animation: sweep 3.6s ease-in-out infinite; }
 @keyframes sweep { 0%,55% { transform: translateX(0) skewX(-20deg); } 100% { transform: translateX(190px) skewX(-20deg); } }
 .badge-spark { animation: twinkle 2.2s ease-in-out infinite; }
+
+/* Standard bottom bar */
+.botbar { background: #fff; border-top: 1.5px solid #e9e9ee; box-shadow: 0 -4px 16px rgba(0,0,0,.04); }
+.botbar .tab { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0 6px; color: #9a9aa5; font-size: 11px; font-weight: 800; transition: color .15s; }
+.botbar .tab.is-active { color: #B07F00; }
+.botbar .tab.is-active .tab-pip { background: #FFC800; width: 28px; }
+.botbar .tab-pip { height: 3px; width: 0; border-radius: 3px; transition: width .2s; margin-bottom: 2px; }
+.botbar .tab:active { transform: scale(.94); }
+/* Mascot depth */
+.mascot3d { position: relative; perspective: 600px; flex: none; }
+.mascot3d > .m-body { display: block; animation: m3d 5s ease-in-out infinite; filter: drop-shadow(0 16px 8px rgba(0,0,0,.3)) drop-shadow(0 -2px 0 rgba(255,255,255,.35)); transform-style: preserve-3d; }
+.mascot3d::after { content: ""; position: absolute; left: 12%; right: 12%; bottom: -6px; height: 14px; border-radius: 50%; background: radial-gradient(rgba(0,0,0,.4), transparent 70%); animation: shadow 5s ease-in-out infinite; }
+@keyframes m3d { 0%,100% { transform: translateY(0) rotateY(-14deg) rotateX(4deg); } 50% { transform: translateY(-8px) rotateY(14deg) rotateX(-2deg); } }

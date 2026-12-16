@@ -13,6 +13,7 @@ import { Ring } from "@/components/Ring";
 export const metadata = { title: "Learn" };
 const OFFSETS = [0, 62, 92, 62, 0, -62, -92, -62];
 const ROW = 150;
+const NODE_ICONS = ["book", "flask", "heart", "bulb", "target", "flag"] as const;
 function trackPath(offs: number[], upto: number) {
   const pts = offs.map((o, i) => [160 + o, 46 + i * ROW]);
   let d = `M ${pts[0][0]} ${pts[0][1]}`;
@@ -135,7 +136,7 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
                         <div className={`relative ${!locked ? `float float-${(i % 3) + 1}` : ""}`}>
                           {current && <span className="halo" aria-hidden />}
                           {locked ? <span className={`node ${cls}`} aria-label={label}><Icon name="lock" size={30} /></span>
-                            : <Link href={`/lesson/${l.id}`} aria-label={label} className={`node ${cls}`}><Icon name={done ? "check" : current ? "star" : "book"} size={34} /></Link>}
+                            : <Link href={`/lesson/${l.id}`} aria-label={label} className={`node ${cls}`}><Icon name={done ? "check" : current ? "star" : i === activeMod.lessons.length - 1 ? "trophy" : NODE_ICONS[i % NODE_ICONS.length]} size={34} /></Link>}
                         </div>
                         <span className="mt-3 text-[13px] font-extrabold text-center max-w-[10.5rem] leading-tight bg-white/80 rounded-lg px-1.5 py-0.5">{l.title}</span>
                         {l.is_sample && <span className="chip mt-1">Sample</span>}

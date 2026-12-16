@@ -29,7 +29,7 @@ export default async function Compete({ searchParams }: { searchParams: Promise<
         <div className="relative"><h1 className="text-2xl text-white">Leaderboard</h1>
           <p className="text-sm font-bold text-white/85">{scope === "week" ? "Resets every Monday 00:00 (Africa/Lagos)" : "Lifetime XP"} · your class only</p>
           {me && <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-sm font-black text-white">You are #{me.rank} · {me.xp} XP</p>}</div>
-        <Bee pose="congrats" size={104} />
+        <span className="mascot3d"><span className="m-body"><Bee pose="congrats" size={112} /></span></span>
       </header>
 
       <div className="seg" role="group" aria-label="Period">

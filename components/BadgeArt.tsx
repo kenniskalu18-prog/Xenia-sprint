@@ -21,7 +21,7 @@ const SPEC: Record<string, [keyof typeof PAL, Shape, Glyph]> = {
   brain_power: ["sapphire", "circle", "bolt"], perfectionist: ["gold", "star", "check"], hat_trick: ["emerald", "circle", "t:3x"], flawless_ten: ["sapphire", "star", "t:10"],
   early_start: ["gold", "circle", "sun"], night_owl: ["obsidian", "circle", "moon"], weekend_warrior: ["emerald", "shield", "bolt"],
   xp_500: ["silver", "shield", "bolt"], xp_2000: ["gold", "shield", "bolt"], sharpshooter: ["ruby", "circle", "target"], module_conqueror: ["amethyst", "shield", "check"],
-  master_anatomy: ["amethyst", "star", "book"], master_physiology: ["ruby", "star", "book"], master_biochemistry: ["sapphire", "star", "book"], triple_threat: ["obsidian", "star", "star"],
+  master_anatomy: ["amethyst", "star", "book"], master_physiology: ["ruby", "star", "book"], master_biochemistry: ["sapphire", "star", "book"], triple_threat: ["obsidian", "star", "star"], marathon: ["ember", "star", "bolt"],
 };
 const SHAPE_D: Record<Shape, string> = {
   circle: "M50 5a45 45 0 1 0 .01 0z",
