@@ -61,13 +61,25 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
 
           {activeMod && (<>
             <section aria-label={activeMod.title} className="space-y-3">
-              <div className="unit-banner">
-                <div className="min-w-0">
-                  <div className="unit-kicker">{activeMod.code} · {doneIds.size ? activeMod.lessons.filter((l) => doneIds.has(l.id)).length : 0}/{activeMod.lessons.length} lessons</div>
-                  <h2 className="unit-title">{activeMod.title}</h2>
-                </div>
-                <Link href={`/learn?c=${course.slug}&s=${activeMod.semester}`} className="unit-book" aria-label="All modules"><Icon name="book" size={26} /></Link>
-              </div>
+              {(() => {
+                const mdone = activeMod.lessons.filter((l) => doneIds.has(l.id)).length, mtot = activeMod.lessons.length;
+                const pics = activeMod.lessons.filter((l) => l.thumb).slice(0, 3).map((l) => `/media/${l.thumb}`);
+                if (!pics.length) pics.push(moduleCover(activeMod.code, course.slug));
+                return (
+                  <header className="mod-hero">
+                    <div className="mod-hero-text">
+                      <div className="mod-hero-kicker">{activeMod.code}</div>
+                      <h2 className="mod-hero-title">{activeMod.title}</h2>
+                      <div className="mod-hero-prog" role="progressbar" aria-label="Module progress" aria-valuenow={mdone} aria-valuemin={0} aria-valuemax={mtot}><span style={{ width: `${mtot ? (mdone / mtot) * 100 : 0}%` }} /></div>
+                      <div className="mod-hero-count">{mdone} of {mtot} lessons</div>
+                      <Link href={`/learn?c=${course.slug}&s=${activeMod.semester}`} className="mod-hero-btn"><Icon name="book" size={18} />All modules</Link>
+                    </div>
+                    <div className="mod-hero-art" aria-hidden>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      {pics.map((src, i) => <img key={src} src={src} alt="" className={`mod-pic mod-pic-${i}`} decoding="async" draggable={false} />)}
+                    </div>
+                  </header>);
+              })()}
               <div className="track">
                 <div className="track-inner" style={{ height: activeMod.lessons.length * ROW + 30 }}>
                   {activeMod.lessons.length > 0 && (() => {

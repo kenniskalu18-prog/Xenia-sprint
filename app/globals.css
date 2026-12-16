@@ -574,3 +574,20 @@ html[data-theme="dark"] .atlas-sel, html[data-theme="black"] .atlas-sel { backgr
 .pct-chip { margin-top: 4px; border-radius: 999px; background: #fff; border: 2px solid var(--t); padding: 0 .55rem; font-size: 11px; font-weight: 900; color: var(--t-d); }
 .pct-chip.started { background: var(--t); color: #fff; }
 html[data-theme="dark"] .pct-chip:not(.started), html[data-theme="black"] .pct-chip:not(.started) { background: transparent; color: rgba(255,255,255,.85); }
+
+/* Flat module header (no 3D bar) */
+.mod-hero { display: grid; grid-template-columns: minmax(0, 1fr) 128px; gap: 8px; align-items: center; padding: 20px 14px 20px 20px; border-radius: 26px; background: var(--t); color: #fff; overflow: hidden; position: relative; }
+.mod-hero::after { content: ""; position: absolute; right: -40px; top: -50px; width: 190px; height: 190px; border-radius: 50%; background: rgba(255,255,255,.12); pointer-events: none; }
+.mod-hero-text { position: relative; z-index: 1; min-width: 0; }
+.mod-hero-kicker { font-size: 12px; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; opacity: .85; }
+.mod-hero-title { font-size: 22px; line-height: 1.12; color: #fff; margin: 2px 0 12px; }
+.mod-hero-prog { height: 8px; border-radius: 999px; background: rgba(255,255,255,.3); overflow: hidden; max-width: 190px; }
+.mod-hero-prog span { display: block; height: 100%; border-radius: 999px; background: #fff; }
+.mod-hero-count { font-size: 12px; font-weight: 800; opacity: .9; margin: 6px 0 12px; }
+.mod-hero-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 999px; background: #fff; color: var(--t-d); font-size: 13px; font-weight: 900; }
+.mod-hero-btn:active { opacity: .85; }
+.mod-hero-art { position: relative; z-index: 1; width: 128px; height: 150px; }
+.mod-pic { position: absolute; width: 78px; height: 78px; object-fit: cover; border-radius: 20px; background: #fff; border: 3px solid #fff; }
+.mod-pic-0 { right: 0; top: 0; }
+.mod-pic-1 { left: 0; top: 40px; }
+.mod-pic-2 { right: 8px; bottom: 0; }
