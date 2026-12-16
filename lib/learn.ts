@@ -7,7 +7,7 @@ export type Course = { id: string; slug: string; title: string; description: str
 export async function loadLearn(sb: SupabaseClient, userId: string): Promise<{ courses: Course[]; doneIds: Set<string> }> {
   const [{ data: cs }, { data: ms }, { data: ls }, { data: lp }, { data: en }] = await Promise.all([
     sb.from("courses").select("id,slug,title,description,color").order("position"),
-    sb.from("modules").select("id,title,position,course_id,semester,code,summary").order("semester").order("position"),
+    sb.from("modules").select("id,title,position,course_id,semester,code,summary").not("title", "like", "[SAMPLE]%").order("semester").order("position"),
     sb.from("lessons").select("id,title,position,module_id,prerequisite_lesson_id,is_sample").order("position"),
     sb.from("lesson_progress").select("lesson_id").eq("user_id", userId),
     sb.from("course_enrollments").select("course_id").eq("user_id", userId),

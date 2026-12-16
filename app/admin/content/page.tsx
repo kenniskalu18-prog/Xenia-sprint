@@ -4,34 +4,81 @@ import { AForm, F, StatusButtons, ActionButton } from "@/components/AdminForm";
 import { createCourse, createModule, createLesson, setStatus, publishModule, archiveSamples } from "../actions";
 
 export const metadata = { title: "Content" };
-export default async function Content() {
+type Tab = "live" | "drafts" | "archived";
+const isSample = (t: string) => t.startsWith("[SAMPLE]");
+
+export default async function Content({ searchParams }: { searchParams: Promise<{ tab?: string; c?: string }> }) {
+  const sp = await searchParams;
+  const tab: Tab = sp.tab === "drafts" || sp.tab === "archived" ? sp.tab : "live";
   const { sb, isAdmin } = await requireUser();
   const [{ data: courses }, { data: modules }, { data: lessons }] = await Promise.all([
-    sb.from("courses").select("*").order("position"), sb.from("modules").select("*").order("position"), sb.from("lessons").select("id,title,status,module_id,position,is_sample").order("position")]);
+    sb.from("courses").select("*").order("position"),
+    sb.from("modules").select("*").order("semester").order("position"),
+    sb.from("lessons").select("id,title,status,module_id,position,is_sample").order("position")]);
+  const mods = modules ?? [], ls = lessons ?? [];
+  const bucket = (m: (typeof mods)[number]): Tab => (m.status === "archived" ? "archived" : m.status === "published" && !ls.some((l) => l.module_id === m.id && l.status !== "published" && l.status !== "archived") ? "live" : "drafts");
+  const counts: Record<Tab, number> = { live: 0, drafts: 0, archived: 0 };
+  mods.forEach((m) => counts[bucket(m)]++);
+  const liveSamples = mods.filter((m) => isSample(m.title) && m.status !== "archived").length;
+  const course = courses?.find((c) => c.slug === sp.c);
+  const q = (t: Tab, c?: string) => `/admin/content?tab=${t}${c ? `&c=${c}` : ""}`;
+  const shown = mods.filter((m) => bucket(m) === tab && (!course || m.course_id === course.id));
+  const tabs: [Tab, string][] = [["live", "Published"], ["drafts", "Drafts & in review"], ["archived", "Archived"]];
+
   return (<>
-    <h1 className="text-2xl font-black">Courses, modules and lessons</h1>
-    <p className="text-sm text-muted">Workflow: Draft → In review → Approved → Published → Archived. Editors draft and submit; admins approve and publish. Only published content reaches students.</p>
-    {isAdmin && <ActionButton action={archiveSamples} label="Archive all [SAMPLE] content" confirm="Hide all sample lessons and questions from students?" />}
-    {courses?.map((c) => (
-      <section key={c.id} className="card space-y-3" style={{ borderLeft: `6px solid ${c.color}` }}>
-        <div className="flex flex-wrap justify-between gap-2"><h2 className="font-black text-lg">{c.title} <span className="text-xs text-muted">/{c.slug}</span></h2></div>
-        <StatusButtons action={setStatus} table="courses" id={c.id} status={c.status} isAdmin={isAdmin} />
-        {modules?.filter((m) => m.course_id === c.id).map((m) => (
-          <div key={m.id} className="rounded-xl bg-paper p-3 space-y-2">
-            <div className="font-bold">{m.code ? `${m.code} · ` : ""}{m.title} <span className="chip">semester {m.semester}</span></div>
-            {isAdmin && m.status !== "published" || isAdmin && lessons?.some((l) => l.module_id === m.id && l.status !== "published") ? <ActionButton action={publishModule} id={m.id} label="Publish whole module (course, lessons, questions)" confirm="Publish this module and all its lessons and questions to students? Make sure it has been reviewed." /> : null}
+    <h1 className="text-2xl font-black">Content</h1>
+    {liveSamples > 0 && isAdmin && (
+      <div className="card space-y-2" style={{ borderColor: "var(--color-gold)" }}>
+        <p className="font-bold">{liveSamples} old [SAMPLE] module{liveSamples > 1 ? "s are" : " is"} still visible to students.</p>
+        <ActionButton action={archiveSamples} label="Remove all samples" confirm="Remove all [SAMPLE] modules, lessons and questions from students and from this list?" />
+      </div>)}
+
+    <div className="flex gap-2 overflow-x-auto" role="tablist">
+      {tabs.map(([t, l]) => <Link key={t} role="tab" aria-selected={t === tab} href={q(t, sp.c)} className={`btn !min-h-10 !py-1 whitespace-nowrap ${t === tab ? "btn-gold" : ""}`}>{l} · {counts[t]}</Link>)}
+    </div>
+    <div className="flex gap-2 overflow-x-auto text-sm">
+      <Link href={q(tab)} className={`chip ${!course ? "!bg-gold !text-ink" : ""}`}>All subjects</Link>
+      {courses?.map((c) => <Link key={c.id} href={q(tab, c.slug)} className={`chip ${course?.id === c.id ? "!bg-gold !text-ink" : ""}`}>{c.title}</Link>)}
+    </div>
+    <p className="text-sm text-muted">
+      {tab === "live" && "Students can see these modules."}
+      {tab === "drafts" && "Not visible to students yet. Open a module, check the lessons, then publish it."}
+      {tab === "archived" && "Hidden from students. Restore a module to bring it back to drafts."}
+    </p>
+
+    {shown.length === 0 && <div className="card text-muted">Nothing here.</div>}
+    {shown.map((m) => {
+      const c = courses?.find((x) => x.id === m.course_id);
+      const mls = ls.filter((l) => l.module_id === m.id);
+      const pub = mls.filter((l) => l.status === "published").length;
+      return (
+        <details key={m.id} className="card" style={{ borderLeft: `6px solid ${c?.color ?? "#D6AD18"}` }}>
+          <summary className="cursor-pointer list-none flex flex-wrap items-center justify-between gap-2">
+            <span className="font-black">{m.code ? `${m.code} · ` : ""}{m.title}</span>
+            <span className="flex flex-wrap gap-1 text-xs"><span className="chip">{c?.title}</span><span className="chip">Sem {m.semester}</span><span className="chip">{pub}/{mls.length} lessons live</span></span>
+          </summary>
+          <div className="mt-3 space-y-3">
+            {isAdmin && tab === "drafts" && <ActionButton action={publishModule} id={m.id} label="Publish whole module" confirm="Publish this module with all its lessons and questions to students? Make sure it has been reviewed." />}
             <StatusButtons action={setStatus} table="modules" id={m.id} status={m.status} isAdmin={isAdmin} />
-            <ul className="divide-y divide-line text-sm">{lessons?.filter((l) => l.module_id === m.id).map((l) => (
-              <li key={l.id} className="py-2 flex flex-wrap items-center justify-between gap-2"><span>{l.position}. {l.title} {l.is_sample && <span className="chip">sample</span>}</span>
-                <span className="flex items-center gap-2"><span className="chip">{l.status.replace("_", " ")}</span><Link className="btn !min-h-9 !py-1" href={`/admin/lesson/${l.id}`}>Edit</Link></span></li>))}</ul>
-            <AForm action={createLesson} submit="Add lesson" className="flex flex-wrap items-end gap-2"><input type="hidden" name="module_id" value={m.id} />
-              <F label="New lesson title" name="title" required /><F label="Order" name="position" type="number" defaultValue={99} /></AForm>
-          </div>))}
-        <AForm action={createModule} submit="Add module" className="flex flex-wrap items-end gap-2"><input type="hidden" name="course_id" value={c.id} />
-          <F label="New module title" name="title" required /><F label="Order" name="position" type="number" defaultValue={99} /></AForm>
-      </section>))}
-    <section className="card"><h2 className="font-black mb-2">New course</h2>
-      <AForm action={createCourse} submit="Create course"><div className="grid sm:grid-cols-2 gap-3"><F label="Title" name="title" required /><F label="Slug" name="slug" placeholder="e.g. histology" /></div>
-        <F label="Description" name="description" /><div className="grid grid-cols-2 gap-3"><F label="Accent colour" name="color" type="color" defaultValue="#D6AD18" /><F label="Order" name="position" type="number" defaultValue={9} /></div></AForm></section>
+            <ul className="divide-y divide-line text-sm">{mls.map((l) => (
+              <li key={l.id} className="py-2 flex flex-wrap items-center justify-between gap-2"><span>{l.position}. {l.title}</span>
+                <span className="flex items-center gap-2"><span className="chip">{l.status.replace("_", " ")}</span><Link className="btn !min-h-9 !py-1" href={`/admin/lesson/${l.id}`}>Edit</Link></span></li>))}
+              {mls.length === 0 && <li className="py-2 text-muted">No lessons yet.</li>}</ul>
+            <details><summary className="cursor-pointer font-bold text-sm">+ Add a lesson</summary>
+              <AForm action={createLesson} submit="Add lesson" className="mt-2 flex flex-wrap items-end gap-2"><input type="hidden" name="module_id" value={m.id} />
+                <F label="Lesson title" name="title" required /><F label="Order" name="position" type="number" defaultValue={99} /></AForm></details>
+          </div>
+        </details>);
+    })}
+
+    <details className="card"><summary className="cursor-pointer font-black">+ Add a module or course</summary>
+      <div className="mt-3 space-y-4">
+        {courses?.map((c) => (
+          <AForm key={c.id} action={createModule} submit={`Add module to ${c.title}`} className="flex flex-wrap items-end gap-2"><input type="hidden" name="course_id" value={c.id} />
+            <F label={`New ${c.title} module`} name="title" required /><F label="Order" name="position" type="number" defaultValue={99} /></AForm>))}
+        <AForm action={createCourse} submit="Create course"><div className="grid sm:grid-cols-2 gap-3"><F label="Course title" name="title" required /><F label="Slug" name="slug" placeholder="e.g. histology" /></div>
+          <F label="Description" name="description" /><div className="grid grid-cols-2 gap-3"><F label="Accent colour" name="color" type="color" defaultValue="#D6AD18" /><F label="Order" name="position" type="number" defaultValue={9} /></div></AForm>
+      </div>
+    </details>
   </>);
 }
