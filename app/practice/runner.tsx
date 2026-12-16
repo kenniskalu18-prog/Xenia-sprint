@@ -77,7 +77,7 @@ export function PracticeFlow({ questions, hearts, progress }: { questions: PQ[];
       <div role="radiogroup" className="space-y-3">
         {q.options.map((o, k) => { const on = chosen === o.id; const isRight = fb && fb.correct_option_id === o.id; const isWrong = fb && on && !fb.correct; return (
           <label key={o.id} className={`flex items-center gap-3 rounded-2xl border-2 border-b-4 p-4 font-bold ${fb ? "cursor-default" : "cursor-pointer active:translate-y-px"} ${isRight ? "opt-ok" : isWrong ? "opt-bad shake" : on ? "border-info bg-info-soft text-info-dark" : "border-line"}`}>
-            <input type="radio" name={q.id} className="sr-only" checked={on} disabled={!!fb} onChange={() => { sfx.tap(); setChosen(o.id); }} />
+            <input type="radio" name={q.id} className="sr-only" checked={on} disabled={!!fb} onChange={() => setChosen(o.id)} />
             <span className={`grid place-items-center size-7 rounded-lg border-2 text-xs font-black ${isRight ? "border-ok bg-ok text-white" : isWrong ? "border-bad bg-bad text-white" : on ? "border-info bg-info text-white" : "border-line text-muted"}`} aria-hidden>{isRight ? "✓" : isWrong ? "✗" : String.fromCharCode(65 + k)}</span>
             <span className="flex-1">{o.text}</span></label>); })}
       </div>

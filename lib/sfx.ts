@@ -18,9 +18,15 @@ function tone(c: AudioContext, f0: number, t0: number, dur: number, type: Oscill
   o.connect(g).connect(c.destination); o.start(t0); o.stop(t0 + dur + 0.02);
 }
 function play(fn: (c: AudioContext, t: number) => void) { if (!sfxOn()) return; const c = ac(); if (c) { try { fn(c, c.currentTime + 0.01); } catch {} } }
+/** A struck-bell note: a sine fundamental with two inharmonic partials that fade at different speeds. */
+function bell(c: AudioContext, f: number, t: number, vol = 0.2, len = 1.1) {
+  tone(c, f, t, len, "sine", vol);
+  tone(c, f * 2.76, t, len * 0.55, "sine", vol * 0.35);
+  tone(c, f * 5.4, t, len * 0.28, "sine", vol * 0.14);
+}
 export const sfx = {
   tap: () => play((c, t) => tone(c, 520, t, 0.06, "triangle", 0.12)),
-  correct: () => play((c, t) => { tone(c, 659.25, t, 0.14, "triangle", 0.24); tone(c, 880, t + 0.1, 0.16, "triangle", 0.24); tone(c, 1318.5, t + 0.2, 0.3, "sine", 0.2); }),
+  correct: () => play((c, t) => { bell(c, 1318.5, t, 0.2, 1.0); bell(c, 1975.5, t + 0.11, 0.2, 1.3); }),
   wrong: () => play((c, t) => { tone(c, 220, t, 0.28, "sawtooth", 0.16, 140); tone(c, 165, t + 0.1, 0.3, "square", 0.08, 100); }),
   finish: () => play((c, t) => [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => tone(c, f, t + i * 0.1, 0.32, "triangle", 0.22))),
   badge: () => play((c, t) => [783.99, 987.77, 1174.66, 1567.98].forEach((f, i) => tone(c, f, t + i * 0.12, 0.4, "sine", 0.22))),

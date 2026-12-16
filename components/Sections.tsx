@@ -48,7 +48,7 @@ export function Practice({ qs }: { qs: SecQ[] }) {
     {q.image && <figure className="qfig"><img src={`/media/${q.image}`} alt="Diagram for this question." loading="lazy" /></figure>}
     <div className="space-y-2">{q.options.map((o, k) => { const on = chosen === o.id; const right = fb && fb.correct_option_id === o.id; const wrong = fb && on && !fb.correct; return (
       <label key={o.id} className={`flex items-center gap-3 rounded-2xl border-2 border-b-4 p-3 font-bold ${fb ? "cursor-default" : "cursor-pointer"} ${right ? "opt-ok" : wrong ? "opt-bad" : on ? "border-info bg-info-soft text-info-dark" : "border-line"}`}>
-        <input type="radio" className="sr-only" name={`sp-${q.id}`} checked={on} disabled={!!fb} onChange={() => { sfx.tap(); setChosen(o.id); }} />
+        <input type="radio" className="sr-only" name={`sp-${q.id}`} checked={on} disabled={!!fb} onChange={() => setChosen(o.id)} />
         <span className="grid place-items-center size-6 rounded-md border-2 text-xs font-black border-line text-muted">{String.fromCharCode(65 + k)}</span><span className="flex-1">{o.text}</span></label>); })}</div>
     {fb && <div className={`rounded-2xl p-3 text-sm font-bold ${fb.correct ? "fb-ok" : "fb-bad"}`}><b>{fb.correct ? "Correct!" : "Not quite."}</b> {fb.explanation}</div>}
     {fb ? <button className="btn btn-theme w-full" onClick={() => { setI(i + 1); setChosen(null); setFb(null); }}>{i + 1 < set.length ? "Next" : "See result"}</button>
