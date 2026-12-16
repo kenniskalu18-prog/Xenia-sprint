@@ -11,6 +11,7 @@ import { Avatar } from "@/components/Avatar";
 import { ProgressBar, Notice } from "@/components/ui";
 import { themeFor } from "@/lib/theme";
 import { moduleCover } from "@/lib/moduleArt";
+import LessonArt from "@/components/LessonArt";
 import { LearnPicker, type PCourse } from "@/components/LearnPicker";
 
 export const metadata = { title: "Learn" };
@@ -109,11 +110,11 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
                         <div className={`relative ${!locked ? `float float-${(i % 3) + 1}` : ""}`}>
                           {current && <span className="halo" aria-hidden />}
                           {(() => {
-                            const pic = l.thumb ? `/media/${l.thumb}` : moduleCover(activeMod.code, course.slug);
                             const inner = (<>
                               {/* eslint-disable-next-line @next/next/no-img-element */}
                               {done ? <span className="np-tick" aria-hidden><Icon name="check" size={46} /></span>
-                                : <img className="np-img" src={pic} alt="" loading={i < 4 ? "eager" : "lazy"} decoding="async" draggable={false} />}
+                                : l.thumb ? <img className="np-img" src={`/media/${l.thumb}`} alt="" loading={i < 4 ? "eager" : "lazy"} decoding="async" draggable={false} />
+                                : <LessonArt title={l.title} index={i} />}
                               {!locked && !done && (() => { const pc = quizPct.get(l.id) ?? 0; const C = 2 * Math.PI * 47; return (
                                 <svg className="node-ring" viewBox="0 0 100 100" aria-hidden><circle className="rg-bg" cx="50" cy="50" r="47" /><circle className="rg-fg" cx="50" cy="50" r="47" strokeDasharray={C} strokeDashoffset={C * (1 - pc / 100)} /></svg>); })()}
                               <span className="np-badge" aria-hidden><Icon name={locked ? "lock" : done ? "check" : boss ? "trophy" : current ? "star" : "book"} size={16} /></span>
