@@ -19,7 +19,10 @@ export function LearnPicker({ courses, initialSlug, initialSem }: { courses: PCo
   const idx = Math.max(0, courses.findIndex((c) => c.slug === slug));
   const drag = useRef<{ x: number; moved: boolean } | null>(null);
   const go = (i: number) => setSlug(courses[((i % n) + n) % n].slug);
-  useEffect(() => { history.replaceState(null, "", `/learn?c=${slug}&s=${sem}`); }, [slug, sem]);
+  useEffect(() => {
+    history.replaceState(history.state, "", `/learn?c=${slug}&s=${sem}`);
+    document.cookie = `xs_learn=${slug}.${sem}; path=/; max-age=31536000; samesite=lax`;
+  }, [slug, sem]);
   const off = (i: number) => { let d = i - idx; if (d > n / 2) d -= n; if (d < -n / 2) d += n; return d; };
 
   const mods = course.mods.filter((m) => m.semester === sem);

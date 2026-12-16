@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { cookies } from "next/headers";
 import { requireUser, getStats } from "@/lib/session";
 import { loadLearn, nextLesson } from "@/lib/learn";
 import { enrolAction } from "../actions";
@@ -28,7 +29,11 @@ function trackPath(offs: number[], upto: number) {
 }
 
 export default async function Learn({ searchParams }: { searchParams: Promise<{ c?: string; m?: string; s?: string; l?: string; welcome?: string }> }) {
-  const { c, m: mParam, s: sParam, l: lParam, welcome } = await searchParams;
+  const sp = await searchParams;
+  const saved = ((await cookies()).get("xs_learn")?.value ?? "").split(".");
+  const c = sp.c ?? (saved[0] || undefined);
+  const { m: mParam, l: lParam, welcome } = sp;
+  const sParam = sp.s ?? (sp.c ? undefined : saved[1]);
   const { sb, user, profile } = await requireUser();
   const [{ courses, doneIds }, s, { data: qp }] = await Promise.all([loadLearn(sb, user.id), getStats(), sb.rpc("my_quiz_progress")]);
   const quizPct = new Map(((qp ?? []) as { lesson_id: string; correct: number; total: number }[]).map((r) => [r.lesson_id, r.total ? Math.round((r.correct / r.total) * 100) : 0]));
