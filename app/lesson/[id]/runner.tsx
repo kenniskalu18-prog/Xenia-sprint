@@ -9,6 +9,7 @@ import { Icon } from "@/components/Icons";
 import { Md, Notice } from "@/components/ui";
 import { BadgeUnlock, type NewBadge } from "@/components/BadgeUnlock";
 import { themeFor } from "@/lib/theme";
+import { Countdown } from "@/components/HeartsPill";
 
 type Q = { id: string; stem: string; image?: string | null; options: { id: string; text: string }[] };
 type Result = { question_id: string; chosen: string | null; is_correct: boolean; correct_option_id: string; explanation: string };
@@ -16,7 +17,7 @@ type Out = { score: number; total: number; xp_awarded: number; results: Result[]
 type Props = { lessonId: string; title: string; body: string; objectives: string[]; sourceRef: string | null; isSample: boolean; backHref: string; courseSlug: string | null; questions: Q[]; alreadyDone: boolean; hearts: number; nextIn: number };
 
 export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSample, backHref, courseSlug, questions, alreadyDone, hearts, nextIn }: Props) {
-  const [stage, setStage] = useState<"read" | "quiz" | "result">("read");
+  const [stage, setStage] = useState<"read" | "quiz" | "result" | "out">("read");
   const [idx, setIdx] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [out, setOut] = useState<Out | null>(null);
@@ -25,7 +26,9 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
   const [review, setReview] = useState(false);
   const [reported, setReported] = useState<Record<string, boolean>>({});
   const [badges, setBadges] = useState<NewBadge[]>([]);
-  const [lost, setLost] = useState(0);
+  const [hl, setHl] = useState(hearts);
+  const [nx, setNx] = useState(nextIn);
+  const [hit, setHit] = useState(false);
   const [checked, setChecked] = useState<Record<string, Checked>>({});
   const [checking, setChecking] = useState(false);
   const [talking, setTalking] = useState(false);
@@ -40,9 +43,10 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
   const submit = (a: Record<string, string>) => start(async () => {
     setError(null);
     const r = await submitQuizAction(lessonId, a);
-    if (r.error) setError(r.error); else { setOut(r.data as Out); setStage("result"); sfx.finish(); setReview(false); setBadges(r.badges ?? []); if ((r.badges ?? []).length) setTimeout(() => sfx.badge(), 900); setLost((r as { lost?: number }).lost ?? 0); }
+    if (r.error) setError(r.error); else { setOut(r.data as Out); setStage("result"); sfx.finish(); setReview(false); setBadges(r.badges ?? []); if ((r.badges ?? []).length) setTimeout(() => sfx.badge(), 900); }
   });
   const next = () => {
+    if (hl <= 0) { setStage("out"); return; }
     if (idx + 1 < total) setIdx(idx + 1); else submit(answers);
   };
   const retry = () => { setOut(null); setAnswers({}); setChecked({}); setIdx(0); setStage("quiz"); setReview(false); window.scrollTo({ top: 0 }); };
@@ -57,6 +61,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
         <Link href={backHref} aria-label="Leave lesson" className="text-[#afafaf] hover:text-ink"><Icon name="close" size={28} /></Link>
         <div role="progressbar" aria-label="Lesson progress" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} className="flex-1 h-4 rounded-full bg-line overflow-hidden">
           <div className="h-full rounded-full bar-theme transition-all duration-300 relative" style={{ width: `${progress}%` }}><span className="absolute inset-x-2 top-1 h-1 rounded-full bg-white/40" /></div></div>
+        <span className={`hearts-pill text-lg ${hit ? "shake" : ""}`} aria-label={`${hl} hearts left`}><Icon name="heart" size={28} />{hl}</span>
       </div>
     </header>);
   const footer = (children: React.ReactNode, tone = "") => (
@@ -73,7 +78,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
       {sourceRef && <p className="text-xs text-muted">Source: {sourceRef}</p>}
       {error && <Notice kind="bad">{error}</Notice>}
     </div>
-    {footer(total && hearts <= 0 ? <div className="w-full text-center"><div className="font-black text-bad flex items-center justify-center gap-2"><Icon name="heart" size={22} />Out of hearts</div><p className="text-sm text-muted font-semibold">You can keep reading. A heart is back in about {Math.max(1, Math.ceil(nextIn / 60))} min.</p></div>
+    {footer(total && hl <= 0 ? <div className="w-full text-center"><div className="font-black text-bad flex items-center justify-center gap-2"><Icon name="heart" size={22} />Out of hearts</div><p className="text-sm text-muted font-semibold">You can keep reading. A heart is back in about {Math.max(1, Math.ceil(nx / 60))} min.</p></div>
       : total ? <button className="btn btn-theme w-full !min-h-14 !text-base" onClick={() => { setStage("quiz"); window.scrollTo({ top: 0 }); }}>Start quiz</button>
       : <button className="btn btn-theme w-full !min-h-14 !text-base" disabled={pending} onClick={complete}>{pending ? "Saving…" : alreadyDone ? "Done (no extra XP)" : "Complete lesson"}</button>)}
   </div>);
@@ -89,7 +94,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
       setChecking(false);
       if (!r) { next(); return; }
       setChecked((c) => ({ ...c, [q.id]: r }));
-      if (r.correct) sfx.correct(); else sfx.wrong();
+      if (r.correct) sfx.correct(); else { sfx.wrong(); if (r.hearts != null) { setHl(r.hearts); setNx(r.next_in ?? 0); } setHit(true); setTimeout(() => setHit(false), 500); }
     };
     return (<div className="themed" style={themeFor(courseSlug)}>
       {bar}
@@ -125,6 +130,19 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
     </div>);
   }
 
+  /* ---------- OUT OF HEARTS ---------- */
+  if (stage === "out") return (<div className="themed" style={themeFor(courseSlug)}>
+    {bar}
+    <div className="max-w-md mx-auto px-4 pb-40 text-center space-y-4 pt-6">
+      <Bee pose="encourage" size={150} />
+      <h1 className="text-3xl">Out of hearts</h1>
+      <div className="flex justify-center gap-1.5">{[0, 1, 2, 3, 4].map((i) => <span key={i} className="heart-slot empty"><Icon name="heart" size={30} /></span>)}</div>
+      <p className="font-bold text-muted">Next heart in <b className="text-ink"><Countdown secs={nx} /></b>. You get one back every 20 minutes, up to 5.</p>
+      <p className="text-sm font-semibold text-muted">While you wait, read the lesson again. It is the best way to fix the answers you missed.</p>
+    </div>
+    {footer(<><Link href={backHref} className="btn flex-1 !min-h-14">Back to map</Link><button className="btn btn-theme flex-1 !min-h-14" onClick={() => { setAnswers({}); setChecked({}); setIdx(0); setStage("read"); window.scrollTo({ top: 0 }); }}>Read lesson</button></>)}
+  </div>);
+
   /* ---------- RESULT ---------- */
   const perfect = out && out.score === out.total;
   const bossLost = !!out?.boss && out.passed === false;
@@ -143,7 +161,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
           <div className="rounded-2xl border-2 border-gold bg-gold-soft p-3"><div className="text-[11px] font-black uppercase tracking-widest text-gold-deep">XP earned</div><div className="text-2xl font-black flex items-center justify-center gap-1 text-gold-deep"><Icon name="bolt" size={24} />{gained}</div></div>
           <div className="rounded-2xl border-2 border-ok bg-ok-soft p-3"><div className="text-[11px] font-black uppercase tracking-widest text-ok-dark">Accuracy</div><div className="text-2xl font-black text-ok-dark">{out ? Math.round((out.score / out.total) * 100) : 100}%</div></div>
         </div>
-        {lost > 0 && <p className="text-sm font-black text-bad flex items-center justify-center gap-1"><Icon name="heart" size={18} />You lost {lost} {lost === 1 ? "heart" : "hearts"}. They come back every 20 minutes.</p>}
+        {hl < 5 && <p className="text-sm font-black text-bad flex items-center justify-center gap-1"><Icon name="heart" size={18} />{hl} {hl === 1 ? "heart" : "hearts"} left. One comes back every 20 minutes.</p>}
         {gained === 0 && <p className="text-xs text-muted font-semibold">XP is awarded once per milestone, so repeats don&apos;t add more.</p>}
       </div>
       {out && <>
@@ -165,7 +183,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
       {error && <Notice kind="bad">{error}</Notice>}
     </div>
     {footer(<>
-      {out && <button className="btn" onClick={retry} disabled={hearts - lost <= 0} title={hearts - lost <= 0 ? "Out of hearts" : undefined}>{hearts - lost <= 0 ? "Out of hearts" : "Try again"}</button>}
+      {out && <button className="btn" onClick={retry} disabled={hl <= 0} title={hl <= 0 ? "Out of hearts" : undefined}>{hl <= 0 ? "Out of hearts" : "Try again"}</button>}
       <Link href={backHref} className="btn btn-theme flex-1 !min-h-14 !text-base">Continue</Link></>)}
   </div>);
 }

@@ -20,9 +20,7 @@ export async function submitQuizAction(lessonId: string, answers: Record<string,
   const sb = await supabaseServer();
   const res = await withNewBadges(sb, async () => await sb.rpc("submit_quiz", { p_lesson: lessonId, p_answers: answers }));
   if ("data" in res && res.data) {
-    const wrong = ((res.data as { results?: { is_correct: boolean }[] }).results ?? []).filter((r) => !r.is_correct).length;
-    const { data: h } = await sb.rpc("lose_hearts", { p_wrong: wrong });
-    return { ...res, hearts: (h as { hearts: number; next_in: number } | null) ?? null, lost: Math.min(5, Math.floor(wrong / 4)) };
+    return res;
   }
   return res;
 }
@@ -59,9 +57,15 @@ export async function updateProfileAction(fd: FormData) {
   revalidatePath("/", "layout");
 }
 
-export type Checked = { correct: boolean; correct_option_id: string; explanation: string };
+export type Checked = { correct: boolean; correct_option_id: string; explanation: string; hearts?: number; next_in?: number };
 export async function checkAnswerAction(questionId: string, optionId: string): Promise<Checked | null> {
   const sb = await supabaseServer();
   const { data } = await sb.rpc("check_answer", { p_question: questionId, p_option: optionId });
-  return (data as Checked | null) ?? null;
+  const r = (data as Checked | null) ?? null;
+  if (r && !r.correct) {
+    const { data: h } = await sb.rpc("lose_heart");
+    const hh = h as { hearts: number; next_in: number } | null;
+    if (hh) { r.hearts = hh.hearts; r.next_in = hh.next_in; }
+  }
+  return r;
 }
