@@ -10,7 +10,8 @@ export const viewport: Viewport = { themeColor: "#FFC800", width: "device-width"
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={nunito.variable}>
+    <html lang="en" className={nunito.variable} suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem("xs-theme");if(t==="dark"||t==="black")document.documentElement.dataset.theme=t}catch(e){}` }} /></head>
       <body>
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:p-3 focus:bg-white">Skip to content</a>
         {children}

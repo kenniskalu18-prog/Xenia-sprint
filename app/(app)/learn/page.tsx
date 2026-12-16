@@ -74,8 +74,9 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
                     const reached = activeMod.lessons.reduce((m, l, i) => (doneIds.has(l.id) || next?.id === l.id ? i : m), 0);
                     const H = activeMod.lessons.length * ROW + 30;
                     return (<svg className="track-svg" width="320" height={H} viewBox={`0 0 320 ${H}`} aria-hidden>
-                      <path d={trackPath(offs, offs.length)} fill="none" stroke="#fff" strokeOpacity=".09" strokeWidth="16" strokeLinecap="round" />
-                      <path d={trackPath(offs, offs.length)} fill="none" stroke="#fff" strokeOpacity=".28" strokeWidth="3" strokeDasharray="1 12" strokeLinecap="round" />
+                      <path d={trackPath(offs, offs.length)} fill="none" stroke="#fff" strokeOpacity=".9" strokeWidth="22" strokeLinecap="round" />
+                      <path d={trackPath(offs, offs.length)} fill="none" stroke="var(--t)" strokeOpacity=".22" strokeWidth="14" strokeLinecap="round" />
+                      <path d={trackPath(offs, offs.length)} fill="none" stroke="#fff" strokeOpacity=".8" strokeWidth="3" strokeDasharray="2 12" strokeLinecap="round" />
                       <path d={trackPath(offs, reached)} fill="none" stroke="var(--t)" strokeWidth="14" strokeLinecap="round" />
                       <path d={trackPath(offs, reached)} fill="none" stroke="#fff" strokeOpacity=".5" strokeWidth="3" strokeDasharray="1 12" strokeLinecap="round" />
                     </svg>);

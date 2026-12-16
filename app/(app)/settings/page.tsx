@@ -3,6 +3,7 @@ import { requireUser, getHearts } from "@/lib/session";
 import { updateProfileAction } from "../actions";
 import { signOut } from "../../(auth)/actions";
 import { Icon, type IconName } from "@/components/Icons";
+import { ThemePicker } from "@/components/ThemePicker";
 
 export const metadata = { title: "Settings" };
 
@@ -24,6 +25,14 @@ export default async function Settings() {
         <Link href="/profile" aria-label="Back to profile" className="grid place-items-center size-10 rounded-xl border-2 border-line text-muted hover:bg-snow"><Icon name="back" size={20} /></Link>
         <h1 className="text-2xl">Settings</h1>
       </div>
+
+      <section className="set-group" aria-labelledby="s-look">
+        <h2 id="s-look" className="set-h">Appearance</h2>
+        <div className="set-card space-y-3">
+          <ThemePicker />
+          <p className="text-xs text-muted">Saved on this device. Black uses a pure black background and saves battery on OLED screens.</p>
+        </div>
+      </section>
 
       <form action={updateProfileAction} className="space-y-6">
         <section className="set-group" aria-labelledby="s-account">
