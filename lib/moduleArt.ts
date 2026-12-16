@@ -1,15 +1,8 @@
-// Picks a topic emoji and a pattern for a module thumbnail from its title/code. Purely cosmetic.
-const RULES: [RegExp, string][] = [
-  [/lower limb|leg|thigh|foot/, "🦵"], [/upper limb|arm|hand|shoulder/, "💪"], [/embryo|develop/, "🧬"], [/histolog|cytolog|\bcell/, "🔬"],
-  [/thorax|respir|lung/, "🫁"], [/head|neck|face|skull/, "🧠"], [/neuro|nervous|brain/, "🧠"], [/abdom|pelvi|perine/, "🫃"],
-  [/heart|cardio|circulat/, "🫀"], [/blood|haem|hem/, "🩸"], [/kidney|renal|urin/, "🫘"], [/digest|gastro|gut|liver/, "🍽️"],
-  [/endocrin|hormon/, "⚗️"], [/enzyme/, "⚗️"], [/metabol|bioenerg/, "🔥"], [/protein|amino|peptide/, "🧬"], [/carbohydrate|glucose|sugar/, "🍞"],
-  [/lipid|fat/, "🧈"], [/vitamin|nutri/, "🥗"], [/genet|dna|rna|nucleic/, "🧬"], [/water|electrolyte|fluid|acid|buffer|ph\b/, "💧"],
-  [/membrane|transport|cell/, "🧫"], [/muscle|muscul/, "💪"], [/bone|osteo|skelet/, "🦴"], [/general|introduct|fundament|basic/, "📘"],
-];
-export function moduleEmoji(title: string, code: string, fallback: string) {
-  const k = `${title} ${code}`.toLowerCase();
-  for (const [re, e] of RULES) if (re.test(k)) return e;
-  return fallback;
-}
-export const ART_VARIANTS = 4;
+// Cover pictures (real figures from class material) served via /media/<name>. Module covers fall back to the subject cover.
+const MODULE: Record<string, string> = {
+  "ana 201a": "ul-regions", "ana 201b": "cover-ana-201b", "ana 203": "cover-ana-203", "ana 205": "cover-ana-205",
+  "phs 203": "cover-phs-203", "bch 201": "cover-bch-201", "bch 205": "cover-bch-205", "bch 209": "cover-bch-209",
+};
+const SUBJECT: Record<string, string> = { anatomy: "planes-osmosis", physiology: "cover-physiology", biochemistry: "cover-biochemistry" };
+export const subjectCover = (slug: string) => `/media/${SUBJECT[slug] ?? "planes-osmosis"}`;
+export const moduleCover = (code: string, slug: string) => `/media/${MODULE[(code || "").toLowerCase().trim()] ?? SUBJECT[slug] ?? "planes-osmosis"}`;

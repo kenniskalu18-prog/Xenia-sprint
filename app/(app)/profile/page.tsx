@@ -9,7 +9,7 @@ export const metadata = { title: "Profile" };
 export default async function Profile() {
   const { sb, user, profile, isStaff } = await requireUser();
   const [s, { data: events }, { count }] = await Promise.all([
-    getStats(), sb.from("xp_events").select("id,amount,reason,created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(15),
+    getStats(), sb.from("xp_events").select("id,amount,reason,created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(40),
     sb.from("user_achievements").select("code", { count: "exact", head: true })]);
   const tiles: { label: string; value: number; icon: IconName; color: string }[] = [
     { label: "Day streak", value: s?.current_streak ?? 0, icon: "fire", color: "text-orange-500" },
@@ -34,10 +34,12 @@ export default async function Profile() {
           <select id="goal" name="goal" defaultValue={profile.daily_goal_lessons} className="input">{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n} {n === 1 ? "lesson" : "lessons"} a day</option>)}</select></div>
         <label className="flex items-center gap-3 font-bold"><input type="checkbox" name="visible" defaultChecked={profile.show_on_leaderboards} className="size-6 accent-[#d9a600]" /> Show me on class leaderboards</label>
         <button className="btn btn-gold w-full">Save changes</button></form>
-      <section className="card"><h2 className="text-lg mb-2">Recent XP</h2>
-        {events?.length ? <ul className="divide-y-2 divide-line text-sm">{events.map((e) => (
-          <li key={e.id} className="flex justify-between py-2"><span className="font-bold capitalize">{e.reason.replaceAll("_", " ")}</span><span className="font-black text-gold-deep">+{e.amount} XP <span className="text-muted font-semibold">{new Date(e.created_at).toLocaleDateString("en-GB")}</span></span></li>))}</ul>
-          : <p className="text-sm text-muted">No XP yet. Complete a lesson to start your ledger.</p>}</section>
+      <details className="card xpdrop">
+        <summary><span className="text-lg font-black">Recent XP</span><span className="xp-count">{events?.length ?? 0} entries</span><span className="xp-chev" aria-hidden /></summary>
+        {events?.length ? <ul className="xp-list" tabIndex={0} aria-label="Recent XP entries">{events.map((e) => (
+          <li key={e.id}><span className="font-bold capitalize">{e.reason.replaceAll("_", " ")}</span><span className="font-black text-gold-deep whitespace-nowrap">+{e.amount} XP <span className="text-muted font-semibold">{new Date(e.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span></span></li>))}</ul>
+          : <p className="text-sm text-muted mt-2">No XP yet. Complete a lesson to start your ledger.</p>}
+      </details>
       {isStaff && <Link href="/admin" className="btn w-full">Open admin console</Link>}
       <form action={signOut}><button className="btn w-full !text-bad">Sign out</button></form>
     </div>);

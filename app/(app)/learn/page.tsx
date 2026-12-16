@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { requireUser, getStats } from "@/lib/session";
-import { loadLearn, nextLesson, courseEmoji } from "@/lib/learn";
+import { loadLearn, nextLesson } from "@/lib/learn";
 import { enrolAction } from "../actions";
 import { Bee } from "@/components/Bee";
 import { Icon } from "@/components/Icons";
+import { ScrollToNode } from "@/components/ScrollToNode";
 import { Avatar } from "@/components/Avatar";
 import { ProgressBar, Notice } from "@/components/ui";
 import { themeFor } from "@/lib/theme";
@@ -23,8 +24,8 @@ function trackPath(offs: number[], upto: number) {
   return d;
 }
 
-export default async function Learn({ searchParams }: { searchParams: Promise<{ c?: string; m?: string; s?: string; welcome?: string }> }) {
-  const { c, m: mParam, s: sParam, welcome } = await searchParams;
+export default async function Learn({ searchParams }: { searchParams: Promise<{ c?: string; m?: string; s?: string; l?: string; welcome?: string }> }) {
+  const { c, m: mParam, s: sParam, l: lParam, welcome } = await searchParams;
   const { sb, user, profile } = await requireUser();
   const [{ courses, doneIds }, s, { data: board }, { data: ann }] = await Promise.all([
     loadLearn(sb, user.id), getStats(),
@@ -40,7 +41,7 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
   const rows = (board ?? []) as { rank: number; display_name: string; avatar: string; xp: number; is_me: boolean }[];
   const pickerList = course && !mine.some((x) => x.id === course.id) ? [...mine, course] : mine;
   const pickerCourses: PCourse[] = pickerList.map((x) => ({
-    id: x.id, slug: x.slug, title: x.title, emoji: courseEmoji(x.slug, x.title), enrolled: x.enrolled, total: x.total, done: x.done,
+    id: x.id, slug: x.slug, title: x.title, enrolled: x.enrolled, total: x.total, done: x.done,
     mods: x.modules.map((m, mi) => {
       const prev = x.modules.slice(0, mi).find((p) => p.lessons.length > 0 && p.lessons.some((l) => !doneIds.has(l.id)));
       return { id: m.id, code: m.code, title: m.title, summary: m.summary, semester: m.semester, n: m.lessons.length, d: m.lessons.filter((l) => doneIds.has(l.id)).length, locked: !!prev && m.lessons.length > 0, lockedBy: prev?.code || prev?.title || "the previous module" };
@@ -81,18 +82,20 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
                     </svg>);
                   })()}
                   <ol>
+                  {(() => { const t = lParam && activeMod.lessons.some((x) => x.id === lParam) ? lParam : next?.id; return t ? <ScrollToNode id={`node-${t}`} /> : null; })()}
                   {activeMod.lessons.map((l, i) => {
                     const done = doneIds.has(l.id), locked = !!l.prerequisite_lesson_id && !doneIds.has(l.prerequisite_lesson_id), current = next?.id === l.id;
                     const off = OFFSETS[i % OFFSETS.length];
-                    const cls = done ? "node-done" : current ? "node-current" : locked ? "node-locked" : "node-open";
+                    const boss = l.title.startsWith("Final Boss");
+                    const cls = boss ? (done ? "node-done" : locked ? "node-locked" : "node-boss") : done ? "node-done" : current ? "node-current" : locked ? "node-locked" : "node-open";
                     const label = `${l.title}${done ? ", completed" : current ? ", up next" : locked ? ", locked" : ""}`;
                     return (
-                      <li key={l.id} className="track-row" style={{ top: i * ROW + 10, transform: `translateX(${off}px)` }}>
-                        {current && <span className="bubble" style={{ top: -22 }}>Start</span>}
+                      <li key={l.id} id={`node-${l.id}`} className="track-row" style={{ top: i * ROW + 10, transform: `translateX(${off}px)` }}>
+                        {boss && !done && !locked ? <span className="bubble boss-bubble" style={{ top: -22 }}>BOSS</span> : current && <span className="bubble" style={{ top: -22 }}>Start</span>}
                         <div className={`relative ${!locked ? `float float-${(i % 3) + 1}` : ""}`}>
                           {current && <span className="halo" aria-hidden />}
                           {locked ? <span className={`node ${cls}`} aria-label={label}><Icon name="lock" size={30} /></span>
-                            : <Link href={`/lesson/${l.id}`} aria-label={label} className={`node ${cls}`}><Icon name={done ? "check" : current ? "star" : i === activeMod.lessons.length - 1 ? "trophy" : NODE_ICONS[i % NODE_ICONS.length]} size={34} /></Link>}
+                            : <Link href={`/lesson/${l.id}`} aria-label={label} className={`node ${cls}`}><Icon name={done ? "check" : boss ? "trophy" : current ? "star" : NODE_ICONS[i % NODE_ICONS.length]} size={34} /></Link>}
                         </div>
                         <span className="mt-3 text-[13px] font-extrabold text-center max-w-[10.5rem] leading-tight bg-white/80 rounded-lg px-1.5 py-0.5">{l.title}</span>
                         {l.is_sample && <span className="chip mt-1">Sample</span>}

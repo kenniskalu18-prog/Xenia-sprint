@@ -1,67 +1,47 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { themeFor } from "@/lib/theme";
-import { moduleEmoji } from "@/lib/moduleArt";
+import { moduleCover, subjectCover } from "@/lib/moduleArt";
 import { Ring } from "@/components/Ring";
 import { Icon } from "@/components/Icons";
 import { enrolAction } from "@/app/(app)/actions";
 
 export type PMod = { id: string; code: string; title: string; summary: string; semester: number; n: number; d: number; locked: boolean; lockedBy: string };
-export type PCourse = { id: string; slug: string; title: string; emoji: string; enrolled: boolean; total: number; done: number; mods: PMod[] };
+export type PCourse = { id: string; slug: string; title: string; enrolled: boolean; total: number; done: number; mods: PMod[] };
 const SEM = ["First", "Second", "Third"];
 
 export function LearnPicker({ courses, initialSlug, initialSem }: { courses: PCourse[]; initialSlug: string; initialSem: number }) {
   const [slug, setSlug] = useState(initialSlug);
   const [sem, setSem] = useState(initialSem);
   const course = courses.find((c) => c.slug === slug) ?? courses[0];
-  const wheel = useRef<HTMLDivElement>(null);
-  const settle = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const fromScroll = useRef(false);
-
-  // Coverflow: scale / rotate / fade each card by its distance from the centre.
-  const paint = useCallback(() => {
-    const el = wheel.current; if (!el) return;
-    const mid = el.scrollLeft + el.clientWidth / 2;
-    el.querySelectorAll<HTMLElement>(".wc").forEach((c) => {
-      const d = (c.offsetLeft + c.offsetWidth / 2 - mid) / c.offsetWidth, a = Math.min(Math.abs(d), 2);
-      c.style.transform = `translateY(${a * a * 7}px) translateZ(${-a * 70}px) rotateY(${-Math.max(-1.6, Math.min(1.6, d)) * 34}deg) scale(${1 - a * 0.13})`;
-      c.style.opacity = String(Math.max(0.45, 1 - a * 0.25));
-      c.style.zIndex = String(10 - Math.round(a * 4));
-    });
-  }, []);
-  const centre = useCallback((i: number, smooth = true) => {
-    const el = wheel.current, c = el?.querySelectorAll<HTMLElement>(".wc")[i]; if (!el || !c) return;
-    el.scrollTo({ left: c.offsetLeft - (el.clientWidth - c.offsetWidth) / 2, behavior: smooth ? "smooth" : "instant" });
-  }, []);
-  useEffect(() => { centre(Math.max(0, courses.findIndex((c) => c.slug === initialSlug)), false); paint(); }, [centre, paint, courses, initialSlug]);
-  const onScroll = () => {
-    requestAnimationFrame(paint); fromScroll.current = true;
-    clearTimeout(settle.current);
-    settle.current = setTimeout(() => { // pick whichever card ended up in the middle
-      const el = wheel.current; if (!el) return;
-      const mid = el.scrollLeft + el.clientWidth / 2; let best = 0, bd = 1e9;
-      el.querySelectorAll<HTMLElement>(".wc").forEach((c, i) => { const dd = Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid); if (dd < bd) { bd = dd; best = i; } });
-      setSlug(courses[best].slug);
-    }, 110);
-  };
+  const n = courses.length;
+  const idx = Math.max(0, courses.findIndex((c) => c.slug === slug));
+  const drag = useRef<{ x: number; moved: boolean } | null>(null);
+  const go = (i: number) => setSlug(courses[((i % n) + n) % n].slug);
   useEffect(() => { history.replaceState(null, "", `/learn?c=${slug}&s=${sem}`); }, [slug, sem]);
-  const pick = (i: number) => { setSlug(courses[i].slug); centre(i); };
+  const off = (i: number) => { let d = i - idx; if (d > n / 2) d -= n; if (d < -n / 2) d += n; return d; };
 
   const mods = course.mods.filter((m) => m.semester === sem);
   return (
     <div className="themed space-y-5" style={themeFor(course.slug)}>
-      <div className="wheel-wrap">
-        <div className="wheel" ref={wheel} onScroll={onScroll} role="listbox" aria-label="Subjects" tabIndex={0}>
-          {courses.map((c, i) => (
-            <button key={c.id} type="button" role="option" aria-selected={c.slug === slug} className={`wc ${c.slug === slug ? "is-on" : ""}`} style={themeFor(c.slug)} onClick={() => pick(i)}>
-              <span className="subj-orb" aria-hidden /><span className="subj-orb o2" aria-hidden />
-              <span className="wc-emoji" aria-hidden>{c.emoji}</span>
-              <span className="mt-auto block text-left relative"><span className="block text-[10.5px] font-black uppercase tracking-widest opacity-85">{c.done}/{c.total} lessons</span><span className="block text-[19px] font-black leading-tight">{c.title}</span></span>
-            </button>))}
-          <Link href="/subjects" className="wc wc-add"><span className="text-3xl font-black" aria-hidden>+</span><span className="text-sm font-black">Subjects</span></Link>
+      <div className="orbit-wrap">
+        <div className="orbit" role="listbox" aria-label="Subjects" tabIndex={0}
+          onKeyDown={(e) => { if (e.key === "ArrowRight") go(idx + 1); if (e.key === "ArrowLeft") go(idx - 1); }}
+          onPointerDown={(e) => { drag.current = { x: e.clientX, moved: false }; }}
+          onPointerUp={(e) => { const d = drag.current; drag.current = null; if (!d) return; const dx = e.clientX - d.x; if (Math.abs(dx) > 36) go(dx < 0 ? idx + 1 : idx - 1); }}>
+          {courses.map((c, i) => { const o = off(i), a = Math.abs(o); return (
+            <button key={c.id} type="button" role="option" aria-selected={o === 0} tabIndex={-1} className={`oc ${o === 0 ? "is-on" : ""}`} style={{ ...themeFor(c.slug),
+              transform: `translateX(calc(-50% + ${o * 118}px)) translateZ(${-a * 90}px) rotateY(${-o * 32}deg) scale(${1 - a * 0.14})`, opacity: a > 1.5 ? 0 : 1 - a * 0.28, zIndex: 10 - Math.round(a * 3), pointerEvents: a > 1.5 ? "none" : "auto" }}
+              onClick={() => { if (o !== 0) go(i); }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img className="wc-img" src={subjectCover(c.slug)} alt="" draggable={false} />
+              <span className="oc-shade" aria-hidden />
+              <span className="oc-text"><span className="block text-[10.5px] font-black uppercase tracking-widest opacity-90">{c.done}/{c.total} lessons</span><span className="block text-xl font-black leading-tight">{c.title}</span></span>
+            </button>); })}
         </div>
         <div className="wheel-dots" aria-hidden>{courses.map((c) => <i key={c.id} className={c.slug === slug ? "on" : ""} />)}</div>
+        <Link href="/subjects" className="orbit-add">+ Add or change subjects</Link>
       </div>
 
       {!course.enrolled && (
@@ -75,10 +55,10 @@ export function LearnPicker({ courses, initialSlug, initialSem }: { courses: PCo
       {mods.length === 0 ? <div className="card text-center font-bold py-8">{SEM[sem - 1]} semester modules are coming soon.</div> : (
         <div className="snap-row mrow" role="region" aria-label="Modules" tabIndex={0} key={`${slug}-${sem}`}>
           {mods.map((m, i) => {
-            const soon = m.n === 0, emoji = moduleEmoji(m.title, m.code, course.emoji);
+            const soon = m.n === 0;
             const inner = (<>
               <span className={`mc-art v${i % 4}`}>
-                <span className="mc-pat" aria-hidden /><span className="mc-big" aria-hidden>{emoji}</span><span className="mc-emoji" aria-hidden>{emoji}</span>
+                <img className="mc-img" src={moduleCover(m.code, course.slug)} alt="" loading="lazy" draggable={false} /><span className="mc-shade" aria-hidden />
                 <span className="mod-chip absolute left-3 top-3">{m.code || "Module"}</span>
                 {m.locked ? <span className="mc-lock"><Icon name="lock" size={22} /></span> : !soon && <span className="absolute right-3 top-3"><Ring value={m.d} max={m.n} size={44} stroke={5} /></span>}
               </span>

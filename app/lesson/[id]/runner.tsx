@@ -7,9 +7,9 @@ import { Icon } from "@/components/Icons";
 import { Md, Notice } from "@/components/ui";
 import { themeFor } from "@/lib/theme";
 
-type Q = { id: string; stem: string; options: { id: string; text: string }[] };
+type Q = { id: string; stem: string; image?: string | null; options: { id: string; text: string }[] };
 type Result = { question_id: string; chosen: string | null; is_correct: boolean; correct_option_id: string; explanation: string };
-type Out = { score: number; total: number; xp_awarded: number; results: Result[] };
+type Out = { score: number; total: number; xp_awarded: number; results: Result[]; passed?: boolean; boss?: boolean };
 type Props = { lessonId: string; title: string; body: string; objectives: string[]; sourceRef: string | null; isSample: boolean; backHref: string; courseSlug: string | null; questions: Q[]; alreadyDone: boolean };
 
 export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSample, backHref, courseSlug, questions, alreadyDone }: Props) {
@@ -74,6 +74,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
       <section className="max-w-2xl mx-auto px-4 pb-32 space-y-5" aria-label="Practice quiz">
         <div className="text-xs font-black uppercase tracking-widest text-muted">Question {idx + 1} of {total}</div>
         <h2 id={`q-${q.id}`} className="text-2xl leading-snug">{q.stem}</h2>
+        {q.image && <figure className="qfig"><img key={q.image} src={`/media/${q.image}`} alt="Diagram for this question. The labelled parts are named in the question and options." loading="eager" decoding="async" /></figure>}
         <div role="radiogroup" aria-labelledby={`q-${q.id}`} className="space-y-3">
           {q.options.map((o) => { const on = chosen === o.id; return (
             <label key={o.id} className={`flex items-center gap-3 rounded-2xl border-2 border-b-4 p-4 cursor-pointer font-bold active:translate-y-px ${on ? "border-info bg-info-soft text-info-dark" : "border-line hover:bg-snow"}`}>
@@ -91,14 +92,17 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
 
   /* ---------- RESULT ---------- */
   const perfect = out && out.score === out.total;
+  const bossLost = !!out?.boss && out.passed === false;
+  const bossWon = !!out?.boss && out.passed !== false;
   const gained = out ? out.xp_awarded : xp ?? 0;
   return (<div className="themed" style={themeFor(courseSlug)}>
     {bar}
     <div className="max-w-2xl mx-auto px-4 pb-36 space-y-5">
       <div className="text-center space-y-3 pop" role="status">
         <Bee pose={!out ? "congrats" : perfect ? "congrats" : out.score / out.total >= 0.5 ? "celebrate" : "encourage"} size={170} />
-        <h1 className="text-3xl">{!out ? "Lesson complete!" : perfect ? "Perfect score!" : out.score / out.total >= 0.5 ? "Nice work!" : "Keep going!"}</h1>
-        {out && <p className="text-muted font-bold">{out.score}/{out.total} correct</p>}
+        <h1 className="text-3xl">{bossLost ? "Boss still standing!" : bossWon ? "Boss defeated!" : !out ? "Lesson complete!" : perfect ? "Perfect score!" : out.score / out.total >= 0.5 ? "Nice work!" : "Keep going!"}</h1>
+        {out && <p className="text-muted font-bold">{out.score}/{out.total} correct{out.boss ? " · 70% needed to win" : ""}</p>}
+        {bossLost && <p className="text-sm font-bold text-bad-dark">Revise the lessons and fight again. You need 70% to unlock what comes next.</p>}
         <div className="grid grid-cols-2 gap-3 max-w-sm mx-auto">
           <div className="rounded-2xl border-2 border-gold bg-gold-soft p-3"><div className="text-[11px] font-black uppercase tracking-widest text-gold-deep">XP earned</div><div className="text-2xl font-black flex items-center justify-center gap-1 text-gold-deep"><Icon name="bolt" size={24} />{gained}</div></div>
           <div className="rounded-2xl border-2 border-ok bg-ok-soft p-3"><div className="text-[11px] font-black uppercase tracking-widest text-ok-dark">Accuracy</div><div className="text-2xl font-black text-ok-dark">{out ? Math.round((out.score / out.total) * 100) : 100}%</div></div>
@@ -111,6 +115,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
           const r = out.results.find((x) => x.question_id === qq.id);
           return (<div key={qq.id} role="group" aria-labelledby={`r-${qq.id}`} className={`rounded-2xl border-2 p-4 space-y-2 ${r?.is_correct ? "border-ok bg-ok-soft/50" : "border-bad bg-bad-soft/50"}`}>
             <p id={`r-${qq.id}`} className="font-black"><span className="text-muted">Q{qi + 1}.</span> {qq.stem}</p>
+            {qq.image && <img src={`/media/${qq.image}`} alt="Question diagram" loading="lazy" className="rounded-xl border-2 border-line w-full" />}
             {r && qq.options.map((o) => { const correct = r.correct_option_id === o.id, mine = r.chosen === o.id;
               return <div key={o.id} className={`rounded-xl px-3 py-2 text-sm font-bold ${correct ? "bg-ok-soft text-ok-dark" : mine ? "bg-bad-soft text-bad-dark" : "text-muted"}`}>{o.text}{correct && "  ✓ Correct"}{mine && !correct && "  ✗ Your answer"}</div>; })}
             {r && <div className="text-sm"><b>{r.is_correct ? "Correct. " : r.chosen ? "Not quite. " : "Unanswered. "}</b>{r.explanation}
