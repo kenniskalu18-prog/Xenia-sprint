@@ -617,3 +617,9 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display
 .lp-one-foot a { text-decoration: underline; }
 /* Neat single-row chip strips */
 .pillrow.sm { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+
+/* Faint step numbers behind each node on the map */
+.track-row > .row-num { position: absolute; z-index: 0; top: -6px; left: 50%; transform: translateX(-50%); font-size: 112px; line-height: 1; font-weight: 900; font-style: italic; letter-spacing: -.05em; color: rgba(20,20,40,.07); pointer-events: none; user-select: none; }
+.track-row > :not(.row-num) { position: relative; z-index: 1; }
+.track-row > .row-num + * { z-index: 1; }
+html[data-theme="dark"] .track-row > .row-num, html[data-theme="black"] .track-row > .row-num { color: rgba(255,255,255,.07); }
