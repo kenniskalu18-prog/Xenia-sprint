@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useMemo, useState, useTransition } from "react";
-import { completeLessonAction, reportQuestionAction, quizStartAction, quizAnswerAction, quizFinishAction, type QuizState, type Answered } from "../../(app)/actions";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { completeLessonAction, reportQuestionAction, quizStartAction, quizAnswerAction, quizTimeoutAction, quizViolationAction, quizFinishAction, type QuizState, type Answered } from "../../(app)/actions";
 import { UnlockScene } from "@/components/UnlockScene";
 import { sfx } from "@/lib/sfx";
 import { stopSpeaking } from "@/lib/voice";
@@ -14,7 +14,7 @@ import { BadgeUnlock, type NewBadge } from "@/components/BadgeUnlock";
 import { themeFor } from "@/lib/theme";
 import { Countdown } from "@/components/HeartsPill";
 
-type Q = { id: string; stem: string; image?: string | null; kind?: string; model3d?: { key: string; focus?: string[] } | null; options: { id: string; text: string }[] };
+type Q = { id: string; stem: string; image?: string | null; kind?: string; time_limit?: number; model3d?: { key: string; focus?: string[] } | null; options: { id: string; text: string }[] };
 type Result = { question_id: string; chosen: string | null; is_correct: boolean; correct_option_id: string; explanation: string };
 type Out = { score: number; total: number; xp_awarded: number; results: Result[]; passed?: boolean; boss?: boolean; unlocked?: { id: string; title: string } | null; xp_today?: number; xp_cap?: number };
 type Props = { lessonId: string; title: string; body: string; objectives: string[]; sourceRef: string | null; isSample: boolean; backHref: string; courseSlug: string | null; questions: Q[]; alreadyDone: boolean; hearts: number; nextIn: number; sections?: Sec[]; sectionsDone?: string[]; lockedBy?: string | null; saved: QuizState | null; ticks?: Record<string, boolean> };
@@ -41,12 +41,50 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
   const [opts, setOpts] = useState<Q["options"]>([]);
   const [chosen, setChosen] = useState<string | null>(null);
   const [fb, setFb] = useState<Answered | null>(null);
+  const [left, setLeft] = useState(15);
+  const [toast, setToast] = useState<string | null>(null);
+  const [timedOut, setTimedOut] = useState(false);
+  const expireRef = useRef<() => void>(() => {});
+  const violateRef = useRef<(why: string, msg: string) => void>(() => {});
+  const busy = useRef(false);
   const cur = queue.length ? pool[queue[0]] : undefined;
+  const limit = cur?.time_limit ?? 15;
   const total = state?.total ?? 0;
   const correctN = state?.correct ?? 0;
   const answeredN = state ? Object.keys(state.status).length : 0;
   const pct = total ? Math.round((correctN / total) * 100) : 0;
   useEffect(() => () => stopSpeaking(), []);
+  useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 4500); return () => clearTimeout(t); }, [toast]);
+  /* Per-question countdown. It runs on a deadline, so a throttled background tab cannot stretch it. */
+  const qid = stage === "quiz" && !fb ? cur?.id : undefined;
+  useEffect(() => {
+    if (!qid) return;
+    const end = Date.now() + limit * 1000; setLeft(limit); let fired = false;
+    const t = setInterval(() => { const r = Math.max(0, Math.ceil((end - Date.now()) / 1000)); setLeft(r); if (r <= 0 && !fired) { fired = true; clearInterval(t); expireRef.current(); } }, 200);
+    return () => clearInterval(t);
+  }, [qid, limit]);
+  /* Integrity: screenshot keys, leaving the quiz screen, and copying. A web page cannot see another app capturing the
+     screen, so leaving the page is the signal we can use for screen sharing and overlays. */
+  useEffect(() => {
+    if (stage !== "quiz") return;
+    let blurT: ReturnType<typeof setTimeout> | undefined;
+    const v = (why: string, msg: string) => violateRef.current(why, msg);
+    const onKey = (e: KeyboardEvent) => {
+      const k = e.key; const mod = e.metaKey || e.ctrlKey;
+      if (k === "PrintScreen" || k === "Snapshot" || (e.metaKey && e.shiftKey && ["3", "4", "5", "s", "S"].includes(k)) || (e.ctrlKey && e.shiftKey && ["s", "S"].includes(k))) { e.preventDefault(); v("screenshot-key", "Screenshot detected."); }
+      else if (mod && ["c", "C", "p", "P", "s", "S"].includes(k)) e.preventDefault();
+    };
+    const onVis = () => { if (document.visibilityState === "hidden") v("left-page", "You left the quiz screen."); };
+    const onBlur = () => { blurT = setTimeout(() => { if (!document.hasFocus()) v("left-page", "You left the quiz screen."); }, 400); };
+    const onFocus = () => { if (blurT) clearTimeout(blurT); };
+    const stop = (e: Event) => e.preventDefault();
+    window.addEventListener("keydown", onKey); window.addEventListener("keyup", onKey);
+    document.addEventListener("visibilitychange", onVis); window.addEventListener("blur", onBlur); window.addEventListener("focus", onFocus);
+    document.addEventListener("copy", stop); document.addEventListener("cut", stop); document.addEventListener("contextmenu", stop);
+    return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("keyup", onKey);
+      document.removeEventListener("visibilitychange", onVis); window.removeEventListener("blur", onBlur); window.removeEventListener("focus", onFocus);
+      document.removeEventListener("copy", stop); document.removeEventListener("cut", stop); document.removeEventListener("contextmenu", stop); if (blurT) clearTimeout(blurT); };
+  }, [stage]);
   const progress = stage === "result" || stage === "unlock" ? 100 : pct;
 
   const buildQueue = (st: QuizState) => [...st.qids.filter((id) => !st.status[id] && pool[id]), ...st.qids.filter((id) => st.status[id] === "bad" && pool[id])];
@@ -72,18 +110,32 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
     if (!cur || !fb) return;
     let rest = queue.slice(1);
     if (!fb.correct) rest = [...rest, cur.id];
-    setFb(null); setChosen(null); setQueue(rest);
+    setFb(null); setChosen(null); setTimedOut(false); setQueue(rest);
     if (hl <= 0) { setStage("out"); return; }
     if (!rest.length) { finish(); return; }
     setOpts(shuffle(pool[rest[0]].options));
   };
   const startOver = () => { if (window.confirm("Start over? Your saved progress on this quiz will be lost and you will get a fresh set of questions.")) begin(true); };
+  violateRef.current = async (why, msg) => {
+    if (busy.current || stage !== "quiz") return; busy.current = true;
+    const r = await quizViolationAction(lessonId, why);
+    busy.current = false;
+    const h = r.hearts ?? Math.max(0, hl - 1); setHl(h); if (r.next_in != null) setNx(r.next_in);
+    setHit(true); setTimeout(() => setHit(false), 500);
+    setToast(`${msg} Quiz restarted and 1 heart lost.`);
+    setFb(null); setChosen(null); setState(null); setQueue([]);
+    if (h <= 0) { setStage("out"); return; }
+    const s2 = await quizStartAction(lessonId, true);
+    if (s2.error || !s2.state) { setStage("read"); return; }
+    setState(s2.state); const qu = buildQueue(s2.state); setQueue(qu); setOpts(shuffle(pool[qu[0]].options)); setTimedOut(false);
+  };
   const complete = () => start(async () => {
     const r = await completeLessonAction(lessonId);
     if (r.error) setError(r.error); else { setXp((r.data as { xp_awarded: number }).xp_awarded); setStage("result"); setBadges(r.badges ?? []); }
   });
 
-  const bar = (
+  const bar = (<>
+    {toast && <div role="alert" className="fixed inset-x-0 bottom-28 z-50 flex justify-center px-6 pointer-events-none"><div className="rounded-2xl bg-black/60 backdrop-blur-sm text-white text-sm font-black text-center px-5 py-3 max-w-sm">{toast}</div></div>}
     <header className="sticky top-0 z-10 bg-white">
       <div className="max-w-2xl mx-auto flex items-center gap-4 px-4 h-16">
         <Link href={backHref} aria-label="Leave lesson" className="text-[#afafaf] hover:text-ink"><Icon name="close" size={28} /></Link>
@@ -91,7 +143,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
           <div className="h-full rounded-full bar-theme transition-all duration-300 relative" style={{ width: `${progress}%` }}><span className="absolute inset-x-2 top-1 h-1 rounded-full bg-white/40" /></div></div>
         <span className={`hearts-pill text-lg ${hit ? "shake" : ""}`} aria-label={`${hl} hearts left`}><Icon name="heart" size={28} />{hl}</span>
       </div>
-    </header>);
+    </header></>);
   const footer = (children: React.ReactNode, tone = "") => (
     <div className={`fixed bottom-0 inset-x-0 z-20 border-t-2 border-line bg-white ${tone}`}><div className="max-w-2xl mx-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))] flex gap-3 items-center">{children}</div></div>);
 
@@ -129,10 +181,25 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
       setError(null); setFb(r.data); setState(r.data.state);
       if (r.data.correct) sfx.correct(); else { sfx.wrong(); if (r.data.hearts != null) { setHl(r.data.hearts); setNx(r.data.next_in ?? 0); } setHit(true); setTimeout(() => setHit(false), 500); }
     };
+    const doTimeout = async () => {
+      if (checking) return;
+      setChecking(true); stopSpeaking();
+      const r = await quizTimeoutAction(lessonId, q.id);
+      setChecking(false);
+      if (r.outOfHearts) { setHl(0); setStage("out"); return; }
+      if (!r.data) { setError(r.error ?? "Could not record that."); return; }
+      setError(null); setTimedOut(true); setFb(r.data); setState(r.data.state); sfx.wrong();
+      if (r.data.hearts != null) { setHl(r.data.hearts); setNx(r.data.next_in ?? 0); } setHit(true); setTimeout(() => setHit(false), 500);
+    };
+    expireRef.current = () => { if (fb || checking) return; if (chosen) doCheck(); else doTimeout(); };
     const again = state?.status[q.id] === "bad" && !fb;
+    const urgent = left <= 5;
     return (<div className="themed" style={themeFor(courseSlug)}>
       {bar}
-      <section className="max-w-2xl mx-auto px-4 pb-56 space-y-5" aria-label="Practice quiz">
+      <section className="max-w-2xl mx-auto px-4 pb-56 space-y-5 select-none" style={{ WebkitUserSelect: "none", WebkitTouchCallout: "none" }} aria-label="Practice quiz">
+        {!fb && <div className="flex items-center gap-3" role="timer" aria-label={`${left} seconds left`}>
+          <div className="flex-1 h-2.5 rounded-full bg-line overflow-hidden"><div className={`h-full rounded-full ${urgent ? "bg-bad" : "bar-theme"}`} style={{ width: `${Math.max(0, (left / limit) * 100)}%`, transition: "width .25s linear" }} /></div>
+          <span className={`font-black tabular-nums w-10 text-right ${urgent ? "text-bad" : "text-muted"}`}>{left}s</span></div>}
         <div className="flex items-center justify-between gap-3">
           <div className="text-xs font-black uppercase tracking-widest text-muted flex items-center gap-2">{correctN} of {total} correct{q.kind === "clinical" && <span className="sec-chip !bg-bad-soft !text-bad-dark">Clinical</span>}{again && <span className="sec-chip !bg-gold-soft !text-gold-deep">Try again</span>}</div>
         </div>
@@ -153,7 +220,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
           <div className="max-w-2xl mx-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-3">
             <div className="flex items-start gap-3">
               <span className={`grid place-items-center size-10 rounded-full text-white text-xl font-black shrink-0 ${fb.correct ? "bg-ok" : "bg-bad"}`} aria-hidden>{fb.correct ? "✓" : "✗"}</span>
-              <div className="min-w-0"><div className="text-xl font-black">{fb.correct ? "Correct!" : "Not quite"}</div>
+              <div className="min-w-0"><div className="text-xl font-black">{fb.correct ? "Correct!" : timedOut ? "Time is up" : "Not quite"}</div>
                 {!fb.correct && <div className="text-sm font-black">Right answer: {q.options.find((o) => o.id === fb.correct_option_id)?.text}</div>}
                 {!fb.correct && hl > 0 && <div className="text-xs font-bold mt-0.5">You will see this question again before the end.</div>}
                 {!fb.correct && hl <= 0 && <div className="text-xs font-bold mt-0.5">Out of hearts. Your progress is saved, so you can pick up where you stopped.</div>}

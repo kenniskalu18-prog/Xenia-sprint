@@ -9,7 +9,7 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
   const { data: lesson } = await sb.from("lessons").select("id,title,body,objectives,source_ref,is_sample,module_id,prerequisite_lesson_id").eq("id", id).maybeSingle();
   if (!lesson) notFound();
   const [{ data: qs }, { data: done }, { data: mod }, { data: secs }, { data: sprog }, { data: qstate }, { data: chk }] = await Promise.all([
-    sb.from("questions").select("id,stem,image,position,section_id,kind,model3d,question_options(id,text,position)").eq("lesson_id", id).order("position"),
+    sb.from("questions").select("id,stem,image,position,section_id,kind,model3d,time_limit,question_options(id,text,position)").eq("lesson_id", id).order("position"),
     sb.from("lesson_progress").select("lesson_id").eq("user_id", user.id).eq("lesson_id", id).maybeSingle(),
     sb.from("modules").select("course_id,courses(slug,title)").eq("id", lesson.module_id).single(),
     sb.from("lesson_sections").select("id,position,title,body,source,textbook_ref,videos,summary,checks,models,status").eq("lesson_id", id).order("position"),
@@ -25,7 +25,7 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
     if (!pre) { const { data: pl } = await sb.from("lessons").select("title").eq("id", lesson.prerequisite_lesson_id).maybeSingle(); lockedBy = pl?.title ?? "the previous lesson"; }
   }
   const hearts = await getHearts();
-  const questions = (qs ?? []).map((q) => ({ id: q.id, stem: q.stem, image: q.image, kind: q.kind, model3d: q.model3d as { key: string; focus?: string[] } | null, options: [...(q.question_options ?? [])].sort((a, b) => a.position - b.position) }));
+  const questions = (qs ?? []).map((q) => ({ id: q.id, stem: q.stem, image: q.image, kind: q.kind, time_limit: q.time_limit, model3d: q.model3d as { key: string; focus?: string[] } | null, options: [...(q.question_options ?? [])].sort((a, b) => a.position - b.position) }));
   const sections = (secs ?? []).map((x) => ({ ...x, videos: (x.videos as { id: string; title: string; channel?: string }[]) ?? [], checks: (x.checks as string[]) ?? [],
     models: (x.models as { key: string; focus?: string[]; caption?: string }[]) ?? [], questions: (qs ?? []).filter((q) => q.section_id === x.id && !q.model3d).map((q) => ({ id: q.id, stem: q.stem, image: q.image, kind: q.kind, options: [...(q.question_options ?? [])].sort((a, b) => a.position - b.position) })) }));
   return <LessonFlow lockedBy={lockedBy} sections={sections as never} sectionsDone={(sprog ?? []).map((r) => r.section_id)} lessonId={lesson.id} title={lesson.title} body={lesson.body || "Add approved class content here."} objectives={lesson.objectives ?? []}

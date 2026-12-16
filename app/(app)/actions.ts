@@ -30,6 +30,19 @@ export async function quizAnswerAction(lessonId: string, questionId: string, opt
   if (error) return { error: error.message, outOfHearts: error.message.includes("out of hearts") };
   return { data: data as Answered };
 }
+export async function quizTimeoutAction(lessonId: string, questionId: string): Promise<{ data?: Answered; error?: string; outOfHearts?: boolean }> {
+  const sb = await supabaseServer();
+  const { data, error } = await sb.rpc("quiz_timeout", { p_lesson: lessonId, p_question: questionId });
+  if (error) return { error: error.message, outOfHearts: error.message.includes("out of hearts") };
+  return { data: data as Answered };
+}
+export async function quizViolationAction(lessonId: string, reason: string): Promise<{ hearts?: number; next_in?: number; error?: string }> {
+  const sb = await supabaseServer();
+  const { data, error } = await sb.rpc("quiz_violation", { p_lesson: lessonId, p_reason: reason });
+  if (error) return { error: error.message };
+  const d = data as { hearts?: number; next_in?: number } | null;
+  return { hearts: d?.hearts, next_in: d?.next_in };
+}
 export async function quizFinishAction(lessonId: string) {
   const sb = await supabaseServer();
   return withNewBadges(sb, async () => await sb.rpc("quiz_finish", { p_lesson: lessonId }));

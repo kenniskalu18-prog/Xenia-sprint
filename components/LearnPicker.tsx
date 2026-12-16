@@ -60,7 +60,7 @@ export function LearnPicker({ courses, initialSlug, initialSem }: { courses: PCo
               <span className={`mc-art v${i % 4}`}>
                 <img className="mc-img" src={moduleCover(m.code, course.slug)} alt="" loading="lazy" draggable={false} /><span className="mc-shade" aria-hidden />
                 <span className="mod-chip absolute left-3 top-3">{m.code || "Module"}</span>
-                {m.locked ? <span className="mc-lock"><Icon name="lock" size={22} /></span> : !soon && <span className="absolute right-3 top-3"><Ring value={m.d} max={m.n} size={44} stroke={5} /></span>}
+                {m.locked ? <span className="mc-lock"><Icon name="lock" size={22} /></span> : !soon && <span className="mc-ring"><Ring value={m.d} max={m.n} size={44} stroke={5} /></span>}
               </span>
               <span className="mc-body">
                 <span className="block text-[17px] font-black leading-tight">{m.title}</span>
