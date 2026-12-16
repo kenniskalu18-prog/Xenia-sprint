@@ -345,7 +345,7 @@ html, body { overflow-x: clip; touch-action: manipulation; overscroll-behavior-x
 .node-pic.node-done { border-color: var(--t); background: #fff; }
 .node-pic.node-boss { border-color: #EF4B5A; box-shadow: 0 8px 0 #B5202F, 0 14px 24px rgba(239,75,90,.45); animation: bosspulse 1.8s ease-in-out infinite; width: 96px; height: 96px; }
 .node-pic.node-locked { border-color: #CFCFD8; box-shadow: 0 8px 0 #BDBDC6; }
-.node-pic .np-img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; background: #FFFBEA; }
+.node-pic .np-img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; border-radius: 50%; object-fit: cover; object-position: center; display: block; background: #FFFBEA; }
 .node-pic.node-locked .np-img { filter: grayscale(1) opacity(.5) blur(.4px); }
 .node-pic.node-done .np-img { filter: saturate(1.05); }
 .node-pic .np-badge { position: absolute; right: -6px; bottom: -4px; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--t); color: #fff; border: 3px solid #fff; box-shadow: 0 2px 0 rgba(0,0,0,.18); z-index: 3; }
