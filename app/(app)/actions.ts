@@ -132,3 +132,12 @@ export async function joinClassAction(_: { error?: string; ok?: boolean } | unde
   revalidatePath("/", "layout");
   return { ok: true };
 }
+
+/** Leave the class and carry on with personal study. XP and progress are kept; the class leaderboard no longer shows you. */
+export async function leaveClassAction(): Promise<{ ok?: boolean; error?: string }> {
+  const sb = await supabaseServer();
+  const { error } = await sb.rpc("leave_class");
+  if (error) return { error: "Could not leave the class. Try again." };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}

@@ -22,7 +22,10 @@ export async function signup(_: FormState, fd: FormData): Promise<FormState> {
   const { data, error } = await sb.auth.signUp({ email: String(fd.get("email")).trim(), password, options: { emailRedirectTo: `${origin}/auth/callback` } });
   if (error) return { error: error.message };
   if (data.session) redirect("/onboarding");
-  return { message: "Check your email for a confirmation link, then come back to sign in." };
+  // No session means the project still requires email confirmation. Try signing straight in in case the address is already confirmed.
+  const again = await sb.auth.signInWithPassword({ email: String(fd.get("email")).trim(), password });
+  if (!again.error) redirect("/onboarding");
+  return { error: "Your account was created, but sign-in is blocked until email confirmation is switched off in the project settings. Please tell the admin." };
 }
 
 export async function signOut() {

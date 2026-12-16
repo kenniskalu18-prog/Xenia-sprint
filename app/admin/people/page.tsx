@@ -1,6 +1,6 @@
 import { requireUser } from "@/lib/session";
 import { AForm, F } from "@/components/AdminForm";
-import { createInvite, toggleInvite, setRole, setUserStatus } from "../actions";
+import { createInvite, toggleInvite, setRole, setUserStatus, removeFromClass } from "../actions";
 
 export const metadata = { title: "People & invites" };
 const ROLES = ["editor", "moderator", "admin", "super_admin"];
@@ -25,10 +25,11 @@ export default async function People() {
       <p className="text-xs text-muted">Display names only; emails are never shown here. Admin and super-admin roles can only be granted by a super admin. You cannot change your own roles.</p>
       <ul className="divide-y divide-line text-sm">{people?.map((p) => { const mine = (roleRows ?? []).filter((r) => r.user_id === p.id).map((r) => r.role as string); return (
         <li key={p.id} className="py-3 space-y-2"><div className="flex flex-wrap items-center justify-between gap-2"><span className="font-bold">{p.display_name} {p.id === user.id && "(you)"}</span>
-          <span className="flex flex-wrap gap-1">{mine.map((r) => <span key={r} className="chip">{r}</span>)}{p.status === "suspended" && <span className="chip !bg-bad-soft !text-bad">suspended</span>}</span></div>
+          <span className="flex flex-wrap gap-1">{mine.map((r) => <span key={r} className="chip">{r}</span>)}{p.status === "suspended" && <span className="chip !bg-bad-soft !text-bad">suspended</span>}{p.cohort_id && <span className="chip">{cohorts?.find((c) => c.id === p.cohort_id)?.name ?? "In a class"}</span>}</span></div>
           {p.id !== user.id && <div className="flex flex-wrap gap-2">
             {ROLES.filter((r) => isSuper || !r.includes("admin")).map((r) => { const has = mine.includes(r); return (
               <form key={r} action={setRole}><input type="hidden" name="user" value={p.id} /><input type="hidden" name="role" value={r} /><input type="hidden" name="op" value={has ? "revoke" : "grant"} />
                 <button className="btn !min-h-8 !py-0.5 text-xs">{has ? "Remove" : "Make"} {r.replace("_", " ")}</button></form>); })}
+            {p.cohort_id && <form action={removeFromClass}><input type="hidden" name="user" value={p.id} /><button className="btn !min-h-8 !py-0.5 text-xs">Remove from class</button></form>}
             <form action={setUserStatus}><input type="hidden" name="user" value={p.id} /><input type="hidden" name="status" value={p.status === "active" ? "suspended" : "active"} /><button className="btn !min-h-8 !py-0.5 text-xs">{p.status === "active" ? "Suspend" : "Reactivate"}</button></form></div>}</li>); })}</ul></section></>);
 }

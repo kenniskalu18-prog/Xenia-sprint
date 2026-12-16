@@ -1,16 +1,24 @@
 "use client";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import Link from "next/link";
 import { Notice } from "@/components/ui";
 import type { FormState } from "@/app/(auth)/actions";
 
 export function AuthForm({ action, mode }: { action: (s: FormState, f: FormData) => Promise<FormState>; mode: "login" | "signup" }) {
   const [state, run, pending] = useActionState(action, undefined);
+  const [show, setShow] = useState(false);
   return (
     <form action={run} className="space-y-4" noValidate={false}>
       <div><label className="label" htmlFor="email">Email</label><input id="email" name="email" type="email" required autoComplete="email" className="input" placeholder="you@example.com" /></div>
       <div><label className="label" htmlFor="password">Password</label>
-        <input id="password" name="password" type="password" required minLength={8} autoComplete={mode === "login" ? "current-password" : "new-password"} className="input" /></div>
+        <div className="relative">
+          <input id="password" name="password" type={show ? "text" : "password"} required minLength={8} autoComplete={mode === "login" ? "current-password" : "new-password"} className="input !pr-14" />
+          <button type="button" onClick={() => setShow((v) => !v)} aria-label={show ? "Hide password" : "Show password"} aria-pressed={show} className="absolute right-1 top-1/2 -translate-y-1/2 grid size-11 place-items-center rounded-xl text-muted">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" />{show && <path d="M3 3l18 18" />}
+            </svg>
+          </button>
+        </div></div>
       {state?.error && <Notice kind="bad">{state.error}</Notice>}
       {state?.message && <Notice kind="ok">{state.message}</Notice>}
       <button className="btn btn-gold w-full !min-h-14 !text-base" disabled={pending}>{pending ? "One moment…" : mode === "login" ? "Sign in" : "Create account"}</button>

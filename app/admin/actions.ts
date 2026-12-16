@@ -72,6 +72,9 @@ export async function setRole(fd: FormData) {
 export async function setUserStatus(fd: FormData) {
   const { sb } = await ctx(); await sb.from("profiles").update({ status: s(fd, "status") }).eq("id", s(fd, "user")); done();
 }
+export async function removeFromClass(fd: FormData) {
+  const { sb } = await ctx(); await sb.rpc("remove_from_class", { p_user: s(fd, "user") }); done();
+}
 export async function createInvite(_: R, fd: FormData): Promise<R> {
   const { sb, user } = await ctx();
   const code = (s(fd, "code") || crypto.randomUUID().slice(0, 8)).toUpperCase().replace(/[^A-Z0-9-]/g, "");
