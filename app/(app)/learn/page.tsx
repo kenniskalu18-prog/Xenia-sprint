@@ -30,7 +30,8 @@ function trackPath(offs: number[], upto: number) {
 export default async function Learn({ searchParams }: { searchParams: Promise<{ c?: string; m?: string; s?: string; l?: string; welcome?: string }> }) {
   const { c, m: mParam, s: sParam, l: lParam, welcome } = await searchParams;
   const { sb, user, profile } = await requireUser();
-  const [{ courses, doneIds }, s] = await Promise.all([loadLearn(sb, user.id), getStats()]);
+  const [{ courses, doneIds }, s, { data: qp }] = await Promise.all([loadLearn(sb, user.id), getStats(), sb.rpc("my_quiz_progress")]);
+  const quizPct = new Map(((qp ?? []) as { lesson_id: string; correct: number; total: number }[]).map((r) => [r.lesson_id, r.total ? Math.round((r.correct / r.total) * 100) : 0]));
   const mine = courses.filter((x) => x.enrolled);
   const course = courses.find((x) => x.slug === c) ?? mine[0] ?? null;
   const activeMod = course?.modules.find((x) => x.id === mParam) ?? null;
@@ -91,7 +92,7 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
                     const label = `${l.title}${done ? ", completed" : current ? ", up next" : locked ? ", locked" : ""}`;
                     return (
                       <li key={l.id} id={`node-${l.id}`} className="track-row" style={{ top: i * ROW + 10, transform: `translateX(${off}px)` }}>
-                        {boss && !done && !locked ? <span className="bubble boss-bubble" style={{ top: -22 }}>BOSS</span> : current && <span className="bubble" style={{ top: -22 }}>Start</span>}
+                        {boss && !done && !locked ? <span className="bubble boss-bubble" style={{ top: -22 }}>BOSS</span> : current && <span className="bubble" style={{ top: -22 }}>{quizPct.get(l.id) ? "Continue" : "Start"}</span>}
                         <div className={`relative ${!locked ? `float float-${(i % 3) + 1}` : ""}`}>
                           {current && <span className="halo" aria-hidden />}
                           {(() => {
@@ -100,12 +101,15 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
                               {/* eslint-disable-next-line @next/next/no-img-element */}
                               {done ? <span className="np-tick" aria-hidden><Icon name="check" size={46} /></span>
                                 : <img className="np-img" src={pic} alt="" loading={i < 4 ? "eager" : "lazy"} decoding="async" draggable={false} />}
+                              {!locked && !done && (() => { const pc = quizPct.get(l.id) ?? 0; const C = 2 * Math.PI * 47; return (
+                                <svg className="node-ring" viewBox="0 0 100 100" aria-hidden><circle className="rg-bg" cx="50" cy="50" r="47" /><circle className="rg-fg" cx="50" cy="50" r="47" strokeDasharray={C} strokeDashoffset={C * (1 - pc / 100)} /></svg>); })()}
                               <span className="np-badge" aria-hidden><Icon name={locked ? "lock" : done ? "check" : boss ? "trophy" : current ? "star" : "book"} size={16} /></span>
                             </>);
                             return <Link href={`/lesson/${l.id}`} aria-label={locked ? `${label}. You can read the notes, but the quiz unlocks after the previous lesson` : label} className={`node node-pic ${cls}`}>{inner}</Link>;
                           })()}
                         </div>
                         <span className="node-label">{l.title}</span>
+                        {!locked && !done && (() => { const pc = quizPct.get(l.id); return <span className={`pct-chip ${pc ? "started" : ""}`}>{pc ? `${pc}% complete` : "0%"}</span>; })()}
                         {l.is_sample && <span className="chip mt-1">Sample</span>}
                         {(() => {
                           const cur = activeMod.lessons.findIndex((x) => x.id === next?.id);

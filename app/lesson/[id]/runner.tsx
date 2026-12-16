@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState, useTransition } from "react";
-import { submitQuizAction, completeLessonAction, reportQuestionAction, checkAnswerAction, type Checked } from "../../(app)/actions";
+import { useEffect, useMemo, useState, useTransition } from "react";
+import { completeLessonAction, reportQuestionAction, quizStartAction, quizAnswerAction, quizFinishAction, type QuizState, type Answered } from "../../(app)/actions";
+import { UnlockScene } from "@/components/UnlockScene";
 import { sfx } from "@/lib/sfx";
 import { stopSpeaking } from "@/lib/voice";
 import { Bee } from "@/components/Bee";
@@ -15,15 +16,13 @@ import { Countdown } from "@/components/HeartsPill";
 
 type Q = { id: string; stem: string; image?: string | null; kind?: string; model3d?: { key: string; focus?: string[] } | null; options: { id: string; text: string }[] };
 type Result = { question_id: string; chosen: string | null; is_correct: boolean; correct_option_id: string; explanation: string };
-type Out = { score: number; total: number; xp_awarded: number; results: Result[]; passed?: boolean; boss?: boolean };
-type Props = { lessonId: string; title: string; body: string; objectives: string[]; sourceRef: string | null; isSample: boolean; backHref: string; courseSlug: string | null; questions: Q[]; alreadyDone: boolean; hearts: number; nextIn: number; sections?: Sec[]; sectionsDone?: string[]; lockedBy?: string | null };
+type Out = { score: number; total: number; xp_awarded: number; results: Result[]; passed?: boolean; boss?: boolean; unlocked?: { id: string; title: string } | null; xp_today?: number; xp_cap?: number };
+type Props = { lessonId: string; title: string; body: string; objectives: string[]; sourceRef: string | null; isSample: boolean; backHref: string; courseSlug: string | null; questions: Q[]; alreadyDone: boolean; hearts: number; nextIn: number; sections?: Sec[]; sectionsDone?: string[]; lockedBy?: string | null; saved: QuizState | null; ticks?: Record<string, boolean> };
 
 const shuffle = <T,>(a: T[]): T[] => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 
-export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSample, backHref, courseSlug, questions, alreadyDone, hearts, nextIn, sections, sectionsDone, lockedBy }: Props) {
-  const [stage, setStage] = useState<"read" | "quiz" | "result" | "out">("read");
-  const [idx, setIdx] = useState(0);
-  const [answers, setAnswers] = useState<Record<string, string>>({});
+export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSample, backHref, courseSlug, questions, alreadyDone, hearts, nextIn, sections, sectionsDone, lockedBy, saved, ticks }: Props) {
+  const [stage, setStage] = useState<"read" | "quiz" | "result" | "out" | "unlock">("read");
   const [out, setOut] = useState<Out | null>(null);
   const [xp, setXp] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -33,26 +32,52 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
   const [hl, setHl] = useState(hearts);
   const [nx, setNx] = useState(nextIn);
   const [hit, setHit] = useState(false);
-  const [checked, setChecked] = useState<Record<string, Checked>>({});
   const [checking, setChecking] = useState(false);
-    const [pending, start] = useTransition();
-  const total = questions.length;
-  const [deck, setDeck] = useState<Q[]>(questions);
-  const q = deck[idx];
+  const [pending, start] = useTransition();
+  const pool = useMemo(() => Object.fromEntries(questions.map((x) => [x.id, x])) as Record<string, Q>, [questions]);
+  const hasQuiz = questions.length > 0;
+  const [state, setState] = useState<QuizState | null>(saved);
+  const [queue, setQueue] = useState<string[]>([]);
+  const [opts, setOpts] = useState<Q["options"]>([]);
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [fb, setFb] = useState<Answered | null>(null);
+  const cur = queue.length ? pool[queue[0]] : undefined;
+  const total = state?.total ?? 0;
+  const correctN = state?.correct ?? 0;
+  const answeredN = state ? Object.keys(state.status).length : 0;
+  const pct = total ? Math.round((correctN / total) * 100) : 0;
   useEffect(() => () => stopSpeaking(), []);
-  const progress = stage === "read" ? 0 : stage === "result" ? 100 : Math.round((idx / total) * 100);
+  const progress = stage === "result" || stage === "unlock" ? 100 : pct;
 
-  const submit = (a: Record<string, string>) => start(async () => {
+  const buildQueue = (st: QuizState) => [...st.qids.filter((id) => !st.status[id] && pool[id]), ...st.qids.filter((id) => st.status[id] === "bad" && pool[id])];
+  const finish = () => start(async () => {
     setError(null);
-    const r = await submitQuizAction(lessonId, a);
-    if (r.error) setError(r.error); else { setOut(r.data as Out); setStage("result"); sfx.finish(); setReview(false); setBadges(r.badges ?? []); if ((r.badges ?? []).length) setTimeout(() => sfx.badge(), 900); }
+    const r = await quizFinishAction(lessonId);
+    if (r.error) { setError(r.error); setStage("read"); return; }
+    setOut(r.data as Out); setState(null); setStage("result"); sfx.finish(); setReview(false); setBadges(r.badges ?? []);
+    if ((r.badges ?? []).length) setTimeout(() => sfx.badge(), 900);
+  });
+  /** Start the quiz, or pick up where the student stopped. fresh = discard saved progress and draw a new set. */
+  const begin = (fresh: boolean) => start(async () => {
+    setError(null);
+    const r = await quizStartAction(lessonId, fresh);
+    if (r.error || !r.state) { setError(r.error ?? "Could not start the quiz."); return; }
+    setState(r.state); setOut(null); setFb(null); setChosen(null); setReview(false);
+    const qu = buildQueue(r.state);
+    if (!qu.length) { finish(); return; }
+    setQueue(qu); setOpts(shuffle(pool[qu[0]].options));
+    setStage(hl <= 0 ? "out" : "quiz"); window.scrollTo({ top: 0 });
   });
   const next = () => {
+    if (!cur || !fb) return;
+    let rest = queue.slice(1);
+    if (!fb.correct) rest = [...rest, cur.id];
+    setFb(null); setChosen(null); setQueue(rest);
     if (hl <= 0) { setStage("out"); return; }
-    if (idx + 1 < total) setIdx(idx + 1); else submit(answers);
+    if (!rest.length) { finish(); return; }
+    setOpts(shuffle(pool[rest[0]].options));
   };
-  const newDeck = () => setDeck(shuffle(questions).map((x) => ({ ...x, options: shuffle(x.options) })));
-  const retry = () => { newDeck(); setOut(null); setAnswers({}); setChecked({}); setIdx(0); setStage("quiz"); setReview(false); window.scrollTo({ top: 0 }); };
+  const startOver = () => { if (window.confirm("Start over? Your saved progress on this quiz will be lost and you will get a fresh set of questions.")) begin(true); };
   const complete = () => start(async () => {
     const r = await completeLessonAction(lessonId);
     if (r.error) setError(r.error); else { setXp((r.data as { xp_awarded: number }).xp_awarded); setStage("result"); setBadges(r.badges ?? []); }
@@ -77,43 +102,48 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
       <div className="flex items-center gap-3"><Bee pose="study" size={84} /><div><div className="text-xs font-black uppercase tracking-widest text-muted">Lesson</div><h1 className="text-2xl leading-tight">{title}</h1></div></div>
       {isSample && <Notice>Sample content: unverified demonstration material, not official CCMAS teaching.</Notice>}
       {objectives.length > 0 && <div className="rounded-2xl bg-info-soft p-4"><div className="font-black text-info-dark mb-1">You will learn</div><ul className="list-disc pl-5 text-sm font-bold space-y-0.5">{objectives.map((o) => <li key={o}>{o}</li>)}</ul></div>}
-      {sections && sections.length > 0 ? <Sections lessonId={lessonId} sections={sections} done={sectionsDone ?? []} /> : <Md text={body} />}
+      {sections && sections.length > 0 ? <Sections lessonId={lessonId} sections={sections} done={sectionsDone ?? []} ticks={ticks} /> : <Md text={body} />}
       {sourceRef && <p className="text-xs text-muted">Source: {sourceRef}</p>}
       {error && <Notice kind="bad">{error}</Notice>}
     </div>
     {footer(lockedBy ? <div className="w-full text-center space-y-2"><div className="font-black flex items-center justify-center gap-2"><Icon name="lock" size={20} />Quiz locked</div><p className="text-sm text-muted font-semibold">You can read these notes now. Finish “{lockedBy}” first to unlock this quiz.</p><Link href={backHref} className="btn w-full !min-h-12">Back to the map</Link></div>
-      : total && hl <= 0 ? <div className="w-full text-center"><div className="font-black text-bad flex items-center justify-center gap-2"><Icon name="heart" size={22} />Out of hearts</div><p className="text-sm text-muted font-semibold">You can keep reading. A heart is back in about {Math.max(1, Math.ceil(nx / 60))} min.</p><Link href="/practice" className="btn btn-theme w-full !min-h-12 mt-2">Practice to earn a heart</Link></div>
-      : total ? <button className="btn btn-theme w-full !min-h-14 !text-base" onClick={() => { newDeck(); setStage("quiz"); window.scrollTo({ top: 0 }); }}>Start quiz</button>
+      : hasQuiz && hl <= 0 ? <div className="w-full text-center"><div className="font-black text-bad flex items-center justify-center gap-2"><Icon name="heart" size={22} />Out of hearts</div><p className="text-sm text-muted font-semibold">{answeredN > 0 ? `Your quiz is saved at ${pct}%. ` : ""}You can keep reading. A heart is back in about {Math.max(1, Math.ceil(nx / 60))} min.</p><Link href="/practice" className="btn btn-theme w-full !min-h-12 mt-2">Practice to earn a heart</Link></div>
+      : hasQuiz ? <div className="w-full space-y-1.5">
+        <button className="btn btn-theme w-full !min-h-14 !text-base relative overflow-hidden" disabled={pending} onClick={() => begin(false)}>
+          {answeredN > 0 && <span className="absolute inset-y-0 left-0 bg-black/20 transition-all" style={{ width: `${pct}%` }} aria-hidden />}
+          <span className="relative">{pending ? "Loading…" : answeredN > 0 ? `Continue quiz · ${pct}% complete` : alreadyDone ? "Retake quiz" : "Start quiz"}</span></button>
+        {answeredN > 0 && <button type="button" className="w-full text-xs font-bold underline text-muted" onClick={startOver}>Start over with new questions</button>}</div>
       : <button className="btn btn-theme w-full !min-h-14 !text-base" disabled={pending} onClick={complete}>{pending ? "Saving…" : alreadyDone ? "Done (no extra XP)" : "Complete lesson"}</button>)}
   </div>);
 
   /* ---------- QUIZ ---------- */
-  if (stage === "quiz" && q) {
-    const chosen = answers[q.id];
-    const fb = checked[q.id];
+  if (stage === "quiz" && cur) {
+    const q = cur;
     const doCheck = async () => {
       if (!chosen || checking) return;
       setChecking(true); stopSpeaking();
-      const r = await checkAnswerAction(q.id, chosen);
+      const r = await quizAnswerAction(lessonId, q.id, chosen);
       setChecking(false);
-      if (!r) { next(); return; }
-      setChecked((c) => ({ ...c, [q.id]: r }));
-      if (r.correct) sfx.correct(); else { sfx.wrong(); if (r.hearts != null) { setHl(r.hearts); setNx(r.next_in ?? 0); } setHit(true); setTimeout(() => setHit(false), 500); }
+      if (r.outOfHearts) { setHl(0); setStage("out"); return; }
+      if (!r.data) { setError(r.error ?? "Could not check that answer."); return; }
+      setError(null); setFb(r.data); setState(r.data.state);
+      if (r.data.correct) sfx.correct(); else { sfx.wrong(); if (r.data.hearts != null) { setHl(r.data.hearts); setNx(r.data.next_in ?? 0); } setHit(true); setTimeout(() => setHit(false), 500); }
     };
+    const again = state?.status[q.id] === "bad" && !fb;
     return (<div className="themed" style={themeFor(courseSlug)}>
       {bar}
       <section className="max-w-2xl mx-auto px-4 pb-56 space-y-5" aria-label="Practice quiz">
         <div className="flex items-center justify-between gap-3">
-          <div className="text-xs font-black uppercase tracking-widest text-muted flex items-center gap-2">Question {idx + 1} of {total}{q.kind === "clinical" && <span className="sec-chip !bg-bad-soft !text-bad-dark">Clinical</span>}</div>
+          <div className="text-xs font-black uppercase tracking-widest text-muted flex items-center gap-2">{correctN} of {total} correct{q.kind === "clinical" && <span className="sec-chip !bg-bad-soft !text-bad-dark">Clinical</span>}{again && <span className="sec-chip !bg-gold-soft !text-gold-deep">Try again</span>}</div>
         </div>
         <h2 id={`q-${q.id}`} className="text-2xl leading-snug">{q.stem}</h2>
         {q.model3d && <Model3D key={q.id} modelKey={q.model3d.key} focus={q.model3d.focus} />}
         {q.image && <figure className="qfig"><img key={q.image} src={`/media/${q.image}`} alt="Diagram for this question." loading="eager" decoding="async" /></figure>}
         <div role="radiogroup" aria-labelledby={`q-${q.id}`} className="space-y-3">
-          {q.options.map((o) => { const on = chosen === o.id; const isRight = fb && fb.correct_option_id === o.id; const isWrong = fb && on && !fb.correct; return (
+          {opts.map((o, oi) => { const on = chosen === o.id; const isRight = fb && fb.correct_option_id === o.id; const isWrong = fb && on && !fb.correct; return (
             <label key={o.id} className={`flex items-center gap-3 rounded-2xl border-2 border-b-4 p-4 font-bold ${fb ? "cursor-default" : "cursor-pointer active:translate-y-px"} ${isRight ? "opt-ok" : isWrong ? "opt-bad shake" : on ? "border-info bg-info-soft text-info-dark" : "border-line hover:bg-snow"}`}>
-              <input type="radio" name={q.id} className="sr-only" checked={on} disabled={!!fb} onChange={() => { sfx.tap(); setAnswers((a) => ({ ...a, [q.id]: o.id })); }} />
-              <span className={`grid place-items-center size-7 rounded-lg border-2 text-xs font-black ${isRight ? "border-ok bg-ok text-white" : isWrong ? "border-bad bg-bad text-white" : on ? "border-info bg-info text-white" : "border-line text-muted"}`} aria-hidden>{isRight ? "✓" : isWrong ? "✗" : String.fromCharCode(65 + q.options.indexOf(o))}</span>
+              <input type="radio" name={q.id} className="sr-only" checked={on} disabled={!!fb} onChange={() => { sfx.tap(); setChosen(o.id); }} />
+              <span className={`grid place-items-center size-7 rounded-lg border-2 text-xs font-black ${isRight ? "border-ok bg-ok text-white" : isWrong ? "border-bad bg-bad text-white" : on ? "border-info bg-info text-white" : "border-line text-muted"}`} aria-hidden>{isRight ? "✓" : isWrong ? "✗" : String.fromCharCode(65 + oi)}</span>
               <span className="flex-1">{o.text}</span></label>); })}
         </div>
         {error && <Notice kind="bad">{error}</Notice>}
@@ -125,9 +155,11 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
               <span className={`grid place-items-center size-10 rounded-full text-white text-xl font-black shrink-0 ${fb.correct ? "bg-ok" : "bg-bad"}`} aria-hidden>{fb.correct ? "✓" : "✗"}</span>
               <div className="min-w-0"><div className="text-xl font-black">{fb.correct ? "Correct!" : "Not quite"}</div>
                 {!fb.correct && <div className="text-sm font-black">Right answer: {q.options.find((o) => o.id === fb.correct_option_id)?.text}</div>}
+                {!fb.correct && hl > 0 && <div className="text-xs font-bold mt-0.5">You will see this question again before the end.</div>}
+                {!fb.correct && hl <= 0 && <div className="text-xs font-bold mt-0.5">Out of hearts. Your progress is saved, so you can pick up where you stopped.</div>}
                 {fb.explanation && <p className="text-sm font-bold mt-1 leading-snug">{fb.explanation}</p>}</div>
             </div>
-            <button className={`btn w-full !min-h-14 !text-base ${fb.correct ? "btn-ok" : "btn-bad"}`} disabled={pending} onClick={next}>{pending ? "Checking…" : idx + 1 < total ? "Continue" : "Finish"}</button>
+            <button className={`btn w-full !min-h-14 !text-base ${fb.correct ? "btn-ok" : "btn-bad"}`} disabled={pending} onClick={next}>{pending ? "Finishing…" : !fb.correct && hl <= 0 ? "Continue" : queue.length > 1 || !fb.correct ? "Continue" : "Finish"}</button>
           </div>
         </div>)
         : footer(<button className="btn btn-theme flex-1 !min-h-14 !text-base" disabled={!chosen || checking} onClick={doCheck}>{checking ? "Checking…" : "Check"}</button>)}
@@ -142,10 +174,14 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
       <h1 className="text-3xl">Out of hearts</h1>
       <div className="flex justify-center gap-1.5">{[0, 1, 2, 3, 4].map((i) => <span key={i} className="heart-slot empty"><Icon name="heart" size={30} /></span>)}</div>
       <p className="font-bold text-muted">Next heart in <b className="text-ink"><Countdown secs={nx} /></b>. You get one back every 20 minutes, up to 5.</p>
+      <p className="text-sm font-black text-ok-dark">Your quiz is saved at {pct}%. Come back and continue where you stopped.</p>
       <p className="text-sm font-semibold text-muted">Want one now? Practice: get 5 answers right, with no hearts lost, to earn a heart. Or read the lesson again while you wait.</p>
     </div>
-    {footer(<><Link href="/practice" className="btn btn-theme flex-1 !min-h-14">Practice for a heart</Link><button className="btn flex-1 !min-h-14" onClick={() => { setAnswers({}); setChecked({}); setIdx(0); setStage("read"); window.scrollTo({ top: 0 }); }}>Read lesson</button></>)}
+    {footer(<><Link href="/practice" className="btn btn-theme flex-1 !min-h-14">Practice for a heart</Link><button className="btn flex-1 !min-h-14" onClick={() => { setStage("read"); window.scrollTo({ top: 0 }); }}>Read lesson</button></>)}
   </div>);
+
+  /* ---------- UNLOCK ---------- */
+  if (stage === "unlock" && out?.unlocked) return <UnlockScene title={out.unlocked.title} href={`/lesson/${out.unlocked.id}`} backHref={backHref} />;
 
   /* ---------- RESULT ---------- */
   const perfect = out && out.score === out.total;
@@ -159,19 +195,20 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
       <div className="text-center space-y-3 pop" role="status">
         <Bee pose={!out ? "congrats" : perfect ? "congrats" : out.score / out.total >= 0.5 ? "celebrate" : "encourage"} size={170} />
         <h1 className="text-3xl">{bossLost ? "Boss still standing!" : bossWon ? "Boss defeated!" : !out ? "Lesson complete!" : perfect ? "Perfect score!" : out.score / out.total >= 0.5 ? "Nice work!" : "Keep going!"}</h1>
-        {out && <p className="text-muted font-bold">{out.score}/{out.total} correct{out.boss ? " · 70% needed to win" : ""}</p>}
+        {out && <p className="text-muted font-bold">{out.score}/{out.total} correct first time{out.boss ? " · 70% needed to win" : ""}</p>}
         {bossLost && <p className="text-sm font-bold text-bad-dark">Revise the lessons and fight again. You need 70% to unlock what comes next.</p>}
         <div className="grid grid-cols-2 gap-3 max-w-sm mx-auto">
           <div className="rounded-2xl border-2 border-gold bg-gold-soft p-3"><div className="text-[11px] font-black uppercase tracking-widest text-gold-deep">XP earned</div><div className="text-2xl font-black flex items-center justify-center gap-1 text-gold-deep"><Icon name="bolt" size={24} />{gained}</div></div>
           <div className="rounded-2xl border-2 border-ok bg-ok-soft p-3"><div className="text-[11px] font-black uppercase tracking-widest text-ok-dark">Accuracy</div><div className="text-2xl font-black text-ok-dark">{out ? Math.round((out.score / out.total) * 100) : 100}%</div></div>
         </div>
         {hl < 5 && <p className="text-sm font-black text-bad flex items-center justify-center gap-1"><Icon name="heart" size={18} />{hl} {hl === 1 ? "heart" : "hearts"} left. One comes back every 20 minutes.</p>}
-        {gained === 0 && <p className="text-xs text-muted font-semibold">XP is awarded once per milestone, so repeats don&apos;t add more.</p>}
+        {out?.xp_cap ? (out.xp_today ?? 0) >= out.xp_cap && <p className="text-xs text-gold-deep font-black">You reached today&apos;s {out.xp_cap} XP limit. It resets tomorrow, so keep learning and the XP will count again then.</p> : null}
+        {gained === 0 && !(out?.xp_cap && (out.xp_today ?? 0) >= out.xp_cap) && <p className="text-xs text-muted font-semibold">XP is awarded once per milestone, so repeats don&apos;t add more.</p>}
       </div>
       {out && <>
         <button className="btn w-full" aria-expanded={review} onClick={() => setReview((v) => !v)}>{review ? "Hide answers" : "Review answers"}</button>
-        {review && <div className="space-y-3">{questions.map((qq, qi) => {
-          const r = out.results.find((x) => x.question_id === qq.id);
+        {review && <div className="space-y-3">{out.results.map((r0, qi) => {
+          const qq = pool[r0.question_id]; const r = r0; if (!qq) return null;
           return (<div key={qq.id} role="group" aria-labelledby={`r-${qq.id}`} className={`rounded-2xl border-2 p-4 space-y-2 ${r?.is_correct ? "border-ok bg-ok-soft/50" : "border-bad bg-bad-soft/50"}`}>
             <p id={`r-${qq.id}`} className="font-black"><span className="text-muted">Q{qi + 1}.</span> {qq.stem}</p>
             {qq.image && <img src={`/media/${qq.image}`} alt="Question diagram" loading="lazy" className="rounded-xl border-2 border-line w-full" />}
@@ -187,8 +224,8 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
       {error && <Notice kind="bad">{error}</Notice>}
     </div>
     {footer(<>
-      {out && <button className="btn" onClick={retry} disabled={hl <= 0} title={hl <= 0 ? "Out of hearts" : undefined}>{hl <= 0 ? "Out of hearts" : "Try again"}</button>}
+      {out && <button className="btn" onClick={() => begin(true)} disabled={hl <= 0 || pending} title={hl <= 0 ? "Out of hearts" : undefined}>{hl <= 0 ? "Out of hearts" : "Try again"}</button>}
       {out && hl <= 0 && <Link href="/practice" className="btn btn-theme">Practice for a heart</Link>}
-      <Link href={backHref} className="btn btn-theme flex-1 !min-h-14 !text-base">Continue</Link></>)}
+      {out?.passed !== false && out?.unlocked ? <button className="btn btn-theme flex-1 !min-h-14 !text-base" onClick={() => setStage("unlock")}>Continue</button> : <Link href={backHref} className="btn btn-theme flex-1 !min-h-14 !text-base">Continue</Link>}</>)}
   </div>);
 }

@@ -1,14 +1,10 @@
-import Image from "next/image";
 import { BRAND } from "@/lib/brand";
 
-/** Supplied emblem, shown unmodified on a light surface. */
-export function Emblem({ size = 64, flat = false }: { size?: number; flat?: boolean }) {
-  return (
-    <span className={`inline-flex overflow-hidden ${flat ? "" : "rounded-2xl bg-white border border-line"}`} style={{ width: size, height: size }}>
-      <Image src={BRAND.emblem} alt="Xenia emblem" width={size * 2} height={size * 2} className="object-cover scale-[1.6]" priority />
-    </span>
-  );
+/** The Xenia Sprint badge: the sprinting bee inside a honeycomb hexagon. `flat` is kept for older call sites. */
+export function Emblem({ size = 64 }: { size?: number; flat?: boolean }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={BRAND.emblem} alt="Xenia Sprint badge" width={size} height={size} className="shrink-0 object-contain" style={{ width: size, height: size }} />;
 }
 export function Wordmark() {
-  return <span className="font-black tracking-wider text-lg">XENIA <span className="text-gold-dark">SPRINT</span></span>;
+  return <span className="font-black tracking-wider text-lg italic">XENIA <span className="text-gold-dark">SPRINT</span></span>;
 }

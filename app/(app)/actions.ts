@@ -16,13 +16,32 @@ async function withNewBadges<T>(sb: Sb, run: () => Promise<{ data: T | null; err
   revalidatePath("/", "layout");
   return { data, badges };
 }
-export async function submitQuizAction(lessonId: string, answers: Record<string, string>) {
+export type QuizState = { qids: string[]; status: Record<string, "ok" | "bad">; total: number; correct: number };
+/** Start a quiz, or pick up the saved one. fresh = discard saved progress and draw a new deck. */
+export async function quizStartAction(lessonId: string, fresh = false): Promise<{ state?: QuizState; error?: string }> {
   const sb = await supabaseServer();
-  const res = await withNewBadges(sb, async () => await sb.rpc("submit_quiz", { p_lesson: lessonId, p_answers: answers }));
-  if ("data" in res && res.data) {
-    return res;
-  }
-  return res;
+  const { data, error } = await sb.rpc("quiz_start", { p_lesson: lessonId, p_fresh: fresh });
+  return error || !data ? { error: error?.message ?? "Could not start the quiz." } : { state: data as QuizState };
+}
+export type Answered = { correct: boolean; correct_option_id: string; explanation: string; hearts?: number; next_in?: number; state: QuizState };
+export async function quizAnswerAction(lessonId: string, questionId: string, optionId: string): Promise<{ data?: Answered; error?: string; outOfHearts?: boolean }> {
+  const sb = await supabaseServer();
+  const { data, error } = await sb.rpc("quiz_answer", { p_lesson: lessonId, p_question: questionId, p_option: optionId });
+  if (error) return { error: error.message, outOfHearts: error.message.includes("out of hearts") };
+  return { data: data as Answered };
+}
+export async function quizFinishAction(lessonId: string) {
+  const sb = await supabaseServer();
+  return withNewBadges(sb, async () => await sb.rpc("quiz_finish", { p_lesson: lessonId }));
+}
+export async function saveChecksAction(lessonId: string, ticks: Record<string, boolean>) {
+  const sb = await supabaseServer();
+  const { data: { user } } = await sb.auth.getUser();
+  if (!user) return { error: "Sign in again." };
+  const clean: Record<string, boolean> = {};
+  for (const [k, v] of Object.entries(ticks).slice(0, 200)) if (v === true && k.length < 80) clean[k] = true;
+  const { error } = await sb.from("check_progress").upsert({ user_id: user.id, lesson_id: lessonId, ticks: clean, updated_at: new Date().toISOString() });
+  return error ? { error: "Could not save." } : { ok: true };
 }
 export async function completeLessonAction(lessonId: string) {
   const sb = await supabaseServer();
@@ -58,17 +77,6 @@ export async function updateProfileAction(fd: FormData) {
 }
 
 export type Checked = { correct: boolean; correct_option_id: string; explanation: string; hearts?: number; next_in?: number };
-export async function checkAnswerAction(questionId: string, optionId: string): Promise<Checked | null> {
-  const sb = await supabaseServer();
-  const { data } = await sb.rpc("check_answer", { p_question: questionId, p_option: optionId });
-  const r = (data as Checked | null) ?? null;
-  if (r && !r.correct) {
-    const { data: h } = await sb.rpc("lose_heart");
-    const hh = h as { hearts: number; next_in: number } | null;
-    if (hh) { r.hearts = hh.hearts; r.next_in = hh.next_in; }
-  }
-  return r;
-}
 
 export type PracticeResult = { correct: boolean; correct_option_id: string; explanation: string; progress: number; earned: boolean; hearts: number; next_in: number };
 export async function practiceAnswerAction(questionId: string, optionId: string): Promise<PracticeResult | null> {

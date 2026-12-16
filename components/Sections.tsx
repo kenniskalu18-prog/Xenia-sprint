@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { Md } from "@/components/ui";
 import { Model3D } from "@/components/Model3D";
 import { sfx } from "@/lib/sfx";
-import { sectionCheckAction, setSectionDoneAction, type Checked } from "@/app/(app)/actions";
+import { sectionCheckAction, setSectionDoneAction, saveChecksAction, type Checked } from "@/app/(app)/actions";
 
 export type SecQ = { id: string; stem: string; image?: string | null; kind?: string; options: { id: string; text: string }[] };
 export type Sec = { id: string; position: number; title: string; body: string; source: "slides" | "textbook" | "both"; textbook_ref: string; videos: { id: string; title: string; channel?: string }[]; summary: string; checks: string[]; models?: { key: string; focus?: string[]; caption?: string }[]; status?: string; questions: SecQ[] };
@@ -57,16 +57,16 @@ export function Practice({ qs }: { qs: SecQ[] }) {
 }
 
 /** Notes as drop-down sections with ticks, videos, optional practice, then summary and self-check. */
-export function Sections({ lessonId, sections, done: doneIds }: { lessonId: string; sections: Sec[]; done: string[] }) {
+export function Sections({ lessonId, sections, done: doneIds, ticks: savedTicks = {} }: { lessonId: string; sections: Sec[]; done: string[]; ticks?: Record<string, boolean> }) {
   const [open, setOpen] = useState<string | null>(sections[0]?.id ?? null);
   const [done, setDone] = useState<Set<string>>(new Set(doneIds));
   const [practice, setPractice] = useState<string | null>(null);
-  const [ticks, setTicks] = useState<Record<string, boolean>>(() => { try { return JSON.parse(localStorage.getItem(`xs-checks-${lessonId}`) || "{}"); } catch { return {}; } });
+  const [ticks, setTicks] = useState<Record<string, boolean>>(savedTicks);
   const toggle = async (id: string) => {
     const now = !done.has(id); const n = new Set(done); if (now) n.add(id); else n.delete(id); setDone(n); if (now) sfx.tap();
     const r = await setSectionDoneAction(id, now); if (r.error) { const b = new Set(n); if (now) b.delete(id); else b.add(id); setDone(b); }
   };
-  const tick = (k: string) => setTicks((t) => { const n = { ...t, [k]: !t[k] }; try { localStorage.setItem(`xs-checks-${lessonId}`, JSON.stringify(n)); } catch {} return n; });
+  const tick = (k: string) => { const n = { ...ticks, [k]: !ticks[k] }; setTicks(n); saveChecksAction(lessonId, n); };
   return (<div className="space-y-3">
     <div className="flex items-center justify-between text-xs font-black uppercase tracking-widest text-muted"><span>{done.size} of {sections.length} sections done</span><span>Reading is optional</span></div>
     {sections.map((s, n) => { const isOpen = open === s.id; const d = done.has(s.id); return (
@@ -94,6 +94,9 @@ export function Sections({ lessonId, sections, done: doneIds }: { lessonId: stri
       <h2 className="text-xl pt-2">Check yourself</h2>
       <div className="space-y-2">{sections.map((s) => s.checks.map((c, k) => { const key = `${s.id}:${k}`; return (
         <label key={key} className="flex items-start gap-3 font-bold cursor-pointer"><input type="checkbox" className="mt-1 size-5 accent-[var(--t,#58A700)]" checked={!!ticks[key]} onChange={() => tick(key)} /><span>{c}</span></label>); }))}</div>
+      <a href="https://www.youtube.com/@ccmaswithken" target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 rounded-2xl border-2 border-line p-3 font-bold hover:bg-snow">
+        <span className="grid place-items-center size-10 rounded-xl bg-gold text-ink font-black shrink-0" aria-hidden>▶</span>
+        <span className="min-w-0"><span className="block font-black">CCMAS with Ken on YouTube</span><span className="block text-xs text-muted">Whiteboard videos for ANA, PHS and BCH. Opens YouTube.</span></span></a>
       <p className="text-sm font-semibold text-muted">Done reading? Start the quiz below. You can also go straight to it any time.</p>
     </section>
   </div>);
