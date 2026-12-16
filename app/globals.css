@@ -603,3 +603,17 @@ html[data-theme="dark"] .learn-bleed .track::after, html[data-theme="black"] .le
 .mc-ring { position: absolute; right: 10px; top: 10px; display: grid; place-items: center; padding: 4px; border-radius: 50%; background: color-mix(in srgb, var(--t-deep, #1d1d3a) 88%, #000); box-shadow: 0 2px 8px rgba(0,0,0,.35); }
 html, body, * { scrollbar-width: none; -ms-overflow-style: none; }
 html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+/* Single-screen landing */
+.lp-one { height: 100dvh; min-height: 520px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 18px 24px calc(14px + env(safe-area-inset-bottom)); overflow: hidden; background: #fff; }
+.lp-one-top { align-self: flex-start; }
+.lp-one-mid { width: 100%; max-width: 380px; display: grid; justify-items: center; gap: 14px; text-align: center; }
+.lp-one-bee { position: relative; display: grid; place-items: center; }
+.lp-one-bee img { position: relative; max-height: 30dvh; width: auto; animation: idle 4s ease-in-out infinite; transform-origin: 50% 100%; }
+.lp-one-h1 { font-size: 2rem; line-height: 1.1; letter-spacing: -.01em; font-weight: 900; }
+.lp-one-sub { font-size: .98rem; line-height: 1.5; color: var(--color-muted); font-weight: 600; max-width: 30ch; }
+.lp-one-cta { display: grid; gap: 10px; width: 100%; margin-top: 6px; }
+.lp-one-foot { display: flex; gap: 18px; font-size: 12px; font-weight: 700; color: var(--color-muted); }
+.lp-one-foot a { text-decoration: underline; }
+/* Neat single-row chip strips */
+.pillrow.sm { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }

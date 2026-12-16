@@ -63,7 +63,7 @@ export function Leaderboard({ totalXp, courses, modules, initial }: { totalXp: n
         {courses.map((c) => <button key={c.id} type="button" role="tab" aria-selected={sel.course === c.id} className={sel.course === c.id ? "on" : ""} style={themeFor(c.slug)} onClick={() => pick({ ...sel, course: c.id, module: null })}>{c.slug === "biochemistry" ? "Biochem" : short(c.title) === "Anat" ? "Anatomy" : c.title.slice(0, 9)}</button>)}
       </div>
       {mods.length > 0 && <div className="pillrow sm" role="group" aria-label="Module">
-        <button type="button" className={`pill ${!sel.module ? "on" : ""}`} onClick={() => pick({ ...sel, module: null })}>All modules</button>
+        <button type="button" className={`pill ${!sel.module ? "on" : ""}`} onClick={() => pick({ ...sel, module: null })}>All</button>
         {mods.map((m) => <button type="button" key={m.id} className={`pill ${sel.module === m.id ? "on" : ""}`} onClick={() => pick({ ...sel, module: m.id })}>{m.code || m.title}</button>)}</div>}
 
       <div className={busy ? "opacity-50 transition-opacity" : "transition-opacity"} aria-busy={busy}>
