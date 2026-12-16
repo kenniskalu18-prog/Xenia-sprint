@@ -1,0 +1,128 @@
+"use client";
+import Link from "next/link";
+import { useState, useTransition } from "react";
+import { submitQuizAction, completeLessonAction, reportQuestionAction } from "../../(app)/actions";
+import { Bee } from "@/components/Bee";
+import { Icon } from "@/components/Icons";
+import { Md, Notice } from "@/components/ui";
+
+type Q = { id: string; stem: string; options: { id: string; text: string }[] };
+type Result = { question_id: string; chosen: string | null; is_correct: boolean; correct_option_id: string; explanation: string };
+type Out = { score: number; total: number; xp_awarded: number; results: Result[] };
+type Props = { lessonId: string; title: string; body: string; objectives: string[]; sourceRef: string | null; isSample: boolean; backHref: string; questions: Q[]; alreadyDone: boolean };
+
+export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSample, backHref, questions, alreadyDone }: Props) {
+  const [stage, setStage] = useState<"read" | "quiz" | "result">("read");
+  const [idx, setIdx] = useState(0);
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [out, setOut] = useState<Out | null>(null);
+  const [xp, setXp] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [review, setReview] = useState(false);
+  const [reported, setReported] = useState<Record<string, boolean>>({});
+  const [pending, start] = useTransition();
+  const total = questions.length;
+  const q = questions[idx];
+  const progress = stage === "read" ? 0 : stage === "result" ? 100 : Math.round((idx / total) * 100);
+
+  const submit = (a: Record<string, string>) => start(async () => {
+    setError(null);
+    const r = await submitQuizAction(lessonId, a);
+    if (r.error) setError(r.error); else { setOut(r.data as Out); setStage("result"); setReview(false); }
+  });
+  const next = () => {
+    if (idx + 1 < total) setIdx(idx + 1); else submit(answers);
+  };
+  const retry = () => { setOut(null); setAnswers({}); setIdx(0); setStage("quiz"); setReview(false); window.scrollTo({ top: 0 }); };
+  const complete = () => start(async () => {
+    const r = await completeLessonAction(lessonId);
+    if (r.error) setError(r.error); else { setXp((r.data as { xp_awarded: number }).xp_awarded); setStage("result"); }
+  });
+
+  const bar = (
+    <header className="sticky top-0 z-10 bg-white">
+      <div className="max-w-2xl mx-auto flex items-center gap-4 px-4 h-16">
+        <Link href={backHref} aria-label="Leave lesson" className="text-[#afafaf] hover:text-ink"><Icon name="close" size={28} /></Link>
+        <div role="progressbar" aria-label="Lesson progress" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} className="flex-1 h-4 rounded-full bg-line overflow-hidden">
+          <div className="h-full rounded-full bg-gold transition-all duration-300 relative" style={{ width: `${progress}%` }}><span className="absolute inset-x-2 top-1 h-1 rounded-full bg-white/40" /></div></div>
+      </div>
+    </header>);
+  const footer = (children: React.ReactNode, tone = "") => (
+    <div className={`fixed bottom-0 inset-x-0 z-20 border-t-2 border-line bg-white ${tone}`}><div className="max-w-2xl mx-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))] flex gap-3 items-center">{children}</div></div>);
+
+  /* ---------- READ ---------- */
+  if (stage === "read") return (<>
+    {bar}
+    <div className="max-w-2xl mx-auto px-4 pb-32 space-y-4">
+      <div className="flex items-center gap-3"><Bee pose="study" size={84} /><div><div className="text-xs font-black uppercase tracking-widest text-muted">Lesson</div><h1 className="text-2xl leading-tight">{title}</h1></div></div>
+      {isSample && <Notice>Sample content: unverified demonstration material, not official CCMAS teaching.</Notice>}
+      {objectives.length > 0 && <div className="rounded-2xl bg-info-soft p-4"><div className="font-black text-info-dark mb-1">You will learn</div><ul className="list-disc pl-5 text-sm font-bold space-y-0.5">{objectives.map((o) => <li key={o}>{o}</li>)}</ul></div>}
+      <Md text={body} />
+      {sourceRef && <p className="text-xs text-muted">Source: {sourceRef}</p>}
+      {error && <Notice kind="bad">{error}</Notice>}
+    </div>
+    {footer(total ? <button className="btn btn-gold w-full !min-h-14 !text-base" onClick={() => { setStage("quiz"); window.scrollTo({ top: 0 }); }}>Start quiz</button>
+      : <button className="btn btn-gold w-full !min-h-14 !text-base" disabled={pending} onClick={complete}>{pending ? "Saving…" : alreadyDone ? "Done (no extra XP)" : "Complete lesson"}</button>)}
+  </>);
+
+  /* ---------- QUIZ ---------- */
+  if (stage === "quiz" && q) {
+    const chosen = answers[q.id];
+    return (<>
+      {bar}
+      <section className="max-w-2xl mx-auto px-4 pb-32 space-y-5" aria-label="Practice quiz">
+        <div className="text-xs font-black uppercase tracking-widest text-muted">Question {idx + 1} of {total}</div>
+        <h2 id={`q-${q.id}`} className="text-2xl leading-snug">{q.stem}</h2>
+        <div role="radiogroup" aria-labelledby={`q-${q.id}`} className="space-y-3">
+          {q.options.map((o) => { const on = chosen === o.id; return (
+            <label key={o.id} className={`flex items-center gap-3 rounded-2xl border-2 border-b-4 p-4 cursor-pointer font-bold active:translate-y-px ${on ? "border-info bg-info-soft text-info-dark" : "border-line hover:bg-snow"}`}>
+              <input type="radio" name={q.id} className="sr-only" checked={on} onChange={() => setAnswers((a) => ({ ...a, [q.id]: o.id }))} />
+              <span className={`grid place-items-center size-7 rounded-lg border-2 text-xs font-black ${on ? "border-info bg-info text-white" : "border-line text-muted"}`} aria-hidden>{String.fromCharCode(65 + q.options.indexOf(o))}</span>
+              <span className="flex-1">{o.text}</span></label>); })}
+        </div>
+        {error && <Notice kind="bad">{error}</Notice>}
+      </section>
+      {footer(<>
+        {idx > 0 && <button className="btn" onClick={() => setIdx(idx - 1)}>Back</button>}
+        <button className="btn btn-gold flex-1 !min-h-14 !text-base" disabled={!chosen || pending} onClick={next}>{pending ? "Checking…" : idx + 1 < total ? "Continue" : "Finish"}</button></>)}
+    </>);
+  }
+
+  /* ---------- RESULT ---------- */
+  const perfect = out && out.score === out.total;
+  const gained = out ? out.xp_awarded : xp ?? 0;
+  return (<>
+    {bar}
+    <div className="max-w-2xl mx-auto px-4 pb-36 space-y-5">
+      <div className="text-center space-y-3 pop" role="status">
+        <Bee pose={!out ? "congrats" : perfect ? "congrats" : out.score / out.total >= 0.5 ? "celebrate" : "encourage"} size={170} />
+        <h1 className="text-3xl">{!out ? "Lesson complete!" : perfect ? "Perfect score!" : out.score / out.total >= 0.5 ? "Nice work!" : "Keep going!"}</h1>
+        {out && <p className="text-muted font-bold">{out.score}/{out.total} correct</p>}
+        <div className="grid grid-cols-2 gap-3 max-w-sm mx-auto">
+          <div className="rounded-2xl border-2 border-gold bg-gold-soft p-3"><div className="text-[11px] font-black uppercase tracking-widest text-gold-deep">XP earned</div><div className="text-2xl font-black flex items-center justify-center gap-1 text-gold-deep"><Icon name="bolt" size={24} />{gained}</div></div>
+          <div className="rounded-2xl border-2 border-ok bg-ok-soft p-3"><div className="text-[11px] font-black uppercase tracking-widest text-ok-dark">Accuracy</div><div className="text-2xl font-black text-ok-dark">{out ? Math.round((out.score / out.total) * 100) : 100}%</div></div>
+        </div>
+        {gained === 0 && <p className="text-xs text-muted font-semibold">XP is awarded once per milestone, so repeats don&apos;t add more.</p>}
+      </div>
+      {out && <>
+        <button className="btn w-full" aria-expanded={review} onClick={() => setReview((v) => !v)}>{review ? "Hide answers" : "Review answers"}</button>
+        {review && <div className="space-y-3">{questions.map((qq, qi) => {
+          const r = out.results.find((x) => x.question_id === qq.id);
+          return (<div key={qq.id} role="group" aria-labelledby={`r-${qq.id}`} className={`rounded-2xl border-2 p-4 space-y-2 ${r?.is_correct ? "border-ok bg-ok-soft/50" : "border-bad bg-bad-soft/50"}`}>
+            <p id={`r-${qq.id}`} className="font-black"><span className="text-muted">Q{qi + 1}.</span> {qq.stem}</p>
+            {r && qq.options.map((o) => { const correct = r.correct_option_id === o.id, mine = r.chosen === o.id;
+              return <div key={o.id} className={`rounded-xl px-3 py-2 text-sm font-bold ${correct ? "bg-ok-soft text-ok-dark" : mine ? "bg-bad-soft text-bad-dark" : "text-muted"}`}>{o.text}{correct && "  ✓ Correct"}{mine && !correct && "  ✗ Your answer"}</div>; })}
+            {r && <div className="text-sm"><b>{r.is_correct ? "Correct. " : r.chosen ? "Not quite. " : "Unanswered. "}</b>{r.explanation}
+              <div className="mt-2"><button type="button" className="underline text-xs font-bold" disabled={reported[qq.id]} onClick={async () => {
+                const reason = window.prompt("What looks wrong or confusing about this question?"); if (!reason || reason.trim().length < 3) return;
+                const x = await reportQuestionAction(qq.id, reason); if (x.ok) setReported((p) => ({ ...p, [qq.id]: true }));
+              }}>{reported[qq.id] ? "Reported, thank you" : "Flag this question"}</button></div></div>}
+          </div>); })}</div>}
+      </>}
+      {error && <Notice kind="bad">{error}</Notice>}
+    </div>
+    {footer(<>
+      {out && <button className="btn" onClick={retry}>Try again</button>}
+      <Link href={backHref} className="btn btn-gold flex-1 !min-h-14 !text-base">Continue</Link></>)}
+  </>);
+}

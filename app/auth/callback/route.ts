@@ -6,7 +6,7 @@ export async function GET(req: NextRequest) {
   if (code) {
     const sb = await supabaseServer();
     const { error } = await sb.auth.exchangeCodeForSession(code);
-    if (!error) return NextResponse.redirect(new URL("/home", req.url));
+    if (!error) return NextResponse.redirect(new URL("/learn", req.url));
   }
   return NextResponse.redirect(new URL("/login?error=link", req.url));
 }

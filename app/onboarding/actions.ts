@@ -24,5 +24,5 @@ export async function finishOnboarding(_: FormState, fd: FormData): Promise<Form
   if (error) return { error: error.message };
   const { error: e2 } = await sb.from("course_enrollments").upsert(courses.map((course_id) => ({ user_id: user.id, course_id })), { ignoreDuplicates: true });
   if (e2) return { error: e2.message };
-  redirect("/home?welcome=1");
+  redirect("/learn?welcome=1");
 }

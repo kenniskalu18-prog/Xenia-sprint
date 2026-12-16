@@ -41,3 +41,9 @@ Classmate battles, squads, peer recognition, flashcards, image identification, C
 - `supabase/tests/security_tests.sql` against the live project: 34/34 PASS (student/editor/admin/super-admin boundaries, XP idempotency, audit, prize cap, immutable ledger).
 - Playwright smoke test (local production build against live Supabase): 20/20 PASS, 0 console errors.
 - `next build` and `tsc --noEmit`: clean.
+
+## UI redesign (Dec 2026)
+Duolingo-style flat UI: Nunito font, chunky 3D buttons, icon-only mobile tab bar, flat auth pages, a winding learning path per subject
+(`/learn`, with a subject switcher and `/subjects` picker), one-question-at-a-time lessons, profile pictures (upload or Xenia Bee pose,
+stored in the public `avatars` bucket; see migration `20261217000004`), skeleton loading screens, and `getClaims()` + request caching to cut
+page-load round trips. Vercel functions pinned to `lhr1` (next to the Supabase project) via `vercel.json`.

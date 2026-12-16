@@ -28,3 +28,8 @@ export function nextLesson(course: Course, done: Set<string>): Lesson | null {
     if (!done.has(l.id) && (!l.prerequisite_lesson_id || done.has(l.prerequisite_lesson_id))) return l;
   return null;
 }
+
+export function courseEmoji(slug: string, title: string) {
+  const k = `${slug} ${title}`.toLowerCase();
+  return k.includes("anat") ? "🦴" : k.includes("physio") ? "🫀" : k.includes("bio") || k.includes("chem") ? "🧪" : "📘";
+}

@@ -9,7 +9,7 @@ export async function login(_: FormState, fd: FormData): Promise<FormState> {
   const sb = await supabaseServer();
   const { error } = await sb.auth.signInWithPassword({ email: String(fd.get("email")).trim(), password: String(fd.get("password")) });
   if (error) return { error: "Email or password is not correct." };
-  redirect("/home");
+  redirect("/learn");
 }
 
 export async function signup(_: FormState, fd: FormData): Promise<FormState> {
