@@ -1,3 +1,4 @@
+import { PrivacyToggle } from "@/components/PrivacyToggle";
 import Link from "next/link";
 import { requireUser, getHearts } from "@/lib/session";
 import { updateProfileAction } from "../actions";
@@ -65,10 +66,7 @@ export default async function Settings() {
         <section className="set-group" aria-labelledby="s-privacy">
           <h2 id="s-privacy" className="set-h">Privacy</h2>
           <div className="set-card">
-            <label className="flex items-center justify-between gap-4 font-bold">
-              <span>Show me on class leaderboards<span className="block text-xs text-muted font-semibold">Turn off to keep your rank private.</span></span>
-              <input type="checkbox" name="visible" defaultChecked={profile.show_on_leaderboards} className="size-7 accent-[#d9a600] shrink-0" />
-            </label>
+            <PrivacyToggle initial={profile.show_on_leaderboards} />
           </div>
         </section>
         <button className="btn btn-gold w-full">Save changes</button>

@@ -84,9 +84,17 @@ export async function updateProfileAction(fd: FormData) {
   if (name.length < 2 || name.length > 40 || name.includes("@")) return;
   await sb.from("profiles").update({
     display_name: name, daily_goal_lessons: Math.min(10, Math.max(1, Number(fd.get("goal")) || 1)),
-    show_on_leaderboards: fd.get("visible") === "on",
   }).eq("id", user.id);
   revalidatePath("/", "layout");
+}
+export async function setLeaderboardVisibilityAction(visible: boolean): Promise<boolean> {
+  const sb = await supabaseServer();
+  const { data: { user } } = await sb.auth.getUser();
+  if (!user) return false;
+  const { error } = await sb.from("profiles").update({ show_on_leaderboards: !!visible }).eq("id", user.id);
+  if (error) return false;
+  revalidatePath("/", "layout");
+  return true;
 }
 
 export type Checked = { correct: boolean; correct_option_id: string; explanation: string; hearts?: number; next_in?: number };
