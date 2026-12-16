@@ -3,32 +3,125 @@ import { redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
 import { Bee } from "@/components/Bee";
 import { Emblem, Wordmark } from "@/components/Brand";
+import { Icon, type IconName } from "@/components/Icons";
+import { LeagueShield } from "@/components/LeagueShield";
+import { LEAGUES } from "@/lib/league";
+import { THEMES } from "@/lib/theme";
 import { BRAND } from "@/lib/brand";
+
+const SUBJECTS: { slug: keyof typeof THEMES; name: string; blurb: string; icon: IconName }[] = [
+  { slug: "anatomy", name: "Anatomy", blurb: "Bones, muscles, nerves and vessels, region by region, with labelled figures.", icon: "book" },
+  { slug: "physiology", name: "Physiology", blurb: "How the body works, from the cell membrane to the heart and circulation.", icon: "heart" },
+  { slug: "biochemistry", name: "Biochemistry", blurb: "Amino acids, carbohydrates, lipids and the chemistry behind them.", icon: "flask" },
+];
+const STEPS: { icon: IconName; title: string; text: string }[] = [
+  { icon: "book", title: "Learn in short lessons", text: "Bite-size notes with real class figures, so you can finish one between lectures." },
+  { icon: "target", title: "Practise with questions", text: "Multiple-choice and diagram questions, with an explanation for every answer." },
+  { icon: "fire", title: "Build the habit", text: "Daily streaks, XP and badges reward steady revision, not last-minute cramming." },
+];
 
 export default async function Landing() {
   const sb = await supabaseServer();
   const { data } = await sb.auth.getClaims();
   if (data?.claims) redirect("/learn");
   return (
-    <div className="min-h-dvh flex flex-col">
-      <header className="flex items-center justify-between max-w-5xl w-full mx-auto px-5 h-16"><Wordmark /><Link href="/login" className="btn !min-h-10 !px-4">Sign in</Link></header>
-      <main id="main" className="flex-1 max-w-5xl w-full mx-auto px-5 py-6 grid md:grid-cols-2 gap-6 md:gap-12 items-center">
-        <div className="flex justify-center md:order-2"><Bee pose="hero" size={380} /></div>
-        <div className="space-y-6 text-center md:text-left">
-          <h1 className="text-4xl md:text-5xl leading-[1.1]">Study medicine one <span className="bg-gold px-2 rounded-xl">sprint</span> at a time.</h1>
-          <p className="text-lg text-muted font-semibold">{BRAND.tagline} Short lessons, instant explanations, streaks and friendly weekly leaderboards for Anatomy, Physiology and Biochemistry.</p>
-          <div className="flex flex-col gap-3 max-w-xs mx-auto md:mx-0">
-            <Link href="/signup" className="btn btn-gold !min-h-14 !text-base">Get started</Link>
-            <Link href="/login" className="btn !min-h-14 !text-base !text-info">I already have an account</Link>
+    <div className="lp min-h-dvh flex flex-col">
+      <header className="lp-nav">
+        <div className="max-w-5xl w-full mx-auto px-5 h-16 flex items-center justify-between">
+          <Link href="/" className="flex items-center gap-2 whitespace-nowrap shrink-0"><Emblem size={34} /><span className="hidden min-[430px]:inline"><Wordmark /></span></Link>
+          <nav className="flex items-center gap-1 whitespace-nowrap"><Link href="/login" className="lp-link">Sign in</Link><Link href="/signup" className="btn btn-gold !min-h-10 !px-4 !text-xs">Get started</Link></nav>
+        </div>
+      </header>
+
+      <main id="main" className="flex-1">
+        {/* HERO */}
+        <section className="lp-hero">
+          <div className="max-w-5xl mx-auto px-5 pt-10 pb-14 md:pt-16 md:pb-20 grid md:grid-cols-[1.1fr_.9fr] gap-10 items-center">
+            <div className="space-y-6 text-center md:text-left">
+              <span className="lp-pill"><span className="lp-dot" />Built by the Xenia class</span>
+              <h1 className="lp-h1">Study medicine one <span className="lp-hl">sprint</span> at a time.</h1>
+              <p className="lp-sub">{BRAND.tagline} Short lessons, instant explanations, streaks and friendly leaderboards for Anatomy, Physiology and Biochemistry.</p>
+              <div className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto md:mx-0">
+                <Link href="/signup" className="btn btn-gold !min-h-14 !text-base sm:flex-1">Get started</Link>
+                <Link href="/login" className="btn !min-h-14 !text-base sm:flex-1">Sign in</Link>
+              </div>
+              <ul className="lp-trust" aria-label="Highlights">
+                <li><Icon name="check" size={16} />Explanation for every answer</li>
+                <li><Icon name="check" size={16} />Works on your phone</li>
+                <li><Icon name="check" size={16} />Learning support only</li>
+              </ul>
+            </div>
+            <div className="lp-stage" aria-hidden>
+              <div className="lp-glow" />
+              <Bee pose="hero" size={340} />
+              <span className="lp-chip c1"><Icon name="fire" size={18} />Streak</span>
+              <span className="lp-chip c2"><Icon name="bolt" size={18} />XP</span>
+              <span className="lp-chip c3"><Icon name="heart" size={18} />Hearts</span>
+            </div>
           </div>
-        </div>
+        </section>
+
+        {/* SUBJECTS */}
+        <section className="py-12" aria-labelledby="subj">
+          <div className="max-w-5xl mx-auto px-5"><p className="lp-eyebrow">The first cohort</p><h2 id="subj" className="lp-h2">Three subjects. One streak.</h2></div>
+          <div className="snap-row lp-row" role="region" aria-label="Subjects" tabIndex={0}>
+            {SUBJECTS.map((s) => { const t = THEMES[s.slug]; return (
+              <article key={s.slug} className="lp-subj" style={{ background: `linear-gradient(150deg, ${t.hi} -30%, ${t.t} 38%, ${t.d} 100%)`, boxShadow: `0 22px 30px -18px ${t.d}, 0 -5px 0 rgba(0,0,0,.14) inset` }}>
+                <span className="lp-subj-ico"><Icon name={s.icon} size={30} /></span>
+                <h3 className="text-2xl text-white mt-auto">{s.name}</h3>
+                <p className="text-white/90 text-sm font-bold leading-snug">{s.blurb}</p>
+              </article>); })}
+            <article className="lp-subj lp-subj-more"><span className="lp-subj-ico"><Icon name="plus" size={28} /></span><h3 className="text-xl mt-auto">More soon</h3><p className="text-sm font-bold text-muted leading-snug">New subjects arrive as the class grows.</p></article>
+          </div>
+        </section>
+
+        {/* STEPS */}
+        <section className="max-w-5xl mx-auto px-5 pb-12" aria-labelledby="how">
+          <p className="lp-eyebrow">How it works</p><h2 id="how" className="lp-h2">Short, rewarding, repeatable.</h2>
+          <ol className="grid md:grid-cols-3 gap-4 mt-6">
+            {STEPS.map((s, i) => (
+              <li key={s.title} className="lp-step">
+                <span className="lp-step-ico"><Icon name={s.icon} size={26} /></span>
+                <span className="lp-step-n">0{i + 1}</span>
+                <h3 className="text-lg font-black">{s.title}</h3>
+                <p className="text-sm text-muted font-semibold leading-relaxed">{s.text}</p>
+              </li>))}
+          </ol>
+        </section>
+
+        {/* LEAGUES */}
+        <section className="max-w-5xl mx-auto px-5 pb-14" aria-labelledby="lg">
+          <div className="lp-leagues">
+            <div className="space-y-2 text-center md:text-left md:max-w-xs">
+              <p className="lp-eyebrow !text-gold-deep">Leagues</p>
+              <h2 id="lg" className="lp-h2 !mt-0">Climb from Bronze to Diamond.</h2>
+              <p className="text-sm font-semibold text-muted">Every lesson and quiz earns XP that moves you up the ladder.</p>
+            </div>
+            <ol className="lp-ladder" aria-label="League tiers">
+              {LEAGUES.map((l) => (<li key={l.key}><LeagueShield league={l} size={64} /><span>{l.name}</span></li>))}
+            </ol>
+          </div>
+        </section>
+
+        {/* FINAL CTA */}
+        <section className="lp-final">
+          <div className="max-w-xl mx-auto px-5 py-14 text-center space-y-5">
+            <div className="flex justify-center"><Bee pose="welcome" size={120} /></div>
+            <h2 className="text-3xl md:text-4xl leading-tight">Ready for your first sprint?</h2>
+            <p className="font-semibold text-muted">Sign up with the class code and start your streak today.</p>
+            <div className="flex flex-col sm:flex-row gap-3 justify-center">
+              <Link href="/signup" className="btn btn-gold !min-h-14 !text-base sm:min-w-48">Get started</Link>
+              <Link href="/login" className="btn !min-h-14 !text-base sm:min-w-48">I have an account</Link>
+            </div>
+          </div>
+        </section>
       </main>
-      <section className="border-t-2 border-line">
-        <div className="max-w-5xl mx-auto px-5 py-8 grid sm:grid-cols-3 gap-4 text-center">
-          {[["📚", "Learn", "Bite-size lessons and MCQs with an explanation for every answer."], ["🔥", "Grow", "XP, daily streaks and badges that reward real learning."], ["🏆", "Compete", "Weekly class leaderboards that are fair to beginners."]].map(([e, t, d]) => (
-            <div key={t} className="space-y-1"><div className="text-4xl" aria-hidden>{e}</div><div className="text-xl font-black">{t}</div><p className="text-muted font-semibold text-sm">{d}</p></div>))}
+
+      <footer className="lp-foot">
+        <div className="max-w-5xl mx-auto px-5 py-6 flex flex-col sm:flex-row items-center gap-3 sm:justify-between text-xs text-muted font-semibold text-center sm:text-left">
+          <span className="flex items-center gap-2.5"><Emblem size={32} />A Xenia class community project. Learning support only, not an official exam or clinical tool.</span>
+          <span className="flex gap-4"><Link className="underline" href="/help">Help</Link><Link className="underline" href="/privacy">Privacy</Link><Link className="underline" href="/terms">Terms</Link></span>
         </div>
-      </section>
-      <footer className="flex items-center justify-center gap-3 text-xs text-muted font-semibold border-t-2 border-line px-5 py-4"><Emblem size={36} /><span>A Xenia class community project. Learning support only, not an official exam or clinical tool. <Link className="underline" href="/privacy">Privacy</Link> · <Link className="underline" href="/terms">Terms</Link></span></footer>
+      </footer>
     </div>);
 }
