@@ -7,6 +7,8 @@ import { Icon } from "@/components/Icons";
 import { Avatar } from "@/components/Avatar";
 import { ProgressBar, Notice } from "@/components/ui";
 import { themeFor } from "@/lib/theme";
+import { Carousel } from "@/components/Carousel";
+import { Ring } from "@/components/Ring";
 
 export const metadata = { title: "Learn" };
 const OFFSETS = [0, 62, 92, 62, 0, -62, -92, -62];
@@ -45,15 +47,24 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
         {welcome && <Notice kind="ok">Welcome aboard, {profile.display_name}! Tap the glowing circle to start your first lesson.</Notice>}
         {ann?.map((a) => <Notice key={a.id}><b>{a.title}</b>{a.body ? `: ${a.body}` : ""}</Notice>)}
 
-        {/* Subject switcher */}
-        <nav aria-label="Subjects" className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
-          {mine.map((x) => (
-            <Link key={x.id} href={`/learn?c=${x.slug}`} aria-current={course?.id === x.id ? "page" : undefined}
-              style={course?.id === x.id ? { borderColor: "var(--t)", background: "var(--t-s)", color: "var(--t-deep)" } : undefined}
-              className={`shrink-0 inline-flex items-center gap-2 rounded-2xl border-2 px-3.5 py-2 font-black text-sm ${course?.id === x.id ? "" : "border-line text-muted"}`}>
-              <span aria-hidden>{courseEmoji(x.slug, x.title)}</span>{x.title}</Link>))}
-          <Link href="/subjects" className="shrink-0 inline-flex items-center gap-1.5 rounded-2xl border-2 border-dashed border-line px-3.5 py-2 font-black text-sm text-muted"><Icon name="plus" size={16} />{mine.length ? "Subjects" : "Pick subjects"}</Link>
-        </nav>
+        {/* Subject picker: floating, scrollable cards */}
+        {!activeMod && mine.length > 0 && (
+          <section aria-label="Subjects">
+            <Carousel label="Your subjects" focusKey={course?.slug}>
+              {mine.map((x, i) => { const on = course?.id === x.id; return (
+                <Link key={x.id} href={`/learn?c=${x.slug}`} scroll={false} data-active={on} aria-current={on ? "page" : undefined} style={{ ...themeFor(x.slug), ["--d" as string]: `${i * -1.3}s` }}
+                  className={`subj-card ${on ? "is-active" : ""}`}>
+                  <span className="subj-orb" aria-hidden /><span className="subj-orb o2" aria-hidden />
+                  <span className="subj-emoji" aria-hidden>{courseEmoji(x.slug, x.title)}</span>
+                  <span className="relative mt-auto block">
+                    <span className="block text-[11px] font-black uppercase tracking-widest opacity-85">{x.done}/{x.total} lessons</span>
+                    <span className="block text-xl font-black leading-tight">{x.title}</span>
+                  </span>
+                  <span className="subj-ring"><Ring value={x.done} max={x.total} size={50} stroke={6} /></span>
+                </Link>); })}
+              <Link href="/subjects" className="subj-card subj-add" style={{ ["--d" as string]: "-2s" }}><span className="text-4xl font-black" aria-hidden>+</span><span className="font-black">{mine.length ? "Add subject" : "Pick subjects"}</span></Link>
+            </Carousel>
+          </section>)}
 
         {!course && (
           <div className="text-center space-y-4 py-10"><Bee pose="welcome" size={150} />
@@ -71,20 +82,26 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
           </div>
 
           {!activeMod && (<section aria-label="Modules" className="space-y-3">
-            <div className="flex gap-2" role="tablist" aria-label="Semester">{[1, 2, 3].map((n) => (
-              <Link key={n} href={`/learn?c=${course.slug}&s=${n}`} aria-current={sem === n ? "page" : undefined}
-                style={sem === n ? { borderColor: "var(--t)", background: "var(--t-s)", color: "var(--t-deep)" } : undefined}
-                className={`flex-1 text-center rounded-2xl border-2 px-2 py-2 text-xs font-black uppercase tracking-wide ${sem === n ? "" : "border-line text-muted"}`}>{SEM[n - 1]} semester</Link>))}</div>
-            {course.modules.filter((x) => x.semester === sem).map((x) => {
-              const d = x.lessons.filter((l) => doneIds.has(l.id)).length;
+            <div className="seg" role="tablist" aria-label="Semester">{[1, 2, 3].map((n) => (
+              <Link key={n} href={`/learn?c=${course.slug}&s=${n}`} scroll={false} aria-current={sem === n ? "page" : undefined} className={sem === n ? "on" : ""}>{SEM[n - 1]}<span className="hidden sm:inline"> semester</span></Link>))}</div>
+            <Carousel label={`${SEM[sem - 1]} semester modules`} focusKey={`${course.slug}-${sem}`}>
+            {course.modules.filter((x) => x.semester === sem).map((x, i) => {
+              const d = x.lessons.filter((l) => doneIds.has(l.id)).length, n = x.lessons.length;
+              const soon = n === 0;
               return (
-                <Link key={x.id} href={`/learn?c=${course.slug}&m=${x.id}`} className="card block space-y-2 hover:[border-color:var(--t)]">
-                  <div className="flex items-center justify-between gap-2"><span className="chip" style={{ background: "var(--t-s)", color: "var(--t-deep)" }}>{x.code || "Module"}</span><span className="text-xs font-black text-muted">{x.lessons.length ? `${d}/${x.lessons.length} lessons` : "Coming soon"}</span></div>
-                  <h2 className="text-lg leading-tight">{x.title}</h2>
-                  {x.summary && <p className="text-sm text-muted font-semibold">{x.summary}</p>}
-                  {x.lessons.length > 0 && <ProgressBar themed value={d} max={x.lessons.length} label={`${x.title} progress`} />}
+                <Link key={x.id} href={`/learn?c=${course.slug}&m=${x.id}`} style={{ ["--d" as string]: `${i * -1.1}s` }} className={`mod-card ${soon ? "is-soon" : ""}`}>
+                  <span className="mod-num" aria-hidden>{String(i + 1).padStart(2, "0")}</span>
+                  <span className="subj-orb" aria-hidden /><span className="subj-orb o2" aria-hidden />
+                  <span className="relative flex items-center justify-between gap-2"><span className="mod-chip">{x.code || "Module"}</span>{!soon && <Ring value={d} max={n} size={46} stroke={5.5} />}</span>
+                  <span className="relative mt-3 block text-xl font-black leading-tight">{x.title}</span>
+                  {x.summary && <span className="relative mt-1.5 block text-[13px] font-semibold opacity-90 line-clamp-3">{x.summary}</span>}
+                  <span className="relative mt-auto pt-4 flex items-center justify-between">
+                    <span className="text-xs font-black uppercase tracking-wide opacity-90">{soon ? "Coming soon" : `${d}/${n} lessons`}</span>
+                    {!soon && <span className="mod-go">{d === 0 ? "Start" : d === n ? "Review" : "Continue"} →</span>}
+                  </span>
                 </Link>);
             })}
+            </Carousel>
             {!course.modules.some((x) => x.semester === sem) && <div className="card text-center space-y-2"><Bee pose="study" size={100} /><p className="font-bold">{SEM[sem - 1]} semester modules are coming soon.</p></div>}
           </section>)}
 

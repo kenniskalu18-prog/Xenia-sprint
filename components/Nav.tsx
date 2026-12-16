@@ -3,9 +3,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Wordmark } from "@/components/Brand";
 import { Bee } from "@/components/Bee";
-import { Icon, type IconName } from "@/components/Icons";
+import { Icon } from "@/components/Icons";
+import { NavIcon, type NavIconName } from "@/components/NavIcons";
 
-const items: { href: string; label: string; icon: IconName }[] = [
+const items: { href: string; label: string; icon: NavIconName }[] = [
   { href: "/learn", label: "Learn", icon: "learn" },
   { href: "/compete", label: "Compete", icon: "compete" },
   { href: "/achievements", label: "Badges", icon: "badges" },
@@ -20,18 +21,22 @@ export function Nav({ isStaff }: { isStaff: boolean }) {
       <nav aria-label="Main" className="flex flex-col gap-1.5">
         {items.map((i) => (
           <Link key={i.href} href={i.href} aria-current={active(i.href) ? "page" : undefined}
-            className={`flex items-center gap-4 rounded-2xl border-2 px-4 py-3 font-black uppercase tracking-wide text-sm ${active(i.href) ? "border-gold bg-gold-soft text-gold-deep" : "border-transparent text-muted hover:bg-snow"}`}>
-            <Icon name={i.icon} size={28} />{i.label}
+            className={`navitem side flex items-center gap-4 rounded-2xl border-2 px-4 py-2.5 font-black uppercase tracking-wide text-sm ${active(i.href) ? "is-active border-gold bg-gold-soft text-gold-deep" : "border-transparent text-muted hover:bg-snow"}`}>
+            <NavIcon name={i.icon} size={32} />{i.label}
           </Link>))}
         {isStaff && <Link href="/admin" className="flex items-center gap-4 rounded-2xl border-2 border-transparent px-4 py-3 font-black uppercase tracking-wide text-sm text-muted hover:bg-snow"><Icon name="admin" size={28} />Admin</Link>}
       </nav>
     </aside>
-    <nav aria-label="Main" className="md:hidden fixed bottom-0 inset-x-0 z-30 flex justify-around border-t-2 border-line bg-white px-2 pt-2 pb-[max(.5rem,env(safe-area-inset-bottom))]">
-      {items.map((i) => (
-        <Link key={i.href} href={i.href} aria-label={i.label} aria-current={active(i.href) ? "page" : undefined}
-          className={`grid place-items-center size-14 rounded-2xl border-2 ${active(i.href) ? "border-gold bg-gold-soft text-gold-deep" : "border-transparent text-[#afafaf]"}`}>
-          <Icon name={i.icon} size={32} />
-        </Link>))}
+    <nav aria-label="Main" className="md:hidden fixed z-30 inset-x-3 bottom-[max(.75rem,env(safe-area-inset-bottom))] mx-auto max-w-md">
+      <ul className="floatnav flex items-center justify-between rounded-[28px] p-1.5">
+        {items.map((i) => { const on = active(i.href); return (
+          <li key={i.href} className="flex-1">
+            <Link href={i.href} aria-label={i.label} aria-current={on ? "page" : undefined} className={`navitem tab ${on ? "is-active" : ""}`}>
+              <span className="tab-ico"><NavIcon name={i.icon} size={30} /></span>
+              <span className="tab-label">{i.label}</span>
+            </Link>
+          </li>); })}
+      </ul>
     </nav>
   </>);
 }
