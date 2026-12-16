@@ -104,7 +104,7 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
                     const label = `${l.title}${done ? ", completed" : current ? ", up next" : locked ? ", locked" : ""}`;
                     return (
                       <li key={l.id} id={`node-${l.id}`} className="track-row" style={{ top: i * ROW + 10, transform: `translateX(${off}px)` }}>
-                        <span className="row-num" aria-hidden>{i + 1}</span>
+                        <span className={`row-num ${off > 0 ? "r" : "l"}`} aria-hidden>{i + 1}</span>
                         {boss && !done && !locked ? <span className="bubble boss-bubble" style={{ top: -22 }}>BOSS</span> : current && <span className="bubble" style={{ top: -22 }}>{quizPct.get(l.id) ? "Continue" : "Start"}</span>}
                         <div className={`relative ${!locked ? `float float-${(i % 3) + 1}` : ""}`}>
                           {current && <span className="halo" aria-hidden />}
@@ -129,8 +129,8 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
                           if (i === 0 || i % 3 !== 1 || (cur >= 0 && Math.abs(i - cur) <= 1) || i >= activeMod.lessons.length - 1) return null;
                           const k = Math.floor(i / 3);
                           return k % 2 === 1
-                            ? <span className="decor" style={{ left: off > 0 ? -12 : 250, top: 0 }}><Chest tier={(["common", "rare", "epic", "mega"] as const)[(k >> 1) % 4]} open={done} size={84} /></span>
-                            : <span className="decor mascot-decor" style={{ left: off > 0 ? -14 : 250, top: -10 }}><Bee pose={(["study", "celebrate", "encourage", "welcome", "congrats"] as const)[(k >> 1) % 5]} size={80} /></span>;
+                            ? <span className="decor" style={{ left: off > 0 ? 6 : 226, top: 0 }}><Chest tier={(["common", "rare", "epic", "mega"] as const)[(k >> 1) % 4]} open={done} size={84} /></span>
+                            : <span className="decor mascot-decor" style={{ left: off > 0 ? 6 : 230, top: -10 }}><Bee pose={(["study", "celebrate", "encourage", "welcome", "congrats"] as const)[(k >> 1) % 5]} size={80} /></span>;
                         })()}
                         {current && <span className="mascot" style={{ left: off > 0 ? 24 : 208, top: -22 }}><Bee pose="welcome" size={96} /><span className="mascot-shadow" /></span>}
                       </li>);

@@ -72,27 +72,25 @@ export function AtlasViewer({ parts }: { parts: PartInfo[] }) {
   const pretty = (n: string) => n.replace(/\.(l|r)$/i, (x) => (x.toLowerCase() === ".l" ? " (left)" : " (right)"));
 
   return (<div className="space-y-4">
-    <div className="atlas-chips" role="tablist" aria-label="Body systems">
-      {LAYERS.map((l) => <button key={l.key} role="tab" aria-selected={layer === l.key} className={`atlas-chip ${layer === l.key ? "on" : ""}`} onClick={() => { setLayer(l.key); setOn(on); }}><b>{l.label}</b><small>{l.hint}</small></button>)}
+    <div className="atlas-tabs" role="tablist" aria-label="Body systems">
+      {LAYERS.map((l) => <button key={l.key} role="tab" aria-selected={layer === l.key} title={l.hint} className={`atlas-tab ${layer === l.key ? "on" : ""}`} onClick={() => setLayer(l.key)}>{l.label}</button>)}
     </div>
     <div className="atlas-box">
       {on ? <iframe key={layer} ref={frame} title={`3D atlas: ${m.name}`} allow="autoplay; fullscreen; xr-spatial-tracking" allowFullScreen />
         : <button type="button" className="m3d-play" onClick={() => setOn(true)} aria-label="Open the 3D atlas">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={m.thumb} alt="" /><span>Tap to open the 3D atlas</span></button>}
+          <img src={m.thumb} alt="" /><span>Tap to explore in 3D</span></button>}
+      {on && state === "loading" && <div className="atlas-hint">Loading the model…</div>}
+      {on && state === "noapi" && <div className="atlas-hint">The 3D viewer could not start. Check your connection.</div>}
+      {on && state === "ready" && !sel && <div className="atlas-hint">Drag to rotate · pinch to zoom · tap a part</div>}
+      {hiddenN > 0 && <button type="button" className="atlas-reset" onClick={showAll}>Show all ({hiddenN})</button>}
+      {sel && <div className="atlas-sheet">
+        <div className="nm"><small>Selected</small>{pretty(sel.name)}</div>
+        <div className="atlas-actions">
+          {match && <Link className="btn btn-theme !min-h-10 !text-xs" href={`/atlas/quiz?part=${match.key}`}>Quiz me</Link>}
+          <button type="button" className="atlas-ghost" onClick={hideSel}>Hide</button>
+        </div></div>}
     </div>
-    {on && state === "loading" && <p className="m3d-note">Loading the model. It is large, so give it a moment.</p>}
-    {on && state === "noapi" && <p className="m3d-note">The 3D viewer could not start on this device. Check your connection and try again.</p>}
-    {on && state === "ready" && !sel && <p className="m3d-note">Drag to rotate, pinch to zoom, two fingers to move. Tap any structure to name it.</p>}
-    {sel && <div className="atlas-sel">
-      <div className="text-xs font-black uppercase tracking-widest text-muted">Selected</div>
-      <div className="text-xl font-black leading-tight">{pretty(sel.name)}</div>
-      <div className="flex flex-wrap gap-2 mt-2">
-        {match ? <Link className="btn btn-theme !min-h-10 !text-xs" href={`/atlas/quiz?part=${match.key}`}>Quiz me on this ({match.n})</Link>
-          : <span className="text-sm font-bold text-muted self-center">No quiz for this part yet.</span>}
-        <button type="button" className="btn !min-h-10 !text-xs" onClick={hideSel}>Hide this part</button>
-      </div></div>}
-    {hiddenN > 0 && <button type="button" className="btn !min-h-10 !text-xs w-full" onClick={showAll}>Show everything again ({hiddenN} hidden)</button>}
-    <p className="text-xs font-semibold text-muted">3D models “{m.name}” and the other Atlas layers by <a className="text-info font-black" href="https://sketchfab.com/Z-Anatomy" target="_blank" rel="noopener noreferrer">Z-Anatomy</a>, based on BodyParts3D, <a className="text-info font-black" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>.</p>
+    <p className="text-[11px] font-semibold text-muted text-center">3D models by <a className="text-info font-black" href="https://sketchfab.com/Z-Anatomy" target="_blank" rel="noopener noreferrer">Z-Anatomy</a> (BodyParts3D), <a className="text-info font-black" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a></p>
   </div>);
 }
