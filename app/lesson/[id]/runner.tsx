@@ -8,14 +8,17 @@ import { Bee } from "@/components/Bee";
 import { Icon } from "@/components/Icons";
 import { Md, Notice } from "@/components/ui";
 import { Sections, type Sec } from "@/components/Sections";
+import { Model3D } from "@/components/Model3D";
 import { BadgeUnlock, type NewBadge } from "@/components/BadgeUnlock";
 import { themeFor } from "@/lib/theme";
 import { Countdown } from "@/components/HeartsPill";
 
-type Q = { id: string; stem: string; image?: string | null; kind?: string; options: { id: string; text: string }[] };
+type Q = { id: string; stem: string; image?: string | null; kind?: string; model3d?: { key: string; focus?: string[] } | null; options: { id: string; text: string }[] };
 type Result = { question_id: string; chosen: string | null; is_correct: boolean; correct_option_id: string; explanation: string };
 type Out = { score: number; total: number; xp_awarded: number; results: Result[]; passed?: boolean; boss?: boolean };
 type Props = { lessonId: string; title: string; body: string; objectives: string[]; sourceRef: string | null; isSample: boolean; backHref: string; courseSlug: string | null; questions: Q[]; alreadyDone: boolean; hearts: number; nextIn: number; sections?: Sec[]; sectionsDone?: string[] };
+
+const shuffle = <T,>(a: T[]): T[] => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 
 export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSample, backHref, courseSlug, questions, alreadyDone, hearts, nextIn, sections, sectionsDone }: Props) {
   const [stage, setStage] = useState<"read" | "quiz" | "result" | "out">("read");
@@ -34,7 +37,8 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
   const [checking, setChecking] = useState(false);
     const [pending, start] = useTransition();
   const total = questions.length;
-  const q = questions[idx];
+  const [deck, setDeck] = useState<Q[]>(questions);
+  const q = deck[idx];
   useEffect(() => () => stopSpeaking(), []);
   const progress = stage === "read" ? 0 : stage === "result" ? 100 : Math.round((idx / total) * 100);
 
@@ -47,7 +51,8 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
     if (hl <= 0) { setStage("out"); return; }
     if (idx + 1 < total) setIdx(idx + 1); else submit(answers);
   };
-  const retry = () => { setOut(null); setAnswers({}); setChecked({}); setIdx(0); setStage("quiz"); setReview(false); window.scrollTo({ top: 0 }); };
+  const newDeck = () => setDeck(shuffle(questions).map((x) => ({ ...x, options: shuffle(x.options) })));
+  const retry = () => { newDeck(); setOut(null); setAnswers({}); setChecked({}); setIdx(0); setStage("quiz"); setReview(false); window.scrollTo({ top: 0 }); };
   const complete = () => start(async () => {
     const r = await completeLessonAction(lessonId);
     if (r.error) setError(r.error); else { setXp((r.data as { xp_awarded: number }).xp_awarded); setStage("result"); setBadges(r.badges ?? []); }
@@ -77,7 +82,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
       {error && <Notice kind="bad">{error}</Notice>}
     </div>
     {footer(total && hl <= 0 ? <div className="w-full text-center"><div className="font-black text-bad flex items-center justify-center gap-2"><Icon name="heart" size={22} />Out of hearts</div><p className="text-sm text-muted font-semibold">You can keep reading. A heart is back in about {Math.max(1, Math.ceil(nx / 60))} min.</p><Link href="/practice" className="btn btn-theme w-full !min-h-12 mt-2">Practice to earn a heart</Link></div>
-      : total ? <button className="btn btn-theme w-full !min-h-14 !text-base" onClick={() => { setStage("quiz"); window.scrollTo({ top: 0 }); }}>Start quiz</button>
+      : total ? <button className="btn btn-theme w-full !min-h-14 !text-base" onClick={() => { newDeck(); setStage("quiz"); window.scrollTo({ top: 0 }); }}>Start quiz</button>
       : <button className="btn btn-theme w-full !min-h-14 !text-base" disabled={pending} onClick={complete}>{pending ? "Saving…" : alreadyDone ? "Done (no extra XP)" : "Complete lesson"}</button>)}
   </div>);
 
@@ -101,6 +106,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
           <div className="text-xs font-black uppercase tracking-widest text-muted flex items-center gap-2">Question {idx + 1} of {total}{q.kind === "clinical" && <span className="sec-chip !bg-bad-soft !text-bad-dark">Clinical</span>}</div>
         </div>
         <h2 id={`q-${q.id}`} className="text-2xl leading-snug">{q.stem}</h2>
+        {q.model3d && <Model3D key={q.id} modelKey={q.model3d.key} focus={q.model3d.focus} />}
         {q.image && <figure className="qfig"><img key={q.image} src={`/media/${q.image}`} alt="Diagram for this question." loading="eager" decoding="async" /></figure>}
         <div role="radiogroup" aria-labelledby={`q-${q.id}`} className="space-y-3">
           {q.options.map((o) => { const on = chosen === o.id; const isRight = fb && fb.correct_option_id === o.id; const isWrong = fb && on && !fb.correct; return (

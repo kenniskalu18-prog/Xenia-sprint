@@ -1,3 +1,4 @@
+import { LandingOrbit } from "@/components/LandingOrbit";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -63,14 +64,7 @@ export default async function Landing() {
         {/* SUBJECTS */}
         <section className="py-12" aria-labelledby="subj">
           <div className="max-w-5xl mx-auto px-5"><p className="lp-eyebrow">The first cohort</p><h2 id="subj" className="lp-h2">Three subjects. One streak.</h2></div>
-          <div className="snap-row lp-row" role="region" aria-label="Subjects" tabIndex={0}>
-            {SUBJECTS.map((s) => { const t = THEMES[s.slug]; return (
-              <article key={s.slug} className="lp-subj">
-                <div className="lp-art" style={{ background: `linear-gradient(150deg, ${t.hi} -30%, ${t.t} 40%, ${t.d} 105%)` }}>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={`/landing/${s.slug}.webp`} alt={`${s.name}`} loading="eager" decoding="async" /></div>
-                <div className="lp-subj-body"><h3 className="lp-name" style={{ color: t.d }}>{s.name}</h3><p>{s.blurb}</p></div>
-              </article>); })}
-            <article className="lp-subj lp-subj-more"><span className="lp-subj-ico"><Icon name="plus" size={28} /></span><h3 className="text-xl mt-auto">More soon</h3><p className="text-sm font-bold text-muted leading-snug">New subjects arrive as the class grows.</p></article>
-          </div>
+          <LandingOrbit subjects={SUBJECTS} />
         </section>
 
         {/* STEPS */}

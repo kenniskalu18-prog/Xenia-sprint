@@ -1,12 +1,12 @@
 "use client";
 import { useMemo, useState } from "react";
 import { Md } from "@/components/ui";
-import { Icon } from "@/components/Icons";
+import { Model3D } from "@/components/Model3D";
 import { sfx } from "@/lib/sfx";
 import { sectionCheckAction, setSectionDoneAction, type Checked } from "@/app/(app)/actions";
 
 export type SecQ = { id: string; stem: string; image?: string | null; kind?: string; options: { id: string; text: string }[] };
-export type Sec = { id: string; position: number; title: string; body: string; source: "slides" | "textbook" | "both"; textbook_ref: string; videos: { id: string; title: string; channel?: string }[]; summary: string; checks: string[]; status?: string; questions: SecQ[] };
+export type Sec = { id: string; position: number; title: string; body: string; source: "slides" | "textbook" | "both"; textbook_ref: string; videos: { id: string; title: string; channel?: string }[]; summary: string; checks: string[]; models?: { key: string; focus?: string[]; caption?: string }[]; status?: string; questions: SecQ[] };
 
 const SRC = { slides: "From class slides", textbook: "From the textbook", both: "Slides and textbook" } as const;
 
@@ -78,6 +78,7 @@ export function Sections({ lessonId, sections, done: doneIds }: { lessonId: stri
           <span className="text-muted font-black" aria-hidden>{isOpen ? "▲" : "▼"}</span></button>
         {isOpen && <div className="px-4 pb-4 space-y-4">
           <Md text={s.body} />
+          {(s.models ?? []).map((mm, k) => <Model3D key={k} modelKey={mm.key} focus={mm.focus} caption={mm.caption} />)}
           {s.source !== "slides" && s.textbook_ref && <p className="text-xs font-bold text-muted border-l-4 border-ok pl-3">Textbook reference: {s.textbook_ref}</p>}
           {s.videos.length > 0 && <div className="space-y-3"><div className="font-black text-lg">Watch to understand it better</div>{s.videos.map((v) => <Video key={v.id} v={v} />)}</div>}
           <div className="flex flex-col gap-2 pt-1">

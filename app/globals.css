@@ -528,3 +528,21 @@ html[data-theme="dark"] .sec, html[data-theme="black"] .sec { background: var(--
 .sec-vid img, .sec-vid iframe { width:100%; height:100%; object-fit:cover; border:0; }
 .sec-vid .play { position:absolute; inset:0; display:grid; place-items:center; }
 .sec-vid .play span { width:3.5rem; height:3.5rem; border-radius:999px; background:rgba(0,0,0,.65); display:grid; place-items:center; color:#fff; font-size:1.4rem; }
+/* Landing orbit */
+.lo { max-width: 28rem; margin: 6px auto 0; padding: 0 12px; }
+.lo-stage { position: relative; height: 262px; perspective: 900px; touch-action: pan-y; user-select: none; -webkit-user-select: none; outline: none; }
+.lo-card { position: absolute; left: 50%; top: 14px; width: 188px; height: 232px; overflow: hidden; border: 0; border-radius: 30px; padding: 0; transition: transform .55s cubic-bezier(.2,.8,.2,1), opacity .4s; transform-style: preserve-3d; cursor: pointer; box-shadow: 0 22px 30px -16px rgba(0,0,0,.4); }
+.lo-card img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.lo-card.is-on { box-shadow: 0 30px 40px -14px rgba(0,0,0,.45), 0 0 0 4px #fff, 0 0 0 7px var(--color-gold); }
+.lo-dots { display: flex; justify-content: center; gap: 6px; margin-top: 4px; }
+.lo-dots i { width: 7px; height: 7px; border-radius: 7px; background: var(--color-line); transition: all .25s; }
+.lo-dots i.on { width: 22px; }
+.lo-text { text-align: center; padding: 10px 8px 0; display: grid; gap: 6px; min-height: 96px; }
+.lo-text p { font-size: 14px; font-weight: 700; line-height: 1.45; color: var(--color-muted); }
+/* 3D models */
+.m3d { margin: .5rem 0; }
+.m3d-box { position: relative; width: 100%; aspect-ratio: 4/3; border-radius: 18px; overflow: hidden; background: #2a2a2e; border: 2px solid var(--color-line); }
+.m3d-box iframe, .m3d-play img { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; object-fit: cover; }
+.m3d-play { position: absolute; inset: 0; display: grid; place-items: end center; padding: 14px; cursor: pointer; }
+.m3d-play span { position: relative; background: rgba(0,0,0,.72); color: #fff; font-weight: 900; font-size: .85rem; padding: .55rem 1rem; border-radius: 999px; }
+.m3d-note { font-size: .8rem; font-weight: 700; color: var(--color-muted); margin-top: .4rem; }
