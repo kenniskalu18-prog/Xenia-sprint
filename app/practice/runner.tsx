@@ -1,0 +1,71 @@
+"use client";
+import Link from "next/link";
+import { useState } from "react";
+import { practiceAnswerAction, type PracticeResult } from "../(app)/actions";
+import { sfx } from "@/lib/sfx";
+import { Bee } from "@/components/Bee";
+import { Icon } from "@/components/Icons";
+
+export type PQ = { id: string; stem: string; image?: string | null; options: { id: string; text: string }[] };
+const NEED = 5;
+
+export function PracticeFlow({ questions, hearts, progress }: { questions: PQ[]; hearts: number; progress: number }) {
+  const [idx, setIdx] = useState(0);
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [fb, setFb] = useState<PracticeResult | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [hl, setHl] = useState(hearts);
+  const [pr, setPr] = useState(progress);
+  const [won, setWon] = useState(false);
+  const q = questions[idx];
+
+  const bar = (
+    <header className="sticky top-0 z-10 bg-white"><div className="max-w-2xl mx-auto flex items-center gap-4 px-4 h-16">
+      <Link href="/learn" aria-label="Leave practice" className="text-[#afafaf] hover:text-ink"><Icon name="close" size={28} /></Link>
+      <div role="progressbar" aria-label="Correct answers toward a heart" aria-valuenow={pr} aria-valuemin={0} aria-valuemax={NEED} className="flex-1 h-4 rounded-full bg-line overflow-hidden">
+        <div className="h-full rounded-full bg-bad transition-all duration-300" style={{ width: `${(pr / NEED) * 100}%` }} /></div>
+      <span className="hearts-pill text-lg" aria-label={`${hl} hearts`}><Icon name="heart" size={28} />{hl}</span>
+    </div></header>);
+  const footer = (c: React.ReactNode) => <div className="fixed bottom-0 inset-x-0 z-20 border-t-2 border-line bg-white"><div className="max-w-2xl mx-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))] flex gap-3 items-center">{c}</div></div>;
+
+  if (hearts >= 5 && !won) return (<div>{bar}<div className="max-w-md mx-auto px-4 pt-6 text-center space-y-4 pb-36"><Bee pose="congrats" size={150} /><h1 className="text-3xl">Hearts are full</h1><p className="font-bold text-muted">You have all 5 hearts. Practice is here for when you run low.</p></div>{footer(<Link href="/learn" className="btn btn-theme w-full !min-h-14">Back to learning</Link>)}</div>);
+
+  if (won) return (<div>{bar}<div className="max-w-md mx-auto px-4 pt-6 text-center space-y-4 pb-36 pop"><Bee pose="congrats" size={170} /><h1 className="text-3xl">Heart earned!</h1>
+    <div className="flex justify-center gap-1.5">{[0, 1, 2, 3, 4].map((i) => <span key={i} className={`heart-slot ${i < hl ? "" : "empty"}`}><Icon name="heart" size={32} /></span>)}</div>
+    <p className="font-bold text-muted">You now have {hl} of 5 hearts.</p></div>
+    {footer(<>{hl < 5 && <button className="btn flex-1 !min-h-14" onClick={() => { setWon(false); setPr(0); setFb(null); setChosen(null); setIdx((i) => i + 1); }}>Practice more</button>}<Link href="/learn" className="btn btn-theme flex-1 !min-h-14">Continue</Link></>)}</div>);
+
+  if (!q) return (<div>{bar}<div className="max-w-md mx-auto px-4 pt-6 text-center space-y-4 pb-36"><Bee pose="encourage" size={150} /><h1 className="text-3xl">No more questions right now</h1><p className="font-bold text-muted">You have used all the practice questions available. Come back later, or finish more lessons. You are at {pr} of {NEED} correct toward your next heart.</p></div>{footer(<Link href="/learn" className="btn btn-theme w-full !min-h-14">Back to learning</Link>)}</div>);
+
+  const check = async () => {
+    if (!chosen || busy) return;
+    setBusy(true);
+    const r = await practiceAnswerAction(q.id, chosen);
+    setBusy(false);
+    if (!r) { setIdx((i) => i + 1); setChosen(null); return; }
+    setFb(r); setPr(r.progress); setHl(r.hearts);
+    if (r.correct) sfx.correct(); else sfx.wrong();
+    if (r.earned) setTimeout(() => sfx.finish(), 400);
+  };
+  const next = () => { if (fb?.earned) { setWon(true); return; } setFb(null); setChosen(null); setIdx((i) => i + 1); };
+
+  return (<div>{bar}
+    <section className="max-w-2xl mx-auto px-4 pb-56 space-y-5" aria-label="Practice">
+      <div className="text-xs font-black uppercase tracking-widest text-muted">Practice · {pr} of {NEED} correct for a heart</div>
+      <h2 className="text-2xl leading-snug">{q.stem}</h2>
+      {q.image && <figure className="qfig"><img key={q.image} src={`/media/${q.image}`} alt="Diagram for this question." loading="eager" decoding="async" /></figure>}
+      <div role="radiogroup" className="space-y-3">
+        {q.options.map((o, k) => { const on = chosen === o.id; const isRight = fb && fb.correct_option_id === o.id; const isWrong = fb && on && !fb.correct; return (
+          <label key={o.id} className={`flex items-center gap-3 rounded-2xl border-2 border-b-4 p-4 font-bold ${fb ? "cursor-default" : "cursor-pointer active:translate-y-px"} ${isRight ? "opt-ok" : isWrong ? "opt-bad shake" : on ? "border-info bg-info-soft text-info-dark" : "border-line"}`}>
+            <input type="radio" name={q.id} className="sr-only" checked={on} disabled={!!fb} onChange={() => { sfx.tap(); setChosen(o.id); }} />
+            <span className={`grid place-items-center size-7 rounded-lg border-2 text-xs font-black ${isRight ? "border-ok bg-ok text-white" : isWrong ? "border-bad bg-bad text-white" : on ? "border-info bg-info text-white" : "border-line text-muted"}`} aria-hidden>{isRight ? "✓" : isWrong ? "✗" : String.fromCharCode(65 + k)}</span>
+            <span className="flex-1">{o.text}</span></label>); })}
+      </div>
+    </section>
+    {fb ? <div className={`fb fixed bottom-0 inset-x-0 z-20 ${fb.correct ? "fb-ok" : "fb-bad"}`} role="status"><div className="max-w-2xl mx-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-3">
+        <div className="flex items-start gap-3"><span className={`grid place-items-center size-10 rounded-full text-white text-xl font-black shrink-0 ${fb.correct ? "bg-ok" : "bg-bad"}`} aria-hidden>{fb.correct ? "✓" : "✗"}</span>
+          <div className="min-w-0"><div className="text-xl font-black">{fb.correct ? "Correct!" : "Not quite"}</div>{fb.explanation && <p className="text-sm font-bold mt-1 leading-snug">{fb.explanation}</p>}</div></div>
+        <button className={`btn w-full !min-h-14 !text-base ${fb.correct ? "btn-ok" : "btn-bad"}`} onClick={next}>{fb.earned ? "Collect heart" : "Continue"}</button></div></div>
+      : footer(<button className="btn btn-theme flex-1 !min-h-14 !text-base" disabled={!chosen || busy} onClick={check}>{busy ? "Checking…" : "Check"}</button>)}
+  </div>);
+}

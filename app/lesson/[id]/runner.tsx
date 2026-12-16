@@ -75,7 +75,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
       {sourceRef && <p className="text-xs text-muted">Source: {sourceRef}</p>}
       {error && <Notice kind="bad">{error}</Notice>}
     </div>
-    {footer(total && hl <= 0 ? <div className="w-full text-center"><div className="font-black text-bad flex items-center justify-center gap-2"><Icon name="heart" size={22} />Out of hearts</div><p className="text-sm text-muted font-semibold">You can keep reading. A heart is back in about {Math.max(1, Math.ceil(nx / 60))} min.</p></div>
+    {footer(total && hl <= 0 ? <div className="w-full text-center"><div className="font-black text-bad flex items-center justify-center gap-2"><Icon name="heart" size={22} />Out of hearts</div><p className="text-sm text-muted font-semibold">You can keep reading. A heart is back in about {Math.max(1, Math.ceil(nx / 60))} min.</p><Link href="/practice" className="btn btn-theme w-full !min-h-12 mt-2">Practice to earn a heart</Link></div>
       : total ? <button className="btn btn-theme w-full !min-h-14 !text-base" onClick={() => { setStage("quiz"); window.scrollTo({ top: 0 }); }}>Start quiz</button>
       : <button className="btn btn-theme w-full !min-h-14 !text-base" disabled={pending} onClick={complete}>{pending ? "Saving…" : alreadyDone ? "Done (no extra XP)" : "Complete lesson"}</button>)}
   </div>);
@@ -134,9 +134,9 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
       <h1 className="text-3xl">Out of hearts</h1>
       <div className="flex justify-center gap-1.5">{[0, 1, 2, 3, 4].map((i) => <span key={i} className="heart-slot empty"><Icon name="heart" size={30} /></span>)}</div>
       <p className="font-bold text-muted">Next heart in <b className="text-ink"><Countdown secs={nx} /></b>. You get one back every 20 minutes, up to 5.</p>
-      <p className="text-sm font-semibold text-muted">While you wait, read the lesson again. It is the best way to fix the answers you missed.</p>
+      <p className="text-sm font-semibold text-muted">Want one now? Practice: get 5 answers right, with no hearts lost, to earn a heart. Or read the lesson again while you wait.</p>
     </div>
-    {footer(<><Link href={backHref} className="btn flex-1 !min-h-14">Back to map</Link><button className="btn btn-theme flex-1 !min-h-14" onClick={() => { setAnswers({}); setChecked({}); setIdx(0); setStage("read"); window.scrollTo({ top: 0 }); }}>Read lesson</button></>)}
+    {footer(<><Link href="/practice" className="btn btn-theme flex-1 !min-h-14">Practice for a heart</Link><button className="btn flex-1 !min-h-14" onClick={() => { setAnswers({}); setChecked({}); setIdx(0); setStage("read"); window.scrollTo({ top: 0 }); }}>Read lesson</button></>)}
   </div>);
 
   /* ---------- RESULT ---------- */
@@ -180,6 +180,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
     </div>
     {footer(<>
       {out && <button className="btn" onClick={retry} disabled={hl <= 0} title={hl <= 0 ? "Out of hearts" : undefined}>{hl <= 0 ? "Out of hearts" : "Try again"}</button>}
+      {out && hl <= 0 && <Link href="/practice" className="btn btn-theme">Practice for a heart</Link>}
       <Link href={backHref} className="btn btn-theme flex-1 !min-h-14 !text-base">Continue</Link></>)}
   </div>);
 }

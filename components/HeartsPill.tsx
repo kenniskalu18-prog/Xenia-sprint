@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/Icons";
 
@@ -24,8 +25,9 @@ export function HeartsPill({ hearts, nextIn }: { hearts: number; nextIn: number 
         <div className="flex justify-center gap-1.5">{[0, 1, 2, 3, 4].map((i) => <span key={i} className={`heart-slot ${i < hearts ? "" : "empty"}`}><Icon name="heart" size={34} /></span>)}</div>
         <p className="font-black">{hearts >= 5 ? "Hearts full" : hearts === 0 ? "You are out of hearts" : `${hearts} of 5 hearts`}</p>
         {hearts < 5 && <p className="font-bold text-muted">Next heart in <b className="text-ink"><Countdown secs={nextIn} /></b></p>}
-        <p className="text-sm font-semibold text-muted">You lose a heart for each wrong answer in a quiz. One heart comes back every 20 minutes, up to 5. With no hearts you can still read lessons.</p>
-        <button className="btn btn-theme w-full" onClick={() => setOpen(false)}>Got it</button>
+        <p className="text-sm font-semibold text-muted">You lose a heart for each wrong answer in a quiz. One heart comes back every 20 minutes, up to 5. Or practice: answer 5 questions correctly (no hearts lost) to earn one now.</p>
+        {hearts < 5 && <Link href="/practice" className="btn btn-theme w-full" onClick={() => setOpen(false)}>Practice to earn a heart</Link>}
+        <button className="btn w-full" onClick={() => setOpen(false)}>Close</button>
       </div>
     </div>}
   </>);
