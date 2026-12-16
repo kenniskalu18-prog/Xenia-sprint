@@ -100,3 +100,14 @@ export async function setSectionDoneAction(sectionId: string, done: boolean) {
     : await sb.from("section_progress").delete().eq("user_id", user.id).eq("section_id", sectionId);
   return error ? { error: "Could not save." } : { ok: true };
 }
+
+/** Optional: join a class with an invite code. Only affects the class leaderboard. */
+export async function joinClassAction(_: { error?: string; ok?: boolean } | undefined, fd: FormData): Promise<{ error?: string; ok?: boolean }> {
+  const sb = await supabaseServer();
+  const code = String(fd.get("code") ?? "").trim();
+  if (!code) return { error: "Enter your class code." };
+  const { error } = await sb.rpc("redeem_invite", { p_code: code });
+  if (error) return { error: error.message.includes("invalid") ? "That class code is not valid or has expired." : error.message.includes("different") ? "You are already in a class." : "Could not join. Try again." };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}

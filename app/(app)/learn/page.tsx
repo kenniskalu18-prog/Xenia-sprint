@@ -139,7 +139,7 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
           <ProgressBar value={today} max={goal} label="Daily goal progress" />
           <p className="text-xs text-muted">{s?.goal_met ? "Goal done. Nicely paced!" : "Finish a lesson to keep your streak alive."} Days follow {s?.timezone ?? "Africa/Lagos"} time.</p>
         </section>
-        <Suspense fallback={<div className="skel h-48" />}><MiniBoard mod={activeMod?.id ?? null} course={course?.id ?? null} /></Suspense>
+        <Suspense fallback={<div className="skel h-48" />}>{profile.cohort_id ? <MiniBoard mod={activeMod?.id ?? null} course={course?.id ?? null} /> : <section className="card space-y-1"><h2 className="text-lg">Learning on your own</h2><p className="text-sm text-muted">Class leaderboards are optional. <Link href="/compete" className="font-black text-info">Join a class</Link> any time to compare with classmates.</p></section>}</Suspense>
       </aside>
     </div>
   );

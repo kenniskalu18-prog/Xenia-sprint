@@ -1,12 +1,21 @@
 import { requireUser, getStats } from "@/lib/session";
 import { Leaderboard, type LbRow } from "@/components/Leaderboard";
+import { JoinClass } from "@/components/JoinClass";
+import { Bee } from "@/components/Bee";
 
 export const metadata = { title: "Compete" };
 export default async function Compete({ searchParams }: { searchParams: Promise<{ scope?: string; course?: string; module?: string }> }) {
   const sp = await searchParams;
   const scope = sp.scope === "all" ? "all" : "week";
-  const { sb } = await requireUser();
+  const { sb, profile } = await requireUser();
   const st = await getStats();
+  if (!profile.cohort_id) return (
+    <div className="max-w-xl mx-auto space-y-4 text-center">
+      <Bee pose="sprint" size={130} />
+      <h1 className="text-2xl">Class leaderboard</h1>
+      <p className="text-muted font-semibold">You are learning on your own, and that is fine. You have <b className="text-ink">{st?.total_xp ?? 0} XP</b> so far. Leaderboards compare you with your classmates, so join a class to see them.</p>
+      <JoinClass />
+    </div>);
   const [{ data: courses }, { data: mods }] = await Promise.all([
     sb.from("courses").select("id,slug,title").order("position"),
     sb.from("modules").select("id,title,code,course_id").not("title", "like", "[SAMPLE]%").order("semester").order("position"),

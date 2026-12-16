@@ -1,0 +1,21 @@
+"use client";
+import { useActionState } from "react";
+import { joinClassAction } from "@/app/(app)/actions";
+import { Notice } from "@/components/ui";
+
+/** Optional class code. Learning works without it; a class only adds a class leaderboard. */
+export function JoinClass({ compact = false }: { compact?: boolean }) {
+  const [s, act, pending] = useActionState(joinClassAction, undefined);
+  return (
+    <form action={act} className={`card space-y-3 ${compact ? "" : "text-center"}`}>
+      <h2 className="text-lg">Join your class (optional)</h2>
+      <p className="text-sm text-muted font-semibold">You can learn on your own as long as you like. Add your class code any time to see how you rank against your classmates.</p>
+      <div className="flex gap-2">
+        <label className="sr-only" htmlFor="class-code">Class code</label>
+        <input id="class-code" name="code" className="input uppercase tracking-widest flex-1" placeholder="Class code" autoComplete="off" />
+        <button className="btn btn-gold" disabled={pending}>{pending ? "Joining…" : "Join"}</button>
+      </div>
+      {s?.error && <Notice kind="bad">{s.error}</Notice>}
+      {s?.ok && <Notice kind="ok">You are in the class. Your class leaderboard is on the Compete tab.</Notice>}
+    </form>);
+}

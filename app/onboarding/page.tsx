@@ -11,7 +11,7 @@ export default async function Onboarding() {
   return (
     <main id="main" className="max-w-md mx-auto p-5 space-y-5">
       <div className="flex flex-col items-center text-center gap-2"><Bee pose="welcome" size={130} /><h1 className="text-3xl">Let&apos;s set you up</h1>
-        <p className="text-sm text-muted font-semibold">Two quick steps. You can change your courses and goal later.</p></div>
+        <p className="text-sm text-muted font-semibold">One quick step. You can learn on your own right away and join a class later.</p></div>
       <OnboardingForms hasCohort={!!profile.cohort_id} courses={courses ?? []} />
     </main>
   );

@@ -17,6 +17,8 @@ export async function finishOnboarding(_: FormState, fd: FormData): Promise<Form
   const name = String(fd.get("name")).trim();
   if (name.length < 2 || name.length > 40) return { error: "Choose a display name between 2 and 40 characters." };
   if (name.includes("@")) return { error: "Display names are public. Please do not use an email address." };
+  const code = String(fd.get("class_code") ?? "").trim();
+  if (code) { const { error: ce } = await sb.rpc("redeem_invite", { p_code: code }); if (ce && !ce.message.includes("different")) return { error: "That class code is not valid or has expired. Clear it to learn on your own, or check it with your course team." }; }
   const courses = fd.getAll("courses").map(String);
   if (!courses.length) return { error: "Pick at least one course." };
   const goal = Math.min(10, Math.max(1, Number(fd.get("goal")) || 1));

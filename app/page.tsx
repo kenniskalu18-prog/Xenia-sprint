@@ -100,7 +100,7 @@ export default async function Landing() {
           <div className="max-w-xl mx-auto px-5 py-14 text-center space-y-5">
             <div className="flex justify-center"><Bee pose="welcome" size={120} /></div>
             <h2 className="text-3xl md:text-4xl leading-tight">Ready for your first sprint?</h2>
-            <p className="font-semibold text-muted">Sign up with the class code and start your streak today.</p>
+            <p className="font-semibold text-muted">Sign up free and start your streak today. Join your class later for the class leaderboard.</p>
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <Link href="/signup" className="btn btn-gold !min-h-14 !text-base sm:min-w-48">Get started</Link>
               <Link href="/login" className="btn !min-h-14 !text-base sm:min-w-48">I have an account</Link>

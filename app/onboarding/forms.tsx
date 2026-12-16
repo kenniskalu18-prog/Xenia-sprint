@@ -1,25 +1,14 @@
 "use client";
 import { useActionState } from "react";
-import { joinCohort, finishOnboarding } from "./actions";
+import { finishOnboarding } from "./actions";
 import { Notice } from "@/components/ui";
 
 type C = { id: string; title: string; description: string; color: string };
 export function OnboardingForms({ hasCohort, courses }: { hasCohort: boolean; courses: C[] }) {
-  const [s1, join, p1] = useActionState(joinCohort, undefined);
   const [s2, finish, p2] = useActionState(finishOnboarding, undefined);
-  if (!hasCohort) return (
-    <form action={join} className="space-y-3">
-      <h2 className="font-black text-lg">1. Class invite code</h2>
-      <p className="text-sm text-muted">Ask your course team for the code. It links you to your class community.</p>
-      <label className="label" htmlFor="code">Invite code</label>
-      <input id="code" name="code" required className="input uppercase tracking-widest" autoComplete="off" />
-      {s1?.error && <Notice kind="bad">{s1.error}</Notice>}
-      <button className="btn btn-gold w-full !min-h-14 !text-base" disabled={p1}>{p1 ? "Checking…" : "Join my class"}</button>
-    </form>
-  );
   return (
     <form action={finish} className="space-y-4">
-      <div className="space-y-2"><h2 className="font-black text-lg">2. Your profile</h2>
+      <div className="space-y-2"><h2 className="font-black text-lg">Your profile</h2>
         <label className="label" htmlFor="name">Display name (shown on leaderboards)</label>
         <input id="name" name="name" required minLength={2} maxLength={40} className="input" placeholder="e.g. Ada" />
         <p className="text-xs text-muted">Only this name is shown to classmates. Your email is never displayed.</p></div>
@@ -38,8 +27,12 @@ export function OnboardingForms({ hasCohort, courses }: { hasCohort: boolean; co
               <input type="radio" name="goal" value={v} defaultChecked={v === 1} className="sr-only" /><div className="font-bold">{n}</div><div className="text-xs text-muted">{d} a day</div>
             </label>))}
         </div></fieldset>
+      {!hasCohort && <div className="space-y-2"><h2 className="font-black text-lg">Class code (optional)</h2>
+        <p className="text-sm text-muted">Learning on your own is the default. If you have a class code, add it for your class leaderboard. You can also do this later from the Compete tab.</p>
+        <label className="label" htmlFor="class_code">Class code</label>
+        <input id="class_code" name="class_code" className="input uppercase tracking-widest" autoComplete="off" placeholder="Leave blank to learn on your own" /></div>}
       <div className="rounded-2xl bg-snow p-4 text-sm space-y-1"><div className="font-black">How it works</div>
-        <p><b>XP</b> rewards learning, it is not a grade. <b>Streaks</b> count days you finish a lesson (Africa/Lagos time). <b>Weekly leaderboards</b> reset Monday. <b>Badges</b> unlock as you reach milestones.</p></div>
+        <p><b>XP</b> rewards learning, it is not a grade. <b>Streaks</b> count days you finish a lesson (Africa/Lagos time). <b>Class leaderboards</b> reset Monday and appear once you join a class. <b>Badges</b> unlock as you reach milestones.</p></div>
       {s2?.error && <Notice kind="bad">{s2.error}</Notice>}
       <button className="btn btn-gold w-full !min-h-14 !text-base" disabled={p2}>{p2 ? "Saving…" : "Start learning"}</button>
     </form>
