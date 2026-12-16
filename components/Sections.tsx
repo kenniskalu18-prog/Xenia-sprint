@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Md } from "@/components/ui";
 import { Model3D } from "@/components/Model3D";
 import { sfx } from "@/lib/sfx";
@@ -62,6 +62,10 @@ export function Sections({ lessonId, sections, done: doneIds, ticks: savedTicks 
   const [done, setDone] = useState<Set<string>>(new Set(doneIds));
   const [practice, setPractice] = useState<string | null>(null);
   const [ticks, setTicks] = useState<Record<string, boolean>>(savedTicks);
+  const openSec = (id: string) => {
+    const next = open === id ? null : id; setOpen(next);
+    if (next) requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById(`sec-${next}`)?.scrollIntoView({ block: "start", behavior: "smooth" })));
+  };
   const toggle = async (id: string) => {
     const now = !done.has(id); const n = new Set(done); if (now) n.add(id); else n.delete(id); setDone(n); if (now) sfx.tap();
     const r = await setSectionDoneAction(id, now); if (r.error) { const b = new Set(n); if (now) b.delete(id); else b.add(id); setDone(b); }
@@ -70,8 +74,8 @@ export function Sections({ lessonId, sections, done: doneIds, ticks: savedTicks 
   return (<div className="space-y-3">
     <div className="flex items-center justify-between text-xs font-black uppercase tracking-widest text-muted"><span>{done.size} of {sections.length} sections done</span><span>Reading is optional</span></div>
     {sections.map((s, n) => { const isOpen = open === s.id; const d = done.has(s.id); return (
-      <section key={s.id} className="sec">
-        <button type="button" className="sec-h" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : s.id)}>
+      <section key={s.id} id={`sec-${s.id}`} className="sec" style={{ scrollMarginTop: 80 }}>
+        <button type="button" className="sec-h" aria-expanded={isOpen} onClick={() => openSec(s.id)}>
           <span className={`sec-n ${d ? "done" : ""}`}>{d ? "✓" : n + 1}</span>
           <span className="flex-1 min-w-0"><span className="block text-lg leading-tight">{s.title}</span>
             <span className="sec-chip">{SRC[s.source]}</span>{s.status && s.status !== "published" && <span className="sec-chip ml-1 !bg-gold-soft !text-gold-deep">Draft preview</span>}</span>
