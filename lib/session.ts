@@ -23,3 +23,11 @@ export const getStats = cache(async (): Promise<Stats | null> => {
   const { data } = await sb.rpc("my_stats");
   return (data as Stats) ?? null;
 });
+
+export type Hearts = { hearts: number; next_in: number };
+/** Lives: 5 max, one regenerates every 20 minutes (computed server-side). */
+export const getHearts = cache(async (): Promise<Hearts> => {
+  const { sb } = await requireUser();
+  const { data } = await sb.rpc("my_hearts");
+  return (data as Hearts) ?? { hearts: 5, next_in: 0 };
+});

@@ -18,7 +18,13 @@ async function withNewBadges<T>(sb: Sb, run: () => Promise<{ data: T | null; err
 }
 export async function submitQuizAction(lessonId: string, answers: Record<string, string>) {
   const sb = await supabaseServer();
-  return withNewBadges(sb, async () => await sb.rpc("submit_quiz", { p_lesson: lessonId, p_answers: answers }));
+  const res = await withNewBadges(sb, async () => await sb.rpc("submit_quiz", { p_lesson: lessonId, p_answers: answers }));
+  if ("data" in res && res.data) {
+    const wrong = ((res.data as { results?: { is_correct: boolean }[] }).results ?? []).filter((r) => !r.is_correct).length;
+    const { data: h } = await sb.rpc("lose_hearts", { p_wrong: wrong });
+    return { ...res, hearts: (h as { hearts: number; next_in: number } | null) ?? null, lost: Math.min(5, Math.floor(wrong / 4)) };
+  }
+  return res;
 }
 export async function completeLessonAction(lessonId: string) {
   const sb = await supabaseServer();

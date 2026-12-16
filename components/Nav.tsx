@@ -14,7 +14,7 @@ const items: { href: string; label: string; icon: IconName }[] = [
 ];
 export function Nav({ isStaff }: { isStaff: boolean }) {
   const path = usePathname();
-  const active = (h: string) => path === h || path.startsWith(h + "/") || (h === "/learn" && (path.startsWith("/subjects") || path.startsWith("/lesson")));
+  const active = (h: string) => path === h || (h === "/profile" && path.startsWith("/settings")) || path.startsWith(h + "/") || (h === "/learn" && (path.startsWith("/subjects") || path.startsWith("/lesson")));
   return (<>
     <aside className="hidden md:flex fixed inset-y-0 left-0 w-64 flex-col gap-2 border-r-2 border-line bg-white p-4">
       <Link href="/learn" className="flex items-center gap-2 mb-5 px-2"><Bee pose="welcome" size={44} /><Wordmark /></Link>

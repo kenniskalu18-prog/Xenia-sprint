@@ -11,9 +11,9 @@ import { themeFor } from "@/lib/theme";
 type Q = { id: string; stem: string; image?: string | null; options: { id: string; text: string }[] };
 type Result = { question_id: string; chosen: string | null; is_correct: boolean; correct_option_id: string; explanation: string };
 type Out = { score: number; total: number; xp_awarded: number; results: Result[]; passed?: boolean; boss?: boolean };
-type Props = { lessonId: string; title: string; body: string; objectives: string[]; sourceRef: string | null; isSample: boolean; backHref: string; courseSlug: string | null; questions: Q[]; alreadyDone: boolean };
+type Props = { lessonId: string; title: string; body: string; objectives: string[]; sourceRef: string | null; isSample: boolean; backHref: string; courseSlug: string | null; questions: Q[]; alreadyDone: boolean; hearts: number; nextIn: number };
 
-export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSample, backHref, courseSlug, questions, alreadyDone }: Props) {
+export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSample, backHref, courseSlug, questions, alreadyDone, hearts, nextIn }: Props) {
   const [stage, setStage] = useState<"read" | "quiz" | "result">("read");
   const [idx, setIdx] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -23,6 +23,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
   const [review, setReview] = useState(false);
   const [reported, setReported] = useState<Record<string, boolean>>({});
   const [badges, setBadges] = useState<NewBadge[]>([]);
+  const [lost, setLost] = useState(0);
   const [pending, start] = useTransition();
   const total = questions.length;
   const q = questions[idx];
@@ -31,7 +32,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
   const submit = (a: Record<string, string>) => start(async () => {
     setError(null);
     const r = await submitQuizAction(lessonId, a);
-    if (r.error) setError(r.error); else { setOut(r.data as Out); setStage("result"); setReview(false); setBadges(r.badges ?? []); }
+    if (r.error) setError(r.error); else { setOut(r.data as Out); setStage("result"); setReview(false); setBadges(r.badges ?? []); setLost((r as { lost?: number }).lost ?? 0); }
   });
   const next = () => {
     if (idx + 1 < total) setIdx(idx + 1); else submit(answers);
@@ -64,7 +65,8 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
       {sourceRef && <p className="text-xs text-muted">Source: {sourceRef}</p>}
       {error && <Notice kind="bad">{error}</Notice>}
     </div>
-    {footer(total ? <button className="btn btn-theme w-full !min-h-14 !text-base" onClick={() => { setStage("quiz"); window.scrollTo({ top: 0 }); }}>Start quiz</button>
+    {footer(total && hearts <= 0 ? <div className="w-full text-center"><div className="font-black text-bad flex items-center justify-center gap-2"><Icon name="heart" size={22} />Out of hearts</div><p className="text-sm text-muted font-semibold">You can keep reading. A heart is back in about {Math.max(1, Math.ceil(nextIn / 60))} min.</p></div>
+      : total ? <button className="btn btn-theme w-full !min-h-14 !text-base" onClick={() => { setStage("quiz"); window.scrollTo({ top: 0 }); }}>Start quiz</button>
       : <button className="btn btn-theme w-full !min-h-14 !text-base" disabled={pending} onClick={complete}>{pending ? "Saving…" : alreadyDone ? "Done (no extra XP)" : "Complete lesson"}</button>)}
   </div>);
 
@@ -110,6 +112,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
           <div className="rounded-2xl border-2 border-gold bg-gold-soft p-3"><div className="text-[11px] font-black uppercase tracking-widest text-gold-deep">XP earned</div><div className="text-2xl font-black flex items-center justify-center gap-1 text-gold-deep"><Icon name="bolt" size={24} />{gained}</div></div>
           <div className="rounded-2xl border-2 border-ok bg-ok-soft p-3"><div className="text-[11px] font-black uppercase tracking-widest text-ok-dark">Accuracy</div><div className="text-2xl font-black text-ok-dark">{out ? Math.round((out.score / out.total) * 100) : 100}%</div></div>
         </div>
+        {lost > 0 && <p className="text-sm font-black text-bad flex items-center justify-center gap-1"><Icon name="heart" size={18} />You lost {lost} {lost === 1 ? "heart" : "hearts"}. They come back every 20 minutes.</p>}
         {gained === 0 && <p className="text-xs text-muted font-semibold">XP is awarded once per milestone, so repeats don&apos;t add more.</p>}
       </div>
       {out && <>
@@ -131,7 +134,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
       {error && <Notice kind="bad">{error}</Notice>}
     </div>
     {footer(<>
-      {out && <button className="btn" onClick={retry}>Try again</button>}
+      {out && <button className="btn" onClick={retry} disabled={hearts - lost <= 0} title={hearts - lost <= 0 ? "Out of hearts" : undefined}>{hearts - lost <= 0 ? "Out of hearts" : "Try again"}</button>}
       <Link href={backHref} className="btn btn-theme flex-1 !min-h-14 !text-base">Continue</Link></>)}
   </div>);
 }

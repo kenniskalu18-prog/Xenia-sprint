@@ -1,18 +1,40 @@
 import type { League } from "@/lib/league";
-/** Metal shield for a league tier. Greyed out when not reached. */
+
+const HEX = "M50 7 L87 28 V72 L50 93 L13 72 V28 Z";
+const SHIELD = "M50 7 L86 19 V54 C86 74 70 86 50 94 C30 86 14 74 14 54 V19 Z";
+
+/** Chunky 3D league badge (thick lip, bevelled face, bee emblem). Greyed out when not reached. */
 export function LeagueShield({ league, size = 72, locked = false }: { league: League; size?: number; locked?: boolean }) {
-  const id = `ls-${league.key}${locked ? "-x" : ""}`;
-  const [a, b, c] = locked ? ["#F1F1F4", "#D5D5DC", "#A3A3AD"] : [league.c1, league.c2, league.c3];
+  const id = `lg-${league.key}${locked ? "-x" : ""}-${size}`;
+  const idx = ["bronze", "silver", "gold", "platinum", "diamond"].indexOf(league.key);
+  const d = idx >= 3 ? HEX : SHIELD;
+  const [hi, mid, lo] = locked ? ["#E9E9EE", "#CFCFD7", "#A9A9B4"] : [league.c1, league.c2, league.c3];
+  const ink = locked ? "#8B8B97" : league.c3;
+  const sc = (s: number) => `translate(50 50) scale(${s}) translate(-50 -50)`;
   return (
-    <svg width={size} height={size * 1.12} viewBox="0 0 100 112" role="img" aria-label={`${league.name} league${locked ? ", locked" : ""}`} className="shrink-0">
+    <svg width={size} height={size * 1.1} viewBox="0 0 100 110" role="img" aria-label={`${league.name} league${locked ? ", locked" : ""}`} className="shrink-0 overflow-visible">
       <defs>
-        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={a} /><stop offset=".55" stopColor={b} /><stop offset="1" stopColor={c} /></linearGradient>
-        <linearGradient id={id + "s"} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff" stopOpacity=".75" /><stop offset=".5" stopColor="#fff" stopOpacity="0" /></linearGradient>
+        <linearGradient id={id + "f"} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={hi} /><stop offset="1" stopColor={mid} /></linearGradient>
+        <linearGradient id={id + "i"} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={mid} /><stop offset="1" stopColor={hi} /></linearGradient>
+        <clipPath id={id + "b"}><ellipse cx="50" cy="55" rx="11" ry="15" /></clipPath>
       </defs>
-      <path d="M50 4 L92 18 V54 C92 82 74 98 50 108 C26 98 8 82 8 54 V18 Z" fill={c} />
-      <path d="M50 8 L88 20 V54 C88 79 72 94 50 103 C28 94 12 79 12 54 V20 Z" fill={`url(#${id})`} stroke="#231F20" strokeOpacity=".85" strokeWidth="3" strokeLinejoin="round" />
-      <path d="M50 18 L78 27 V54 C78 73 66 85 50 92 C34 85 22 73 22 54 V27 Z" fill="none" stroke="#fff" strokeOpacity=".55" strokeWidth="2.5" />
-      <path d="M50 30 l6.2 12.6 13.9 2-10 9.8 2.4 13.8L50 61.600 37.500 68.200l2.400-13.800-10-9.800 13.900-2z" fill="#fff" fillOpacity={locked ? 0.6 : 0.92} stroke="#231F20" strokeOpacity=".5" strokeWidth="2" strokeLinejoin="round" />
-      <path d="M14 22 L50 9 L50 40 L14 54 Z" fill={`url(#${id}s)`} opacity=".7" />
+      {/* depth lip */}
+      <path d={d} transform="translate(0 9)" fill={lo} stroke={lo} strokeWidth="9" strokeLinejoin="round" />
+      {/* face */}
+      <path d={d} fill={`url(#${id}f)`} stroke={`url(#${id}f)`} strokeWidth="9" strokeLinejoin="round" />
+      {/* top sheen */}
+      <path d={d} transform={sc(0.93)} fill="none" stroke="#fff" strokeOpacity=".5" strokeWidth="3" strokeLinejoin="round" />
+      {/* inset panel */}
+      <path d={d} transform={sc(0.7)} fill={`url(#${id}i)`} stroke={`url(#${id}i)`} strokeWidth="9" strokeLinejoin="round" />
+      <path d={d} transform={sc(0.7)} fill="none" stroke={lo} strokeOpacity=".35" strokeWidth="2" strokeLinejoin="round" />
+      {/* bee emblem */}
+      <g transform="translate(0 -1)">
+        <ellipse cx="41" cy="42" rx="9" ry="5.6" transform="rotate(-28 41 42)" fill="#fff" fillOpacity=".85" stroke={ink} strokeOpacity=".5" strokeWidth="1.5" />
+        <ellipse cx="59" cy="42" rx="9" ry="5.6" transform="rotate(28 59 42)" fill="#fff" fillOpacity=".85" stroke={ink} strokeOpacity=".5" strokeWidth="1.5" />
+        <ellipse cx="50" cy="55" rx="11" ry="15" fill="#fff" />
+        <g clipPath={`url(#${id}b)`} fill={ink}><rect x="36" y="50" width="28" height="5" /><rect x="36" y="60" width="28" height="5" /></g>
+        <ellipse cx="50" cy="55" rx="11" ry="15" fill="none" stroke={ink} strokeWidth="2" />
+        <path d="M46 40 q-3 -6 -6 -7 M54 40 q3 -6 6 -7" fill="none" stroke={ink} strokeWidth="2" strokeLinecap="round" />
+      </g>
     </svg>);
 }

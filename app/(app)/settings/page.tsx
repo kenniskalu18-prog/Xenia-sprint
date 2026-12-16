@@ -1,0 +1,80 @@
+import Link from "next/link";
+import { requireUser, getHearts } from "@/lib/session";
+import { updateProfileAction } from "../actions";
+import { signOut } from "../../(auth)/actions";
+import { Icon, type IconName } from "@/components/Icons";
+
+export const metadata = { title: "Settings" };
+
+function Row({ href, icon, title, hint }: { href: string; icon: IconName; title: string; hint: string }) {
+  return (
+    <Link href={href} className="set-row">
+      <span className="set-ico"><Icon name={icon} size={22} /></span>
+      <span className="flex-1 min-w-0"><span className="block font-black leading-tight">{title}</span><span className="block text-xs text-muted font-semibold">{hint}</span></span>
+      <span className="set-chev" aria-hidden />
+    </Link>);
+}
+
+export default async function Settings() {
+  const { profile, isStaff } = await requireUser();
+  const hearts = await getHearts();
+  return (
+    <div className="max-w-xl mx-auto space-y-6">
+      <div className="flex items-center gap-3">
+        <Link href="/profile" aria-label="Back to profile" className="grid place-items-center size-10 rounded-xl border-2 border-line text-muted hover:bg-snow"><Icon name="back" size={20} /></Link>
+        <h1 className="text-2xl">Settings</h1>
+      </div>
+
+      <form action={updateProfileAction} className="space-y-6">
+        <section className="set-group" aria-labelledby="s-account">
+          <h2 id="s-account" className="set-h">Account</h2>
+          <div className="set-card space-y-4">
+            <div><label className="label" htmlFor="name">Display name</label>
+              <input id="name" name="name" defaultValue={profile.display_name} minLength={2} maxLength={40} required className="input" />
+              <p className="text-xs text-muted mt-1">Classmates see this name and your picture. Change your picture from your profile.</p></div>
+          </div>
+        </section>
+
+        <section className="set-group" aria-labelledby="s-learning">
+          <h2 id="s-learning" className="set-h">Learning</h2>
+          <div className="set-card space-y-4">
+            <div><label className="label" htmlFor="goal">Daily goal</label>
+              <select id="goal" name="goal" defaultValue={profile.daily_goal_lessons} className="input">{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n} {n === 1 ? "lesson" : "lessons"} a day</option>)}</select></div>
+            <div className="flex items-center gap-3 rounded-2xl bg-snow p-3">
+              <span className="text-bad"><Icon name="heart" size={26} /></span>
+              <p className="text-sm font-semibold"><b>{hearts.hearts} of 5 hearts.</b> You lose a heart for every 4 wrong answers in a quiz, and one comes back every 20 minutes.</p>
+            </div>
+          </div>
+        </section>
+
+        <section className="set-group" aria-labelledby="s-privacy">
+          <h2 id="s-privacy" className="set-h">Privacy</h2>
+          <div className="set-card">
+            <label className="flex items-center justify-between gap-4 font-bold">
+              <span>Show me on class leaderboards<span className="block text-xs text-muted font-semibold">Turn off to keep your rank private.</span></span>
+              <input type="checkbox" name="visible" defaultChecked={profile.show_on_leaderboards} className="size-7 accent-[#d9a600] shrink-0" />
+            </label>
+          </div>
+        </section>
+        <button className="btn btn-gold w-full">Save changes</button>
+      </form>
+
+      <section className="set-group" aria-labelledby="s-support">
+        <h2 id="s-support" className="set-h">Support</h2>
+        <div className="set-card !p-0 overflow-hidden">
+          <Row href="/help" icon="bulb" title="Help centre" hint="Answers about lessons, XP, hearts and badges" />
+          <Row href="/privacy" icon="lock" title="Privacy policy" hint="What we store and who can see it" />
+          <Row href="/terms" icon="book" title="Terms of use" hint="Rules for using Xenia Sprint" />
+        </div>
+      </section>
+
+      {isStaff && (
+        <section className="set-group" aria-labelledby="s-admin">
+          <h2 id="s-admin" className="set-h">Course team</h2>
+          <div className="set-card !p-0 overflow-hidden"><Row href="/admin" icon="admin" title="Admin console" hint="Content, users and announcements" /></div>
+        </section>)}
+
+      <form action={signOut}><button className="btn w-full !text-bad">Sign out</button></form>
+      <p className="text-xs text-muted text-center pb-2">Xenia Sprint is learning support only. It is not an official exam or clinical tool.</p>
+    </div>);
+}

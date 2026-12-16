@@ -5,6 +5,7 @@ import { loadLearn, nextLesson } from "@/lib/learn";
 import { enrolAction } from "../actions";
 import { Bee } from "@/components/Bee";
 import { Icon } from "@/components/Icons";
+import { Chest } from "@/components/Chest";
 import { ScrollToNode } from "@/components/ScrollToNode";
 import { Avatar } from "@/components/Avatar";
 import { ProgressBar, Notice } from "@/components/ui";
@@ -58,9 +59,14 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
           {!activeMod && <LearnPicker courses={pickerCourses} initialSlug={course.slug} initialSem={sem} />}
 
           {activeMod && (<>
-            <Link href={`/learn?c=${course.slug}&s=${activeMod.semester}`} className="inline-flex items-center gap-1 text-sm font-black uppercase tracking-wide text-info">← All modules</Link>
-            <section aria-label={activeMod.title} className="space-y-1">
-              <div className="rounded-2xl border-2 border-line px-4 py-3 text-center"><div className="text-[11px] font-black uppercase tracking-widest text-muted">{activeMod.code}</div><h2 className="text-lg">{activeMod.title}</h2></div>
+            <section aria-label={activeMod.title} className="space-y-3">
+              <div className="unit-banner">
+                <div className="min-w-0">
+                  <div className="unit-kicker">{activeMod.code} · {doneIds.size ? activeMod.lessons.filter((l) => doneIds.has(l.id)).length : 0}/{activeMod.lessons.length} lessons</div>
+                  <h2 className="unit-title">{activeMod.title}</h2>
+                </div>
+                <Link href={`/learn?c=${course.slug}&s=${activeMod.semester}`} className="unit-book" aria-label="All modules"><Icon name="book" size={26} /></Link>
+              </div>
               <div className="track">
                 <div className="track-inner" style={{ height: activeMod.lessons.length * ROW + 30 }}>
                   {activeMod.lessons.length > 0 && (() => {
@@ -68,11 +74,10 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
                     const reached = activeMod.lessons.reduce((m, l, i) => (doneIds.has(l.id) || next?.id === l.id ? i : m), 0);
                     const H = activeMod.lessons.length * ROW + 30;
                     return (<svg className="track-svg" width="320" height={H} viewBox={`0 0 320 ${H}`} aria-hidden>
-                      <path d={trackPath(offs, offs.length)} fill="none" stroke="#fff" strokeOpacity=".9" strokeWidth="22" strokeLinecap="round" />
-                      <path d={trackPath(offs, offs.length)} fill="none" stroke="var(--t)" strokeOpacity=".22" strokeWidth="14" strokeLinecap="round" />
-                      <path d={trackPath(offs, offs.length)} fill="none" stroke="#fff" strokeOpacity=".8" strokeWidth="3" strokeDasharray="2 12" strokeLinecap="round" />
+                      <path d={trackPath(offs, offs.length)} fill="none" stroke="#fff" strokeOpacity=".09" strokeWidth="16" strokeLinecap="round" />
+                      <path d={trackPath(offs, offs.length)} fill="none" stroke="#fff" strokeOpacity=".28" strokeWidth="3" strokeDasharray="1 12" strokeLinecap="round" />
                       <path d={trackPath(offs, reached)} fill="none" stroke="var(--t)" strokeWidth="14" strokeLinecap="round" />
-                      <path d={trackPath(offs, reached)} fill="none" stroke="#fff" strokeOpacity=".55" strokeWidth="3" strokeDasharray="2 12" strokeLinecap="round" />
+                      <path d={trackPath(offs, reached)} fill="none" stroke="#fff" strokeOpacity=".5" strokeWidth="3" strokeDasharray="1 12" strokeLinecap="round" />
                     </svg>);
                   })()}
                   <ol>
@@ -92,15 +97,18 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
                             const pic = l.thumb ? `/media/${l.thumb}` : moduleCover(activeMod.code, course.slug);
                             const inner = (<>
                               {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img className="np-img" src={pic} alt="" loading={i < 4 ? "eager" : "lazy"} decoding="async" draggable={false} />
+                              {done ? <span className="np-tick" aria-hidden><Icon name="check" size={46} /></span>
+                                : <img className="np-img" src={pic} alt="" loading={i < 4 ? "eager" : "lazy"} decoding="async" draggable={false} />}
                               <span className="np-badge" aria-hidden><Icon name={locked ? "lock" : done ? "check" : boss ? "trophy" : current ? "star" : "book"} size={16} /></span>
                             </>);
                             return locked ? <span className={`node node-pic ${cls}`} aria-label={label}>{inner}</span>
                               : <Link href={`/lesson/${l.id}`} aria-label={label} className={`node node-pic ${cls}`}>{inner}</Link>;
                           })()}
                         </div>
-                        <span className="mt-3 text-[13px] font-extrabold text-center max-w-[10.5rem] leading-tight bg-white/80 rounded-lg px-1.5 py-0.5">{l.title}</span>
+                        <span className="node-label">{l.title}</span>
                         {l.is_sample && <span className="chip mt-1">Sample</span>}
+                        {!current && i % 4 === 3 && i < activeMod.lessons.length - 1 && <span className="decor" style={{ left: off > 0 ? 4 : 250, top: 6 }}><Chest open={done} size={62} /></span>}
+                        {!current && i % 4 === 1 && <span className="decor mascot-decor" style={{ left: off > 0 ? -6 : 236, top: -14 }}><Bee pose={(["study", "celebrate", "encourage", "welcome", "congrats"] as const)[(i >> 2) % 5]} size={84} /></span>}
                         {current && <span className="mascot" style={{ left: off > 0 ? 24 : 208, top: -22 }}><Bee pose="welcome" size={96} /><span className="mascot-shadow" /></span>}
                       </li>);
                   })}

@@ -1,4 +1,4 @@
-export type IconName = "learn" | "compete" | "badges" | "profile" | "fire" | "bolt" | "lock" | "check" | "star" | "book" | "admin" | "plus" | "close" | "camera" | "flask" | "heart" | "bulb" | "target" | "flag" | "trophy";
+export type IconName = "learn" | "compete" | "badges" | "profile" | "fire" | "bolt" | "lock" | "check" | "star" | "book" | "admin" | "plus" | "close" | "camera" | "flask" | "heart" | "bulb" | "target" | "flag" | "trophy" | "gear" | "back";
 const P: Record<IconName, React.ReactNode> = {
   learn: <path d="M12 2.8 2.6 10.6a1 1 0 0 0-.35.76V20a1.4 1.4 0 0 0 1.4 1.4H9v-6.2h6v6.2h5.35a1.4 1.4 0 0 0 1.4-1.4v-8.64a1 1 0 0 0-.35-.76z" />,
   compete: <><path d="M6.5 3h11v6.2a5.5 5.5 0 0 1-11 0z" /><path d="M6.5 5H3.6v1.7A3.3 3.3 0 0 0 6.9 10M17.5 5h2.9v1.7A3.3 3.3 0 0 1 17.1 10" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /><path d="M10.8 14.6h2.4v3.6h-2.4zM8 18.4h8v2.6H8z" /></>,
@@ -17,6 +17,8 @@ const P: Record<IconName, React.ReactNode> = {
   heart: <path d="M12 21s-8.5-5.2-8.5-11A4.7 4.7 0 0 1 12 7.4 4.7 4.7 0 0 1 20.5 10c0 5.8-8.5 11-8.5 11z" />,
   bulb: <path d="M12 2.5a6.5 6.5 0 0 0-3.8 11.8c.6.5.8 1 .8 1.7v.5h6V16c0-.7.2-1.2.8-1.7A6.5 6.5 0 0 0 12 2.5zM9.5 18.5h5v1.3a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2z" />,
   target: <><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="3" /><circle cx="12" cy="12" r="3.6" /></>,
+  gear: <><path d="M10.02 4.04 L10.55 1.80 L13.45 1.80 L13.98 4.04 L16.23 4.97 L18.18 3.76 L20.24 5.82 L19.03 7.77 L19.96 10.02 L22.20 10.55 L22.20 13.45 L19.96 13.98 L19.03 16.23 L20.24 18.18 L18.18 20.24 L16.23 19.03 L13.98 19.96 L13.45 22.20 L10.55 22.20 L10.02 19.96 L7.77 19.03 L5.82 20.24 L3.76 18.18 L4.97 16.23 L4.04 13.98 L1.80 13.45 L1.80 10.55 L4.04 10.02 L4.97 7.77 L3.76 5.82 L5.82 3.76 L7.77 4.97Z" fillRule="evenodd" /><circle cx="12" cy="12" r="3.4" fill="#fff" /></>,
+  back: <path d="m15 5-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />,
   flag: <path d="M5 2.5h2.2v19H5zM8.4 4h11l-3 4.6 3 4.6h-11z" />,
   trophy: <><path d="M6.5 3h11v6.2a5.5 5.5 0 0 1-11 0z" /><path d="M6.5 5H3.6v1.7A3.3 3.3 0 0 0 6.9 10M17.5 5h2.9v1.7A3.3 3.3 0 0 1 17.1 10" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /><path d="M10.8 14.6h2.4v3.6h-2.4zM8 18.4h8v2.6H8z" /></>,
   camera: <><path d="M4 8.2A2.2 2.2 0 0 1 6.2 6h1.5l1.2-1.8h6.2L16.3 6h1.5A2.2 2.2 0 0 1 20 8.2v8.6a2.2 2.2 0 0 1-2.2 2.2H6.2A2.2 2.2 0 0 1 4 16.8z" /><circle cx="12" cy="12.6" r="3.3" fill="#fff" /></>,
