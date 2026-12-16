@@ -102,8 +102,7 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
                                 : <img className="np-img" src={pic} alt="" loading={i < 4 ? "eager" : "lazy"} decoding="async" draggable={false} />}
                               <span className="np-badge" aria-hidden><Icon name={locked ? "lock" : done ? "check" : boss ? "trophy" : current ? "star" : "book"} size={16} /></span>
                             </>);
-                            return locked ? <span className={`node node-pic ${cls}`} aria-label={label}>{inner}</span>
-                              : <Link href={`/lesson/${l.id}`} aria-label={label} className={`node node-pic ${cls}`}>{inner}</Link>;
+                            return <Link href={`/lesson/${l.id}`} aria-label={locked ? `${label}. You can read the notes, but the quiz unlocks after the previous lesson` : label} className={`node node-pic ${cls}`}>{inner}</Link>;
                           })()}
                         </div>
                         <span className="node-label">{l.title}</span>

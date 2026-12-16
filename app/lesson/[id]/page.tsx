@@ -16,14 +16,15 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
   ]);
   const course = (mod as unknown as { courses: { slug: string; title: string } } | null)?.courses;
 
+  let lockedBy: string | null = null;
   if (lesson.prerequisite_lesson_id) {
     const { data: pre } = await sb.from("lesson_progress").select("lesson_id").eq("user_id", user.id).eq("lesson_id", lesson.prerequisite_lesson_id).maybeSingle();
-    if (!pre) redirect(course ? `/learn?c=${course.slug}&m=${lesson.module_id}` : "/learn");
+    if (!pre) { const { data: pl } = await sb.from("lessons").select("title").eq("id", lesson.prerequisite_lesson_id).maybeSingle(); lockedBy = pl?.title ?? "the previous lesson"; }
   }
   const hearts = await getHearts();
   const questions = (qs ?? []).map((q) => ({ id: q.id, stem: q.stem, image: q.image, kind: q.kind, model3d: q.model3d as { key: string; focus?: string[] } | null, options: [...(q.question_options ?? [])].sort((a, b) => a.position - b.position) }));
   const sections = (secs ?? []).map((x) => ({ ...x, videos: (x.videos as { id: string; title: string; channel?: string }[]) ?? [], checks: (x.checks as string[]) ?? [],
     models: (x.models as { key: string; focus?: string[]; caption?: string }[]) ?? [], questions: (qs ?? []).filter((q) => q.section_id === x.id && !q.model3d).map((q) => ({ id: q.id, stem: q.stem, image: q.image, kind: q.kind, options: [...(q.question_options ?? [])].sort((a, b) => a.position - b.position) })) }));
-  return <LessonFlow sections={sections as never} sectionsDone={(sprog ?? []).map((r) => r.section_id)} lessonId={lesson.id} title={lesson.title} body={lesson.body || "Add approved class content here."} objectives={lesson.objectives ?? []}
+  return <LessonFlow lockedBy={lockedBy} sections={sections as never} sectionsDone={(sprog ?? []).map((r) => r.section_id)} lessonId={lesson.id} title={lesson.title} body={lesson.body || "Add approved class content here."} objectives={lesson.objectives ?? []}
     sourceRef={lesson.source_ref} isSample={lesson.is_sample} courseSlug={course?.slug ?? null} backHref={course ? `/learn?c=${course.slug}&m=${lesson.module_id}&l=${lesson.id}` : "/learn"} questions={questions} alreadyDone={!!done} hearts={hearts.hearts} nextIn={hearts.next_in} />;
 }

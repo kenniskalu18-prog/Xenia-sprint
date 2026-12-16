@@ -23,7 +23,7 @@ function Video({ v }: { v: Sec["videos"][number] }) {
   </div>);
 }
 
-function Practice({ qs }: { qs: SecQ[] }) {
+export function Practice({ qs }: { qs: SecQ[] }) {
   const set = useMemo(() => [...qs].sort(() => Math.random() - 0.5).slice(0, 10), [qs]);
   const [i, setI] = useState(0);
   const [chosen, setChosen] = useState<string | null>(null);
