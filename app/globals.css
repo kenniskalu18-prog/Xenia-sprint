@@ -682,3 +682,11 @@ html[data-theme="black"] .node-pic .np-badge { border-color: #000; }
 html[data-theme="dark"] .node-pic.node-done, html[data-theme="black"] .node-pic.node-done { background: var(--t, #ffc800); }
 /* module numbers on cards: visible in dark and black mode */
 html[data-theme="dark"] .mc-body > .mc-num, html[data-theme="black"] .mc-body > .mc-num { color: rgba(255,255,255,.12); }
+
+/* clinical levels: gold shield nodes */
+.node-pic.node-clinical { border-color: #F5B700; box-shadow: 0 8px 0 #B07F00, 0 0 0 5px rgba(245,183,0,.28), 0 14px 26px rgba(245,183,0,.45); width: 98px; height: 98px; }
+.node-pic.node-clinical .np-badge { background: linear-gradient(180deg, #FFD54A, #E0A100); color: #3A2A00; width: 36px; height: 36px; border-color: #fff; }
+.node-pic.node-clin-locked { border-color: #CFCFD8; box-shadow: 0 8px 0 #BDBDC6, 0 0 0 4px rgba(245,183,0,.18); }
+.node-pic.node-clin-done { border-color: #F5B700; }
+.clin-bubble { background: linear-gradient(180deg, #FFD54A, #E0A100) !important; color: #3A2A00 !important; border-color: #B07F00 !important; letter-spacing: .08em; }
+html[data-theme="dark"] .node-pic.node-clin-locked, html[data-theme="black"] .node-pic.node-clin-locked { border-color: #6B5A20; box-shadow: 0 8px 0 #1A1D2E, 0 0 0 4px rgba(245,183,0,.2); }

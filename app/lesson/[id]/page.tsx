@@ -17,8 +17,8 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
     sb.rpc("quiz_state", { p_lesson: id }),
     sb.from("check_progress").select("ticks").eq("user_id", user.id).eq("lesson_id", id).maybeSingle(),
   ]);
-  const { data: sibs } = await sb.from("lessons").select("id").eq("module_id", lesson.module_id).order("position");
-  const sibIds = (sibs ?? []).map((r) => r.id);
+  const { data: sibs } = await sb.from("lessons").select("id,title").eq("module_id", lesson.module_id).order("position");
+  const sibIds = (sibs ?? []).filter((r) => !r.title.startsWith("Clinical Level")).map((r) => r.id);
   const lessonNo = Math.max(1, sibIds.indexOf(lesson.id) + 1), lessonTotal = Math.max(sibIds.length, lessonNo);
   const course = (mod as unknown as { courses: { slug: string; title: string } } | null)?.courses;
 
@@ -31,6 +31,6 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
   const questions = (qs ?? []).map((q) => ({ id: q.id, stem: q.stem, image: q.image, kind: q.kind, time_limit: q.time_limit, model3d: q.model3d as { key: string; focus?: string[] } | null, options: [...(q.question_options ?? [])].sort((a, b) => a.position - b.position) }));
   const sections = (secs ?? []).map((x) => ({ ...x, videos: (x.videos as { id: string; title: string; channel?: string }[]) ?? [], checks: (x.checks as string[]) ?? [],
     models: (x.models as { key: string; focus?: string[]; caption?: string }[]) ?? [], questions: (qs ?? []).filter((q) => q.section_id === x.id && !q.model3d).map((q) => ({ id: q.id, stem: q.stem, image: q.image, kind: q.kind, options: [...(q.question_options ?? [])].sort((a, b) => a.position - b.position) })) }));
-  return <LessonFlow lessonNo={lessonNo} lessonTotal={lessonTotal} lockedBy={lockedBy} sections={sections as never} sectionsDone={(sprog ?? []).map((r) => r.section_id)} lessonId={lesson.id} title={lesson.title} body={lesson.body || "Add approved class content here."} objectives={lesson.objectives ?? []}
+  return <LessonFlow lessonNo={lessonNo} lessonTotal={lessonTotal} lockedBy={lockedBy} sections={sections as never} sectionsDone={(sprog ?? []).map((r) => r.section_id)} lessonId={lesson.id} title={lesson.title} body={lesson.body || (lesson.title.startsWith("Clinical Level") ? "**This is a clinical level.** It tests the last five lessons with clinical cases only: injuries, signs, nerve and vessel damage and what you would do. You need 70 percent to pass and unlock the next lessons. Revise the lessons before you start." : lesson.title.startsWith("Final Boss") ? "**This is the final boss.** It mixes everything in this module, including clinical cases. You need 70 percent to pass." : "Add approved class content here.")} objectives={lesson.objectives ?? []}
     sourceRef={lesson.source_ref} isSample={lesson.is_sample} courseSlug={course?.slug ?? null} backHref={course ? `/learn?c=${course.slug}&m=${lesson.module_id}&l=${lesson.id}` : "/learn"} questions={questions} saved={(qstate as QuizState | null) ?? null} ticks={(chk?.ticks as Record<string, boolean> | undefined) ?? {}} alreadyDone={!!done} hearts={hearts.hearts} nextIn={hearts.next_in} />;
 }

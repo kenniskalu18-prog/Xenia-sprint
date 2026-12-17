@@ -16,7 +16,7 @@ import { Countdown } from "@/components/HeartsPill";
 
 type Q = { id: string; stem: string; image?: string | null; kind?: string; time_limit?: number; model3d?: { key: string; focus?: string[] } | null; options: { id: string; text: string }[] };
 type Result = { question_id: string; chosen: string | null; is_correct: boolean; correct_option_id: string; explanation: string };
-type Out = { score: number; total: number; xp_awarded: number; results: Result[]; passed?: boolean; boss?: boolean; unlocked?: { id: string; title: string } | null; xp_today?: number; xp_cap?: number };
+type Out = { score: number; total: number; xp_awarded: number; results: Result[]; passed?: boolean; boss?: boolean; clinical?: boolean; unlocked?: { id: string; title: string } | null; xp_today?: number; xp_cap?: number };
 type Props = { lessonId: string; title: string; body: string; objectives: string[]; sourceRef: string | null; isSample: boolean; backHref: string; courseSlug: string | null; questions: Q[]; alreadyDone: boolean; hearts: number; nextIn: number; sections?: Sec[]; sectionsDone?: string[]; lockedBy?: string | null; saved: QuizState | null; lessonNo?: number; lessonTotal?: number; ticks?: Record<string, boolean> };
 
 const shuffle = <T,>(a: T[]): T[] => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
@@ -271,8 +271,8 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
 
   /* ---------- RESULT ---------- */
   const perfect = out && out.score === out.total;
-  const bossLost = !!out?.boss && out.passed === false;
-  const bossWon = !!out?.boss && out.passed !== false;
+  const bossLost = (!!out?.boss || !!out?.clinical) && out?.passed === false;
+  const bossWon = (!!out?.boss || !!out?.clinical) && out?.passed !== false;
   const gained = out ? out.xp_awarded : xp ?? 0;
   return (<div className="themed" style={themeFor(courseSlug)}>
     {badges.length > 0 && <BadgeUnlock badges={badges} onDone={() => setBadges([])} />}
@@ -280,9 +280,9 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
     <div className="max-w-2xl mx-auto px-4 pb-36 space-y-5">
       <div className="text-center space-y-3 pop" role="status">
         <Bee pose={!out ? "congrats" : perfect ? "congrats" : out.score / out.total >= 0.5 ? "celebrate" : "encourage"} size={170} />
-        <h1 className="text-3xl">{bossLost ? "Boss still standing!" : bossWon ? "Boss defeated!" : !out ? "Lesson complete!" : perfect ? "Perfect score!" : out.score / out.total >= 0.5 ? "Nice work!" : "Keep going!"}</h1>
-        {out && <p className="text-muted font-bold">{out.score}/{out.total} correct first time{out.boss ? " · 70% needed to win" : ""}</p>}
-        {bossLost && <p className="text-sm font-bold text-bad-dark">Revise the lessons and fight again. You need 70% to unlock what comes next.</p>}
+        <h1 className="text-3xl">{out?.clinical ? (bossLost ? "Clinical level not cleared" : "Clinical level cleared!") : bossLost ? "Boss still standing!" : bossWon ? "Boss defeated!" : !out ? "Lesson complete!" : perfect ? "Perfect score!" : out.score / out.total >= 0.5 ? "Nice work!" : "Keep going!"}</h1>
+        {out && <p className="text-muted font-bold">{out.score}/{out.total} correct first time{out.boss || out.clinical ? " · 70% needed to pass" : ""}</p>}
+        {bossLost && <p className="text-sm font-bold text-bad-dark">Revise the last five lessons and try again. You need 70% to unlock what comes next.</p>}
         <div className="grid grid-cols-2 gap-3 max-w-sm mx-auto">
           <div className="rounded-2xl border-2 border-gold bg-gold-soft p-3"><div className="text-[11px] font-black uppercase tracking-widest text-gold-deep">XP earned</div><div className="text-2xl font-black flex items-center justify-center gap-1 text-gold-deep"><Icon name="bolt" size={24} />{gained}</div></div>
           <div className="rounded-2xl border-2 border-ok bg-ok-soft p-3"><div className="text-[11px] font-black uppercase tracking-widest text-ok-dark">Accuracy</div><div className="text-2xl font-black text-ok-dark">{out ? Math.round((out.score / out.total) * 100) : 100}%</div></div>

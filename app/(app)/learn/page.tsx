@@ -107,15 +107,17 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
                   <ol>
                   {(() => { const t = lParam && activeMod.lessons.some((x) => x.id === lParam) ? lParam : next?.id; return t ? <ScrollToNode id={`node-${t}`} /> : null; })()}
                   {activeMod.lessons.map((l, i) => {
+                    const clin = l.title.startsWith("Clinical Level");
+                    const num = activeMod.lessons.slice(0, i + 1).filter((x) => !x.title.startsWith("Clinical Level")).length;
                     const done = doneIds.has(l.id), locked = !!l.prerequisite_lesson_id && !doneIds.has(l.prerequisite_lesson_id), current = next?.id === l.id;
                     const off = OFFSETS[i % OFFSETS.length];
                     const boss = l.title.startsWith("Final Boss");
-                    const cls = boss ? (done ? "node-done" : locked ? "node-locked" : "node-boss") : done ? "node-done" : current ? "node-current" : locked ? "node-locked" : "node-open";
+                    const cls = clin ? (done ? "node-done node-clin-done" : locked ? "node-locked node-clin-locked" : "node-clinical") : boss ? (done ? "node-done" : locked ? "node-locked" : "node-boss") : done ? "node-done" : current ? "node-current" : locked ? "node-locked" : "node-open";
                     const label = `${l.title}${done ? ", completed" : current ? ", up next" : locked ? ", locked" : ""}`;
                     return (
                       <li key={l.id} id={`node-${l.id}`} className="track-row" style={{ top: i * ROW + 10, transform: `translateX(${off}px)` }}>
-                        <span className={`row-num ${off > 0 ? "r" : "l"}`} aria-hidden>{i + 1}</span>
-                        {boss && !done && !locked ? <span className="bubble boss-bubble" style={{ top: -22 }}>BOSS</span> : current && <span className="bubble" style={{ top: -22 }}>{quizPct.get(l.id) ? "Continue" : "Start"}</span>}
+                        {!clin && <span className={`row-num ${off > 0 ? "r" : "l"}`} aria-hidden>{num}</span>}
+                        {clin && !done && !locked ? <span className="bubble clin-bubble" style={{ top: -22 }}>CLINICAL</span> : boss && !done && !locked ? <span className="bubble boss-bubble" style={{ top: -22 }}>BOSS</span> : current && <span className="bubble" style={{ top: -22 }}>{quizPct.get(l.id) ? "Continue" : "Start"}</span>}
                         <div className={`relative ${!locked ? `float float-${(i % 3) + 1}` : ""}`}>
                           {current && <span className="halo" aria-hidden />}
                           {(() => {
@@ -126,7 +128,7 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
                                 : <img className="np-img" src={pic} alt="" loading={i < 4 ? "eager" : "lazy"} decoding="async" draggable={false} />}
                               {!locked && !done && (() => { const pc = quizPct.get(l.id) ?? 0; const C = 2 * Math.PI * 47; return (
                                 <svg className="node-ring" viewBox="0 0 100 100" aria-hidden><circle className="rg-bg" cx="50" cy="50" r="47" /><circle className="rg-fg" cx="50" cy="50" r="47" strokeDasharray={C} strokeDashoffset={C * (1 - pc / 100)} /></svg>); })()}
-                              <span className="np-badge" aria-hidden><Icon name={locked ? "lock" : done ? "check" : boss ? "trophy" : current ? "star" : "book"} size={16} /></span>
+                              <span className="np-badge" aria-hidden><Icon name={locked ? "lock" : done ? "check" : clin ? "admin" : boss ? "trophy" : current ? "star" : "book"} size={16} /></span>
                             </>);
                             return <Link href={`/lesson/${l.id}`} aria-label={locked ? `${label}. You can read the notes, but the quiz unlocks after the previous lesson` : label} className={`node node-pic ${cls}`}>{inner}</Link>;
                           })()}
