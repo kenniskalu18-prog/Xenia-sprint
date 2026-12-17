@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/session";
 import { LibraryView, type LibItem } from "@/components/LibraryView";
 import { moduleCover } from "@/lib/moduleArt";
+import { blockedIds } from "@/lib/driveProbe";
 
 export const metadata = { title: "Library" };
 type Slide = { id: string; title: string; kind?: "slides" | "textbook"; note?: string; page?: number };
@@ -49,6 +50,9 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
       map.set(k, { key: k, kind: "slides", title: e.title as string, id: e.drive_id as string, topic: home ? (home.title as string) : (e.topic as string), sort: home ? (home.position as number) + 0.5 : sort, where: e.keywords as string, fallback: fb(home ? (home.thumb as string | null) : null) });
     }
   }
+  // Hide any slide or textbook that learners are not allowed to open, so nobody lands on "not available".
+  const blocked = await blockedIds([...map.values()].filter((i) => i.kind !== "video").map((i) => i.id));
+  for (const [k, v] of [...map]) if (v.kind !== "video" && blocked.has(v.id)) map.delete(k);
   const items = [...map.values()].map((i) => i.kind === "textbook" ? { ...i, topic: "Textbooks", pages: i.pages?.sort((a, b) => a.page - b.page) } : i);
   return (<>
     <header><Link href="/library" className="text-sm font-black text-info">← Libraries</Link><h1 className="text-2xl font-black">{mod.code} library</h1><p className="text-sm font-semibold text-muted">{mod.title}</p></header>

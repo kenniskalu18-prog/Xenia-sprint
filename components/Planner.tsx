@@ -44,12 +44,18 @@ export function Planner({ userId, courses }: { userId: string; courses: Course[]
       <button type="button" aria-label="Add a study session" title="Add a study session" onClick={() => setEdit(blank())} className="h-11 w-11 rounded-full bg-gold text-ink flex items-center justify-center shadow-[0_3px_0_var(--color-gold-dark)] active:translate-y-0.5"><Icon name="plus" size={22} /></button>
     </div>
 
+    {ready && d.sessions.length === 0 && <div className="rounded-2xl border-2 border-line bg-white p-4 space-y-3">
+      <h2 className="font-black text-lg">Plan your study week</h2>
+      <ol className="text-sm font-semibold text-muted space-y-1.5 list-decimal pl-5"><li>Tap the gold plus button.</li><li>Choose a course, the days, the time and how long.</li><li>Tick each session when you finish it. Your progress shows below.</li></ol>
+      <button type="button" className="btn btn-gold w-full" onClick={() => setEdit(blank())}>Add my first session</button>
+    </div>}
     <div className="grid grid-cols-3 gap-2">
-      <Stat label="This week" value={`${pct(wGot, wPlan)}%`} sub={wPlan ? `${hrs(wGot)} of ${hrs(wPlan)}` : "Nothing planned"} />
-      <Stat label="Today" value={hrs(dayStats(today.getDay()).got)} sub={`of ${hrs(dayStats(today.getDay()).plan)}`} />
-      <Stat label="Day streak" value={String(streak)} sub={streak === 1 ? "day done" : "days done"} />
+      <Stat label="Week done" value={`${pct(wGot, wPlan)}%`} sub={wPlan ? `${hrs(wGot)} of ${hrs(wPlan)}` : "Nothing planned"} />
+      <Stat label="Today" value={hrs(dayStats(today.getDay()).got)} sub={`studied of ${hrs(dayStats(today.getDay()).plan)}`} />
+      <Stat label="In a row" value={String(streak)} sub={streak === 1 ? "full day" : "full days"} />
     </div>
 
+    <p className="text-sm font-semibold text-muted -mb-2">Pick a day to see what you planned for it.</p>
     <div className="flex gap-1.5" role="tablist" aria-label="Days of the week">
       {DAYS.map((n, i) => { const on = i === sel; const st = week[i]; const isToday = i === today.getDay(); return (
         <button key={n} role="tab" aria-selected={on} aria-label={n} onClick={() => setSel(i)} className={`flex-1 rounded-2xl border-2 py-2 flex flex-col items-center gap-0.5 ${on ? "border-[#7C3AED] bg-[#7C3AED] text-white" : "border-line bg-white"}`}>
@@ -62,7 +68,7 @@ export function Planner({ userId, courses }: { userId: string; courses: Course[]
     <section className="space-y-2" aria-label={`${DAYS[sel]} plan`}>
       <div className="flex items-baseline gap-2"><h2 className="font-black text-lg flex-1">{DAYS[sel]}</h2>{cur.plan > 0 && <span className="text-sm font-bold text-muted">{hrs(cur.got)} of {hrs(cur.plan)} done</span>}</div>
       {cur.plan > 0 && <div className="h-3 rounded-full bg-snow border-2 border-line overflow-hidden"><div className="h-full bg-ok transition-all" style={{ width: `${pct(cur.got, cur.plan)}%` }} /></div>}
-      {ready && cur.list.length === 0 && <div className="rounded-2xl border-2 border-dashed border-line p-6 text-center space-y-3"><p className="font-black">Nothing planned for {DAYS[sel]}</p><button type="button" className="btn btn-gold" onClick={() => setEdit(blank())}>Add a session</button></div>}
+      {ready && d.sessions.length > 0 && cur.list.length === 0 && <div className="rounded-2xl border-2 border-dashed border-line p-6 text-center space-y-3"><p className="font-black">Nothing planned for {DAYS[sel]}</p><button type="button" className="btn btn-gold" onClick={() => setEdit(blank())}>Add a session</button></div>}
       {cur.list.map((s) => { const ok = !!d.done[kSel]?.[s.id]; return (
         <div key={s.id} className="rounded-2xl border-2 border-line bg-white p-3 flex items-center gap-3">
           <button type="button" role="checkbox" aria-checked={ok} aria-label={ok ? "Mark as not done" : "Mark as done"} onClick={() => toggle(s.id)} className={`h-9 w-9 shrink-0 rounded-full border-2 flex items-center justify-center ${ok ? "bg-ok border-ok text-white" : "border-line bg-white text-transparent"}`}><Icon name="check" size={18} /></button>
@@ -100,20 +106,21 @@ function Editor({ s, courses, exists, onSave, onDelete, onClose }: { s: Session;
   const ok = v.course && v.days.length > 0 && v.start;
   return (<div className="fixed inset-0 z-[60] bg-black/50 flex items-end sm:items-center justify-center" onClick={onClose}>
     <div className="bg-white w-full max-w-md max-h-[92dvh] overflow-auto rounded-t-3xl sm:rounded-3xl p-4 space-y-4" onClick={(e) => e.stopPropagation()}>
-      <div className="flex items-center"><h2 className="text-lg font-black flex-1">{exists ? "Edit session" : "New session"}</h2><button type="button" aria-label="Close" onClick={onClose} className="h-10 w-10 rounded-full border-2 border-line flex items-center justify-center"><Icon name="close" size={18} /></button></div>
-      <div><label className="label" htmlFor="pc">Course</label>
+      <div className="flex items-center"><h2 className="text-lg font-black flex-1">{exists ? "Change this session" : "Add a study session"}</h2><button type="button" aria-label="Close" onClick={onClose} className="h-10 w-10 rounded-full border-2 border-line flex items-center justify-center"><Icon name="close" size={18} /></button></div>
+      <div><label className="label" htmlFor="pc">1. Which course?</label>
         <select id="pc" className="input" value={v.course} onChange={(e) => setV({ ...v, course: e.target.value })}>{courses.map((c) => <option key={c.code} value={c.code}>{c.code} · {c.title}</option>)}</select></div>
-      <div><label className="label" htmlFor="pg">What to cover</label>
+      <div><label className="label" htmlFor="pg">2. What will you study? (optional)</label>
         <input id="pg" className="input" maxLength={80} placeholder="For example: finish the brachial plexus slides" value={v.goal} onChange={(e) => setV({ ...v, goal: e.target.value })} /></div>
-      <div><span className="label">Days</span>
+      <div><span className="label">3. Which days? (tap one or more)</span>
         <div className="flex gap-1.5">{DAYS.map((n, i) => { const on = v.days.includes(i); return <button key={n} type="button" aria-label={n} aria-pressed={on} onClick={() => setV({ ...v, days: on ? v.days.filter((x) => x !== i) : [...v.days, i].sort() })} className={`flex-1 h-11 rounded-full border-2 font-black text-sm ${on ? "bg-[#7C3AED] border-[#7C3AED] text-white" : "border-line bg-white text-muted"}`}>{n[0]}</button>; })}</div></div>
       <div className="grid grid-cols-2 gap-3">
-        <div><label className="label" htmlFor="pt">Starts</label><input id="pt" type="time" className="input" value={v.start} onChange={(e) => setV({ ...v, start: e.target.value })} /></div>
-        <div><label className="label" htmlFor="pr">Reminder</label>
+        <div><label className="label" htmlFor="pt">4. Start time</label><input id="pt" type="time" className="input" value={v.start} onChange={(e) => setV({ ...v, start: e.target.value })} /></div>
+        <div><label className="label" htmlFor="pr">6. Remind me</label>
           <select id="pr" className="input" value={v.remind ?? ""} onChange={(e) => setV({ ...v, remind: e.target.value === "" ? null : Number(e.target.value) })}>{REM.map(([m, l]) => <option key={l} value={m ?? ""}>{l}</option>)}</select></div>
       </div>
-      <div><span className="label">Length</span>
+      <div><span className="label">5. How long?</span>
         <div className="flex flex-wrap gap-1.5">{LEN.map((m) => <button key={m} type="button" aria-pressed={v.mins === m} onClick={() => setV({ ...v, mins: m })} className={`px-3.5 h-10 rounded-full border-2 font-black text-sm ${v.mins === m ? "bg-[#7C3AED] border-[#7C3AED] text-white" : "border-line bg-white"}`}>{hrs(m)}</button>)}</div></div>
+      <p className="text-xs font-semibold text-muted -mt-2">Reminders appear while the app is open on this phone.</p>
       <div className="flex gap-2">
         {exists && <button type="button" aria-label="Delete session" title="Delete session" onClick={() => onDelete(v.id)} className="h-12 w-12 shrink-0 rounded-2xl border-2 border-line text-bad flex items-center justify-center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg></button>}
         <button type="button" className="btn btn-gold flex-1" disabled={!ok} onClick={() => onSave(v)}>Save</button>
