@@ -2,7 +2,7 @@
 export type OwnDeck = { id: string; module: string; topic: string; title: string; sub: string; sort: number };
 export const OWN_DECKS: OwnDeck[] = [
  {
-  "id": "own-brachial-roots",
+  "id": "own-brachial-roots-v2",
   "module": "ANA 201a",
   "topic": "Brachial plexus",
   "title": "Brachial plexus: roots to branches",
@@ -10,7 +10,7 @@ export const OWN_DECKS: OwnDeck[] = [
   "sort": 5000
  },
  {
-  "id": "own-brachial-nerves",
+  "id": "own-brachial-nerves-v2",
   "module": "ANA 201a",
   "topic": "Brachial plexus",
   "title": "The five terminal nerves",
@@ -18,7 +18,7 @@ export const OWN_DECKS: OwnDeck[] = [
   "sort": 5001
  },
  {
-  "id": "own-brachial-injuries",
+  "id": "own-brachial-injuries-v2",
   "module": "ANA 201a",
   "topic": "Brachial plexus",
   "title": "Brachial plexus injuries",
@@ -26,7 +26,7 @@ export const OWN_DECKS: OwnDeck[] = [
   "sort": 5002
  },
  {
-  "id": "own-cubital-boundaries",
+  "id": "own-cubital-boundaries-v2",
   "module": "ANA 201a",
   "topic": "Elbow and cubital fossa",
   "title": "Cubital fossa: boundaries and contents",
@@ -34,7 +34,7 @@ export const OWN_DECKS: OwnDeck[] = [
   "sort": 5003
  },
  {
-  "id": "own-cubital-veins",
+  "id": "own-cubital-veins-v2",
   "module": "ANA 201a",
   "topic": "Elbow and cubital fossa",
   "title": "Veins of the arm and venepuncture",
@@ -42,7 +42,7 @@ export const OWN_DECKS: OwnDeck[] = [
   "sort": 5004
  },
  {
-  "id": "own-elbow-joint",
+  "id": "own-elbow-joint-v2",
   "module": "ANA 201a",
   "topic": "Elbow and cubital fossa",
   "title": "The elbow joint",
@@ -50,7 +50,7 @@ export const OWN_DECKS: OwnDeck[] = [
   "sort": 5005
  },
  {
-  "id": "own-axilla-walls",
+  "id": "own-axilla-walls-v2",
   "module": "ANA 201a",
   "topic": "Axilla",
   "title": "Axilla: shape and walls",
@@ -58,7 +58,7 @@ export const OWN_DECKS: OwnDeck[] = [
   "sort": 5006
  },
  {
-  "id": "own-axilla-contents",
+  "id": "own-axilla-contents-v2",
   "module": "ANA 201a",
   "topic": "Axilla",
   "title": "Contents of the axilla",
@@ -66,7 +66,7 @@ export const OWN_DECKS: OwnDeck[] = [
   "sort": 5007
  },
  {
-  "id": "own-axillary-artery",
+  "id": "own-axillary-artery-v2",
   "module": "ANA 201a",
   "topic": "Axilla",
   "title": "Axillary artery",
@@ -74,7 +74,7 @@ export const OWN_DECKS: OwnDeck[] = [
   "sort": 5008
  },
  {
-  "id": "own-forearm-compartments",
+  "id": "own-forearm-compartments-v2",
   "module": "ANA 201a",
   "topic": "Forearm, wrist and hand",
   "title": "Forearm compartments",
@@ -82,7 +82,7 @@ export const OWN_DECKS: OwnDeck[] = [
   "sort": 5009
  },
  {
-  "id": "own-carpal-tunnel",
+  "id": "own-carpal-tunnel-v2",
   "module": "ANA 201a",
   "topic": "Forearm, wrist and hand",
   "title": "Carpal tunnel",
@@ -90,7 +90,7 @@ export const OWN_DECKS: OwnDeck[] = [
   "sort": 5010
  },
  {
-  "id": "own-wrist-fractures",
+  "id": "own-wrist-fractures-v2",
   "module": "ANA 201a",
   "topic": "Forearm, wrist and hand",
   "title": "Wrist bones and fractures",
@@ -98,7 +98,7 @@ export const OWN_DECKS: OwnDeck[] = [
   "sort": 5011
  },
  {
-  "id": "own-femoral-triangle",
+  "id": "own-femoral-triangle-v2",
   "module": "ANA 201b",
   "topic": "Femoral region",
   "title": "Femoral triangle",
@@ -106,7 +106,7 @@ export const OWN_DECKS: OwnDeck[] = [
   "sort": 5012
  },
  {
-  "id": "own-femoral-canal-hernia",
+  "id": "own-femoral-canal-hernia-v2",
   "module": "ANA 201b",
   "topic": "Femoral region",
   "title": "Femoral sheath, canal and hernia",
@@ -114,7 +114,7 @@ export const OWN_DECKS: OwnDeck[] = [
   "sort": 5013
  },
  {
-  "id": "own-adductor-canal-profunda",
+  "id": "own-adductor-canal-profunda-v2",
   "module": "ANA 201b",
   "topic": "Femoral region",
   "title": "Adductor canal and profunda femoris",
@@ -122,7 +122,7 @@ export const OWN_DECKS: OwnDeck[] = [
   "sort": 5014
  },
  {
-  "id": "own-lower-limb-arteries",
+  "id": "own-lower-limb-arteries-v2",
   "module": "ANA 201b",
   "topic": "Vessels of the lower limb",
   "title": "Arteries of the lower limb",
@@ -130,7 +130,7 @@ export const OWN_DECKS: OwnDeck[] = [
   "sort": 5015
  },
  {
-  "id": "own-lower-limb-veins",
+  "id": "own-lower-limb-veins-v2",
   "module": "ANA 201b",
   "topic": "Vessels of the lower limb",
   "title": "Veins of the lower limb",
@@ -138,11 +138,67 @@ export const OWN_DECKS: OwnDeck[] = [
   "sort": 5016
  },
  {
-  "id": "own-lower-limb-lymph",
+  "id": "own-lower-limb-lymph-v2",
   "module": "ANA 201b",
   "topic": "Vessels of the lower limb",
   "title": "Lymph drainage and anastomoses",
   "sub": "Nodes of the groin and back-up circulation",
   "sort": 5017
+ },
+ {
+  "id": "own-clavicle-v2",
+  "module": "ANA 201a",
+  "topic": "Clavicle",
+  "title": "The clavicle",
+  "sub": "Shape, joints, muscles and fractures",
+  "sort": 5018
+ },
+ {
+  "id": "own-scapula-v2",
+  "module": "ANA 201a",
+  "topic": "Scapula",
+  "title": "The scapula",
+  "sub": "Landmarks, muscles and shoulder blade problems",
+  "sort": 5019
+ },
+ {
+  "id": "own-humerus-v2",
+  "module": "ANA 201a",
+  "topic": "Humerus",
+  "title": "The humerus",
+  "sub": "Landmarks, fractures and the nerves they injure",
+  "sort": 5020
+ },
+ {
+  "id": "own-forearm-bones-v2",
+  "module": "ANA 201a",
+  "topic": "Bones of the forearm and hand",
+  "title": "Bones of the forearm",
+  "sub": "Radius, ulna and the radioulnar joints",
+  "sort": 5021
+ },
+ {
+  "id": "own-hand-bones-v2",
+  "module": "ANA 201a",
+  "topic": "Bones of the forearm and hand",
+  "title": "Bones and joints of the hand",
+  "sub": "Carpals, metacarpals, phalanges and thumb movements",
+  "sort": 5022
+ },
+ {
+  "id": "own-shoulder-muscles-v2",
+  "module": "ANA 201a",
+  "topic": "Shoulder and pectoral region",
+  "title": "Muscles of the shoulder",
+  "sub": "Rotator cuff, deltoid and the muscles of the shoulder girdle",
+  "sort": 5023
+ },
+ {
+  "id": "own-pectoral-region-v2",
+  "module": "ANA 201a",
+  "topic": "Shoulder and pectoral region",
+  "title": "Pectoral region and the breast",
+  "sub": "Muscles, fascia, breast and lymph drainage",
+  "sort": 5024
  }
 ];

@@ -78,13 +78,6 @@ export function LibraryView({ items, code }: { items: LibItem[]; code: string })
     for (const i of shown) { const x = by.get(i.topic) ?? { head: i.topic, list: [], min: i.sort }; x.list.push(i); x.min = Math.min(x.min, i.sort); by.set(i.topic, x); }
     const trank = (t: string) => /^(start here|intro|introduction|overview)/i.test(t) ? 0 : /past question|revision|mcq|mock|steeplechase/i.test(t) ? 2 : 1;
     const all = [...by.values()].sort((a, b) => trank(a.head) - trank(b.head) || a.min - b.min);
-    if (tab === "video" || tab === "slides") {
-      // Videos and slides: no topic may hold fewer than 3, so small ones join their neighbour.
-      for (let n = 0; n < all.length;) {
-        const x = all[n];
-        if (x.list.length < 3 && all.length > 1) { const to = n > 0 ? all[n - 1] : all[n + 1]; if (n === 0) to.head = x.head; to.list.push(...x.list); to.min = Math.min(to.min, x.min); all.splice(n, 1); } else n++;
-      }
-    }
     const rank = (t: string) => /intro|overview|^human anatomy|start here/i.test(t) ? 0 : /clinical|revision|question|mcq|mock|steeplechase|past /i.test(t) ? 2 : 1;
     if (tab !== "textbook") for (const x of all) x.list.sort((a, b) => rank(a.title) - rank(b.title) || a.sort - b.sort || a.title.localeCompare(b.title));
     return all;

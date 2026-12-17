@@ -65,6 +65,8 @@ export function PdfReader({ id, start, hidden, label, fallback }: { id: string; 
   const [box, setBox] = useState({ w: 340, h: 600 });
   const [asp, setAsp] = useState(1.5);
   const [rot, setRot] = useState(false);
+  // A phone already held sideways needs no turning: drop the forced rotation so the page is never cut off.
+  useEffect(() => { const f = () => { if (window.innerWidth > window.innerHeight) setRot(false); }; window.addEventListener("resize", f); window.addEventListener("orientationchange", f); return () => { window.removeEventListener("resize", f); window.removeEventListener("orientationchange", f); }; }, []);
   const [show, setShow] = useState(true);
   const hideT = useRef<any>(null);
   const [pill, setPill] = useState(false);
@@ -126,7 +128,7 @@ export function PdfReader({ id, start, hidden, label, fallback }: { id: string; 
         const part = await Promise.all(todo.slice(i, i + 6).map(async (p) => {
           try {
             const pg = await doc.getPage(p); const tc = await pg.getTextContent();
-            const its = (tc.items as any[]).filter((x) => x.str && x.str.trim());
+            const its = (tc.items as any[]).filter((x) => x.str && x.str.trim() && !/^(kennis|study notes by kennis)$/i.test(x.str.trim()) && !/^\d+ \/ \d+$/.test(x.str.trim()) && !/^ANA \d+[ab]? ·/.test(x.str.trim()));
             if (!its.length) return [p, ""] as const;
             const mx = Math.max(...its.map((x) => x.height || 0));
             let t = its.filter((x) => (x.height || 0) >= mx - 0.5).map((x) => x.str.trim()).join(" ");
