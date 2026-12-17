@@ -175,7 +175,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
       {objectives.length > 0 && <div className="rounded-2xl bg-info-soft p-4"><div className="font-black text-info-dark mb-1">You will learn</div><ul className="list-disc pl-5 text-sm font-bold space-y-0.5">{objectives.map((o) => <li key={o}>{o}</li>)}</ul></div>}
       {sections && sections.length > 0 ? <Sections lessonId={lessonId} sections={sections} done={sectionsDone ?? []} ticks={ticks} cards={cards} /> : <Md text={body} />}
       {sourceRef && !/AI-written/i.test(sourceRef) && <p className="text-xs text-muted">Source: {sourceRef}</p>}
-      {error && <Notice kind="bad">{error}</Notice>}
+      {error && <Notice kind="bad">{/foreign key|violates|constraint/i.test(error) ? "Something went wrong saving your quiz. Please press Continue again." : error}</Notice>}
     </div>
     {footer(lockedBy ? <div className="w-full text-center space-y-2"><div className="font-black flex items-center justify-center gap-2"><Icon name="lock" size={20} />Quiz locked</div><p className="text-sm text-muted font-semibold">You can read these notes now. Finish “{lockedBy}” first to unlock this quiz.</p><Link href={backHref} className="btn w-full !min-h-12">Back to the map</Link></div>
       : hasQuiz && hl <= 0 ? <div className="w-full text-center"><div className="font-black text-bad flex items-center justify-center gap-2"><Icon name="heart" size={22} />Out of hearts</div><p className="text-sm text-muted font-semibold">{answeredN > 0 ? `Your quiz is saved at ${pct}%. ` : ""}You can keep reading. A heart is back in about {Math.max(1, Math.ceil(nx / 60))} min.</p><Link href="/practice" className="btn btn-theme w-full !min-h-12 mt-2">Practice to earn a heart</Link></div>
@@ -287,11 +287,16 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
           <div className="rounded-2xl border-2 border-gold bg-gold-soft p-3"><div className="text-[11px] font-black uppercase tracking-widest text-gold-deep">XP earned</div><div className="text-2xl font-black flex items-center justify-center gap-1 text-gold-deep"><Icon name="bolt" size={24} />{gained}</div></div>
           <div className="rounded-2xl border-2 border-ok bg-ok-soft p-3"><div className="text-[11px] font-black uppercase tracking-widest text-ok-dark">Accuracy</div><div className="text-2xl font-black text-ok-dark">{out ? Math.round((out.score / out.total) * 100) : 100}%</div></div>
         </div>
+        {out && <div className="grid grid-cols-3 gap-2 max-w-sm mx-auto text-center">
+          <div className="rounded-xl border-2 border-line bg-white p-2"><div className="text-xl font-black text-ok-dark">{out.score}</div><div className="text-[11px] font-black uppercase tracking-wide text-muted">Right first time</div></div>
+          <div className="rounded-xl border-2 border-line bg-white p-2"><div className="text-xl font-black text-bad-dark">{out.total - out.score}</div><div className="text-[11px] font-black uppercase tracking-wide text-muted">Missed first time</div></div>
+          <div className="rounded-xl border-2 border-line bg-white p-2"><div className="text-xl font-black">{out.total}</div><div className="text-[11px] font-black uppercase tracking-wide text-muted">Questions</div></div></div>}
         {hl < 5 && <p className="text-sm font-black text-bad flex items-center justify-center gap-1"><Icon name="heart" size={18} />{hl} {hl === 1 ? "heart" : "hearts"} left. One comes back every 20 minutes.</p>}
         {out?.xp_cap ? (out.xp_today ?? 0) >= out.xp_cap && <p className="text-xs text-gold-deep font-black">You reached today&apos;s {out.xp_cap} XP limit. It resets tomorrow, so keep learning and the XP will count again then.</p> : null}
         {gained === 0 && !(out?.xp_cap && (out.xp_today ?? 0) >= out.xp_cap) && <p className="text-xs text-muted font-semibold">XP is awarded once per milestone, so repeats don&apos;t add more.</p>}
       </div>
       {out && <>
+        <button type="button" className="btn w-full" onClick={() => { setStage("read"); setOut(null); window.scrollTo({ top: 0 }); }}>Read the lesson again</button>
         <button className="btn w-full" aria-expanded={review} onClick={() => setReview((v) => !v)}>{review ? "Hide answers" : "Review answers"}</button>
         {review && <div className="space-y-3">{out.results.map((r0, qi) => {
           const qq = pool[r0.question_id]; const r = r0; if (!qq) return null;
@@ -307,7 +312,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
               }}>{reported[qq.id] ? "Reported, thank you" : "Flag this question"}</button></div></div>}
           </div>); })}</div>}
       </>}
-      {error && <Notice kind="bad">{error}</Notice>}
+      {error && <Notice kind="bad">{/foreign key|violates|constraint/i.test(error) ? "Something went wrong saving your quiz. Please press Continue again." : error}</Notice>}
     </div>
     {footer(<>
       {out && <button className="btn" onClick={() => begin(true)} disabled={hl <= 0 || pending} title={hl <= 0 ? "Out of hearts" : undefined}>{hl <= 0 ? "Out of hearts" : "Try again"}</button>}
