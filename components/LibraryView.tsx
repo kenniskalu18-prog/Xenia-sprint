@@ -3,9 +3,9 @@ import { Icon } from "@/components/Icons";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PdfCover } from "@/components/PdfCover";
 
-export type LibItem = { key: string; kind: "slides" | "textbook" | "video"; title: string; id: string; topic: string; sort: number; where: string; blurb?: string; channel?: string; fallback?: string; x?: string; n?: string; pages?: { label: string; page: number }[] };
+export type LibItem = { key: string; kind: "slides" | "textbook" | "video"; title: string; id: string; topic: string; sort: number; where: string; blurb?: string; channel?: string; fallback?: string; x?: string; n?: string; r?: string; pages?: { label: string; page: number }[] };
 const TABS = [["slides", "Slides"], ["textbook", "Textbooks"], ["video", "Videos"]] as const;
-const href = (it: LibItem, code: string, page?: number) => `/view?k=${it.x ? "textbook" : it.kind}${it.x ? `&x=${encodeURIComponent(it.x)}&n=${encodeURIComponent(it.n ?? "")}` : ""}&id=${encodeURIComponent(it.id)}${page ? `&p=${page}` : ""}&b=${encodeURIComponent(`/library/${code}`)}`;
+const href = (it: LibItem, code: string, page?: number) => `/view?k=${it.x ? "textbook" : it.kind}${it.x ? `&x=${encodeURIComponent(it.x)}&n=${encodeURIComponent(it.n ?? "")}${it.r ? `&r=${it.r}` : ""}` : ""}&id=${encodeURIComponent(it.id)}${page ? `&p=${page}` : ""}&b=${encodeURIComponent(`/library/${code}`)}`;
 
 const TONES = ["#7C3AED", "#0EA5E9", "#F59E0B", "#10B981", "#EF4444", "#EC4899"];
 const COVERS = [["#0F766E", "#14B8A6"], ["#1E3A8A", "#3B82F6"], ["#B91C1C", "#F87171"], ["#166534", "#4ADE80"], ["#6D28D9", "#A78BFA"], ["#C2410C", "#FB923C"]];
@@ -83,7 +83,10 @@ export function LibraryView({ items: all, code }: { items: LibItem[]; code: stri
     const trank = (t: string) => /^(start here|intro|introduction|overview)/i.test(t) ? 0 : /past question|revision|mcq|mock|steeplechase/i.test(t) ? 2 : 1;
     const all = [...by.values()].sort((a, b) => trank(a.head) - trank(b.head) || a.min - b.min);
     const rank = (t: string) => /intro|overview|^human anatomy|start here/i.test(t) ? 0 : /clinical|revision|question|mcq|mock|steeplechase|past /i.test(t) ? 2 : 1;
-    if (tab !== "textbook") for (const x of all) x.list.sort((a, b) => rank(a.title) - rank(b.title) || a.sort - b.sort || a.title.localeCompare(b.title));
+    // Videos run basics first: overview and introduction, then the structure itself, then nerves and vessels, then clinical and revision.
+    const vlevel = (t: string) => /intro|overview|basics?|what is|terminology|general|fundamental|start here|orientation/i.test(t) ? 0 : /bones?|osteology|skeleton|surface anatomy|muscles?|joints?|compartment/i.test(t) ? 1 : /nerves?|plexus|arter|vein|vessel|lymph|supply|innervation|blood/i.test(t) ? 2 : /clinical|injur|fracture|palsy|syndrome|dislocation|lesion|case|approach/i.test(t) ? 3 : /revision|review|mcq|quiz|mock|recap|summary|high.?yield|past /i.test(t) ? 4 : 1.5;
+    if (tab === "video") for (const x of all) x.list.sort((a, b) => vlevel(a.title) - vlevel(b.title) || a.sort - b.sort);
+    else if (tab !== "textbook") for (const x of all) x.list.sort((a, b) => rank(a.title) - rank(b.title) || a.sort - b.sort || a.title.localeCompare(b.title));
     return all;
   }, [shown, q, tab]);
   const [openTopic, setOpenTopic] = useState<string | null>(null);

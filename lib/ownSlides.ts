@@ -330,6 +330,16 @@ export const BOOKS: Record<string, { id: string; name: string }[]> = {
 };
 /** Slides that were never openable and are removed everywhere. */
 export const DEAD_TITLE = /^human anatomy:?\s*(an\s+)?introduction/i;
+/** Verified PDF page ranges (first, last) per book id and topic, read from the book's own text. */
+export const BOOK_PAGES: Record<string, Record<string, [number, number]>> = {
+  "1pZVLKcu21pph9qTYd0VSmdprw7TYOpzi": {
+    "Introduction to the upper limb": [63, 82], "Clavicle": [87, 95], "Scapula": [96, 106], "Humerus": [107, 119],
+    "Bones of the forearm and hand": [120, 138], "Shoulder and pectoral region": [152, 196], "Axilla": [197, 213],
+    "Scapular anastomosis": [207, 209], "Arteries, veins and lymphatics of the upper limb": [202, 213], "Brachial plexus": [214, 227],
+  },
+};
+export const pageText = (r?: [number, number]) => (r ? (r[0] === r[1] ? `You will find this on page ${r[0]}` : `You will find this on pages ${r[0]} to ${r[1]}`) : undefined);
+
 export const BOOK_WORDS: Record<string, string[]> = {
   "Introduction": ["anatomical position", "anatomical planes", "terminology", "median plane"], "Clavicle": ["clavicle", "collar bone"], "Scapula": ["scapula"], "Humerus": ["humerus"],
   "Bones of the forearm and hand": ["radius", "ulna", "bones of the forearm", "metacarpal"], "Shoulder and pectoral region": ["pectoral region", "pectoralis", "rotator cuff", "shoulder"],

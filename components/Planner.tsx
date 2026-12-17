@@ -15,7 +15,7 @@ export function Planner({ userId, courses }: { userId: string; courses: Course[]
   const today = new Date(); const ws = useMemo(() => weekStart(), []);
   const [sel, setSel] = useState(today.getDay());
   const [edit, setEdit] = useState<Session | null>(null);
-  const [view, setView] = useState<"week" | "day">("week");
+  const [view, setView] = useState<"week" | "day">("day");
   const [perm, setPerm] = useState<string>("granted");
   useEffect(() => { setD(load(userId)); setReady(true); if (typeof Notification !== "undefined") setPerm(Notification.permission); else setPerm("unsupported"); }, [userId]);
   const commit = (n: PlannerData) => { setD(n); save(userId, n); };
@@ -32,6 +32,8 @@ export function Planner({ userId, courses }: { userId: string; courses: Course[]
   const streak = useMemo(() => { let n = 0; for (let i = 0; i < 60; i++) { const dt = addDays(new Date(today.getFullYear(), today.getMonth(), today.getDate()), -i); const list = onDay(d, dt.getDay()); if (!list.length) { if (i === 0) continue; else continue; } const done = d.done[ymd(dt)] ?? {}; if (list.every((s) => done[s.id])) n++; else if (i === 0) continue; else break; } return n; }, [d]); // eslint-disable-line react-hooks/exhaustive-deps
   const cur = dayStats(sel); const kSel = ymd(dateOf(sel));
   const toggle = (id: string) => { const day = { ...(d.done[kSel] ?? {}) }; if (day[id]) delete day[id]; else day[id] = true; commit({ ...d, done: { ...d.done, [kSel]: day } }); };
+  const allDone = cur.list.length > 0 && cur.list.every((x) => d.done[kSel]?.[x.id]);
+  const markDay = () => { const day: Record<string, true> = {}; if (!allDone) for (const x of cur.list) day[x.id] = true; commit({ ...d, done: { ...d.done, [kSel]: day } }); };
   const saveSession = (s: Session) => { const i = d.sessions.findIndex((x) => x.id === s.id); const list = i >= 0 ? d.sessions.map((x) => (x.id === s.id ? s : x)) : [...d.sessions, s]; commit({ ...d, sessions: list }); setEdit(null); if (s.remind != null && perm === "default") ask(); };
   const remove = (id: string) => { commit({ ...d, sessions: d.sessions.filter((x) => x.id !== id) }); setEdit(null); };
   async function ask() { if (typeof Notification === "undefined") return; setPerm(await Notification.requestPermission()); }
@@ -70,6 +72,7 @@ export function Planner({ userId, courses }: { userId: string; courses: Course[]
 
     <section className="space-y-2" aria-label={`${DAYS[sel]} plan`}>
       <div className="flex items-baseline gap-2"><h2 className="font-black text-lg flex-1">{DAYS[sel]}</h2>{cur.plan > 0 && <span className="text-sm font-bold text-muted">{hrs(cur.got)} of {hrs(cur.plan)} done</span>}</div>
+      {cur.list.length > 0 && <div className="flex items-center gap-2"><p className="flex-1 text-xs font-semibold text-muted">Tap the circle beside a session when you have finished it. {cur.list.filter((x) => d.done[kSel]?.[x.id]).length} of {cur.list.length} done today.</p><button type="button" onClick={markDay} className="shrink-0 px-3 h-9 rounded-full border-2 border-line bg-white text-xs font-black">{allDone ? "Clear the day" : "Tick the whole day"}</button></div>}
       {cur.plan > 0 && <div className="h-3 rounded-full bg-snow border-2 border-line overflow-hidden"><div className="h-full bg-ok transition-all" style={{ width: `${pct(cur.got, cur.plan)}%` }} /></div>}
       {ready && d.sessions.length > 0 && cur.list.length === 0 && <div className="rounded-2xl border-2 border-dashed border-line p-6 text-center space-y-3"><p className="font-black">Nothing planned for {DAYS[sel]}</p><button type="button" className="btn btn-gold" onClick={() => setEdit(blank())}>Add a session</button></div>}
       {cur.list.map((s) => { const ok = !!d.done[kSel]?.[s.id]; return (

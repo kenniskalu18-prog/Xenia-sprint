@@ -81,7 +81,7 @@ async function findPages(d: any, words: string[], on: (p: number) => void): Prom
   let list = [...out].sort((a, b) => a - b); if (list.length > 60) list = list.sort((a, b) => sc[b] - sc[a]).slice(0, 60).sort((a, b) => a - b);
   return list.length ? list : null;
 }
-export function PdfReader({ id, start, hidden, label, fallback, extract }: { id: string; start?: number; hidden: number[]; label: string; fallback: React.ReactNode; extract?: { words: string[]; name: string } }) {
+export function PdfReader({ id, start, hidden, label, fallback, extract }: { id: string; start?: number; hidden: number[]; label: string; fallback: React.ReactNode; extract?: { words: string[]; name: string; pages?: [number, number] } }) {
   const [range, setRange] = useState<number[] | null>(null);
   const [missing, setMissing] = useState(false);
   const [scan, setScan] = useState<number | null>(null);
@@ -118,7 +118,8 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
   useEffect(() => { let dead = false; openPdfFull(id, (p) => { lastMove.current = Date.now(); if (!dead) setProg(p); }).then(async (d) => {
       if (extract && d) {
         const ck = `xs-ext2:${id}:${extract.words.join(",")}`; let r: number[] | null = null;
-        try { r = JSON.parse(localStorage.getItem(ck) ?? "null"); } catch { /* none */ }
+        if (extract.pages && extract.pages[1] >= extract.pages[0] && extract.pages[1] <= d.numPages) r = Array.from({ length: extract.pages[1] - extract.pages[0] + 1 }, (_, i) => extract.pages![0] + i);
+        else try { r = JSON.parse(localStorage.getItem(ck) ?? "null"); } catch { /* none */ }
         if (!r) { r = await findPages(d, extract.words, (p) => { if (!dead) setScan(p); }); if (r) try { localStorage.setItem(ck, JSON.stringify(r)); } catch { /* full */ } }
         if (!dead) { if (r) setRange(r); else { setMissing(true); try { localStorage.setItem(`xs-miss:${id}:${extract.words.join(",")}`, "1"); } catch { /* full */ } } }
       }
@@ -242,7 +243,7 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
     <IB dark={dark} label="Contents" d={D.list} onClick={() => setShowToc(true)} disabled={!doc} />
   </>);
   const ui = (<div ref={wrap} className={full ? "fixed z-[70] bg-neutral-900 flex flex-col" : "flex flex-col"} style={full ? (rot ? { top: 0, left: "100vw", width: "100dvh", height: "100vw", transform: "rotate(90deg)", transformOrigin: "top left" } : { top: 0, left: 0, width: "100vw", height: "100dvh", overflow: "hidden" }) : { height: "calc(100dvh - 12rem)", minHeight: 420 }}>
-    {!full && extract && range && <div className="pb-2 text-xs font-bold text-muted">{range.length} page{range.length === 1 ? "" : "s"} from {extract.name}</div>}
+    {!full && extract && range && <div className="pb-2 text-xs font-bold text-muted">{range.length === 1 ? `Page ${range[0]}` : `Pages ${range[0]} to ${range[range.length - 1]}`} of {extract.name}</div>}
     {!full && <div className="flex items-center gap-1.5 pb-2 overflow-x-auto">{tools(false)}<span className="flex-1" /><IB label="Full screen" d={D.full} onClick={toggleFull} /></div>}
     <div className="relative flex-1 min-h-0">
       <div ref={scroller} data-scroller="1" className={`absolute inset-0 overflow-auto bg-neutral-200 ${full ? "" : "rounded-2xl"}`} style={{ touchAction: "pan-x pan-y", padding: full ? 0 : 8, paddingTop: full ? "env(safe-area-inset-top)" : 8, paddingBottom: full ? "env(safe-area-inset-bottom)" : 8 }} onTouchStart={onTS} onTouchMove={onTM} onTouchEnd={onTE} onClick={() => { if (full) { if (show) setShow(false); else peek(); } }} aria-label={label}>
