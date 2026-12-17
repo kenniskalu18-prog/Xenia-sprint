@@ -1,13 +1,10 @@
 "use client";
 import { useState, useTransition } from "react";
-import Link from "next/link";
 import { videoLikeAction, videoCommentAction, videoCommentDeleteAction } from "@/app/(app)/actions";
 
 export type VComment = { id: string; body: string; created_at: string; name: string; avatar: string | null; mine: boolean };
 const Ic = ({ d, fill }: { d: string; fill?: boolean }) => <svg width="20" height="20" viewBox="0 0 24 24" fill={fill ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>;
 const THUMB = "M7 11v9H4v-9h3Zm0 0 4-8a2 2 0 0 1 2 2v4h5.5a2 2 0 0 1 2 2.3l-1 6A2 2 0 0 1 17.5 20H7";
-const CARDS = "M4 7h12v12H4zM8 7V4h12v12h-4";
-const QUIZ = "M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4M12 18h.01";
 const ago = (iso: string) => { const s = (Date.now() - new Date(iso).getTime()) / 1000; if (s < 60) return "just now"; if (s < 3600) return `${Math.floor(s / 60)} min ago`; if (s < 86400) return `${Math.floor(s / 3600)} h ago`; return `${Math.floor(s / 86400)} d ago`; };
 
 export function VideoActions({ videoId, likes, liked, lessonId }: { videoId: string; likes: number; liked: boolean; lessonId: string | null }) {
@@ -16,8 +13,6 @@ export function VideoActions({ videoId, likes, liked, lessonId }: { videoId: str
   const pill = "inline-flex items-center gap-2 h-10 rounded-full border-2 border-line bg-white px-4 text-sm font-black active:scale-95";
   return (<div className="flex flex-wrap gap-2">
     <button type="button" onClick={toggle} aria-pressed={on} className={`${pill} ${on ? "!border-info !bg-info-soft !text-info-dark" : ""}`}><Ic d={THUMB} fill={on} />{n}</button>
-    {lessonId && <Link href={`/lesson/${lessonId}#check-yourself`} className={pill}><Ic d={QUIZ} />Quiz yourself</Link>}
-    {lessonId && <Link href={`/lesson/${lessonId}`} className={pill}><Ic d={CARDS} />Flashcards</Link>}
   </div>);
 }
 

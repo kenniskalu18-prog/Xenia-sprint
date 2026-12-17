@@ -120,6 +120,13 @@ export function Sections({ lessonId, sections, done: doneIds, ticks: savedTicks 
     const now = !done.has(id); const n = new Set(done); if (now) n.add(id); else n.delete(id); setDone(n); if (now) sfx.tap();
     const r = await setSectionDoneAction(id, now); if (r.error) { const b = new Set(n); if (now) b.delete(id); else b.add(id); setDone(b); }
   };
+  // Final deck: lesson-wide cards, held to 70 to 100. Short decks are topped up with evenly spread section cards; long ones are cut at 100.
+  const finalCards = useMemo(() => {
+    const own = cards.filter((c) => !c.section_id); const rest = cards.filter((c) => c.section_id);
+    let out = own.slice(0, 100);
+    if (out.length < 70 && rest.length) { const need = Math.min(70 - out.length, rest.length); const step = rest.length / need; for (let i = 0; i < need; i++) out.push(rest[Math.floor(i * step)]); }
+    return out;
+  }, [cards]);
   const checksLeft = sections.reduce((a, x) => a + x.checks.filter((_, k) => !ticks[`${x.id}:${k}`]).length, 0);
   useEffect(() => { onChecks?.(checksLeft); }, [checksLeft]); // eslint-disable-line react-hooks/exhaustive-deps
   const saveT = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -139,7 +146,7 @@ export function Sections({ lessonId, sections, done: doneIds, ticks: savedTicks 
           {s.source !== "slides" && s.textbook_ref && <p className="text-xs font-bold text-muted border-l-4 border-ok pl-3">Textbook reference: {s.textbook_ref}</p>}
           {s.videos.length > 0 && <div className="space-y-3"><div className="font-black text-lg">Watch to understand it better</div>{s.videos.map((v) => <Video key={v.id} v={v} />)}</div>}
           {(s.slides ?? []).length > 0 && <div className="space-y-2"><div className="font-black text-lg">Study the slides and textbook</div>{(s.slides ?? []).map((x) => <SlideLink key={`${x.id}-${x.page ?? 0}`} x={x} />)}</div>}
-          {(() => { const mine = cards.filter((c) => c.section_id === s.id); return (<div className="flex flex-col gap-2 pt-1">
+          {(() => { const mine = cards.filter((c) => c.section_id === s.id).slice(0, 50); return (<div className="flex flex-col gap-2 pt-1">
             <button type="button" className={`btn w-full ${d ? "btn-ok" : ""}`} aria-pressed={d} onClick={() => toggle(s.id)}>{d ? "Section finished ✓" : "I finished this section"}</button>
             {(s.questions.length > 0 || mine.length > 0) && <div className="grid grid-cols-2 gap-2">
               {s.questions.length > 0 && <button type="button" className={`btn !min-h-10 !text-sm ${practice === s.id ? "btn-theme" : ""}`} aria-pressed={practice === s.id} onClick={() => setPractice(practice === s.id ? null : s.id)}>Practice test</button>}
@@ -150,7 +157,7 @@ export function Sections({ lessonId, sections, done: doneIds, ticks: savedTicks 
           </div>); })()}
           </div>}
       </section>); })}
-    {cards.length > 0 && <section className="fc-sec"><div className="fc-head"><span className="fc-badge">{cards.length}</span><div><h2 className="text-xl text-white">Final flashcards</h2><p className="text-sm font-bold text-white/85">Every section together. Say the answer out loud, then flip to check. Repeat as often as you like.</p></div></div><div className="p-4"><Flashcards cards={cards} /></div></section>}
+    {finalCards.length > 0 && <section className="fc-sec"><div className="fc-head"><span className="fc-badge">{finalCards.length}</span><div><h2 className="text-xl text-white">Final flashcards</h2><p className="text-sm font-bold text-white/85">Every section together. Say the answer out loud, then flip to check. Repeat as often as you like.</p></div></div><div className="p-4"><Flashcards cards={finalCards} /></div></section>}
     <section id="check-yourself" className="sec p-4 space-y-4" style={{ scrollMarginTop: 80 }}>
       <h2 className="text-xl">Summary notes</h2>
       {sections.map((s) => s.summary && <div key={s.id}><div className="font-black text-sm uppercase tracking-widest text-muted mb-1">{s.title}</div><Md text={s.summary} /></div>)}
