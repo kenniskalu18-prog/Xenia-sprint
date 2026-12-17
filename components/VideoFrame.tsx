@@ -34,8 +34,8 @@ export function VideoFrame({ id, title, autoplay }: { id: string; title: string;
       <button type="button" onClick={close} aria-label="Exit full screen" className={btn}><Ic d={I.exit} /></button>
     </div></div>);
   return (<div className="space-y-1.5">
-    {full ? <div className="sec-vid" /> : <div className="sec-vid">{frame}</div>}
-    <div className="flex"><button type="button" onClick={open} aria-label="Full screen in landscape" className="h-9 w-9 rounded-full border-2 border-line bg-white flex items-center justify-center active:scale-95"><Ic d={I.full} /></button></div>
+    {full ? <div className="sec-vid" /> : <div className="sec-vid relative">{frame}
+      <button type="button" onClick={open} aria-label="Full screen in landscape" className="absolute right-2 top-2 grid place-items-center w-9 h-9 rounded-full bg-black/60 text-white active:scale-95"><Ic d={I.full} /></button></div>}
     {mounted && full && createPortal(ov, document.body)}
   </div>);
 }

@@ -252,3 +252,29 @@ export async function lessonPreviewAction(lessonId: string) {
   const short = clean.length > 190 ? clean.slice(0, 190).replace(/\s+\S*$/, "") + "…" : clean;
   return { title: l.title as string, thumb: (l.thumb as string | null) ?? null, text: short };
 }
+
+export async function videoLikeAction(videoId: string, like: boolean): Promise<{ ok?: boolean; error?: string }> {
+  if (!/^[A-Za-z0-9_-]{6,40}$/.test(videoId)) return { error: "Bad video." };
+  const sb = await supabaseServer();
+  const { data: { user } } = await sb.auth.getUser();
+  if (!user) return { error: "Sign in again." };
+  const r = like ? await sb.from("video_likes").upsert({ video_id: videoId, user_id: user.id }) : await sb.from("video_likes").delete().eq("video_id", videoId).eq("user_id", user.id);
+  return r.error ? { error: "Could not save." } : { ok: true };
+}
+export async function videoCommentAction(videoId: string, body: string): Promise<{ ok?: boolean; error?: string }> {
+  if (!/^[A-Za-z0-9_-]{6,40}$/.test(videoId)) return { error: "Bad video." };
+  const t = body.trim().slice(0, 500);
+  if (!t) return { error: "Write something first." };
+  const sb = await supabaseServer();
+  const { data: { user } } = await sb.auth.getUser();
+  if (!user) return { error: "Sign in again." };
+  const { error } = await sb.from("video_comments").insert({ video_id: videoId, user_id: user.id, body: t });
+  return error ? { error: "Could not post." } : { ok: true };
+}
+export async function videoCommentDeleteAction(id: string): Promise<{ ok?: boolean; error?: string }> {
+  const sb = await supabaseServer();
+  const { data: { user } } = await sb.auth.getUser();
+  if (!user) return { error: "Sign in again." };
+  const { error } = await sb.from("video_comments").delete().eq("id", id).eq("user_id", user.id);
+  return error ? { error: "Could not delete." } : { ok: true };
+}
