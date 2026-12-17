@@ -212,13 +212,17 @@ export const OWN_DECKS: OwnDeck[] = [
 ];
 
 /** Which lesson titles each deck topic belongs to (matched by words). */
-export const OWN_KEY: Record<string, RegExp> = { "Clavicle": /clavicle/i, "Scapula": /scapula/i, "Humerus": /humer/i, "Bones of the forearm and hand": /bones.*(forearm|hand)|(forearm|hand).*bones/i, "Shoulder and pectoral region": /shoulder|pectoral|breast/i, "Introduction": /^(start here|introduc|human anatomy|anatomical)/i, "Brachial plexus": /brachial|plexus/i, "Elbow and cubital fossa": /cubital|elbow/i, "Axilla": /axill/i, "Forearm, wrist and hand": /forearm|wrist|hand|carpal/i, "Femoral region": /femoral|thigh|adductor/i, "Vessels of the lower limb": /vessel|artery|arteries|vein|lymph/i };
+export const OWN_KEY: Record<string, RegExp> = { "Clavicle": /clavicle/i, "Scapula": /scapula/i, "Humerus": /humer/i, "Bones of the forearm and hand": /bones.*(forearm|hand)|(forearm|hand).*bones/i, "Shoulder and pectoral region": /shoulder|pectoral|breast/i, "Introduction": /^(start here|human anatomy|anatomical)/i, "Brachial plexus": /brachial|plexus/i, "Elbow and cubital fossa": /cubital|elbow/i, "Axilla": /axill/i, "Forearm, wrist and hand": /forearm|wrist|hand|carpal/i, "Femoral region": /femoral|thigh|adductor/i, "Vessels of the lower limb": /vessel|artery|arteries|vein|lymph/i };
 
 /** Pages of a class textbook that cover a topic. The reader finds them by searching the book, so no page numbers are stored. */
 export const BOOKS: Record<string, { id: string; name: string }[]> = { "ANA 201a": [
   { id: "1Bfw9WEgBVRg7rV7BSsA4a-VPERc2DZWb", name: "Adel Bondok, Upper Limb" },
   { id: "1c6SGrCzuUStTDqfZL-vJFnG7DKpp0ef5", name: "Moore, Clinically Oriented Anatomy" },
   { id: "1Rb_2O52cBpTufwxslORfN_2Yp6rAikeZ", name: "Textbook of Anatomy: Upper Limb and Thorax" },
+  { id: "1sh9I1BJHdGMv9B0dSc1Fm4hDUpYhj2sq", name: "Ellis, Clinical Anatomy" },
+], "ANA 201b": [
+  { id: "1c6SGrCzuUStTDqfZL-vJFnG7DKpp0ef5", name: "Moore, Clinically Oriented Anatomy" },
+  { id: "1sh9I1BJHdGMv9B0dSc1Fm4hDUpYhj2sq", name: "Ellis, Clinical Anatomy" },
 ] };
 /** Slides that were never openable and are removed everywhere. */
 export const DEAD_TITLE = /^human anatomy:?\s*(an\s+)?introduction/i;
