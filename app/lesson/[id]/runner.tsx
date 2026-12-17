@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { completeLessonAction, lessonPreviewAction, reportQuestionAction, quizStartAction, quizAnswerAction, quizTimeoutAction, quizViolationAction, quizFinishAction, type QuizState, type Answered } from "../../(app)/actions";
+import { completeLessonAction, lessonPreviewAction, reportQuestionAction, quizStartAction, quizAnswerAction, quizTimeoutAction, quizFinishAction, type QuizState, type Answered } from "../../(app)/actions";
 import { UnlockScene } from "@/components/UnlockScene";
 import { sfx } from "@/lib/sfx";
 import { stopSpeaking } from "@/lib/voice";
@@ -141,18 +141,13 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
         <button type="button" className="btn btn-theme w-full !min-h-14" onClick={() => setConfirmOver(false)}>Keep my progress</button>
         <button type="button" className="btn btn-bad w-full !min-h-12" disabled={overMs < OVER_WAIT || pending} onClick={() => { setConfirmOver(false); begin(true); }}>Yes, restart</button>
       </div></div>) : null;
-  violateRef.current = async (why, msg) => {
-    if (busy.current || stage !== "quiz") return; busy.current = true;
-    const r = await quizViolationAction(lessonId, why);
-    busy.current = false;
-    const h = r.hearts ?? Math.max(0, hl - 1); setHl(h); if (r.next_in != null) setNx(r.next_in);
-    setHit(true); setTimeout(() => setHit(false), 500);
-    setToast(`${msg} Quiz restarted and 1 heart lost.`);
-    setFb(null); setChosen(null); setState(null); setQueue([]);
-    if (h <= 0) { setStage("out"); return; }
-    const s2 = await quizStartAction(lessonId, true);
-    if (s2.error || !s2.state) { setStage("read"); return; }
-    setState(s2.state); const qu = buildQueue(s2.state); setQueue(qu); setOpts(shuffle(pool[qu[0]].options)); setTimedOut(false);
+  /* Leaving the quiz screen closes it at once. Answers are saved as they are given, so progress is kept, and the
+     question that was on screen is swapped for another one from the pool when the learner comes back. */
+  violateRef.current = (_why, _msg) => {
+    if (stage !== "quiz") return;
+    setToast("You left the quiz. Your progress is saved.");
+    setFb(null); setChosen(null); setTimedOut(false); setState(null); setQueue([]);
+    pre.current = null; setStage("read"); window.scrollTo({ top: 0 });
   };
   const complete = () => start(async () => {
     const r = await completeLessonAction(lessonId);
