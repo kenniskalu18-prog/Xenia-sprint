@@ -12,7 +12,6 @@ const items: { href: string; label: string; icon: IconName }[] = [
   { href: "/atlas", label: "Atlas", icon: "atlas" },
   { href: "/library", label: "Library", icon: "library" },
   { href: "/achievements", label: "Badges", icon: "badges" },
-  { href: "/profile", label: "Profile", icon: "profile" },
 ];
 export function Nav({ isStaff }: { isStaff: boolean }) {
   const path = usePathname();
