@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { PdfCover } from "@/components/PdfCover";
 
 export type LibItem = { key: string; kind: "slides" | "textbook" | "video"; title: string; id: string; topic: string; sort: number; where: string; blurb?: string; channel?: string; fallback?: string; pages?: { label: string; page: number }[] };
 const TABS = [["slides", "Slides"], ["textbook", "Textbooks"], ["video", "Videos"]] as const;
@@ -10,17 +11,18 @@ function BookCover({ it }: { it: LibItem }) {
   let h = 0; for (const c of it.title) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   const [a, b] = COVERS[h % COVERS.length];
   const [author, rest] = it.title.includes(":") ? [it.title.split(":")[0], it.title.split(":").slice(1).join(":").trim()] : [it.title, ""];
-  return (<span className="lib-thumb book" style={{ background: `linear-gradient(135deg, ${a}, ${b})`, flexDirection: "column", alignItems: "flex-start", justifyContent: "space-between", padding: "8px 8px 8px 14px", color: "#fff", boxShadow: "inset 6px 0 0 rgba(0,0,0,.22)" }}>
+  return (<span className="lib-thumb book" style={{ width: "100%", height: "100%", background: `linear-gradient(135deg, ${a}, ${b})`, flexDirection: "column", alignItems: "flex-start", justifyContent: "space-between", padding: "8px 8px 8px 14px", color: "#fff", boxShadow: "inset 6px 0 0 rgba(0,0,0,.22)" }}>
     <span style={{ font: "900 13px/1.1 var(--font-display, inherit)", textTransform: "uppercase", letterSpacing: ".04em" }}>{author}</span>
     <span style={{ font: "700 9px/1.2 inherit", opacity: .9, display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{rest}</span>
   </span>);
 }
 function Thumb({ it }: { it: LibItem }) {
-  if (it.kind === "textbook") return <BookCover it={it} />;
+  if (it.kind === "textbook") return <span className="lib-thumb book" style={{ overflow: "hidden" }}><PdfCover id={it.id} fallback={<BookCover it={it} />} /></span>;
   const first = it.kind === "video" ? `https://i.ytimg.com/vi/${it.id}/mqdefault.jpg` : `https://drive.google.com/thumbnail?id=${it.id}&sz=w400`;
   const srcs = [first, ...(it.fallback ? [it.fallback] : [])];
   const [i, setI] = useState(0);
   const label = it.kind === "video" ? "VIDEO" : "SLIDES";
+  if (it.kind === "slides") return (<span className="lib-thumb slides" style={{ overflow: "hidden" }}><PdfCover id={it.id} fallback={<span className="lib-thumb-ph" style={{ width: "100%", height: "100%", display: "block", background: it.fallback ? `center/cover url(${it.fallback})` : undefined }} />} /><span className="lib-badge">SLIDES</span></span>);
   return (<span className={`lib-thumb ${it.kind}`}>
     {i < srcs.length && /* eslint-disable-next-line @next/next/no-img-element */ <img src={srcs[i]} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setI(i + 1)} />}
     <span className="lib-badge">{label}</span>

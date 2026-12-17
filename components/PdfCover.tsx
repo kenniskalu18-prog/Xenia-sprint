@@ -1,0 +1,36 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { openPdf } from "@/lib/pdf";
+
+// Draws page 1 of a class file as its cover. Saved on the device so it loads once. Falls back to the given placeholder.
+const queue: (() => Promise<void>)[] = []; let running = 0;
+function enqueue(job: () => Promise<void>) { queue.push(job); pump(); }
+function pump() { while (running < 2 && queue.length) { const j = queue.shift()!; running++; j().finally(() => { running--; pump(); }); } }
+
+export function PdfCover({ id, fallback }: { id: string; fallback: React.ReactNode }) {
+  const box = useRef<HTMLSpanElement>(null);
+  const [src, setSrc] = useState<string | null>(() => { try { return typeof window === "undefined" ? null : localStorage.getItem(`cov:${id}`); } catch { return null; } });
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (src || failed || !box.current) return;
+    let dead = false;
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      io.disconnect();
+      enqueue(async () => {
+        try {
+          const doc = await openPdf(id); const p = await doc.getPage(1);
+          const base = p.getViewport({ scale: 1 }); const vp = p.getViewport({ scale: 220 / base.width });
+          const c = document.createElement("canvas"); c.width = vp.width; c.height = vp.height;
+          await p.render({ canvas: c, canvasContext: c.getContext("2d")!, viewport: vp }).promise;
+          const url = c.toDataURL("image/jpeg", 0.72); doc.destroy();
+          try { localStorage.setItem(`cov:${id}`, url); } catch {}
+          if (!dead) setSrc(url);
+        } catch { if (!dead) setFailed(true); }
+      });
+    }, { rootMargin: "300px" });
+    io.observe(box.current);
+    return () => { dead = true; io.disconnect(); };
+  }, [id, src, failed]);
+  return (<span ref={box} className="contents">{src /* eslint-disable-next-line @next/next/no-img-element */ ? <img src={src} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" }} /> : fallback}</span>);
+}

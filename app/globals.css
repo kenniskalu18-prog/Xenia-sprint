@@ -775,3 +775,7 @@ html[data-theme="dark"] .node-pic.node-clin-locked, html[data-theme="black"] .no
 .lib-modimg{flex:none;width:56px;height:56px;border-radius:14px;object-fit:cover;background:var(--color-snow)}
 .push-drop { animation: pushdrop .35s cubic-bezier(.2,.9,.3,1.2) both; }
 @keyframes pushdrop { from { transform: translateY(-120%); } to { transform: none; } }
+.lib-thumb.textbook{width:72px;height:100px}
+.rd-btn{height:40px;min-width:40px;padding:0 12px;border-radius:12px;border:2px solid var(--color-line);background:#fff;font-weight:900;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.rd-btn.on{background:#6A3DE0;border-color:#6A3DE0;color:#fff}
+.rd-btn:disabled{opacity:.4}
