@@ -11,7 +11,7 @@ const ID = /^[A-Za-z0-9_-]{6,80}$/;
 export default async function View({ searchParams }: { searchParams: Promise<{ k?: string; id?: string; p?: string; b?: string }> }) {
   const { sb } = await requireUser();
   const { k, id, p, b } = await searchParams;
-  const back = b && /^\/library\/[A-Za-z0-9%_ -]{1,40}$/.test(b) ? b : "/library";
+  const back = b && /^\/(?!\/)[A-Za-z0-9%_\-\/?=&.]{1,300}$/.test(b) && !b.startsWith("/view") ? b : "/library";
   if (!id || !ID.test(id) || !["slides", "textbook", "video"].includes(k ?? "")) redirect("/library");
   const page = p && /^\d{1,4}$/.test(p) ? p : null;
   const { data: hp } = k === "video" ? { data: [] } : await sb.from("library_hidden_pages").select("page").eq("drive_id", id);
