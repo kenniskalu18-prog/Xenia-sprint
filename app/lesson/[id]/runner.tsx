@@ -16,7 +16,7 @@ import { Countdown } from "@/components/HeartsPill";
 
 type Q = { id: string; stem: string; image?: string | null; kind?: string; time_limit?: number; model3d?: { key: string; focus?: string[] } | null; options: { id: string; text: string }[] };
 type Result = { question_id: string; chosen: string | null; is_correct: boolean; correct_option_id: string; explanation: string };
-type Out = { score: number; total: number; xp_awarded: number; results: Result[]; passed?: boolean; boss?: boolean; clinical?: boolean; unlocked?: { id: string; title: string } | null; xp_today?: number; xp_cap?: number };
+type Out = { score: number; total: number; xp_awarded: number; results: Result[]; passed?: boolean; boss?: boolean; clinical?: boolean; unlocked?: { id: string; title: string } | null; xp_today?: number; xp_cap?: number; first_trial?: boolean; speed_xp?: number; streak_xp?: number };
 type Props = { lessonId: string; title: string; body: string; objectives: string[]; sourceRef: string | null; isSample: boolean; backHref: string; courseSlug: string | null; questions: Q[]; alreadyDone: boolean; hearts: number; nextIn: number; sections?: Sec[]; sectionsDone?: string[]; lockedBy?: string | null; saved: QuizState | null; lessonNo?: number; lessonTotal?: number; ticks?: Record<string, boolean>; cards?: { id: string; front: string; back: string; image?: string | null }[] };
 
 const shuffle = <T,>(a: T[]): T[] => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
@@ -301,7 +301,9 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
           <div className="rounded-xl border-2 border-line bg-white p-2"><div className="text-xl font-black">{out.total}</div><div className="text-[11px] font-black uppercase tracking-wide text-muted">Questions</div></div></div>}
         {hl < 5 && <p className="text-sm font-black text-bad flex items-center justify-center gap-1"><Icon name="heart" size={18} />{hl} {hl === 1 ? "heart" : "hearts"} left. One comes back every 20 minutes.</p>}
         {out?.xp_cap ? (out.xp_today ?? 0) >= out.xp_cap && <p className="text-xs text-gold-deep font-black">You reached today&apos;s {out.xp_cap} XP limit. It resets tomorrow, so keep learning and the XP will count again then.</p> : null}
-        {gained === 0 && !(out?.xp_cap && (out.xp_today ?? 0) >= out.xp_cap) && <p className="text-xs text-muted font-semibold">XP is awarded once per milestone, so repeats don&apos;t add more.</p>}
+        {out && out.first_trial === false && <p className="text-xs text-muted font-semibold">XP is only earned on your first attempt at a quiz, so retakes do not add more.</p>}
+        {out && out.first_trial !== false && ((out.speed_xp ?? 0) > 0 || (out.streak_xp ?? 0) > 0) && <p className="text-xs text-gold-deep font-black">Includes {(out.speed_xp ?? 0) + (out.streak_xp ?? 0)} XP for speed and streaks.</p>}
+        {out && out.first_trial !== false && (out.speed_xp ?? 0) === 0 && (out.streak_xp ?? 0) === 0 && gained === 0 && !(out?.xp_cap && (out.xp_today ?? 0) >= out.xp_cap) && <p className="text-xs text-muted font-semibold">No XP this time. Answer correctly and quickly on your first try to earn it.</p>}
       </div>
       {out && <>
         <button type="button" className="btn w-full" onClick={() => { setStage("read"); setOut(null); window.scrollTo({ top: 0 }); }}>Read the lesson again</button>

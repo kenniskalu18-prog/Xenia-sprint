@@ -8,7 +8,7 @@ export type FormState = { error?: string; message?: string } | undefined;
 export async function login(_: FormState, fd: FormData): Promise<FormState> {
   const sb = await supabaseServer();
   const { error } = await sb.auth.signInWithPassword({ email: String(fd.get("email")).trim(), password: String(fd.get("password")) });
-  if (error) return { error: "Email or password is not correct." };
+  if (error) return { error: /not confirmed/i.test(error.message) ? "Verify your email first. Open the link we sent you, then sign in." : "Email or password is not correct." };
   redirect("/learn");
 }
 
@@ -22,10 +22,8 @@ export async function signup(_: FormState, fd: FormData): Promise<FormState> {
   const { data, error } = await sb.auth.signUp({ email: String(fd.get("email")).trim(), password, options: { emailRedirectTo: `${origin}/auth/callback` } });
   if (error) return { error: error.message };
   if (data.session) redirect("/onboarding");
-  // No session means the project still requires email confirmation. Try signing straight in in case the address is already confirmed.
-  const again = await sb.auth.signInWithPassword({ email: String(fd.get("email")).trim(), password });
-  if (!again.error) redirect("/onboarding");
-  return { error: "Your account was created, but sign-in is blocked until email confirmation is switched off in the project settings. Please tell the admin." };
+  // No session: the account must be verified from the emailed link before anyone can sign in.
+  return { message: `We sent a verification link to ${String(fd.get("email")).trim()}. Open it to verify your account, then sign in. Check your spam folder if you do not see it.` };
 }
 
 export async function signOut() {
