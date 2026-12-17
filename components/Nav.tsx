@@ -11,6 +11,7 @@ const items: { href: string; label: string; icon: IconName }[] = [
   { href: "/compete", label: "Compete", icon: "compete" },
   { href: "/atlas", label: "Atlas", icon: "atlas" },
   { href: "/achievements", label: "Badges", icon: "badges" },
+  { href: "/planner", label: "Planner", icon: "planner" },
   { href: "/library", label: "Library", icon: "library" },
 ];
 export function Nav({ isStaff }: { isStaff: boolean }) {

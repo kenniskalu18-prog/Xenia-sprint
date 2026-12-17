@@ -1,4 +1,5 @@
 import { supabaseServer } from "@/lib/supabase/server";
+import { driveId } from "@/lib/driveCopies";
 
 export const dynamic = "force-dynamic";
 const ID = /^[A-Za-z0-9_-]{10,80}$/;
@@ -15,7 +16,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     sb.from("lesson_sections").select("id").contains("slides", JSON.stringify([{ id }])).limit(1),
   ]);
   if (!a.data?.length && !b.data?.length) return new Response("Not found", { status: 404 });
-  const up = await fetch(`https://drive.google.com/thumbnail?id=${id}&sz=w360`, { redirect: "follow" });
+  const up = await fetch(`https://drive.google.com/thumbnail?id=${driveId(id)}&sz=w360`, { redirect: "follow" });
   const ct = up.headers.get("content-type") ?? "";
   if (!up.ok || !up.body || !ct.startsWith("image/")) return new Response("Unavailable", { status: 404 });
   return new Response(up.body, { headers: { "Content-Type": ct, "Cache-Control": "private, max-age=604800" } });

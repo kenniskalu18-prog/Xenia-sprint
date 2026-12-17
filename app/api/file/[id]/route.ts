@@ -1,4 +1,5 @@
 import { supabaseServer } from "@/lib/supabase/server";
+import { driveId } from "@/lib/driveCopies";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -16,13 +17,14 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     sb.from("lesson_sections").select("id").contains("slides", JSON.stringify([{ id }])).limit(1),
   ]);
   if (!a.data?.length && !b.data?.length) return new Response("Not found", { status: 404 });
+  const src = driveId(id);
   const range = req.headers.get("range");
   const headers: Record<string, string> = { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36" };
   if (range) headers.Range = range;
   const isHtml = (r: Response) => (r.headers.get("content-type") ?? "").includes("text/html");
   const urls = [
-    `https://drive.usercontent.google.com/download?id=${id}&export=download&authuser=0&confirm=t`,
-    `https://drive.google.com/uc?export=download&id=${id}&confirm=t`,
+    `https://drive.usercontent.google.com/download?id=${src}&export=download&authuser=0&confirm=t`,
+    `https://drive.google.com/uc?export=download&id=${src}&confirm=t`,
   ];
   let up: Response | null = null;
   let cookie = "";

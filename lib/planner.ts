@@ -1,0 +1,15 @@
+export type Session = { id: string; course: string; goal: string; days: number[]; start: string; mins: number; remind: number | null };
+export type PlannerData = { sessions: Session[]; done: Record<string, Record<string, true>> };
+export const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+export const empty: PlannerData = { sessions: [], done: {} };
+export const key = (uid: string) => `xs-planner:v1:${uid}`;
+export const load = (uid: string): PlannerData => { try { const v = JSON.parse(localStorage.getItem(key(uid)) ?? "null"); return v && Array.isArray(v.sessions) ? { sessions: v.sessions, done: v.done ?? {} } : empty; } catch { return empty; } };
+export const save = (uid: string, d: PlannerData) => { try { localStorage.setItem(key(uid), JSON.stringify(d)); } catch { /* storage full or blocked */ } };
+export const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+export const weekStart = (d = new Date()) => { const s = new Date(d.getFullYear(), d.getMonth(), d.getDate()); s.setDate(s.getDate() - s.getDay()); return s; };
+export const addDays = (d: Date, n: number) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+export const toMin = (t: string) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+export const fmt = (t: string) => { const [h, m] = t.split(":").map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
+export const endOf = (s: Session) => { const e = toMin(s.start) + s.mins; return `${String(Math.floor(e / 60) % 24).padStart(2, "0")}:${String(e % 60).padStart(2, "0")}`; };
+export const hrs = (mins: number) => { const h = mins / 60; return Number.isInteger(h) ? `${h} h` : `${h.toFixed(1)} h`; };
+export const onDay = (d: PlannerData, dow: number) => d.sessions.filter((s) => s.days.includes(dow)).sort((a, b) => toMin(a.start) - toMin(b.start));
