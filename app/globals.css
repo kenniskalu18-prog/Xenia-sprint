@@ -671,3 +671,12 @@ html[data-theme="dark"] .qb-seg button, html[data-theme="black"] .qb-seg button,
 .zoom-stage { position:relative; flex:1; overflow:hidden; touch-action:none; display:grid; place-items:center; cursor:grab; background:#fff; margin:0 .5rem; border-radius:16px; }
 .zoom-stage img { max-width:100%; max-height:100%; object-fit:contain; user-select:none; -webkit-user-drag:none; transform-origin:center center; will-change:transform; }
 .zoom-hint { text-align:center; color:rgba(255,255,255,.7); font-size:.72rem; font-weight:700; padding:.6rem; padding-bottom:max(.6rem, env(safe-area-inset-bottom)); }
+/* ---------- map: dark / black mode polish ---------- */
+.node-pic::before { display: none; }
+html[data-theme="dark"] .track-row > .row-num, html[data-theme="black"] .track-row > .row-num { color: rgba(255,255,255,.34); }
+html[data-theme="dark"] .node-pic .np-img, html[data-theme="black"] .node-pic .np-img { background: #FFFBEA; }
+html[data-theme="dark"] .node-pic.node-locked .np-img, html[data-theme="black"] .node-pic.node-locked .np-img { filter: grayscale(1) brightness(.72) contrast(1.05); opacity: .9; }
+html[data-theme="dark"] .node-pic.node-locked, html[data-theme="black"] .node-pic.node-locked { background: #2A2E44; border-color: #5A6088; box-shadow: 0 8px 0 #1A1D2E; }
+html[data-theme="dark"] .node-pic .np-badge, html[data-theme="black"] .node-pic .np-badge { border-color: #1C1F2B; }
+html[data-theme="black"] .node-pic .np-badge { border-color: #000; }
+html[data-theme="dark"] .node-pic.node-done, html[data-theme="black"] .node-pic.node-done { background: var(--t, #ffc800); }

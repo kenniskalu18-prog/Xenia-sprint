@@ -55,10 +55,6 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
       <div className="max-w-xl mx-auto w-full space-y-4">
         {welcome && <Notice kind="ok">Welcome aboard, {profile.display_name}! Tap the glowing circle to start your first lesson.</Notice>}
         <Suspense fallback={null}><Announcements /></Suspense>
-        <section className="lg:hidden card !py-3 space-y-2" aria-label="Daily goal">
-          <div className="flex items-center justify-between"><span className="font-black">Daily goal</span><span className="font-black text-gold-deep">{Math.min(today, goal)}/{goal}</span></div>
-          <ProgressBar value={today} max={goal} label="Daily goal progress" />
-        </section>
 
         {!course && (
           <div className="text-center space-y-4 py-10"><Bee pose="welcome" size={150} />
@@ -156,7 +152,7 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
 
       {/* Right column (desktop) / below the path on mobile */}
       <aside className="mt-6 lg:mt-0 space-y-4 lg:sticky lg:top-20 max-w-xl mx-auto w-full lg:max-w-none">
-        <section className="card space-y-3 hidden lg:block" aria-labelledby="goal">
+        <section className="card space-y-3" aria-labelledby="goal">
           <div className="flex items-center justify-between"><h2 id="goal" className="text-lg">Daily goal</h2><span className="font-black text-gold-deep">{Math.min(today, goal)}/{goal}</span></div>
           <ProgressBar value={today} max={goal} label="Daily goal progress" />
           <p className="text-xs text-muted">{s?.goal_met ? "Goal done. Nicely paced!" : "Finish a lesson to keep your streak alive."} Days follow {s?.timezone ?? "Africa/Lagos"} time.</p>
