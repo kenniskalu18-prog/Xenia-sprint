@@ -42,6 +42,8 @@ const cached = unstable_cache(async (id: string) => check(id), ["drive-open-v4"]
 
 /** Files known to be unopenable: PowerPoint decks that are too large to download here and would not convert. Everything else is shown. */
 const KNOWN_BAD = new Set(["1PFljifQZ-2EX0moFvuxK8IhQoLmRsF2z", "1AdYKFdlbm3-bKWdr4ckhocLzrIP09Mgr", "1jqKasfm2P1Nb6T06Fxf6W_9Wbtz-cmkj"]);
+/** Atlases that would not open for learners, hidden at the owner's request (Rohen and Netter). */
+const HIDDEN = new Set(["1thnGclo_lhcKX-TEUoRdcsHA-IZ1VRlT", "1LKdOfZRtxCNVOItZ_O__5SYjre7dusnt"]);
 export async function blockedIds(ids: string[]): Promise<Set<string>> {
-  return new Set(ids.filter((id) => KNOWN_BAD.has(id) && !hasConverted(id)));
+  return new Set(ids.filter((id) => HIDDEN.has(id) || (KNOWN_BAD.has(id) && !hasConverted(id))));
 }
