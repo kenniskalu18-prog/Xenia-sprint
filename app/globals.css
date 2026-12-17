@@ -757,9 +757,9 @@ html[data-theme="dark"] .node-pic.node-clin-locked, html[data-theme="black"] .no
 .lib-sticky{position:sticky;top:56px;z-index:15;background:var(--color-paper);padding:8px 0;display:grid;gap:8px;transition:transform .12s ease-out}
 .lib-sticky.away{transform:translateY(-140%)}
 .lib-mod{flex:none;width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,#8E5CF0,#5B2FC0)}
-.lib-tabs{display:flex;gap:6px;padding:4px;border-radius:16px;background:var(--color-snow)}
-.lib-tabs button{flex:1;min-height:42px;border-radius:12px;font-weight:900;color:var(--color-muted);display:flex;align-items:center;justify-content:center;gap:6px}
-.lib-tabs button span{font-size:.7rem;padding:1px 7px;border-radius:99px;background:rgba(0,0,0,.07)}
+.lib-tabs{display:flex;gap:4px;padding:4px;width:100%;max-width:100%;box-sizing:border-box;border-radius:16px;background:var(--color-snow)}
+.lib-tabs button{flex:1 1 0;min-width:0;min-height:50px;padding:0 2px;border-radius:12px;font-weight:900;font-size:.8rem;line-height:1.1;color:var(--color-muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;white-space:nowrap}
+.lib-tabs button span{font-size:.66rem;padding:0 7px;border-radius:99px;background:rgba(0,0,0,.07)}
 .lib-tabs button.on{background:#6A3DE0;color:#fff}
 .lib-tabs button.on span{background:rgba(255,255,255,.25)}
 .lib-chip{white-space:nowrap;padding:6px 12px;border-radius:99px;border:2px solid var(--color-line);font-weight:800;font-size:.8rem}
