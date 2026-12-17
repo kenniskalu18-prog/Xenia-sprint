@@ -90,6 +90,8 @@ export function LibraryView({ items: all, code, diagrams = [] }: { items: LibIte
     else if (tab !== "textbook") for (const x of all) x.list.sort((a, b) => rank(a.title) - rank(b.title) || a.sort - b.sort || a.title.localeCompare(b.title));
     return all;
   }, [shown, q, tab]);
+  // Hand the video player the exact order shown on screen, so Next and Previous follow the library.
+  useEffect(() => { if (tab !== "video") return; try { sessionStorage.setItem("vorder", JSON.stringify(groups.flatMap((g) => g.list.map((i) => i.id)))); } catch {} }, [groups, tab]);
   const [openTopic, setOpenTopic] = useState<string | null>(null);
   // Remember tab, open dropdown and scroll position, so coming back from a file lands where the learner left.
   const sk = `lib:${code}`; const restored = useRef(false);
