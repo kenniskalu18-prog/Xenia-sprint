@@ -52,6 +52,6 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
   const items = [...map.values()].map((i) => i.kind === "textbook" ? { ...i, topic: "Textbooks", pages: i.pages?.sort((a, b) => a.page - b.page) } : i);
   return (<>
     <header><Link href="/library" className="text-sm font-black text-info">← Libraries</Link><h1 className="text-2xl font-black">{mod.code} library</h1><p className="text-sm font-semibold text-muted">{mod.title}</p></header>
-    <LibraryView items={items} />
+    <LibraryView items={items} code={code} />
   </>);
 }

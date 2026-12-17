@@ -6,16 +6,19 @@ import { openPdf } from "@/lib/pdf";
 
 type Toc = { title: string; dest: any; depth: number };
 
-function Pg({ doc, n, width, eager, center }: { doc: any; n: number; width: number; eager?: boolean; center?: boolean }) {
+function Pg({ doc, n, width, eager, center, asp }: { doc: any; n: number; width: number; eager?: boolean; center?: boolean; asp: number }) {
   const box = useRef<HTMLDivElement>(null);
   const cv = useRef<HTMLCanvasElement>(null);
-  const [on, setOn] = useState(!!eager);
-  const [h, setH] = useState(Math.round(width * 1.3));
+  const [seen, setSeen] = useState(false);
+  const on = !!eager || seen;
+  const [h, setH] = useState<number | null>(null);
   useEffect(() => {
-    if (eager || !box.current) return;
-    const io = new IntersectionObserver(([e]) => setOn(e.isIntersecting), { rootMargin: "900px" });
+    if (center || !box.current) return;
+    // Watch against the reader's own scroll area, so pages near the view are drawn before they arrive.
+    const root = box.current.closest("[data-scroller]") as HTMLElement | null;
+    const io = new IntersectionObserver(([e]) => setSeen(e.isIntersecting), { root, rootMargin: "1400px 0px" });
     io.observe(box.current); return () => io.disconnect();
-  }, [eager]);
+  }, [center]);
   useEffect(() => {
     const c = cv.current; if (!c) return;
     if (!on) { c.width = 1; c.height = 1; return; }
@@ -30,7 +33,7 @@ function Pg({ doc, n, width, eager, center }: { doc: any; n: number; width: numb
     })();
     return () => { dead = true; try { task?.cancel(); } catch { /* ignore */ } };
   }, [on, doc, n, width]);
-  return (<div ref={box} id={`pg-${n}`} style={{ width, minHeight: on ? undefined : h, background: "#fff", margin: center ? "auto" : "0 auto 10px", boxShadow: "0 1px 6px rgba(0,0,0,.18)" }}><canvas ref={cv} style={{ display: "block" }} /></div>);
+  return (<div ref={box} id={`pg-${n}`} style={{ width, minHeight: h ?? width / asp, background: "#fff", margin: center ? "auto" : "0 auto 10px", boxShadow: "0 1px 6px rgba(0,0,0,.18)" }}><canvas ref={cv} style={{ display: "block" }} /></div>);
 }
 
 
@@ -46,17 +49,21 @@ const D = {
 export function PdfReader({ id, start, hidden, label, fallback }: { id: string; start?: number; hidden: number[]; label: string; fallback: React.ReactNode }) {
   const [doc, setDoc] = useState<any>(null);
   const [err, setErr] = useState(false);
-  const [mode, setMode] = useState<"page" | "scroll">("page");
+  const [mode, setMode] = useState<"page" | "scroll">("scroll");
   const [zoom, setZoom] = useState(1);
   const [full, setFull] = useState(false);
   const [toc, setToc] = useState<Toc[] | null>(null);
   const [showToc, setShowToc] = useState(false);
+  const [titles, setTitles] = useState<Record<number, string>>({});
   const [cur, setCur] = useState(0); // index into vis
   const [box, setBox] = useState({ w: 340, h: 600 });
   const [asp, setAsp] = useState(1.5);
   const [rot, setRot] = useState(false);
   const [show, setShow] = useState(true);
   const hideT = useRef<any>(null);
+  const [pill, setPill] = useState(false);
+  const pillT = useRef<any>(null);
+  const first = useRef(true);
   const wrap = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const hid = useMemo(() => new Set(hidden), [hidden]);
@@ -79,7 +86,12 @@ export function PdfReader({ id, start, hidden, label, fallback }: { id: string; 
     return () => { ro.disconnect(); clearTimeout(t); };
   }, [full, doc, rot]);
 
-  const go = useCallback((i: number) => { const k = Math.max(0, Math.min(vis.length - 1, i)); setCur(k); if (mode === "scroll") document.getElementById(`pg-${vis[k]}`)?.scrollIntoView({ block: "start" }); else scroller.current?.scrollTo({ top: 0, left: 0 }); }, [vis, mode]);
+  const go = useCallback((i: number) => { const k = Math.max(0, Math.min(vis.length - 1, i)); setCur(k); if (mode === "scroll") { const el = document.getElementById(`pg-${vis[k]}`); const sc = scroller.current; if (el && sc) sc.scrollTo({ top: Math.max(0, el.offsetTop - (full ? 0 : 8)) }); } else scroller.current?.scrollTo({ top: 0, left: 0 }); }, [vis, mode, full]);
+  // The page number shows briefly whenever the page changes, then goes away.
+  useEffect(() => { if (first.current) { first.current = false; return; } setPill(true); clearTimeout(pillT.current); pillT.current = setTimeout(() => setPill(false), 1100); }, [cur]);
+  // Open a slide at the page it was linked to (scroll mode).
+  const started = useRef(false);
+  useEffect(() => { if (started.current || !doc || !vis.length || !start || mode !== "scroll") return; started.current = true; const i = vis.findIndex((n) => n >= start); if (i >= 0) setTimeout(() => go(i), 200); }, [doc, vis, start, mode, go]);
   useEffect(() => { const k = (e: KeyboardEvent) => { if (mode !== "page") return; if (e.key === "ArrowRight" || e.key === "ArrowDown" || e.key === "PageDown") go(cur + 1); if (e.key === "ArrowLeft" || e.key === "ArrowUp" || e.key === "PageUp") go(cur - 1); if (e.key === "Escape") setFull(false); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [cur, go, mode]);
   // Track the page in view while scrolling.
   useEffect(() => {
@@ -89,6 +101,31 @@ export function PdfReader({ id, start, hidden, label, fallback }: { id: string; 
     el.addEventListener("scroll", f, { passive: true }); return () => el.removeEventListener("scroll", f);
   }, [mode, vis]);
 
+  // No built-in contents? Read each page's own heading (its largest text) so the list says what every page covers.
+  useEffect(() => {
+    if (!showToc || !doc || !toc || toc.length > 0) return;
+    let dead = false;
+    (async () => {
+      const todo = vis.filter((p) => titles[p] === undefined);
+      for (let i = 0; i < todo.length && !dead; i += 6) {
+        const part = await Promise.all(todo.slice(i, i + 6).map(async (p) => {
+          try {
+            const pg = await doc.getPage(p); const tc = await pg.getTextContent();
+            const its = (tc.items as any[]).filter((x) => x.str && x.str.trim());
+            if (!its.length) return [p, ""] as const;
+            const mx = Math.max(...its.map((x) => x.height || 0));
+            let t = its.filter((x) => (x.height || 0) >= mx - 0.5).map((x) => x.str.trim()).join(" ");
+            if (t.length < 4) t = its.slice(0, 8).map((x) => x.str.trim()).join(" ");
+            t = t.replace(/\s+/g, " ");
+            return [p, t.length > 80 ? t.slice(0, 78).trimEnd() + "…" : t] as const;
+          } catch { return [p, ""] as const; }
+        }));
+        if (!dead) setTitles((o) => { const n = { ...o }; for (const [p, t] of part) n[p] = t; return n; });
+      }
+    })();
+    return () => { dead = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showToc, doc, toc, vis]);
   async function jump(t: Toc) {
     try { let d = t.dest; if (typeof d === "string") d = await doc.getDestination(d); if (!d) return; const idx = typeof d[0] === "object" ? await doc.getPageIndex(d[0]) : d[0]; const i = vis.findIndex((n) => n >= idx + 1); if (i >= 0) { setShowToc(false); setTimeout(() => go(i), 50); } } catch { /* ignore */ }
   }
@@ -122,19 +159,18 @@ export function PdfReader({ id, start, hidden, label, fallback }: { id: string; 
   const ui = (<div ref={wrap} className={full ? "fixed z-[70] bg-neutral-900 flex flex-col" : "flex flex-col"} style={full ? (rot ? { top: 0, left: "100vw", width: "100dvh", height: "100vw", transform: "rotate(90deg)", transformOrigin: "top left" } : { inset: 0, height: "100dvh" }) : { height: "calc(100dvh - 12rem)", minHeight: 420 }}>
     {!full && <div className="flex items-center gap-1.5 pb-2 overflow-x-auto">{tools(false)}<span className="flex-1" /><IB label="Full screen" d={D.full} onClick={toggleFull} /></div>}
     <div className="relative flex-1 min-h-0">
-      <div ref={scroller} className={`absolute inset-0 overflow-auto bg-neutral-200 ${full ? "" : "rounded-2xl"}`} style={{ touchAction: "pan-x pan-y", padding: full ? 0 : 8, paddingTop: full ? "env(safe-area-inset-top)" : 8, paddingBottom: full ? "env(safe-area-inset-bottom)" : 8 }} onTouchStart={onTS} onTouchMove={onTM} onTouchEnd={onTE} onClick={() => { if (full) { if (show) setShow(false); else peek(); } }} aria-label={label}>
+      <div ref={scroller} data-scroller="1" className={`absolute inset-0 overflow-auto bg-neutral-200 ${full ? "" : "rounded-2xl"}`} style={{ touchAction: "pan-x pan-y", padding: full ? 0 : 8, paddingTop: full ? "env(safe-area-inset-top)" : 8, paddingBottom: full ? "env(safe-area-inset-bottom)" : 8 }} onTouchStart={onTS} onTouchMove={onTM} onTouchEnd={onTE} onClick={() => { if (full) { if (show) setShow(false); else peek(); } }} aria-label={label}>
         {!doc && <div className="absolute inset-0 flex items-center justify-center font-black text-muted">Opening…</div>}
-        {doc && mode === "page" && n && <div style={{ display: "flex", minHeight: "100%" }}><Pg key={`${n}-${width}`} doc={doc} n={n} width={width} eager center /></div>}
-        {doc && mode === "scroll" && vis.map((p) => <Pg key={`${p}-${width}`} doc={doc} n={p} width={width} eager={Math.abs(p - (n ?? 1)) < 3} />)}
+        {doc && mode === "page" && n && <div style={{ display: "flex", minHeight: "100%" }}><Pg key={`${n}-${width}`} doc={doc} n={n} width={width} eager center asp={asp} /></div>}
+        {doc && mode === "scroll" && vis.map((p) => <Pg key={`${p}-${width}`} doc={doc} n={p} width={width} asp={asp} eager={Math.abs(p - (n ?? 1)) < 3} />)}
       </div>
-      {doc && mode === "scroll" && <div className="pointer-events-none absolute left-1/2 -translate-x-1/2 rounded-full bg-black/60 text-white text-xs font-black px-3 py-1 transition-opacity" style={{ bottom: full ? "calc(env(safe-area-inset-bottom) + 12px)" : 10, opacity: full && !show ? 0 : 1 }}>{cur + 1} / {vis.length}</div>}
+      {doc && <div className="pointer-events-none absolute left-1/2 -translate-x-1/2 rounded-full bg-black/60 text-white text-xs font-black px-3 py-1 transition-opacity duration-300" style={{ bottom: 10, opacity: pill ? 1 : 0 }}>{cur + 1} / {vis.length}</div>}
       {full && <div className="absolute left-0 right-0 top-0 flex items-center gap-1.5 p-2 bg-gradient-to-b from-black/70 to-transparent transition-opacity overflow-x-auto" style={{ paddingTop: "calc(env(safe-area-inset-top) + 8px)", opacity: show ? 1 : 0, pointerEvents: show ? "auto" : "none" }} onClick={(e) => e.stopPropagation()}>
         {tools(true)}<span className="flex-1" /><IB dark label="Exit full screen" d={D.close} onClick={toggleFull} />
       </div>}
     </div>
     {doc && mode === "page" && <div className={`flex items-center justify-between gap-3 shrink-0 ${full ? "px-4 pt-2 bg-neutral-900 text-white" : "pt-2"}`} style={full && !rot ? { paddingBottom: "calc(env(safe-area-inset-bottom) + 8px)" } : { paddingBottom: full ? 8 : 0 }}>
       <IB dark={full} label="Previous page" d={D.prev} onClick={() => go(cur - 1)} disabled={cur <= 0} />
-      <span className="font-black text-sm">{cur + 1} / {vis.length}</span>
       <IB dark={full} label="Next page" d={D.next} onClick={() => go(cur + 1)} disabled={cur >= vis.length - 1} />
     </div>}
     {showToc && <div className="fixed inset-0 z-[80] bg-black/50 flex items-end sm:items-center justify-center" onClick={() => setShowToc(false)}>
@@ -142,8 +178,7 @@ export function PdfReader({ id, start, hidden, label, fallback }: { id: string; 
         <div className="flex items-center mb-2"><h2 className="text-lg font-black flex-1">Contents</h2><IB label="Close" d={D.close} onClick={() => setShowToc(false)} /></div>
         {toc && toc.length > 0
           ? <ul>{toc.map((t, i) => <li key={i}><button className="w-full text-left py-2 border-b border-line font-bold text-sm" style={{ paddingLeft: t.depth * 14 }} onClick={() => jump(t)}>{t.title}</button></li>)}</ul>
-          : <><p className="text-sm font-semibold text-muted mb-2">Pick a page</p>
-            <div className="grid grid-cols-6 gap-1.5">{vis.map((p, i) => <button key={p} className={`rd-btn !px-0 ${i === cur ? "on" : ""}`} onClick={() => { setShowToc(false); setTimeout(() => go(i), 50); }}>{i + 1}</button>)}</div></>}
+          : <ul>{vis.map((p, i) => <li key={p}><button className={`w-full text-left py-2.5 border-b border-line flex gap-3 items-baseline ${i === cur ? "text-[#7c3aed]" : ""}`} onClick={() => { setShowToc(false); setTimeout(() => go(i), 50); }}><span className="w-7 shrink-0 text-xs font-black text-muted">{i + 1}</span><span className="font-bold text-sm leading-snug">{titles[p] === undefined ? "…" : titles[p] || "Illustration"}</span></button></li>)}</ul>}
       </div>
     </div>}
   </div>);

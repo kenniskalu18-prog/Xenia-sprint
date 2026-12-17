@@ -5,7 +5,7 @@ import { PdfCover } from "@/components/PdfCover";
 
 export type LibItem = { key: string; kind: "slides" | "textbook" | "video"; title: string; id: string; topic: string; sort: number; where: string; blurb?: string; channel?: string; fallback?: string; pages?: { label: string; page: number }[] };
 const TABS = [["slides", "Slides"], ["textbook", "Textbooks"], ["video", "Videos"]] as const;
-const href = (it: LibItem, page?: number) => `/view?k=${it.kind}&id=${encodeURIComponent(it.id)}${page ? `&p=${page}` : ""}`;
+const href = (it: LibItem, code: string, page?: number) => `/view?k=${it.kind}&id=${encodeURIComponent(it.id)}${page ? `&p=${page}` : ""}&b=${encodeURIComponent(`/library/${code}`)}`;
 
 const TONES = ["#7C3AED", "#0EA5E9", "#F59E0B", "#10B981", "#EF4444", "#EC4899"];
 const COVERS = [["#0F766E", "#14B8A6"], ["#1E3A8A", "#3B82F6"], ["#B91C1C", "#F87171"], ["#166534", "#4ADE80"], ["#6D28D9", "#A78BFA"], ["#C2410C", "#FB923C"]];
@@ -35,7 +35,7 @@ function Thumb({ it }: { it: LibItem }) {
   </span>);
 }
 
-export function LibraryView({ items }: { items: LibItem[] }) {
+export function LibraryView({ items, code }: { items: LibItem[]; code: string }) {
   const [tab, setTab] = useState<"slides" | "textbook" | "video">("slides");
   const [q, setQ] = useState("");
   const [hide, setHide] = useState(false);
@@ -89,6 +89,18 @@ export function LibraryView({ items }: { items: LibItem[] }) {
     return all;
   }, [shown, q, tab]);
   const [openTopic, setOpenTopic] = useState<string | null>(null);
+  // Remember tab, open dropdown and scroll position, so coming back from a file lands where the learner left.
+  const sk = `lib:${code}`; const restored = useRef(false);
+  useEffect(() => {
+    try {
+      const v = JSON.parse(sessionStorage.getItem(sk) ?? "null");
+      if (v) { if (v.tab) setTab(v.tab); if (v.open !== undefined) setOpenTopic(v.open); if (v.y) setTimeout(() => window.scrollTo(0, v.y), 60); }
+    } catch {}
+    restored.current = true;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => { if (restored.current) try { sessionStorage.setItem(sk, JSON.stringify({ tab, open: openTopic, y: window.scrollY })); } catch {} }, [tab, openTopic, sk]);
+  useEffect(() => { const f = () => { try { const v = JSON.parse(sessionStorage.getItem(sk) ?? "{}"); sessionStorage.setItem(sk, JSON.stringify({ ...v, y: window.scrollY })); } catch {} }; window.addEventListener("scroll", f, { passive: true }); return () => window.removeEventListener("scroll", f); }, [sk]);
   const accordion = (tab === "video" || tab === "slides") && !q.trim();
   return (<div className="space-y-4">
     <div className={`lib-sticky ${hide ? "away" : ""}`}>
@@ -107,7 +119,7 @@ export function LibraryView({ items }: { items: LibItem[] }) {
       </button> : <h2 className="lib-head">{g.head}</h2>}
       {open && <div className="grid gap-2 sm:grid-cols-2">{g.list.map((i, ii) => (
         <div key={i.key} className="lib-card !block">
-          <a href={href(i)} className="flex gap-3 items-center">
+          <a href={href(i, code)} className="flex gap-3 items-center">
             {accordion && <span className="h-7 w-7 shrink-0 rounded-full text-white text-xs font-black flex items-center justify-center" style={{ background: tone }}>{ii + 1}</span>}
             <Thumb it={i} />
             <span className="min-w-0 flex-1"><span className="block font-black leading-snug text-sm">{i.title}</span>
@@ -115,7 +127,7 @@ export function LibraryView({ items }: { items: LibItem[] }) {
               <span className="block text-xs font-black text-info mt-1">Open →</span></span>
           </a>
           {i.pages && i.pages.length > 0 && <details className="mt-2"><summary className="text-xs font-black cursor-pointer text-muted">Pages to study ({i.pages.length})</summary>
-            <ul className="mt-1 text-xs divide-y divide-line">{i.pages.map((p) => <li key={p.label + p.page}><a className="flex justify-between gap-3 py-1.5 font-bold" href={href(i, p.page)}><span>{p.label}</span><span className="text-info whitespace-nowrap">p. {p.page}</span></a></li>)}</ul></details>}
+            <ul className="mt-1 text-xs divide-y divide-line">{i.pages.map((p) => <li key={p.label + p.page}><a className="flex justify-between gap-3 py-1.5 font-bold" href={href(i, code, p.page)}><span>{p.label}</span><span className="text-info whitespace-nowrap">p. {p.page}</span></a></li>)}</ul></details>}
         </div>))}</div>}</section>); })}
   </div>);
 }
