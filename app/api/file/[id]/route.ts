@@ -1,5 +1,7 @@
 import { supabaseServer } from "@/lib/supabase/server";
+import { readFile } from "node:fs/promises";
 import { driveId } from "@/lib/driveCopies";
+import { hasConverted, convertedPath } from "@/lib/driveProbe";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -18,6 +20,20 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     sb.from("lesson_sections").select("id").contains("slides", JSON.stringify([{ id }])).limit(1),
   ]);
   if (!a.data?.length && !b.data?.length) return new Response("Not found", { status: 404 });
+  if (hasConverted(id)) {
+    const buf = await readFile(convertedPath(id));
+    const h = new Headers({ "Content-Type": "application/pdf", "Accept-Ranges": "bytes", "Cache-Control": "private, max-age=3600", "Content-Disposition": "inline" });
+    const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.get("range") ?? "");
+    if (m && (m[1] || m[2])) {
+      const n = buf.length;
+      const start = m[1] ? Math.min(+m[1], n - 1) : Math.max(0, n - +m[2]);
+      const end = m[1] && m[2] ? Math.min(+m[2], n - 1) : n - 1;
+      h.set("Content-Range", `bytes ${start}-${end}/${n}`); h.set("Content-Length", String(end - start + 1));
+      return new Response(new Uint8Array(buf.subarray(start, end + 1)), { status: 206, headers: h });
+    }
+    h.set("Content-Length", String(buf.length));
+    return new Response(new Uint8Array(buf), { headers: h });
+  }
   const src = driveId(id);
   const range = req.headers.get("range");
   const headers: Record<string, string> = { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36" };

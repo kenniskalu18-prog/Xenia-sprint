@@ -1,5 +1,11 @@
 import { unstable_cache } from "next/cache";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { driveId } from "@/lib/driveCopies";
+
+/** PowerPoint decks converted to PDF ahead of time live in private-assets/ppt/<id>.pdf. */
+export const convertedPath = (id: string) => join(process.cwd(), "private-assets", "ppt", `${id}.pdf`);
+export const hasConverted = (id: string) => /^[A-Za-z0-9_-]{10,80}$/.test(id) && existsSync(convertedPath(id));
 
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
 /** Can an anonymous visitor download this Drive file? Only a clear "no" returns false; any doubt (network, throttling) counts as yes. */
@@ -37,6 +43,6 @@ const cached = unstable_cache(async (id: string) => check(id), ["drive-open-v4"]
 /** Returns the ids that visitors cannot open. */
 export async function blockedIds(ids: string[]): Promise<Set<string>> {
   const out = new Set<string>(); const list = [...new Set(ids)];
-  for (let i = 0; i < list.length; i += 16) await Promise.all(list.slice(i, i + 16).map(async (id) => { if (!(await cached(id))) out.add(id); }));
+  for (let i = 0; i < list.length; i += 16) await Promise.all(list.slice(i, i + 16).map(async (id) => { if (!hasConverted(id) && !(await cached(id))) out.add(id); }));
   return out;
 }
