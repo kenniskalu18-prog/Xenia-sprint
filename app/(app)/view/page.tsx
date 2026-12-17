@@ -21,8 +21,8 @@ export default async function View({ searchParams }: { searchParams: Promise<{ k
       ? <div className="sec-vid"><iframe src={`https://www.youtube-nocookie.com/embed/${id}?rel=0&modestbranding=1&playsinline=1`} title="Video" allow="accelerometer; encrypted-media; picture-in-picture; fullscreen" allowFullScreen /></div>
       : <PdfReader id={id} start={page ? Number(page) : undefined} hidden={hidden} label={label} fallback={
         <div className="rounded-2xl border-2 border-line bg-snow p-6 text-center space-y-3">
-          <p className="font-black text-lg">This file is not loading right now</p>
-          <p className="text-sm text-muted">Check your connection and try again. If it keeps happening, tell your class admin.</p>
+          <p className="font-black text-lg">This file is not available yet</p>
+          <p className="text-sm text-muted">It has been reported and will be fixed soon.</p>
           <a href={`/view?k=${k}&id=${id}${page ? `&p=${page}` : ""}`} className="btn btn-primary inline-block">Try again</a>
         </div>} />}
   </div>);
