@@ -12,6 +12,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const sb = await supabaseServer();
   const { data: u } = await sb.auth.getUser();
   if (!u.user) return new Response("Unauthorized", { status: 401 });
+  if (id.startsWith("own-")) return Response.redirect(new URL(`/own/${id.slice(4)}.pdf`, req.url), 307);
   const [a, b] = await Promise.all([
     sb.from("library_items").select("drive_id").eq("drive_id", id).limit(1),
     sb.from("lesson_sections").select("id").contains("slides", JSON.stringify([{ id }])).limit(1),

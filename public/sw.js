@@ -1,6 +1,7 @@
 // Service worker: installable app + friendly offline page. It never caches lessons, answers or scores,
 // so students always see current content. Only the offline page, its styles and the mascot are stored.
-const CACHE = "xenia-offline-v2";
+const CACHE = "xenia-offline-v3";
+const FILES = "xs-files-v1", CHUNKS = "xs-chunks-v1";
 async function precache() {
   const c = await caches.open(CACHE);
   const res = await fetch("/offline", { cache: "reload" });
@@ -11,7 +12,7 @@ async function precache() {
   await Promise.all([...assets].map((a) => c.add(a).catch(() => {})));
 }
 self.addEventListener("install", (e) => e.waitUntil(precache().catch(() => {}).then(() => self.skipWaiting())));
-self.addEventListener("activate", (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener("activate", (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE && k !== FILES && k !== CHUNKS).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", (e) => {
   const r = e.request;
   if (r.method !== "GET") return;
@@ -32,4 +33,51 @@ self.addEventListener("notificationclick", (e) => {
   e.notification.close();
   const url = (e.notification.data && e.notification.data.url) || "/learn";
   e.waitUntil(self.clients.matchAll({ type: "window", includeUninstalled: false }).then((cs) => { for (const c of cs) { if ("focus" in c) { c.navigate(url); return c.focus(); } } return self.clients.openWindow(url); }));
+});
+
+// Book downloads run here, not in the page, so they carry on when the reader is closed or the learner changes tab.
+// Large files come in parallel 4 MB pieces; every finished piece is kept, so an interrupted download resumes.
+const jobs = new Map();
+async function tell(msg) { const cs = await self.clients.matchAll({ includeUncontrolled: true }); cs.forEach((c) => c.postMessage(msg)); }
+async function fetchPiece(url, a, b) {
+  for (let t = 0; t < 4; t++) {
+    try { const r = await fetch(url, { headers: { Range: `bytes=${a}-${b}` } }); if (r.status === 206) { const bl = await r.blob(); if (bl.size === b - a + 1) return bl; } else if (r.body) r.body.cancel().catch(() => {}); } catch { /* retry */ }
+    await new Promise((ok) => setTimeout(ok, 600 * (t + 1)));
+  }
+  throw new Error("piece");
+}
+async function download(id) {
+  const url = `/api/file/${id}`; const files = await caches.open(FILES);
+  if (await files.match(url)) return;
+  const probe = await fetch(url, { headers: { Range: "bytes=0-0" } });
+  if (!probe.ok) throw new Error("status " + probe.status);
+  const m = /\/(\d+)$/.exec(probe.headers.get("content-range") || ""); const total = probe.status === 206 && m ? Number(m[1]) : 0;
+  if (probe.body) probe.body.cancel().catch(() => {});
+  const type = { headers: { "Content-Type": "application/pdf" } };
+  if (!total || total < 6 * 1048576) {
+    const r = await fetch(url); if (!r.ok || !r.body) throw new Error("status " + r.status);
+    const len = Number(r.headers.get("content-length")) || total; const rd = r.body.getReader(); const parts = []; let got = 0;
+    for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; tell({ type: "progress", id, loaded: got, total: len }); }
+    await files.put(url, new Response(new Blob(parts, { type: "application/pdf" }), type)); return;
+  }
+  const CH = 4 * 1048576, n = Math.ceil(total / CH), chunks = await caches.open(CHUNKS), key = (i) => `/__chunk/${id}/${i}`;
+  let loaded = 0, next = 0;
+  async function worker() {
+    for (;;) {
+      const i = next++; if (i >= n) return;
+      const a = i * CH, b = Math.min(total, a + CH) - 1, k = key(i);
+      const hit = await chunks.match(k);
+      if (!hit) { const bl = await fetchPiece(url, a, b); await chunks.put(k, new Response(bl)); }
+      loaded += b - a + 1; tell({ type: "progress", id, loaded, total });
+    }
+  }
+  await Promise.all([worker(), worker(), worker(), worker(), worker()]);
+  const blobs = []; for (let i = 0; i < n; i++) blobs.push(await (await chunks.match(key(i))).blob());
+  await files.put(url, new Response(new Blob(blobs, { type: "application/pdf" }), type));
+  for (let i = 0; i < n; i++) await chunks.delete(key(i));
+}
+self.addEventListener("message", (e) => {
+  const d = e.data; if (!d || d.type !== "get" || typeof d.id !== "string" || !/^[A-Za-z0-9_-]{6,80}$/.test(d.id)) return;
+  if (!jobs.has(d.id)) jobs.set(d.id, download(d.id).then(() => tell({ type: "done", id: d.id }), () => tell({ type: "fail", id: d.id })).finally(() => jobs.delete(d.id)));
+  e.waitUntil(jobs.get(d.id));
 });
