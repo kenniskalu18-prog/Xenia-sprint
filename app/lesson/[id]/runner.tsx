@@ -260,7 +260,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
       <h1 className="text-3xl">Out of hearts</h1>
       <div className="flex justify-center gap-1.5">{[0, 1, 2, 3, 4].map((i) => <span key={i} className="heart-slot empty"><Icon name="heart" size={30} /></span>)}</div>
       <p className="font-bold text-muted">Next heart in <b className="text-ink"><Countdown secs={nx} /></b>. You get one back every 20 minutes, up to 5.</p>
-      <p className="text-sm font-black text-ok-dark">Your quiz is saved at {pct}%. Come back and continue where you stopped.</p>
+      <p className="text-sm font-black text-ok-dark">Your quiz is saved at {pct}% (pushed back 5% because your hearts ran out). Come back and continue where you stopped.</p>
       <p className="text-sm font-semibold text-muted">Want one now? Practice: get 7 of 10 right, 10 seconds each, with no hearts lost, to earn a heart. Or read the lesson again while you wait.</p>
     </div>
     {footer(<><Link href="/practice" className="btn btn-theme flex-1 !min-h-14">Practice for a heart</Link><button className="btn flex-1 !min-h-14" onClick={() => { setStage("read"); window.scrollTo({ top: 0 }); }}>Read lesson</button></>)}
@@ -271,7 +271,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
 
   /* ---------- RESULT ---------- */
   const perfect = out && out.score === out.total;
-  const bossLost = (!!out?.boss || !!out?.clinical) && out?.passed === false;
+  const bossLost = out?.passed === false;
   const bossWon = (!!out?.boss || !!out?.clinical) && out?.passed !== false;
   const gained = out ? out.xp_awarded : xp ?? 0;
   return (<div className="themed" style={themeFor(courseSlug)}>
@@ -280,9 +280,9 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
     <div className="max-w-2xl mx-auto px-4 pb-36 space-y-5">
       <div className="text-center space-y-3 pop" role="status">
         <Bee pose={!out ? "congrats" : perfect ? "congrats" : out.score / out.total >= 0.5 ? "celebrate" : "encourage"} size={170} />
-        <h1 className="text-3xl">{out?.clinical ? (bossLost ? "Clinical level not cleared" : "Clinical level cleared!") : bossLost ? "Boss still standing!" : bossWon ? "Boss defeated!" : !out ? "Lesson complete!" : perfect ? "Perfect score!" : out.score / out.total >= 0.5 ? "Nice work!" : "Keep going!"}</h1>
-        {out && <p className="text-muted font-bold">{out.score}/{out.total} correct first time{out.boss || out.clinical ? " · 70% needed to pass" : ""}</p>}
-        {bossLost && <p className="text-sm font-bold text-bad-dark">Revise the last five lessons and try again. You need 70% to unlock what comes next.</p>}
+        <h1 className="text-3xl">{out?.clinical ? (bossLost ? "Clinical level not cleared" : "Clinical level cleared!") : bossLost ? (out?.boss ? "Boss still standing!" : "Not passed yet") : bossWon ? "Boss defeated!" : !out ? "Lesson complete!" : perfect ? "Perfect score!" : out.score / out.total >= 0.5 ? "Nice work!" : "Keep going!"}</h1>
+        {out && <p className="text-muted font-bold">{out.score}/{out.total} correct first time · 70% needed to pass</p>}
+        {bossLost && <p className="text-sm font-bold text-bad-dark">{out?.boss || out?.clinical ? "Revise the last five lessons and try again. " : "Read the lesson again and try again. "}You need 70% to unlock what comes next.</p>}
         <div className="grid grid-cols-2 gap-3 max-w-sm mx-auto">
           <div className="rounded-2xl border-2 border-gold bg-gold-soft p-3"><div className="text-[11px] font-black uppercase tracking-widest text-gold-deep">XP earned</div><div className="text-2xl font-black flex items-center justify-center gap-1 text-gold-deep"><Icon name="bolt" size={24} />{gained}</div></div>
           <div className="rounded-2xl border-2 border-ok bg-ok-soft p-3"><div className="text-[11px] font-black uppercase tracking-widest text-ok-dark">Accuracy</div><div className="text-2xl font-black text-ok-dark">{out ? Math.round((out.score / out.total) * 100) : 100}%</div></div>

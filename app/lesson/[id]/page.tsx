@@ -12,7 +12,7 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
     sb.from("questions").select("id,stem,image,position,section_id,kind,model3d,time_limit,question_options(id,text,position)").eq("lesson_id", id).order("position"),
     sb.from("lesson_progress").select("lesson_id").eq("user_id", user.id).eq("lesson_id", id).maybeSingle(),
     sb.from("modules").select("course_id,courses(slug,title)").eq("id", lesson.module_id).single(),
-    sb.from("lesson_sections").select("id,position,title,body,source,textbook_ref,videos,summary,checks,models,status").eq("lesson_id", id).order("position"),
+    sb.from("lesson_sections").select("id,position,title,body,source,textbook_ref,videos,slides,summary,checks,models,status").eq("lesson_id", id).order("position"),
     sb.from("section_progress").select("section_id").eq("user_id", user.id),
     sb.rpc("quiz_state", { p_lesson: id }),
     sb.from("check_progress").select("ticks").eq("user_id", user.id).eq("lesson_id", id).maybeSingle(),

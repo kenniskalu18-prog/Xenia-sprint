@@ -6,7 +6,7 @@ import { sfx } from "@/lib/sfx";
 import { sectionCheckAction, setSectionDoneAction, saveChecksAction, type Checked } from "@/app/(app)/actions";
 
 export type SecQ = { id: string; stem: string; image?: string | null; kind?: string; options: { id: string; text: string }[] };
-export type Sec = { id: string; position: number; title: string; body: string; source: "slides" | "textbook" | "both"; textbook_ref: string; videos: { id: string; title: string; channel?: string }[]; summary: string; checks: string[]; models?: { key: string; focus?: string[]; caption?: string }[]; status?: string; questions: SecQ[] };
+export type Sec = { id: string; position: number; title: string; body: string; source: "slides" | "textbook" | "both"; textbook_ref: string; videos: { id: string; title: string; channel?: string }[]; slides?: { id: string; title: string; note?: string; kind?: "slides" | "textbook" }[]; summary: string; checks: string[]; models?: { key: string; focus?: string[]; caption?: string }[]; status?: string; questions: SecQ[] };
 
 export const SEC_COLORS = ["#1CB0F6", "#CE82FF", "#FF9600", "#FF4B4B", "#00B894", "#FF6FB5", "#4C6EF5", "#8E5BD9", "#F2B100", "#0FA3A3"];
 const SRC = { slides: "From class slides", textbook: "From the textbook", both: "Slides and textbook" } as const;
@@ -22,6 +22,15 @@ function Video({ v }: { v: Sec["videos"][number] }) {
     <div className="text-sm font-bold leading-snug">{v.title}{v.channel ? <span className="text-muted font-semibold"> · {v.channel}</span> : null}
       {" "}<a className="text-info font-black" href={`https://www.youtube.com/watch?v=${v.id}`} target="_blank" rel="noopener noreferrer">Open on YouTube</a></div>
   </div>);
+}
+
+function SlideLink({ x }: { x: NonNullable<Sec["slides"]>[number] }) {
+  const book = x.kind === "textbook";
+  return (<a className="slide-card" href={`https://drive.google.com/file/d/${x.id}/view`} target="_blank" rel="noopener noreferrer">
+    <span className={`slide-thumb ${book ? "book" : ""}`} aria-hidden><span className="slide-ico">{book ? "BOOK" : "SLIDES"}</span><span className="slide-lines"><i /><i /><i /></span></span>
+    <span className="min-w-0 flex-1"><span className="block text-sm font-black leading-snug">{x.title}</span>
+      {x.note && <span className="block text-xs font-semibold text-muted leading-snug">{x.note}</span>}
+      <span className="block text-sm font-black text-info mt-0.5">Click to study more →</span></span></a>);
 }
 
 export function Practice({ qs, count = 10 }: { qs: SecQ[]; count?: number }) {
@@ -86,6 +95,7 @@ export function Sections({ lessonId, sections, done: doneIds, ticks: savedTicks 
           {(s.models ?? []).map((mm, k) => <Model3D key={k} modelKey={mm.key} focus={mm.focus} caption={mm.caption} />)}
           {s.source !== "slides" && s.textbook_ref && <p className="text-xs font-bold text-muted border-l-4 border-ok pl-3">Textbook reference: {s.textbook_ref}</p>}
           {s.videos.length > 0 && <div className="space-y-3"><div className="font-black text-lg">Watch to understand it better</div>{s.videos.map((v) => <Video key={v.id} v={v} />)}</div>}
+          {(s.slides ?? []).length > 0 && <div className="space-y-2"><div className="font-black text-lg">Study the slides and textbook</div>{(s.slides ?? []).map((x) => <SlideLink key={x.id} x={x} />)}</div>}
           <div className="flex flex-col gap-2 pt-1">
             <button type="button" className={`btn w-full ${d ? "btn-ok" : ""}`} aria-pressed={d} onClick={() => toggle(s.id)}>{d ? "Section finished ✓" : "I finished this section"}</button>
             {s.questions.length > 0 && (practice === s.id

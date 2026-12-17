@@ -117,7 +117,7 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
                     return (
                       <li key={l.id} id={`node-${l.id}`} className="track-row" style={{ top: i * ROW + 10, transform: `translateX(${off}px)` }}>
                         {!clin && <span className={`row-num ${off > 0 ? "r" : "l"}`} aria-hidden>{num}</span>}
-                        {clin && !done && !locked ? <span className="bubble clin-bubble" style={{ top: -22 }}>CLINICAL</span> : boss && !done && !locked ? <span className="bubble boss-bubble" style={{ top: -22 }}>BOSS</span> : current && <span className="bubble" style={{ top: -22 }}>{quizPct.get(l.id) ? "Continue" : "Start"}</span>}
+                        {clin ? null : boss && !done && !locked ? <span className="bubble boss-bubble" style={{ top: -22 }}>BOSS</span> : current && <span className="bubble" style={{ top: -22 }}>{quizPct.get(l.id) ? "Continue" : "Start"}</span>}
                         <div className={`relative ${!locked ? `float float-${(i % 3) + 1}` : ""}`}>
                           {current && <span className="halo" aria-hidden />}
                           {(() => {
@@ -130,6 +130,12 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
                                 <svg className="node-ring" viewBox="0 0 100 100" aria-hidden><circle className="rg-bg" cx="50" cy="50" r="47" /><circle className="rg-fg" cx="50" cy="50" r="47" strokeDasharray={C} strokeDashoffset={C * (1 - pc / 100)} /></svg>); })()}
                               <span className="np-badge" aria-hidden><Icon name={locked ? "lock" : done ? "check" : clin ? "admin" : boss ? "trophy" : current ? "star" : "book"} size={16} /></span>
                             </>);
+                            if (clin) return (<Link href={`/lesson/${l.id}`} aria-label={`${label}. Clinical quiz`} className={`clin-node ${done ? "is-done" : locked ? "is-locked" : "is-open"}`}>
+                              <svg className="clin-flag" viewBox="0 0 24 26" aria-hidden><defs><linearGradient id={`cg-${l.id}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FF6B6B" /><stop offset="1" stopColor="#C81E3C" /></linearGradient></defs><path d="M12 1.5 21.5 5v6.2c0 5.8-4 10.2-9.5 12.3C6.5 21.4 2.5 17 2.5 11.2V5z" fill={`url(#cg-${l.id})`} stroke="#FFD54A" strokeWidth="1.6" strokeLinejoin="round" /><path d="M10.4 7.2h3.2v3.2h3.2v3.2h-3.2v3.2h-3.2v-3.2H7.2v-3.2h3.2z" fill="#fff" /></svg>
+                              <span className="clin-medal">{done ? <span className="np-tick" aria-hidden><Icon name="check" size={46} /></span> : <img className="np-img" src={pic} alt="" loading="lazy" decoding="async" draggable={false} />}</span>
+                              {locked && <span className="clin-lock" aria-hidden><Icon name="lock" size={15} /></span>}
+                              <span className="clin-tag">CLINICAL QUIZ</span>
+                            </Link>);
                             return <Link href={`/lesson/${l.id}`} aria-label={locked ? `${label}. You can read the notes, but the quiz unlocks after the previous lesson` : label} className={`node node-pic ${cls}`}>{inner}</Link>;
                           })()}
                         </div>
