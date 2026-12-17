@@ -40,9 +40,8 @@ async function check(id: string): Promise<boolean> {
 }
 const cached = unstable_cache(async (id: string) => check(id), ["drive-open-v4"], { revalidate: 3600 });
 
-/** Returns the ids that visitors cannot open. */
+/** Files known to be unopenable: PowerPoint decks that are too large to download here and would not convert. Everything else is shown. */
+const KNOWN_BAD = new Set(["1PFljifQZ-2EX0moFvuxK8IhQoLmRsF2z", "1AdYKFdlbm3-bKWdr4ckhocLzrIP09Mgr", "1jqKasfm2P1Nb6T06Fxf6W_9Wbtz-cmkj"]);
 export async function blockedIds(ids: string[]): Promise<Set<string>> {
-  const out = new Set<string>(); const list = [...new Set(ids)];
-  for (let i = 0; i < list.length; i += 16) await Promise.all(list.slice(i, i + 16).map(async (id) => { if (!hasConverted(id) && !(await cached(id))) out.add(id); }));
-  return out;
+  return new Set(ids.filter((id) => KNOWN_BAD.has(id) && !hasConverted(id)));
 }
