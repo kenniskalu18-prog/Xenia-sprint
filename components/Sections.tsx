@@ -121,7 +121,8 @@ export function Sections({ lessonId, sections, done: doneIds, ticks: savedTicks 
   };
   const checksLeft = sections.reduce((a, x) => a + x.checks.filter((_, k) => !ticks[`${x.id}:${k}`]).length, 0);
   useEffect(() => { onChecks?.(checksLeft); }, [checksLeft]); // eslint-disable-line react-hooks/exhaustive-deps
-  const tick = (k: string) => { const n = { ...ticks, [k]: !ticks[k] }; setTicks(n); saveChecksAction(lessonId, n); };
+  const saveT = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const tick = (k: string) => { const n = { ...ticks, [k]: !ticks[k] }; setTicks(n); if (saveT.current) clearTimeout(saveT.current); saveT.current = setTimeout(() => { saveChecksAction(lessonId, n); }, 700); };
   return (<div className="space-y-3">
     <div className="flex items-center justify-between text-xs font-black uppercase tracking-widest text-muted"><span>{done.size} of {sections.length} sections done</span><span>Reading is optional</span></div>
     {sections.map((s, n) => { const isOpen = open === s.id; const d = done.has(s.id); return (

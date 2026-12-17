@@ -99,9 +99,11 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
     if ((r.badges ?? []).length) setTimeout(() => sfx.badge(), 900);
   });
   /** Start the quiz, or pick up where the student stopped. fresh = discard saved progress and draw a new set. */
+  const pre = useRef<ReturnType<typeof quizStartAction> | null>(null);
   const begin = (fresh: boolean) => start(async () => {
     setError(null);
-    const r = await quizStartAction(lessonId, fresh);
+    const pf = !fresh ? pre.current : null; pre.current = null;
+    const r = await (pf ?? quizStartAction(lessonId, fresh));
     if (r.error || !r.state) { setError(r.error ?? "Could not start the quiz."); return; }
     setState(r.state); setOut(null); setFb(null); setChosen(null); setReview(false);
     const qu = buildQueue(r.state);
@@ -109,6 +111,8 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
     setQueue(qu); setOpts(shuffle(pool[qu[0]].options));
     setStage(hl <= 0 ? "out" : "quiz"); window.scrollTo({ top: 0 });
   });
+  // Draw the quiz in the background as soon as the checks are ticked, so Start opens at once.
+  useEffect(() => { if (stage === "read" && checksLeft === 0 && !pre.current) pre.current = quizStartAction(lessonId, false); }, [stage, checksLeft, lessonId]);
   const next = () => {
     if (!cur || !fb) return;
     let rest = queue.slice(1);
