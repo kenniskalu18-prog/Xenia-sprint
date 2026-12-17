@@ -680,3 +680,5 @@ html[data-theme="dark"] .node-pic.node-locked, html[data-theme="black"] .node-pi
 html[data-theme="dark"] .node-pic .np-badge, html[data-theme="black"] .node-pic .np-badge { border-color: #1C1F2B; }
 html[data-theme="black"] .node-pic .np-badge { border-color: #000; }
 html[data-theme="dark"] .node-pic.node-done, html[data-theme="black"] .node-pic.node-done { background: var(--t, #ffc800); }
+/* module numbers on cards: visible in dark and black mode */
+html[data-theme="dark"] .mc-body > .mc-num, html[data-theme="black"] .mc-body > .mc-num { color: rgba(255,255,255,.12); }

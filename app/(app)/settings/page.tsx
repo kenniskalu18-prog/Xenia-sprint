@@ -64,6 +64,10 @@ export default async function Settings() {
           </div>
         </section>
 
+        <button className="btn btn-gold w-full">Save name and daily goal</button>
+      </form>
+
+      <div className="space-y-6">
         {profile.cohort_id && <section className="set-group" aria-labelledby="s-class">
           <h2 id="s-class" className="set-h">Class</h2>
           <div className="set-card"><LeaveClass /></div>
@@ -75,8 +79,7 @@ export default async function Settings() {
             <PrivacyToggle initial={profile.show_on_leaderboards} />
           </div>
         </section>
-        <button className="btn btn-gold w-full">Save changes</button>
-      </form>
+      </div>
 
       <section className="set-group" aria-labelledby="s-support">
         <h2 id="s-support" className="set-h">Support</h2>
