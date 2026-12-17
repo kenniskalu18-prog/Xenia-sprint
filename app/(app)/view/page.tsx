@@ -5,7 +5,6 @@ import { BackButton } from "@/components/BackButton";
 import { RetryButton } from "@/components/RetryButton";
 import { PdfReader } from "@/components/PdfReader";
 import { VideoRecs } from "@/components/VideoRecs";
-import { VideoActions, VideoComments, type VComment } from "@/components/VideoMeta";
 
 export const metadata = { title: "Study" };
 const ID = /^[A-Za-z0-9_-]{6,80}$/;
@@ -38,10 +37,8 @@ export default async function View({ searchParams }: { searchParams: Promise<{ k
 type Sb = Awaited<ReturnType<typeof requireUser>>["sb"];
 /** A video page laid out like a video site: player, title, actions, description, comments, then related videos. */
 async function VideoWatch({ id, back, sb }: { id: string; back: string; sb: Sb }) {
-  const [{ data: me }, { data: stats }, { data: cm }, { data: sec }, { data: all }] = await Promise.all([
+  const [{ data: me }, { data: sec }, { data: all }] = await Promise.all([
     sb.from("library_items").select("title,channel,topic,module_code,blurb,sort").eq("kind", "video").eq("drive_id", id).limit(1),
-    sb.rpc("video_stats", { p_video: id }),
-    sb.rpc("video_comment_list", { p_video: id }),
     sb.from("lesson_sections").select("lesson_id,videos").contains("videos", JSON.stringify([{ id }])).limit(1),
     sb.from("library_items").select("drive_id,title,channel,topic,module_code,sort").eq("kind", "video").limit(400),
   ]);
@@ -57,7 +54,6 @@ async function VideoWatch({ id, back, sb }: { id: string; back: string; sb: Sb }
   const rank = (x: { topic: string | null; module_code: string | null; sort: number | null }) =>
     x.module_code === module && x.topic === v?.topic ? 0 : x.module_code === module ? 1000 + Math.abs((x.sort ?? 0) - (v?.sort ?? 0)) : x.module_code?.slice(0, 3) === subj ? 100000 : 200000;
   const recs = (all ?? []).filter((x) => x.drive_id !== id).sort((a, b) => rank(a) - rank(b)).map((x) => ({ id: x.drive_id as string, title: x.title as string, channel: (x.channel as string | null) ?? null, tag: (x.module_code as string) ?? "" }));
-  const st = (stats ?? { likes: 0, liked: false, comments: 0 }) as { likes: number; liked: boolean; comments: number };
   const desc = (v?.blurb as string | null) ?? `A class video for ${lesson?.title ? `the lesson “${lesson.title}”` : v?.topic ? `“${v.topic}”` : "this module"}${module ? ` in ${module}` : ""}. Watch it, then use the lesson notes, flashcards and practice questions to check what stayed.`;
   return (<div className="md:grid md:grid-cols-[minmax(0,1fr)_340px] md:gap-6 md:items-start">
     <div className="space-y-3 min-w-0">
@@ -67,11 +63,9 @@ async function VideoWatch({ id, back, sb }: { id: string; back: string; sb: Sb }
       </div>
       <h1 className="text-lg font-bold leading-snug">{title}</h1>
       <details className="rounded-xl bg-neutral-100 px-3 py-2.5">
-        <summary className="cursor-pointer list-none text-sm"><span className="font-bold">{st.likes} {st.likes === 1 ? "like" : "likes"}</span><span className="text-neutral-500"> · {[channel, module].filter(Boolean).join(" · ")}</span><span className="block text-neutral-700 line-clamp-1 mt-0.5">{desc} <b>…more</b></span></summary>
+        <summary className="cursor-pointer list-none text-sm"><span className="font-bold">{[channel, module].filter(Boolean).join(" · ") || "Description"}</span><span className="block text-neutral-700 line-clamp-1 mt-0.5">{desc} <b>…more</b></span></summary>
         <p className="mt-2 text-sm whitespace-pre-wrap">{desc}</p>{lesson?.title && <p className="mt-2 text-sm text-neutral-600">Lesson: {lesson.title}</p>}
       </details>
-      <VideoActions videoId={id} likes={st.likes} liked={st.liked} lessonId={null} />
-      <VideoComments videoId={id} initial={((cm ?? []) as VComment[])} />
     </div>
     <div className="mt-6 md:mt-0 min-w-0">{recs.length > 0 && <VideoRecs key={id} items={recs} back={back} />}</div>
   </div>);
