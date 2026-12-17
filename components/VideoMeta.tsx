@@ -10,9 +10,9 @@ const ago = (iso: string) => { const s = (Date.now() - new Date(iso).getTime()) 
 export function VideoActions({ videoId, likes, liked, lessonId }: { videoId: string; likes: number; liked: boolean; lessonId: string | null }) {
   const [on, setOn] = useState(liked); const [n, setN] = useState(likes);
   const toggle = () => { const v = !on; setOn(v); setN((x) => x + (v ? 1 : -1)); videoLikeAction(videoId, v).then((r) => { if (r.error) { setOn(!v); setN((x) => x + (v ? -1 : 1)); } }); };
-  const pill = "inline-flex items-center gap-2 h-10 rounded-full border-2 border-line bg-white px-4 text-sm font-black active:scale-95";
+  const pill = "inline-flex items-center gap-2 h-9 rounded-full bg-neutral-100 px-4 text-sm font-semibold active:scale-95";
   return (<div className="flex flex-wrap gap-2">
-    <button type="button" onClick={toggle} aria-pressed={on} className={`${pill} ${on ? "!border-info !bg-info-soft !text-info-dark" : ""}`}><Ic d={THUMB} fill={on} />{n}</button>
+    <button type="button" onClick={toggle} aria-pressed={on} className={`${pill} ${on ? "!bg-neutral-900 !text-white" : ""}`}><Ic d={THUMB} fill={on} />{n}</button>
   </div>);
 }
 
@@ -25,15 +25,15 @@ export function VideoComments({ videoId, initial }: { videoId: string; initial: 
   });
   const del = (id: string) => { setList((l) => l.filter((c) => c.id !== id)); if (!id.startsWith("n")) videoCommentDeleteAction(id); };
   return (<section className="space-y-3">
-    <h2 className="text-lg font-black">Comments <span className="text-muted">{list.length}</span></h2>
+    <h2 className="text-base font-bold">Comments <span className="font-medium text-neutral-500">{list.length}</span></h2>
     <div className="flex items-start gap-2">
-      <textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={500} rows={2} placeholder="Share an idea or a suggestion about this video" className="flex-1 rounded-2xl border-2 border-line px-3 py-2 font-semibold resize-none" />
-      <button type="button" onClick={post} disabled={pending || !text.trim()} className="btn btn-theme !min-h-10 !px-4 !text-sm">{pending ? "Posting" : "Post"}</button>
+      <textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={500} rows={2} placeholder="Share an idea or a suggestion about this video" className="flex-1 rounded-xl bg-neutral-100 px-3 py-2 text-sm resize-none outline-none" />
+      <button type="button" onClick={post} disabled={pending || !text.trim()} className="h-9 rounded-full bg-neutral-900 px-4 text-sm font-semibold text-white disabled:opacity-40">{pending ? "Posting" : "Post"}</button>
     </div>
     {err && <p className="text-sm font-bold text-bad-dark">{err}</p>}
     <ul className="space-y-3">{list.map((c) => (<li key={c.id} className="flex gap-3">
-      <span className="grid place-items-center size-9 shrink-0 rounded-full bg-snow border-2 border-line text-sm font-black">{c.name.slice(0, 1).toUpperCase()}</span>
-      <div className="min-w-0 flex-1"><div className="text-xs font-bold text-muted"><span className="font-black">{c.name}</span> · {ago(c.created_at)}</div><p className="font-semibold break-words whitespace-pre-wrap">{c.body}</p></div>
+      <span className="grid place-items-center size-9 shrink-0 rounded-full bg-neutral-200 text-sm font-bold text-neutral-600">{c.name.slice(0, 1).toUpperCase()}</span>
+      <div className="min-w-0 flex-1"><div className="text-xs font-bold text-muted"><span className="font-black">{c.name}</span> · {ago(c.created_at)}</div><p className="text-sm break-words whitespace-pre-wrap">{c.body}</p></div>
       {c.mine && <button type="button" onClick={() => del(c.id)} aria-label="Delete comment" className="text-muted text-sm font-black px-2">Delete</button>}
     </li>))}</ul>
     {list.length === 0 && <p className="text-sm font-semibold text-muted">No comments yet. Be the first.</p>}

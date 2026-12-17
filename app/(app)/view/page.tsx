@@ -4,7 +4,7 @@ import { requireUser } from "@/lib/session";
 import { BackButton } from "@/components/BackButton";
 import { RetryButton } from "@/components/RetryButton";
 import { PdfReader } from "@/components/PdfReader";
-import Link from "next/link";
+import { VideoRecs } from "@/components/VideoRecs";
 import { VideoActions, VideoComments, type VComment } from "@/components/VideoMeta";
 
 export const metadata = { title: "Study" };
@@ -36,13 +36,14 @@ export default async function View({ searchParams }: { searchParams: Promise<{ k
 }
 
 type Sb = Awaited<ReturnType<typeof requireUser>>["sb"];
-/** A video page laid out like a video site: player, details, actions, comments, then more videos to watch. */
+/** A video page laid out like a video site: player, title, actions, description, comments, then related videos. */
 async function VideoWatch({ id, back, sb }: { id: string; back: string; sb: Sb }) {
-  const [{ data: me }, { data: stats }, { data: cm }, { data: sec }] = await Promise.all([
+  const [{ data: me }, { data: stats }, { data: cm }, { data: sec }, { data: all }] = await Promise.all([
     sb.from("library_items").select("title,channel,topic,module_code,blurb,sort").eq("kind", "video").eq("drive_id", id).limit(1),
     sb.rpc("video_stats", { p_video: id }),
     sb.rpc("video_comment_list", { p_video: id }),
-    sb.from("lesson_sections").select("lesson_id,title,videos").contains("videos", JSON.stringify([{ id }])).limit(1),
+    sb.from("lesson_sections").select("lesson_id,videos").contains("videos", JSON.stringify([{ id }])).limit(1),
+    sb.from("library_items").select("drive_id,title,channel,topic,module_code,sort").eq("kind", "video").limit(400),
   ]);
   const v = me?.[0];
   const fromSec = ((sec?.[0]?.videos as { id: string; title: string; channel?: string }[] | undefined) ?? []).find((x) => x.id === id);
@@ -51,24 +52,27 @@ async function VideoWatch({ id, back, sb }: { id: string; back: string; sb: Sb }
   const lessonId = (sec?.[0]?.lesson_id as string | undefined) ?? null;
   const { data: lesson } = lessonId ? await sb.from("lessons").select("title").eq("id", lessonId).single() : { data: null };
   const module = v?.module_code as string | undefined;
-  const { data: more } = module ? await sb.from("library_items").select("drive_id,title,channel,sort").eq("kind", "video").eq("module_code", module).order("sort").limit(200) : { data: [] };
-  const list = (more ?? []).filter((x) => x.drive_id !== id);
-  const at = (more ?? []).findIndex((x) => x.drive_id === id);
-  const next = at >= 0 ? [...(more ?? []).slice(at + 1), ...(more ?? []).slice(0, at)] : list;
+  // Related first: same topic, then the same module by nearness in the course, then the rest of the same subject, then everything else.
+  const subj = module?.slice(0, 3);
+  const rank = (x: { topic: string | null; module_code: string | null; sort: number | null }) =>
+    x.module_code === module && x.topic === v?.topic ? 0 : x.module_code === module ? 1000 + Math.abs((x.sort ?? 0) - (v?.sort ?? 0)) : x.module_code?.slice(0, 3) === subj ? 100000 : 200000;
+  const recs = (all ?? []).filter((x) => x.drive_id !== id).sort((a, b) => rank(a) - rank(b)).map((x) => ({ id: x.drive_id as string, title: x.title as string, channel: (x.channel as string | null) ?? null, tag: (x.module_code as string) ?? "" }));
   const st = (stats ?? { likes: 0, liked: false, comments: 0 }) as { likes: number; liked: boolean; comments: number };
   const desc = (v?.blurb as string | null) ?? `A class video for ${lesson?.title ? `the lesson “${lesson.title}”` : v?.topic ? `“${v.topic}”` : "this module"}${module ? ` in ${module}` : ""}. Watch it, then use the lesson notes, flashcards and practice questions to check what stayed.`;
-  return (<div className="space-y-4">
-    <div className="flex items-center gap-3"><BackButton fallback={back} /><h1 className="text-xl font-black">Video</h1></div>
-    <VideoFrame id={id} title={title} />
-    <div className="space-y-1"><h2 className="text-xl font-black leading-snug">{title}</h2>
-      <p className="text-sm font-bold text-muted">{[channel, module, lesson?.title].filter(Boolean).join(" · ")}</p></div>
-    <VideoActions videoId={id} likes={st.likes} liked={st.liked} lessonId={lessonId} />
-    <details className="rounded-2xl bg-snow p-3"><summary className="font-black cursor-pointer">Description</summary><p className="mt-2 text-sm font-semibold whitespace-pre-wrap">{desc}</p></details>
-    <VideoComments videoId={id} initial={((cm ?? []) as VComment[])} />
-    {next.length > 0 && <section className="space-y-3"><h2 className="text-lg font-black">More videos</h2>
-      <ul className="space-y-3">{next.slice(0, 40).map((x) => (<li key={x.drive_id as string}><Link href={`/view?k=video&id=${x.drive_id}&b=${encodeURIComponent(back)}`} className="flex gap-3">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={`https://i.ytimg.com/vi/${x.drive_id}/mqdefault.jpg`} alt="" width={168} height={94} loading="lazy" className="w-[168px] h-[94px] shrink-0 rounded-xl bg-snow object-cover" />
-        <span className="min-w-0"><span className="block font-black leading-snug line-clamp-2">{x.title as string}</span><span className="block text-xs font-bold text-muted mt-1">{(x.channel as string) ?? module}</span></span></Link></li>))}</ul></section>}
+  return (<div className="md:grid md:grid-cols-[minmax(0,1fr)_340px] md:gap-6 md:items-start">
+    <div className="space-y-3 min-w-0">
+      <div className="-mx-4 -mt-4 md:mx-0 md:mt-0">
+        <div className="flex items-center h-11 px-2 md:px-0"><BackButton fallback={back} /></div>
+        <VideoFrame key={id} id={id} title={title} flat />
+      </div>
+      <h1 className="text-lg font-bold leading-snug">{title}</h1>
+      <details className="rounded-xl bg-neutral-100 px-3 py-2.5">
+        <summary className="cursor-pointer list-none text-sm"><span className="font-bold">{st.likes} {st.likes === 1 ? "like" : "likes"}</span><span className="text-neutral-500"> · {[channel, module].filter(Boolean).join(" · ")}</span><span className="block text-neutral-700 line-clamp-1 mt-0.5">{desc} <b>…more</b></span></summary>
+        <p className="mt-2 text-sm whitespace-pre-wrap">{desc}</p>{lesson?.title && <p className="mt-2 text-sm text-neutral-600">Lesson: {lesson.title}</p>}
+      </details>
+      <VideoActions videoId={id} likes={st.likes} liked={st.liked} lessonId={null} />
+      <VideoComments videoId={id} initial={((cm ?? []) as VComment[])} />
+    </div>
+    <div className="mt-6 md:mt-0 min-w-0">{recs.length > 0 && <VideoRecs key={id} items={recs} back={back} />}</div>
   </div>);
 }

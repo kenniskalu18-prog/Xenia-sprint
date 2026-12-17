@@ -8,7 +8,7 @@ const Ic = ({ d }: { d: string }) => <svg width="20" height="20" viewBox="0 0 24
 // YouTube embed that never leaves the app. Full screen is drawn by the app itself (no browser "exit full screen"
 // banner), turned to landscape when the phone is upright, with small buttons at the left edge so the video's own
 // captions and settings buttons stay free.
-export function VideoFrame({ id, title, autoplay }: { id: string; title: string; autoplay?: boolean }) {
+export function VideoFrame({ id, title, autoplay, flat }: { id: string; title: string; autoplay?: boolean; flat?: boolean }) {
   const [full, setFull] = useState(false);
   const [rot, setRot] = useState(false);
   const [dim, setDim] = useState(false);
@@ -34,7 +34,7 @@ export function VideoFrame({ id, title, autoplay }: { id: string; title: string;
       <button type="button" onClick={close} aria-label="Exit full screen" className={btn}><Ic d={I.exit} /></button>
     </div></div>);
   return (<div className="space-y-1.5">
-    {full ? <div className="sec-vid" /> : <div className="sec-vid relative">{frame}
+    {full ? <div className="sec-vid" /> : <div className={`sec-vid relative ${flat ? "!rounded-none" : ""}`}>{frame}
       <button type="button" onClick={open} aria-label="Full screen in landscape" className="absolute right-2 top-2 grid place-items-center w-9 h-9 rounded-full bg-black/60 text-white active:scale-95"><Ic d={I.full} /></button></div>}
     {mounted && full && createPortal(ov, document.body)}
   </div>);
