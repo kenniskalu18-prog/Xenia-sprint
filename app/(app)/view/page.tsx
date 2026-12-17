@@ -20,10 +20,10 @@ export default async function View({ searchParams }: { searchParams: Promise<{ k
     {k === "video"
       ? <div className="sec-vid"><iframe src={`https://www.youtube-nocookie.com/embed/${id}?rel=0&modestbranding=1&playsinline=1`} title="Video" allow="accelerometer; encrypted-media; picture-in-picture; fullscreen" allowFullScreen /></div>
       : <PdfReader id={id} start={page ? Number(page) : undefined} hidden={hidden} label={label} fallback={
-        <div className="relative rounded-2xl overflow-hidden border-2 border-line bg-snow" style={{ height: "calc(100dvh - 12.5rem)", minHeight: 360 }}>
-          <iframe src={`https://drive.google.com/file/d/${id}/preview`} title={label} className="absolute inset-0 w-full h-full" allow="fullscreen" referrerPolicy="no-referrer" />
-          {/* Covers the viewer's pop-out button so nobody can jump to Drive and see the file name. */}
-          <div aria-hidden className="absolute top-0 right-0 w-16 h-14 z-10" />
+        <div className="rounded-2xl border-2 border-line bg-snow p-6 text-center space-y-3">
+          <p className="font-black text-lg">This file is not loading right now</p>
+          <p className="text-sm text-muted">Check your connection and try again. If it keeps happening, tell your class admin.</p>
+          <a href={`/view?k=${k}&id=${id}${page ? `&p=${page}` : ""}`} className="btn btn-primary inline-block">Try again</a>
         </div>} />}
   </div>);
 }

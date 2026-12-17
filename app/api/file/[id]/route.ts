@@ -17,9 +17,34 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   ]);
   if (!a.data?.length && !b.data?.length) return new Response("Not found", { status: 404 });
   const range = req.headers.get("range");
-  const up = await fetch(`https://drive.usercontent.google.com/download?id=${id}&export=download&confirm=t`, { headers: range ? { Range: range } : {}, redirect: "follow" });
-  const ct = up.headers.get("content-type") ?? "";
-  if (!up.ok || !up.body || ct.includes("text/html")) return new Response("Unavailable", { status: 415 });
+  const headers: Record<string, string> = { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36" };
+  if (range) headers.Range = range;
+  const isHtml = (r: Response) => (r.headers.get("content-type") ?? "").includes("text/html");
+  const urls = [
+    `https://drive.usercontent.google.com/download?id=${id}&export=download&authuser=0&confirm=t`,
+    `https://drive.google.com/uc?export=download&id=${id}&confirm=t`,
+  ];
+  let up: Response | null = null;
+  let cookie = "";
+  for (const u of urls) {
+    let r = await fetch(u, { headers, redirect: "follow" });
+    if (r.ok && isHtml(r)) {
+      // Drive's "can't scan for viruses" page carries a form with a one-time token; follow it.
+      const html = await r.text();
+      const sc = (r.headers.getSetCookie?.() ?? []).map((c) => c.split(";")[0]).join("; ");
+      cookie = sc;
+      const m = html.match(/<form[^>]*id="download-form"[^>]*action="([^"]+)"/) || html.match(/<form[^>]*action="([^"]+)"[^>]*id="download-form"/);
+      if (m) {
+        const inputs = [...html.matchAll(/<input[^>]*type="hidden"[^>]*name="([^"]+)"[^>]*value="([^"]*)"/g)];
+        const q = new URLSearchParams(inputs.map((x) => [x[1], x[2].replace(/&amp;/g, "&")] as [string, string]));
+        const target = m[1].replace(/&amp;/g, "&") + (m[1].includes("?") ? "&" : "?") + q.toString();
+        r = await fetch(target, { headers: cookie ? { ...headers, Cookie: cookie } : headers, redirect: "follow" });
+      } else { console.error("drive-html", id, r.status, html.slice(0, 200).replace(/\s+/g, " ")); continue; }
+    }
+    if (r.ok && r.body && !isHtml(r)) { up = r; break; }
+    console.error("drive-fail", id, r.status, r.headers.get("content-type"));
+  }
+  if (!up) return new Response("Unavailable", { status: 415 });
   const h = new Headers({ "Content-Type": "application/pdf", "Accept-Ranges": "bytes", "Cache-Control": "private, max-age=3600", "Content-Disposition": "inline" });
   for (const k of ["content-length", "content-range"]) { const v = up.headers.get(k); if (v) h.set(k, v); }
   return new Response(up.body, { status: up.status, headers: h });

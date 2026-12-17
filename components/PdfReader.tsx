@@ -87,7 +87,7 @@ export function PdfReader({ id, start, hidden, label, fallback }: { id: string; 
     sx.current = null;
   };
 
-  if (err) return <><p className="text-[11px] font-semibold text-muted mb-1">Reader fallback: {errMsg || "unknown"}</p>{fallback}</>;
+  if (err) return <>{fallback}</>;
   const width = Math.round(w * zoom);
   const n = vis[cur];
   const ui = (<div ref={wrap} className={full ? "fixed inset-0 z-[70] flex flex-col bg-neutral-900" : "flex flex-col"} style={full ? { height: "100dvh", paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" } : { height: "calc(100dvh - 12rem)", minHeight: 420 }}>

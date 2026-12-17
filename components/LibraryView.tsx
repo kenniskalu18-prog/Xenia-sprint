@@ -13,7 +13,7 @@ function BookCover({ it }: { it: LibItem }) {
   return (<span className="lib-thumb book" style={{ width: "100%", height: "100%", background: "#F2F2F5", color: "#9a9aa6", display: "grid", placeItems: "center" }}><Icon name="book" size={30} /></span>);
 }
 function TopicPic({ it }: { it: LibItem }) {
-  const srcs = [it.fallback, `https://i.ytimg.com/vi/${it.id}/mqdefault.jpg`].filter(Boolean) as string[];
+  const srcs = [it.fallback, it.kind === "video" ? `https://i.ytimg.com/vi/${it.id}/mqdefault.jpg` : `/api/thumb/${it.id}`].filter(Boolean) as string[];
   const [i, setI] = useState(0);
   // eslint-disable-next-line @next/next/no-img-element
   return <span className="shrink-0 overflow-hidden rounded-xl bg-snow" style={{ width: 56, height: 56 }}>{i < srcs.length && <img src={srcs[i]} alt="" width={56} height={56} loading="lazy" referrerPolicy="no-referrer" onError={() => setI(i + 1)} style={{ width: 56, height: 56, objectFit: "cover" }} />}</span>;
@@ -77,8 +77,8 @@ export function LibraryView({ items }: { items: LibItem[] }) {
     const by = new Map<string, { head: string; list: LibItem[]; min: number }>();
     for (const i of shown) { const x = by.get(i.topic) ?? { head: i.topic, list: [], min: i.sort }; x.list.push(i); x.min = Math.min(x.min, i.sort); by.set(i.topic, x); }
     const all = [...by.values()].sort((a, b) => a.min - b.min);
-    if (tab === "video") {
-      // Videos: no topic may hold fewer than 3, so small ones join their neighbour.
+    if (tab === "video" || tab === "slides") {
+      // Videos and slides: no topic may hold fewer than 3, so small ones join their neighbour.
       for (let n = 0; n < all.length;) {
         const x = all[n];
         if (x.list.length < 3 && all.length > 1) { const to = n > 0 ? all[n - 1] : all[n + 1]; to.list.push(...x.list); to.min = Math.min(to.min, x.min); all.splice(n, 1); } else n++;
@@ -87,7 +87,7 @@ export function LibraryView({ items }: { items: LibItem[] }) {
     return all;
   }, [shown, q, tab]);
   const [openTopic, setOpenTopic] = useState<string | null>(null);
-  const accordion = tab === "video" && !q.trim();
+  const accordion = (tab === "video" || tab === "slides") && !q.trim();
   return (<div className="space-y-4">
     <div className={`lib-sticky ${hide ? "away" : ""}`}>
       <div className="lib-tabs" role="tablist">{TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}<span>{counts[k]}</span></button>)}</div>
@@ -100,7 +100,7 @@ export function LibraryView({ items }: { items: LibItem[] }) {
     {groups.map((g) => { const open = !accordion || openTopic === g.head; return (<section key={g.head} className="space-y-2">
       {accordion ? <button type="button" aria-expanded={open} onClick={() => setOpenTopic(open ? null : g.head)} className="w-full flex items-center gap-3 rounded-2xl border-2 border-line bg-white p-3 text-left">
         <TopicPic it={g.list[0]} />
-        <span className="flex-1 min-w-0"><span className="block font-black leading-tight">{g.head}</span><span className="block text-xs font-semibold text-muted">{g.list.length} video{g.list.length === 1 ? "" : "s"}</span></span>
+        <span className="flex-1 min-w-0"><span className="block font-black leading-tight">{g.head}</span><span className="block text-xs font-semibold text-muted">{g.list.length} {tab === "video" ? "video" : "slide deck"}{g.list.length === 1 ? "" : "s"}</span></span>
         <span aria-hidden className="set-chev" style={{ rotate: open ? "135deg" : "45deg", transition: "rotate .2s" }} />
       </button> : <h2 className="lib-head">{g.head}</h2>}
       {open && <div className="grid gap-2 sm:grid-cols-2">{g.list.map((i) => (
