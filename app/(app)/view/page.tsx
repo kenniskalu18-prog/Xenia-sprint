@@ -22,7 +22,7 @@ export default async function View({ searchParams }: { searchParams: Promise<{ k
       : <PdfReader id={id} start={page ? Number(page) : undefined} hidden={hidden} label={label} fallback={
         <div className="rounded-2xl border-2 border-line bg-snow p-6 text-center space-y-3">
           <p className="font-black text-lg">This file is not available yet</p>
-          <p className="text-sm text-muted">It has been reported and will be fixed soon.</p>
+          <p className="text-sm text-muted">Please try again later.</p>
           <a href={`/view?k=${k}&id=${id}${page ? `&p=${page}` : ""}`} className="btn btn-primary inline-block">Try again</a>
         </div>} />}
   </div>);
