@@ -1,15 +1,26 @@
 "use client";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Avatar } from "@/components/Avatar";
-import { classUpdateAction, classSetCodeAction, classRemoveMemberAction, answerRequestAction, classFindUsersAction, classAddMemberAction, classSetAdminAction, classDeleteAction, leaveClassAction } from "@/app/(app)/actions";
+import { classUpdateAction, classSetCodeAction, classRemoveMemberAction, answerRequestAction, classFindUsersAction, classAddMemberAction, classSetAdminAction, classDeleteAction, classSetAvatarAction, leaveClassAction } from "@/app/(app)/actions";
 
 type M = { id: string; name: string; avatar: string | null; xp: number; admin: boolean; owner: boolean };
-export type Detail = { id: string; name: string; join_mode: "open" | "approval"; owner_id: string; me: string; is_admin: boolean; is_owner: boolean; code: string | null; members: M[]; requests: { id: string; name: string; avatar: string | null }[] };
+export type Detail = { id: string; name: string; avatar: string | null; join_mode: "open" | "approval"; owner_id: string; me: string; is_admin: boolean; is_owner: boolean; code: string | null; members: M[]; requests: { id: string; name: string; avatar: string | null }[] };
 
 const Round = ({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) => (
   <button type="button" onClick={onClick} className="flex flex-col items-center gap-1.5 flex-1"><span className="h-14 w-full max-w-[84px] rounded-full border-2 border-line bg-white flex items-center justify-center text-ink">{children}</span><span className="text-sm font-bold">{label}</span></button>);
 const ic = (d: string) => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>;
+async function squareDataUrl(file: File, px = 192): Promise<string> {
+  const bmp = await createImageBitmap(file); const side = Math.min(bmp.width, bmp.height);
+  const c = document.createElement("canvas"); c.width = c.height = px;
+  c.getContext("2d")!.drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, px, px);
+  return c.toDataURL("image/jpeg", 0.8);
+}
+export function ClassLogo({ avatar, name, size }: { avatar: string | null; name: string; size: number }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  if (avatar) return <img src={avatar} alt="" width={size} height={size} style={{ width: size, height: size }} className="rounded-full object-cover border-2 border-line" />;
+  return <span style={{ width: size, height: size, fontSize: size * 0.4 }} className="rounded-full bg-gold-soft border-2 border-line inline-flex items-center justify-center font-black text-gold-deep">{name.slice(0, 1).toUpperCase()}</span>;
+}
 const Tag = ({ children }: { children: React.ReactNode }) => <span className="text-xs font-black text-muted border border-line rounded-full px-2 py-0.5">{children}</span>;
 
 export function ClassManager({ d }: { d: Detail }) {
@@ -25,6 +36,8 @@ export function ClassManager({ d }: { d: Detail }) {
   const [approval, setApproval] = useState(d.join_mode === "approval");
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
   const [confirm, setConfirm] = useState<"leave" | "delete" | null>(null);
+  const logoIn = useRef<HTMLInputElement>(null);
+  const [pw, setPw] = useState("");
   const [pending, start] = useTransition();
   const run = (f: () => Promise<{ ok?: boolean; error?: string }>, ok: string, after?: () => void) => start(async () => { const r = await f(); setMsg(r.ok ? { ok: true, t: ok } : { ok: false, t: r.error ?? "Something went wrong." }); if (r.ok) { after?.(); router.refresh(); } });
   useEffect(() => { if (!adding || aq.trim().length < 2) { setFound([]); return; } const t = setTimeout(async () => setFound(await classFindUsersAction(d.id, aq)), 250); return () => clearTimeout(t); }, [aq, adding, d.id]);
@@ -33,7 +46,11 @@ export function ClassManager({ d }: { d: Detail }) {
 
   return (<div className="space-y-4">
     <div className="text-center space-y-1">
-      <div className="mx-auto h-24 w-24 rounded-full bg-gold-soft border-2 border-line flex items-center justify-center text-4xl font-black text-gold-deep">{d.name.slice(0, 1).toUpperCase()}</div>
+      <div className="relative mx-auto h-24 w-24">
+        <ClassLogo avatar={d.avatar} name={d.name} size={96} />
+        {d.is_admin && <><button type="button" aria-label="Change class logo" onClick={() => logoIn.current?.click()} className="absolute -bottom-1 -right-1 grid place-items-center size-9 rounded-full bg-gold text-ink border-4 border-white"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z" /></svg></button>
+          <input ref={logoIn} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" aria-label="Choose class logo" onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; try { const url = await squareDataUrl(f); run(() => classSetAvatarAction(d.id, url), "Class logo updated."); } catch { setMsg({ ok: false, t: "Could not use that picture." }); } }} /></>}
+      </div>
       <h1 className="text-2xl font-black">{d.name}</h1>
       <p className="text-sm font-semibold text-muted">Class · {d.members.length} member{d.members.length === 1 ? "" : "s"}</p>
     </div>
@@ -99,9 +116,11 @@ export function ClassManager({ d }: { d: Detail }) {
     {confirm && <div className="fixed inset-0 z-[80] bg-black/50 flex items-center justify-center p-4" onClick={() => setConfirm(null)}>
       <div className="bg-white w-full max-w-sm rounded-3xl p-5 space-y-3" onClick={(e) => e.stopPropagation()}>
         <h2 className="text-lg font-black">{confirm === "delete" ? "Delete this class?" : "Exit this class?"}</h2>
-        <p className="text-sm font-semibold text-muted">{confirm === "delete" ? "Every member leaves the class and the class leaderboard is removed. Their XP and progress stay with them. This cannot be undone." : "You keep your XP and progress, but you leave the class leaderboard. You can rejoin with the class code."}</p>
+        <p className="text-sm font-semibold text-muted">{confirm === "delete" ? "Every member leaves the class and the class leaderboard is removed. Their XP and progress stay with them. This cannot be undone. Enter your account password to confirm." : "You keep your XP and progress, but you leave the class leaderboard. You can rejoin with the class code."}</p>
+        {confirm === "delete" && <input type="password" className="input w-full" autoComplete="current-password" placeholder="Account password" value={pw} onChange={(e) => setPw(e.target.value)} />}
+        {msg && !msg.ok && <p role="alert" className="text-sm font-bold text-bad">{msg.t}</p>}
         <div className="flex gap-2"><button className="btn flex-1" onClick={() => setConfirm(null)}>Cancel</button>
-          <button className="btn btn-gold flex-1" disabled={pending} onClick={() => run(() => (confirm === "delete" ? classDeleteAction(d.id) : leaveClassAction()), confirm === "delete" ? "Class deleted." : "You left the class.", () => { setConfirm(null); router.push("/compete"); })}>{confirm === "delete" ? "Delete" : "Exit"}</button></div>
+          <button className="btn btn-gold flex-1" disabled={pending || (confirm === "delete" && !pw)} onClick={() => run(() => (confirm === "delete" ? classDeleteAction(d.id, pw) : leaveClassAction()), confirm === "delete" ? "Class deleted." : "You left the class.", () => { setConfirm(null); router.push("/compete"); })}>{confirm === "delete" ? "Delete" : "Exit"}</button></div>
       </div></div>}
   </div>);
 }

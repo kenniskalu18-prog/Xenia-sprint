@@ -11,8 +11,9 @@ export function PdfCover({ id, fallback }: { id: string; fallback: React.ReactNo
   const box = useRef<HTMLSpanElement>(null);
   const [src, setSrc] = useState<string | null>(() => { try { return typeof window === "undefined" ? null : localStorage.getItem(`cov:${id}`); } catch { return null; } });
   const [failed, setFailed] = useState(false);
+  const [tried, setTried] = useState(false);
   useEffect(() => {
-    if (src || failed || !box.current) return;
+    if (src || failed || !tried || !box.current) return;
     let dead = false;
     const io = new IntersectionObserver(([e]) => {
       if (!e.isIntersecting) return;
@@ -31,6 +32,7 @@ export function PdfCover({ id, fallback }: { id: string; fallback: React.ReactNo
     }, { rootMargin: "300px" });
     io.observe(box.current);
     return () => { dead = true; io.disconnect(); };
-  }, [id, src, failed]);
-  return (<span ref={box} className="contents">{src /* eslint-disable-next-line @next/next/no-img-element */ ? <img src={src} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" }} /> : fallback}</span>);
+  }, [id, src, failed, tried]);
+  const probe = !src && !tried && !failed;
+  return (<span ref={box} className="contents">{probe /* eslint-disable-next-line @next/next/no-img-element */ && <img src={`/api/thumb/${id}`} alt="" onLoad={(e) => { const i = e.currentTarget; if (i.naturalWidth > 20) { setSrc(`/api/thumb/${id}`); try { localStorage.setItem(`cov:${id}`, `/api/thumb/${id}`); } catch {} } else setTried(true); }} onError={() => setTried(true)} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" }} />}{src /* eslint-disable-next-line @next/next/no-img-element */ ? <img src={src} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" }} /> : fallback}</span>);
 }

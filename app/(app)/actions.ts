@@ -201,9 +201,23 @@ export async function classSetAdminAction(cohort: string, user: string, admin: b
   if (error) return { error: error.message.replace(/^.*?: /, "") };
   revalidatePath("/", "layout"); return { ok: true };
 }
-export async function classDeleteAction(cohort: string): Promise<{ ok?: boolean; error?: string }> {
+export async function classDeleteAction(cohort: string, password: string): Promise<{ ok?: boolean; error?: string }> {
   const sb = await supabaseServer();
+  const { data: u } = await sb.auth.getUser();
+  const email = u.user?.email;
+  if (!email || !password) return { error: "Enter your account password to delete the class." };
+  // Check the password on a throwaway client so the real session is untouched.
+  const { createClient } = await import("@supabase/supabase-js");
+  const probe = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
+  const chk = await probe.auth.signInWithPassword({ email, password });
+  if (chk.error) return { error: "That password is not correct." };
   const { error } = await sb.rpc("class_delete", { p_cohort: cohort });
   if (error) return { error: error.message.replace(/^.*?: /, "") };
+  revalidatePath("/", "layout"); return { ok: true };
+}
+export async function classSetAvatarAction(cohort: string, dataUrl: string | null): Promise<{ ok?: boolean; error?: string }> {
+  const sb = await supabaseServer();
+  const { error } = await sb.rpc("class_set_avatar", { p_cohort: cohort, p_avatar: dataUrl });
+  if (error) return { error: "Could not save the class logo." };
   revalidatePath("/", "layout"); return { ok: true };
 }

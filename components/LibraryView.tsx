@@ -1,4 +1,5 @@
 "use client";
+import { Icon, type IconName } from "@/components/Icons";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PdfCover } from "@/components/PdfCover";
 
@@ -8,13 +9,8 @@ const href = (it: LibItem, page?: number) => `/view?k=${it.kind}&id=${encodeURIC
 
 const COVERS = [["#0F766E", "#14B8A6"], ["#1E3A8A", "#3B82F6"], ["#B91C1C", "#F87171"], ["#166534", "#4ADE80"], ["#6D28D9", "#A78BFA"], ["#C2410C", "#FB923C"]];
 function BookCover({ it }: { it: LibItem }) {
-  let h = 0; for (const c of it.title) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  const [a, b] = COVERS[h % COVERS.length];
-  const [author, rest] = it.title.includes(":") ? [it.title.split(":")[0], it.title.split(":").slice(1).join(":").trim()] : [it.title, ""];
-  return (<span className="lib-thumb book" style={{ width: "100%", height: "100%", background: `linear-gradient(135deg, ${a}, ${b})`, flexDirection: "column", alignItems: "flex-start", justifyContent: "space-between", padding: "8px 8px 8px 14px", color: "#fff", boxShadow: "inset 6px 0 0 rgba(0,0,0,.22)" }}>
-    <span style={{ font: "900 13px/1.1 var(--font-display, inherit)", textTransform: "uppercase", letterSpacing: ".04em" }}>{author}</span>
-    <span style={{ font: "700 9px/1.2 inherit", opacity: .9, display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{rest}</span>
-  </span>);
+  void it;
+  return (<span className="lib-thumb book" style={{ width: "100%", height: "100%", background: "#F2F2F5", color: "#9a9aa6", display: "grid", placeItems: "center" }}><Icon name="book" size={30} /></span>);
 }
 function Thumb({ it }: { it: LibItem }) {
   if (it.kind === "textbook") return <span className="lib-thumb book" style={{ overflow: "hidden" }}><PdfCover id={it.id} fallback={<BookCover it={it} />} /></span>;
@@ -66,6 +62,9 @@ export function LibraryView({ items }: { items: LibItem[] }) {
     return scored.sort((a, b) => b.s - a.s || a.i.sort - b.i.sort || a.i.title.localeCompare(b.i.title)).map((x) => x.i);
   }, [items, tab, q]);
   const groups = useMemo(() => { const g: { head: string; list: LibItem[] }[] = []; if (q.trim()) return shown.length ? [{ head: `${shown.length} result${shown.length === 1 ? "" : "s"}`, list: shown }] : g; for (const i of shown) { const last = g[g.length - 1]; if (last && last.head === i.topic) last.list.push(i); else g.push({ head: i.topic, list: [i] }); } return g; }, [shown, q]);
+  const [openTopic, setOpenTopic] = useState<string | null>(null);
+  const topicIcon = (t: string): IconName => { const x = t.toLowerCase(); if (/heart|cardi|vascul|blood|circul/.test(x)) return "heart"; if (/nerve|neuro|brain|plexus/.test(x)) return "bulb"; if (/cell|histo|embryo|biochem|enzym|metab|gene|lab/.test(x)) return "flask"; if (/muscle|joint|move|physio/.test(x)) return "bolt"; if (/revision|test|quiz|steeple/.test(x)) return "target"; if (/intro|overview|basic|fundament/.test(x)) return "learn"; return "book"; };
+  const accordion = tab === "video" && !q.trim();
   return (<div className="space-y-4">
     <div className={`lib-sticky ${hide ? "away" : ""}`}>
       <div className="lib-tabs" role="tablist">{TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}<span>{counts[k]}</span></button>)}</div>
@@ -75,9 +74,13 @@ export function LibraryView({ items }: { items: LibItem[] }) {
       </div>
     </div>
     {groups.length === 0 && <p className="text-center text-muted font-bold py-8">Nothing matches. Try another word.</p>}
-    {groups.map((g) => (<section key={g.head} className="space-y-2">
-      <h2 className="lib-head">{g.head}</h2>
-      <div className="grid gap-2 sm:grid-cols-2">{g.list.map((i) => (
+    {groups.map((g) => { const open = !accordion || openTopic === g.head; return (<section key={g.head} className="space-y-2">
+      {accordion ? <button type="button" aria-expanded={open} onClick={() => setOpenTopic(open ? null : g.head)} className="w-full flex items-center gap-3 rounded-2xl border-2 border-line bg-white p-3 text-left">
+        <span className="set-ico"><Icon name={topicIcon(g.head)} size={20} /></span>
+        <span className="flex-1 min-w-0"><span className="block font-black leading-tight">{g.head}</span><span className="block text-xs font-semibold text-muted">{g.list.length} video{g.list.length === 1 ? "" : "s"}</span></span>
+        <span aria-hidden className="set-chev" style={{ rotate: open ? "135deg" : "45deg", transition: "rotate .2s" }} />
+      </button> : <h2 className="lib-head">{g.head}</h2>}
+      {open && <div className="grid gap-2 sm:grid-cols-2">{g.list.map((i) => (
         <div key={i.key} className="lib-card !block">
           <a href={href(i)} className="flex gap-3 items-center">
             <Thumb it={i} />
@@ -87,6 +90,6 @@ export function LibraryView({ items }: { items: LibItem[] }) {
           </a>
           {i.pages && i.pages.length > 0 && <details className="mt-2"><summary className="text-xs font-black cursor-pointer text-muted">Pages to study ({i.pages.length})</summary>
             <ul className="mt-1 text-xs divide-y divide-line">{i.pages.map((p) => <li key={p.label + p.page}><a className="flex justify-between gap-3 py-1.5 font-bold" href={href(i, p.page)}><span>{p.label}</span><span className="text-info whitespace-nowrap">p. {p.page}</span></a></li>)}</ul></details>}
-        </div>))}</div></section>))}
+        </div>))}</div>}</section>); })}
   </div>);
 }
