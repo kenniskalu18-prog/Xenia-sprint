@@ -208,11 +208,115 @@ export const OWN_DECKS: OwnDeck[] = [
   "title": "Introduction to human anatomy",
   "sub": "The anatomical position, planes, terms and movements",
   "sort": 5025
+ },
+ {
+  "id": "own-skin-fascia-bone-v3",
+  "module": "ANA 201a",
+  "topic": "Fundamentals: skin, fascia and bone",
+  "title": "Skin, fascia and bone",
+  "sub": "The covering, the packing and the frame",
+  "sort": 5026
+ },
+ {
+  "id": "own-joints-muscles-v3",
+  "module": "ANA 201a",
+  "topic": "Fundamentals: joints and muscles",
+  "title": "Joints and muscles",
+  "sub": "How bones meet and how they move",
+  "sort": 5027
+ },
+ {
+  "id": "own-nerves-vessels-lymph-v3",
+  "module": "ANA 201a",
+  "topic": "Fundamentals: nerves, vessels and lymphatics",
+  "title": "Nerves, vessels and lymphatics",
+  "sub": "The wiring and plumbing of the limbs",
+  "sort": 5028
+ },
+ {
+  "id": "own-upper-limb-intro-v3",
+  "module": "ANA 201a",
+  "topic": "Introduction to the upper limb",
+  "title": "Introduction to the upper limb",
+  "sub": "Regions, bones and the plan of the limb",
+  "sort": 5029
+ },
+ {
+  "id": "own-shoulder-joints-v3",
+  "module": "ANA 201a",
+  "topic": "Shoulder joints",
+  "title": "The shoulder joints",
+  "sub": "Glenohumeral, acromioclavicular and sternoclavicular",
+  "sort": 5030
+ },
+ {
+  "id": "own-scapular-anastomosis-v3",
+  "module": "ANA 201a",
+  "topic": "Scapular anastomosis",
+  "title": "The scapular anastomosis",
+  "sub": "How the blood finds a way around the shoulder",
+  "sort": 5031
+ },
+ {
+  "id": "own-arm-muscles-v3",
+  "module": "ANA 201a",
+  "topic": "Muscles of the arm and the brachial artery",
+  "title": "Arm muscles and artery",
+  "sub": "Flexors in front, extensor behind, one artery between",
+  "sort": 5032
+ },
+ {
+  "id": "own-forearm-anterior-v3",
+  "module": "ANA 201a",
+  "topic": "Anterior forearm muscles",
+  "title": "Anterior forearm muscles",
+  "sub": "The flexors and pronators in three layers",
+  "sort": 5033
+ },
+ {
+  "id": "own-forearm-posterior-v3",
+  "module": "ANA 201a",
+  "topic": "Posterior forearm muscles",
+  "title": "Posterior forearm muscles",
+  "sub": "The extensors and the supinator",
+  "sort": 5034
+ },
+ {
+  "id": "own-hand-muscles-v3",
+  "module": "ANA 201a",
+  "topic": "Intrinsic muscles of the hand",
+  "title": "Intrinsic muscles of the hand",
+  "sub": "Thenar, hypothenar, lumbricals and interossei",
+  "sort": 5035
+ },
+ {
+  "id": "own-nerve-injuries-v3",
+  "module": "ANA 201a",
+  "topic": "Upper limb nerve injuries",
+  "title": "Upper limb nerve injuries",
+  "sub": "Signs, sites and causes",
+  "sort": 5036
+ },
+ {
+  "id": "own-ul-vessels-v3",
+  "module": "ANA 201a",
+  "topic": "Arteries, veins and lymphatics of the upper limb",
+  "title": "Upper limb vessels",
+  "sub": "From the subclavian artery to the fingertips",
+  "sort": 5037
+ },
+ {
+  "id": "own-dermatomes-ul-v3",
+  "module": "ANA 201a",
+  "topic": "Dermatomes, myotomes and cutaneous nerves",
+  "title": "Dermatomes and myotomes",
+  "sub": "Mapping the skin and muscle supply of the upper limb",
+  "sort": 5038
  }
 ];
 
 /** Which lesson titles each deck topic belongs to (matched by words). */
-export const OWN_KEY: Record<string, RegExp> = { "Clavicle": /clavicle/i, "Scapula": /scapula/i, "Humerus": /humer/i, "Bones of the forearm and hand": /bones.*(forearm|hand)|(forearm|hand).*bones/i, "Shoulder and pectoral region": /shoulder|pectoral|breast/i, "Introduction": /^(start here|human anatomy|anatomical)/i, "Brachial plexus": /brachial|plexus/i, "Elbow and cubital fossa": /cubital|elbow/i, "Axilla": /axill/i, "Forearm, wrist and hand": /forearm|wrist|hand|carpal/i, "Femoral region": /femoral|thigh|adductor/i, "Vessels of the lower limb": /vessel|artery|arteries|vein|lymph/i };
+export const OWN_KEY: Record<string, RegExp> = { "Clavicle": /clavicle/i, "Scapula": /scapula/i, "Humerus": /humer/i, "Bones of the forearm and hand": /bones.*(forearm|hand)|(forearm|hand).*bones/i, "Shoulder and pectoral region": /shoulder|pectoral|breast/i, "Introduction": /^(start here|human anatomy|anatomical)/i, "Brachial plexus": /brachial|plexus/i, "Elbow and cubital fossa": /cubital|elbow/i, "Axilla": /axill/i, "Forearm, wrist and hand": /wrist|carpal|forearm muscles/i, "Femoral region": /femoral|thigh|adductor/i, "Vessels of the lower limb": /vessel|artery|arteries|vein|lymph/i, "Fundamentals: skin, fascia and bone": /skin, fascia/i, "Fundamentals: joints and muscles": /fundamentals: joints/i, "Fundamentals: nerves, vessels and lymphatics": /fundamentals: nerves/i, "Introduction to the upper limb": /^introduction to the upper limb/i, "Shoulder joints": /^shoulder joints/i, "Scapular anastomosis": /scapular anastomosis/i, "Muscles of the arm and the brachial artery": /muscles of the arm/i, "Anterior forearm muscles": /anterior forearm/i, "Posterior forearm muscles": /posterior forearm/i, "Intrinsic muscles of the hand": /intrinsic muscles/i, "Upper limb nerve injuries": /nerve injuries/i, "Arteries, veins and lymphatics of the upper limb": /veins and lymphatics of the upper limb/i, "Dermatomes, myotomes and cutaneous nerves": /dermatomes, myotomes/i };
 
 /** Pages of a class textbook that cover a topic. The reader finds them by searching the book, so no page numbers are stored. */
 export const BOOKS: Record<string, { id: string; name: string }[]> = { "ANA 201a": [
@@ -231,4 +335,10 @@ export const BOOK_WORDS: Record<string, string[]> = {
   "Bones of the forearm and hand": ["radius", "ulna", "bones of the forearm", "metacarpal"], "Shoulder and pectoral region": ["pectoral region", "pectoralis", "rotator cuff", "shoulder"],
   "Brachial plexus": ["brachial plexus"], "Elbow and cubital fossa": ["cubital fossa", "elbow"], "Axilla": ["axilla", "axillary"],
   "Forearm, wrist and hand": ["carpal tunnel", "forearm", "wrist", "flexor retinaculum"],
+  "Fundamentals: skin, fascia and bone": ["skin", "fascia", "bone"], "Fundamentals: joints and muscles": ["joints", "muscle"], "Fundamentals: nerves, vessels and lymphatics": ["nervous system", "lymphatic", "blood vessels"],
+  "Introduction to the upper limb": ["upper limb", "pectoral girdle"], "Shoulder joints": ["glenohumeral", "shoulder joint", "acromioclavicular", "sternoclavicular"],
+  "Scapular anastomosis": ["scapular anastomosis", "suprascapular artery"], "Muscles of the arm and the brachial artery": ["brachial artery", "biceps brachii", "triceps brachii", "arm"],
+  "Anterior forearm muscles": ["anterior compartment of the forearm", "flexor digitorum", "pronator teres"], "Posterior forearm muscles": ["posterior compartment of the forearm", "extensor digitorum", "supinator"],
+  "Intrinsic muscles of the hand": ["thenar", "hypothenar", "lumbrical", "interossei"], "Upper limb nerve injuries": ["nerve injuries", "radial nerve", "ulnar nerve", "median nerve"],
+  "Arteries, veins and lymphatics of the upper limb": ["axillary artery", "cephalic vein", "basilic vein", "lymphatic"], "Dermatomes, myotomes and cutaneous nerves": ["dermatome", "myotome", "cutaneous nerve"],
 };

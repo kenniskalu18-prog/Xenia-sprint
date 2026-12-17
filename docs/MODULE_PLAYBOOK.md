@@ -19,6 +19,7 @@ No emojis, illustrations, hints in questions, childish visuals, gaps, clipped or
 
 ## Added rules (latest)
 - Every handwritten deck has at least 10 slides, with clinical cases and a self-test (`tools/decks/more.js`).
+- Decks exist for every ANA 201a lesson (tools/decks/decks.js, decks2.js, decks3.js). ANA 201b lessons without a deck still need one.
 - Textbook extraction uses every textbook of the module (`BOOKS` is a list). The reader finds pages from the book bookmarks first, then from its text. Scanned books with no text cannot be searched; if no pages are found the reader says so instead of opening the book at page 1.
 - Back from a textbook or slide returns to the library of that course (`b=` is URL-encoded, spaces allowed).
 - New users get a random bee avatar when they have not chosen one.
