@@ -22,7 +22,7 @@ export async function finishOnboarding(_: FormState, fd: FormData): Promise<Form
   const courses = fd.getAll("courses").map(String);
   if (!courses.length) return { error: "Pick at least one course." };
   const goal = Math.min(10, Math.max(1, Number(fd.get("goal")) || 1));
-  const { error } = await sb.from("profiles").update({ display_name: name, daily_goal_lessons: goal, avatar: String(fd.get("avatar") || "bee-welcome"), onboarded: true }).eq("id", user.id);
+  const { error } = await sb.from("profiles").update({ display_name: name, daily_goal_lessons: goal, avatar: String(fd.get("avatar") || `bee-${["welcome", "study", "celebrate", "encourage", "congrats", "sprint"][Math.floor(Math.random() * 6)]}`), onboarded: true }).eq("id", user.id);
   if (error) return { error: error.message };
   const { error: e2 } = await sb.from("course_enrollments").upsert(courses.map((course_id) => ({ user_id: user.id, course_id })), { ignoreDuplicates: true });
   if (e2) return { error: e2.message };

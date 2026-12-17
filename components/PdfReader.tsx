@@ -47,23 +47,44 @@ const D = {
   minus: "M5 12h14", plus: "M12 5v14M5 12h14", list: "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01",
   full: "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5", close: "M6 6l12 12M18 6 6 18", rotate: "M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5", prev: "M15 5l-7 7 7 7", next: "M9 5l7 7-7 7",
 };
-/** Finds the run of pages in a book that is about the given words (for example a chapter on the clavicle). */
-async function findRange(d: any, words: string[], on: (p: number) => void): Promise<[number, number] | null> {
-  const ws = words.map((w) => w.toLowerCase()); const n = d.numPages; const sc: number[] = new Array(n + 2).fill(0);
+/** Finds the pages of a book that are about the given words: first from its bookmarks, then from its text. */
+async function findPages(d: any, words: string[], on: (p: number) => void): Promise<number[] | null> {
+  const ws = words.map((w) => w.toLowerCase()); const n = d.numPages;
+  try {
+    const o = await d.getOutline();
+    if (o?.length) {
+      const flat: { t: string; depth: number; page: number }[] = [];
+      const walk = async (a: any[], depth: number) => { for (const x of a) { let page = -1; try { const dest = typeof x.dest === "string" ? await d.getDestination(x.dest) : x.dest; if (dest) page = (await d.getPageIndex(dest[0])) + 1; } catch { /* skip */ } flat.push({ t: String(x.title).toLowerCase(), depth, page }); if (x.items?.length) await walk(x.items, depth + 1); } };
+      await walk(o, 0);
+      const hits = flat.map((e, i) => ({ e, i })).filter(({ e }) => e.page > 0 && ws.some((w) => e.t.includes(w)));
+      if (hits.length) {
+        const best = Math.min(...hits.map((h) => h.e.depth)); const set = new Set<number>();
+        for (const { e, i } of hits.filter((h) => h.e.depth <= best + 1)) {
+          let end = Math.min(n, e.page + 25); for (let j = i + 1; j < flat.length; j++) { if (flat[j].page > 0 && flat[j].depth <= e.depth) { end = Math.max(e.page, Math.min(end, flat[j].page - (flat[j].page > e.page ? 1 : 0))); break; } }
+          for (let p = e.page; p <= end && set.size < 70; p++) set.add(p);
+        }
+        if (set.size) return [...set].sort((x, y) => x - y);
+      }
+    }
+  } catch { /* use the text */ }
+  const sc: number[] = new Array(n + 2).fill(0); let chars = 0;
   for (let i = 1; i <= n; i++) {
-    try { const pg = await d.getPage(i); const tc = await pg.getTextContent(); const t = (tc.items as any[]).map((x) => x.str).join(" ").toLowerCase(); let c = 0; for (const w of ws) { let k = -1; while ((k = t.indexOf(w, k + 1)) >= 0) c++; } sc[i] = c; } catch { /* skip */ }
+    try { const pg = await d.getPage(i); const tc = await pg.getTextContent(); const t = (tc.items as any[]).map((x) => x.str).join(" ").toLowerCase(); chars += t.length; let c = 0; for (const w of ws) { let k = -1; while ((k = t.indexOf(w, k + 1)) >= 0) c++; } sc[i] = c; } catch { /* skip */ }
+    if (i === 24 && chars < 200) return null; // pictures only: nothing to search
     if (i % 8 === 0) { on(i / n); await new Promise((r) => setTimeout(r, 0)); }
   }
-  let peak = 1; for (let i = 1; i <= n; i++) if (sc[i] > sc[peak]) peak = i;
-  if (sc[peak] < 3) return null;
-  const t = Math.max(2, Math.round(sc[peak] * 0.12)); let lo = peak, hi = peak;
-  while (lo > 1 && hi - lo < 40 && (sc[lo - 1] >= t || sc[lo - 2] >= t)) lo--;
-  while (hi < n && hi - lo < 40 && (sc[hi + 1] >= t || sc[hi + 2] >= t)) hi++;
-  while (sc[lo] < t && lo < peak) lo++; while (sc[hi] < t && hi > peak) hi--;
-  return [lo, hi];
+  const skipFront = Math.round(n * 0.03), skipBack = Math.round(n * 0.04);
+  let peak = 0; for (let i = skipFront + 1; i <= n - skipBack; i++) if (sc[i] > peak) peak = sc[i];
+  if (peak < 3) return null;
+  const t = Math.max(2, Math.round(peak * 0.2)); const pick: number[] = [];
+  for (let i = skipFront + 1; i <= n - skipBack; i++) if (sc[i] >= t) pick.push(i);
+  const out = new Set<number>(); for (let k = 0; k < pick.length; k++) { out.add(pick[k]); if (k + 1 < pick.length && pick[k + 1] - pick[k] <= 3) for (let p = pick[k]; p <= pick[k + 1]; p++) out.add(p); }
+  let list = [...out].sort((a, b) => a - b); if (list.length > 60) list = list.sort((a, b) => sc[b] - sc[a]).slice(0, 60).sort((a, b) => a - b);
+  return list.length ? list : null;
 }
 export function PdfReader({ id, start, hidden, label, fallback, extract }: { id: string; start?: number; hidden: number[]; label: string; fallback: React.ReactNode; extract?: { words: string[]; name: string } }) {
-  const [range, setRange] = useState<[number, number] | null>(null);
+  const [range, setRange] = useState<number[] | null>(null);
+  const [missing, setMissing] = useState(false);
   const [scan, setScan] = useState<number | null>(null);
   const [doc, setDoc] = useState<any>(null);
   const [err, setErr] = useState(false);
@@ -83,6 +104,8 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
   const [box, setBox] = useState({ w: 340, h: 600 });
   const [asp, setAsp] = useState(1.5);
   const [rot, setRot] = useState(false);
+  const locked = useRef(false);
+  useEffect(() => () => { unlockOrientation(); }, []);
   // A phone already held sideways needs no turning: drop the forced rotation so the page is never cut off.
   useEffect(() => { const f = () => { if (window.innerWidth > window.innerHeight) setRot(false); }; window.addEventListener("resize", f); window.addEventListener("orientationchange", f); return () => { window.removeEventListener("resize", f); window.removeEventListener("orientationchange", f); }; }, []);
   const [show, setShow] = useState(true);
@@ -93,14 +116,14 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
   const wrap = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const hid = useMemo(() => new Set(hidden), [hidden]);
-  const vis = useMemo(() => (doc ? Array.from({ length: doc.numPages }, (_, i) => i + 1).filter((n) => !hid.has(n) && (!range || (n >= range[0] && n <= range[1]))) : []), [doc, hid, range]);
+  const vis = useMemo(() => (doc ? Array.from({ length: doc.numPages }, (_, i) => i + 1).filter((n) => !hid.has(n) && (!range || range.includes(n))) : []), [doc, hid, range]);
 
   useEffect(() => { let dead = false; openPdfFull(id, (p) => { lastMove.current = Date.now(); if (!dead) setProg(p); }).then(async (d) => {
       if (extract && d) {
-        const ck = `xs-ext:${id}:${extract.words.join(",")}`; let r: [number, number] | null = null;
+        const ck = `xs-ext2:${id}:${extract.words.join(",")}`; let r: number[] | null = null;
         try { r = JSON.parse(localStorage.getItem(ck) ?? "null"); } catch { /* none */ }
-        if (!r) { r = await findRange(d, extract.words, (p) => { if (!dead) setScan(p); }); if (r) try { localStorage.setItem(ck, JSON.stringify(r)); } catch { /* full */ } }
-        if (r && !dead) setRange(r);
+        if (!r) { r = await findPages(d, extract.words, (p) => { if (!dead) setScan(p); }); if (r) try { localStorage.setItem(ck, JSON.stringify(r)); } catch { /* full */ } }
+        if (!dead) { if (r) setRange(r); else setMissing(true); }
       }
       if (!dead) setDoc(d);
     }).catch(() => { if (!dead) setErr(true); }); return () => { dead = true; }; }, [id]);
@@ -174,7 +197,7 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
   }
   // Full screen is a page-level overlay (portalled to <body> so no parent transform can trap it).
   useEffect(() => { if (!full) return; const o = document.body.style.overflow; document.body.style.overflow = "hidden"; return () => { document.body.style.overflow = o; }; }, [full]);
-  function toggleFull() { if (!full) { setRot(mode === "page" && window.innerHeight > window.innerWidth); peek(); } else { setRot(false); unlockOrientation(); } setFull(!full); }
+  function toggleFull() { if (!full) { setRot(mode === "page" && window.innerHeight > window.innerWidth); peek(); } else { setRot(false); locked.current = false; unlockOrientation(); } setFull(!full); }
   // Pinch to zoom: the page follows the fingers with a CSS transform, and is sharpened once on release.
   const content = useRef<HTMLDivElement>(null);
   const pinch = useRef<{ d: number; z: number; fx: number; fy: number; mx: number; my: number; s: number } | null>(null); const sx = useRef<number | null>(null);
@@ -210,6 +233,7 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
   };
 
   if (err) return <>{fallback}</>;
+  if (missing) return <div className="rounded-2xl border-2 border-line bg-snow p-6 text-center space-y-2"><p className="font-black text-lg">These pages are not in {extract?.name ?? "this book"}</p><p className="text-sm text-muted">The book has no section on this topic.</p></div>;
   const pad = full ? 0 : 16;
   const aw = Math.max(200, box.w - pad), ah = Math.max(200, box.h - pad);
   const width = Math.round((mode === "page" ? Math.min(aw, ah * asp) : aw) * zoom);
@@ -217,11 +241,19 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
   const peek = () => { setShow(true); clearTimeout(hideT.current); hideT.current = setTimeout(() => setShow(false), 3000); };
   const tools = (dark: boolean) => (<>
     <IB dark={dark} label={mode === "page" ? "Scroll through pages" : "One page at a time"} d={mode === "page" ? D.scroll : D.page} onClick={() => { const m = mode === "page" ? "scroll" : "page"; setMode(m); if (m === "scroll") setTimeout(() => go(cur), 60); }} />
-    {full && <IB dark={dark} label="Landscape" d={D.rotate} onClick={async () => { if (rot) { setRot(false); return; } if (window.innerWidth > window.innerHeight) return; const ok = await lockLandscape(); if (!ok && mode === "page") setRot(true); }} on={rot} />}
+    {full && <IB dark={dark} label="Rotate" d={D.rotate} onClick={async () => {
+      if (rot) { setRot(false); return; }
+      if (locked.current) { locked.current = false; unlockOrientation(); setRot(false); return; }
+      if (window.innerWidth > window.innerHeight) return;
+      const ok = await lockLandscape();
+      if (ok) { locked.current = true; return; }
+      if (mode === "scroll") { setMode("page"); }
+      setRot(true);
+    }} on={rot} />}
     <IB dark={dark} label="Contents" d={D.list} onClick={() => setShowToc(true)} disabled={!doc} />
   </>);
-  const ui = (<div ref={wrap} className={full ? "fixed z-[70] bg-neutral-900 flex flex-col" : "flex flex-col"} style={full ? (rot ? { top: 0, left: "100vw", width: "100dvh", height: "100vw", transform: "rotate(90deg)", transformOrigin: "top left" } : { inset: 0, height: "100dvh" }) : { height: "calc(100dvh - 12rem)", minHeight: 420 }}>
-    {!full && extract && range && <div className="pb-2 text-xs font-bold text-muted">Pages {range[0]} to {range[1]} from {extract.name}</div>}
+  const ui = (<div ref={wrap} className={full ? "fixed z-[70] bg-neutral-900 flex flex-col" : "flex flex-col"} style={full ? (rot ? { top: 0, left: "100vw", width: "100dvh", height: "100vw", transform: "rotate(90deg)", transformOrigin: "top left" } : { top: 0, left: 0, width: "100vw", height: "100dvh", overflow: "hidden" }) : { height: "calc(100dvh - 12rem)", minHeight: 420 }}>
+    {!full && extract && range && <div className="pb-2 text-xs font-bold text-muted">{range.length} page{range.length === 1 ? "" : "s"} from {extract.name}</div>}
     {!full && <div className="flex items-center gap-1.5 pb-2 overflow-x-auto">{tools(false)}<span className="flex-1" /><IB label="Full screen" d={D.full} onClick={toggleFull} /></div>}
     <div className="relative flex-1 min-h-0">
       <div ref={scroller} data-scroller="1" className={`absolute inset-0 overflow-auto bg-neutral-200 ${full ? "" : "rounded-2xl"}`} style={{ touchAction: "pan-x pan-y", padding: full ? 0 : 8, paddingTop: full ? "env(safe-area-inset-top)" : 8, paddingBottom: full ? "env(safe-area-inset-bottom)" : 8 }} onTouchStart={onTS} onTouchMove={onTM} onTouchEnd={onTE} onClick={() => { if (full) { if (show) setShow(false); else peek(); } }} aria-label={label}>

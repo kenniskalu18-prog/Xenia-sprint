@@ -1,6 +1,6 @@
 const fs = require("fs"), path = require("path");
 const { chromium } = require("playwright");
-const decks = [...require("./decks.js"), ...require("./decks2.js")]; const EX = require("./extra.js"), PR = require("./prose.js"); for (const d of decks) { d.slides.push(...(EX[d.slug] || [])); const pr = (PR[d.slug] || []).map((x, i) => ({ ...x, img: undefined })); d.slides.unshift(...pr); }
+const decks = [...require("./decks.js"), ...require("./decks2.js")]; const EX = require("./extra.js"), MORE = require("./more.js"), PR = require("./prose.js"); for (const d of decks) { d.slides.push(...(EX[d.slug] || []), ...(MORE[d.slug] || [])); const pr = (PR[d.slug] || []).map((x, i) => ({ ...x, img: undefined })); d.slides.unshift(...pr); }
 const ROOT = "/home/user/Xenia-sprint", IMG = ROOT + "/private-assets/lessons", OUT = ROOT + "/public/own";
 fs.mkdirSync(OUT, { recursive: true });
 const font = (pkg, file, fam, w) => `@font-face{font-family:'${fam}';font-weight:${w};src:url(data:font/woff2;base64,${fs.readFileSync(`node_modules/@fontsource/${pkg}/files/${file}`).toString("base64")}) format('woff2')}`;
@@ -82,8 +82,8 @@ function slideHtml(d, s, i, n, cover) {
     // flag any slide whose content overflows its area
     const bad = await p.evaluate(() => [...document.querySelectorAll(".s")].map((s, i) => { const top = s.getBoundingClientRect().top; const lim = top + 637; return [...s.querySelectorAll(".col > *,.fig > *")].some((e) => e.getBoundingClientRect().bottom > lim) ? i + 1 : 0; }).filter(Boolean));
     if (bad.length) console.log("OVERFLOW", d.slug, bad.join(","));
-    await p.pdf({ path: `${OUT}/${d.slug}-v2.pdf`, width: "1280px", height: "720px", printBackground: true });
-    await (await p.$(".s")).screenshot({ path: `${OUT}/${d.slug}-v2.jpg`, type: "jpeg", quality: 82 });
+    await p.pdf({ path: `${OUT}/${d.slug}-v3.pdf`, width: "1280px", height: "720px", printBackground: true });
+    await (await p.$(".s")).screenshot({ path: `${OUT}/${d.slug}-v3.jpg`, type: "jpeg", quality: 82 });
     if (process.env.SHOTS) { const els = await p.$$(".s"); for (let i = 0; i < els.length; i++) await els[i].screenshot({ path: `${process.env.SHOTS}/${d.slug}-${i + 1}.png` }); }
     await p.close();
   }

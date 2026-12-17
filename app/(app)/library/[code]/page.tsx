@@ -4,7 +4,7 @@ import { requireUser } from "@/lib/session";
 import { LibraryView, type LibItem } from "@/components/LibraryView";
 import { moduleCover } from "@/lib/moduleArt";
 import { blockedIds } from "@/lib/driveProbe";
-import { OWN_DECKS, OWN_KEY, BOOKS, BOOK_WORDS } from "@/lib/ownSlides";
+import { OWN_DECKS, OWN_KEY, BOOKS, BOOK_WORDS, DEAD_TITLE } from "@/lib/ownSlides";
 
 export const metadata = { title: "Library" };
 type Slide = { id: string; title: string; kind?: "slides" | "textbook"; note?: string; page?: number };
@@ -61,12 +61,12 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
     map.set(`slides-${o.id}`, { key: `slides-${o.id}`, kind: "slides", title: o.title, id: o.id, topic: home ? (home.title as string) : o.topic, sort: home ? (home.position as number) + 0.7 + (oi++) * 0.001 : o.sort, where: "", blurb: o.sub, fallback: fb(home ? (home.thumb as string | null) : null) });
   }
   // Textbook pages on each topic, found by searching the class textbook, shown beside the slides.
-  const bk = BOOKS[code];
-  if (bk) for (const [topic, words] of Object.entries(BOOK_WORDS)) {
+  for (const [bi, bk] of (BOOKS[code] ?? []).entries()) for (const [topic, words] of Object.entries(BOOK_WORDS)) {
     const re = OWN_KEY[topic]; const home = re ? [...(lessons ?? [])].find((l) => re.test(l.title as string) && (!/bone/i.test(l.title as string) || /bone|clavicle|scapula|humer/.test(re.source))) : undefined;
     if (!home) continue;
-    map.set(`slides-bk-${topic}`, { key: `slides-bk-${topic}`, kind: "slides", title: `${topic}: textbook pages`, id: bk.id, topic: home.title as string, sort: (home.position as number) + 0.9, where: "", blurb: `From ${bk.name}`, x: words.join(","), n: bk.name, fallback: fb(home.thumb as string | null) });
+    map.set(`slides-bk-${bi}-${topic}`, { key: `slides-bk-${bi}-${topic}`, kind: "slides", title: `${topic}: ${bk.name}`, id: bk.id, topic: home.title as string, sort: (home.position as number) + 0.9 + bi * 0.01, where: "", blurb: `Textbook pages from ${bk.name}`, x: words.join(","), n: bk.name, fallback: fb(home.thumb as string | null) });
   }
+  for (const [k, v] of [...map]) if (DEAD_TITLE.test(v.title)) map.delete(k);
   // Anything a learner could not open is left out.
   const blocked = await blockedIds([...map.values()].filter((i) => i.kind !== "video" && !i.id.startsWith("own-")).map((i) => i.id));
   for (const [k, v] of [...map]) if (v.kind !== "video" && !v.id.startsWith("own-") && blocked.has(v.id)) map.delete(k);

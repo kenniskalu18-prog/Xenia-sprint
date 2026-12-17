@@ -2,7 +2,7 @@
 export type OwnDeck = { id: string; module: string; topic: string; title: string; sub: string; sort: number };
 export const OWN_DECKS: OwnDeck[] = [
  {
-  "id": "own-brachial-roots-v2",
+  "id": "own-brachial-roots-v3",
   "module": "ANA 201a",
   "topic": "Brachial plexus",
   "title": "Brachial plexus: roots to branches",
@@ -10,7 +10,7 @@ export const OWN_DECKS: OwnDeck[] = [
   "sort": 5000
  },
  {
-  "id": "own-brachial-nerves-v2",
+  "id": "own-brachial-nerves-v3",
   "module": "ANA 201a",
   "topic": "Brachial plexus",
   "title": "The five terminal nerves",
@@ -18,7 +18,7 @@ export const OWN_DECKS: OwnDeck[] = [
   "sort": 5001
  },
  {
-  "id": "own-brachial-injuries-v2",
+  "id": "own-brachial-injuries-v3",
   "module": "ANA 201a",
   "topic": "Brachial plexus",
   "title": "Brachial plexus injuries",
@@ -26,7 +26,7 @@ export const OWN_DECKS: OwnDeck[] = [
   "sort": 5002
  },
  {
-  "id": "own-cubital-boundaries-v2",
+  "id": "own-cubital-boundaries-v3",
   "module": "ANA 201a",
   "topic": "Elbow and cubital fossa",
   "title": "Cubital fossa: boundaries and contents",
@@ -34,7 +34,7 @@ export const OWN_DECKS: OwnDeck[] = [
   "sort": 5003
  },
  {
-  "id": "own-cubital-veins-v2",
+  "id": "own-cubital-veins-v3",
   "module": "ANA 201a",
   "topic": "Elbow and cubital fossa",
   "title": "Veins of the arm and venepuncture",
@@ -42,7 +42,7 @@ export const OWN_DECKS: OwnDeck[] = [
   "sort": 5004
  },
  {
-  "id": "own-elbow-joint-v2",
+  "id": "own-elbow-joint-v3",
   "module": "ANA 201a",
   "topic": "Elbow and cubital fossa",
   "title": "The elbow joint",
@@ -50,7 +50,7 @@ export const OWN_DECKS: OwnDeck[] = [
   "sort": 5005
  },
  {
-  "id": "own-axilla-walls-v2",
+  "id": "own-axilla-walls-v3",
   "module": "ANA 201a",
   "topic": "Axilla",
   "title": "Axilla: shape and walls",
@@ -58,7 +58,7 @@ export const OWN_DECKS: OwnDeck[] = [
   "sort": 5006
  },
  {
-  "id": "own-axilla-contents-v2",
+  "id": "own-axilla-contents-v3",
   "module": "ANA 201a",
   "topic": "Axilla",
   "title": "Contents of the axilla",
@@ -66,7 +66,7 @@ export const OWN_DECKS: OwnDeck[] = [
   "sort": 5007
  },
  {
-  "id": "own-axillary-artery-v2",
+  "id": "own-axillary-artery-v3",
   "module": "ANA 201a",
   "topic": "Axilla",
   "title": "Axillary artery",
@@ -74,7 +74,7 @@ export const OWN_DECKS: OwnDeck[] = [
   "sort": 5008
  },
  {
-  "id": "own-forearm-compartments-v2",
+  "id": "own-forearm-compartments-v3",
   "module": "ANA 201a",
   "topic": "Forearm, wrist and hand",
   "title": "Forearm compartments",
@@ -82,7 +82,7 @@ export const OWN_DECKS: OwnDeck[] = [
   "sort": 5009
  },
  {
-  "id": "own-carpal-tunnel-v2",
+  "id": "own-carpal-tunnel-v3",
   "module": "ANA 201a",
   "topic": "Forearm, wrist and hand",
   "title": "Carpal tunnel",
@@ -90,7 +90,7 @@ export const OWN_DECKS: OwnDeck[] = [
   "sort": 5010
  },
  {
-  "id": "own-wrist-fractures-v2",
+  "id": "own-wrist-fractures-v3",
   "module": "ANA 201a",
   "topic": "Forearm, wrist and hand",
   "title": "Wrist bones and fractures",
@@ -98,7 +98,7 @@ export const OWN_DECKS: OwnDeck[] = [
   "sort": 5011
  },
  {
-  "id": "own-femoral-triangle-v2",
+  "id": "own-femoral-triangle-v3",
   "module": "ANA 201b",
   "topic": "Femoral region",
   "title": "Femoral triangle",
@@ -106,7 +106,7 @@ export const OWN_DECKS: OwnDeck[] = [
   "sort": 5012
  },
  {
-  "id": "own-femoral-canal-hernia-v2",
+  "id": "own-femoral-canal-hernia-v3",
   "module": "ANA 201b",
   "topic": "Femoral region",
   "title": "Femoral sheath, canal and hernia",
@@ -114,7 +114,7 @@ export const OWN_DECKS: OwnDeck[] = [
   "sort": 5013
  },
  {
-  "id": "own-adductor-canal-profunda-v2",
+  "id": "own-adductor-canal-profunda-v3",
   "module": "ANA 201b",
   "topic": "Femoral region",
   "title": "Adductor canal and profunda femoris",
@@ -122,7 +122,7 @@ export const OWN_DECKS: OwnDeck[] = [
   "sort": 5014
  },
  {
-  "id": "own-lower-limb-arteries-v2",
+  "id": "own-lower-limb-arteries-v3",
   "module": "ANA 201b",
   "topic": "Vessels of the lower limb",
   "title": "Arteries of the lower limb",
@@ -130,7 +130,7 @@ export const OWN_DECKS: OwnDeck[] = [
   "sort": 5015
  },
  {
-  "id": "own-lower-limb-veins-v2",
+  "id": "own-lower-limb-veins-v3",
   "module": "ANA 201b",
   "topic": "Vessels of the lower limb",
   "title": "Veins of the lower limb",
@@ -138,7 +138,7 @@ export const OWN_DECKS: OwnDeck[] = [
   "sort": 5016
  },
  {
-  "id": "own-lower-limb-lymph-v2",
+  "id": "own-lower-limb-lymph-v3",
   "module": "ANA 201b",
   "topic": "Vessels of the lower limb",
   "title": "Lymph drainage and anastomoses",
@@ -146,7 +146,7 @@ export const OWN_DECKS: OwnDeck[] = [
   "sort": 5017
  },
  {
-  "id": "own-clavicle-v2",
+  "id": "own-clavicle-v3",
   "module": "ANA 201a",
   "topic": "Clavicle",
   "title": "The clavicle",
@@ -154,7 +154,7 @@ export const OWN_DECKS: OwnDeck[] = [
   "sort": 5018
  },
  {
-  "id": "own-scapula-v2",
+  "id": "own-scapula-v3",
   "module": "ANA 201a",
   "topic": "Scapula",
   "title": "The scapula",
@@ -162,7 +162,7 @@ export const OWN_DECKS: OwnDeck[] = [
   "sort": 5019
  },
  {
-  "id": "own-humerus-v2",
+  "id": "own-humerus-v3",
   "module": "ANA 201a",
   "topic": "Humerus",
   "title": "The humerus",
@@ -170,7 +170,7 @@ export const OWN_DECKS: OwnDeck[] = [
   "sort": 5020
  },
  {
-  "id": "own-forearm-bones-v2",
+  "id": "own-forearm-bones-v3",
   "module": "ANA 201a",
   "topic": "Bones of the forearm and hand",
   "title": "Bones of the forearm",
@@ -178,7 +178,7 @@ export const OWN_DECKS: OwnDeck[] = [
   "sort": 5021
  },
  {
-  "id": "own-hand-bones-v2",
+  "id": "own-hand-bones-v3",
   "module": "ANA 201a",
   "topic": "Bones of the forearm and hand",
   "title": "Bones and joints of the hand",
@@ -186,7 +186,7 @@ export const OWN_DECKS: OwnDeck[] = [
   "sort": 5022
  },
  {
-  "id": "own-shoulder-muscles-v2",
+  "id": "own-shoulder-muscles-v3",
   "module": "ANA 201a",
   "topic": "Shoulder and pectoral region",
   "title": "Muscles of the shoulder",
@@ -194,7 +194,7 @@ export const OWN_DECKS: OwnDeck[] = [
   "sort": 5023
  },
  {
-  "id": "own-pectoral-region-v2",
+  "id": "own-pectoral-region-v3",
   "module": "ANA 201a",
   "topic": "Shoulder and pectoral region",
   "title": "Pectoral region and the breast",
@@ -202,7 +202,7 @@ export const OWN_DECKS: OwnDeck[] = [
   "sort": 5024
  },
  {
-  "id": "own-intro-anatomy-v2",
+  "id": "own-intro-anatomy-v3",
   "module": "ANA 201a",
   "topic": "Introduction",
   "title": "Introduction to human anatomy",
@@ -215,10 +215,16 @@ export const OWN_DECKS: OwnDeck[] = [
 export const OWN_KEY: Record<string, RegExp> = { "Clavicle": /clavicle/i, "Scapula": /scapula/i, "Humerus": /humer/i, "Bones of the forearm and hand": /bones.*(forearm|hand)|(forearm|hand).*bones/i, "Shoulder and pectoral region": /shoulder|pectoral|breast/i, "Introduction": /^(start here|introduc|human anatomy|anatomical)/i, "Brachial plexus": /brachial|plexus/i, "Elbow and cubital fossa": /cubital|elbow/i, "Axilla": /axill/i, "Forearm, wrist and hand": /forearm|wrist|hand|carpal/i, "Femoral region": /femoral|thigh|adductor/i, "Vessels of the lower limb": /vessel|artery|arteries|vein|lymph/i };
 
 /** Pages of a class textbook that cover a topic. The reader finds them by searching the book, so no page numbers are stored. */
-export const BOOKS: Record<string, { id: string; name: string }> = { "ANA 201a": { id: "1Bfw9WEgBVRg7rV7BSsA4a-VPERc2DZWb", name: "Adel Bondok, Upper Limb" } };
+export const BOOKS: Record<string, { id: string; name: string }[]> = { "ANA 201a": [
+  { id: "1Bfw9WEgBVRg7rV7BSsA4a-VPERc2DZWb", name: "Adel Bondok, Upper Limb" },
+  { id: "1c6SGrCzuUStTDqfZL-vJFnG7DKpp0ef5", name: "Moore, Clinically Oriented Anatomy" },
+  { id: "1Rb_2O52cBpTufwxslORfN_2Yp6rAikeZ", name: "Textbook of Anatomy: Upper Limb and Thorax" },
+] };
+/** Slides that were never openable and are removed everywhere. */
+export const DEAD_TITLE = /^human anatomy:?\s*(an\s+)?introduction/i;
 export const BOOK_WORDS: Record<string, string[]> = {
-  "Introduction": ["anatomical position", "anatomical planes", "median plane"], "Clavicle": ["clavicle", "collar bone"], "Scapula": ["scapula"], "Humerus": ["humerus"],
-  "Bones of the forearm and hand": ["radius", "ulna", "metacarpal"], "Shoulder and pectoral region": ["rotator cuff", "supraspinatus", "pectoralis"],
-  "Brachial plexus": ["brachial plexus"], "Elbow and cubital fossa": ["cubital fossa", "elbow joint"], "Axilla": ["axilla", "axillary artery"],
-  "Forearm, wrist and hand": ["carpal tunnel", "flexor retinaculum", "forearm"],
+  "Introduction": ["anatomical position", "anatomical planes", "terminology", "median plane"], "Clavicle": ["clavicle", "collar bone"], "Scapula": ["scapula"], "Humerus": ["humerus"],
+  "Bones of the forearm and hand": ["radius", "ulna", "bones of the forearm", "metacarpal"], "Shoulder and pectoral region": ["pectoral region", "pectoralis", "rotator cuff", "shoulder"],
+  "Brachial plexus": ["brachial plexus"], "Elbow and cubital fossa": ["cubital fossa", "elbow"], "Axilla": ["axilla", "axillary"],
+  "Forearm, wrist and hand": ["carpal tunnel", "forearm", "wrist", "flexor retinaculum"],
 };
