@@ -27,6 +27,9 @@ function Video({ v }: { v: Sec["videos"][number] }) {
 
 function SlideLink({ x }: { x: NonNullable<Sec["slides"]>[number] }) {
   const book = x.kind === "textbook";
+  const [gone, setGone] = useState(false);
+  useEffect(() => { if (x.x) try { setGone(!!localStorage.getItem(`xs-miss:${x.id}:${x.x}`)); } catch { /* ignore */ } }, [x.id, x.x]);
+  if (gone) return null;
   return (<a className="slide-card" onClick={(e) => { const a = e.currentTarget; if (!a.href.includes("&b=")) a.href += `&b=${encodeURIComponent(location.pathname + location.search)}`; }} href={`/view?k=${book ? "textbook" : "slides"}${x.x ? `&x=${encodeURIComponent(x.x)}&n=${encodeURIComponent(x.n ?? "")}` : ""}&id=${encodeURIComponent(x.id)}${x.page ? `&p=${x.page}` : ""}`}>
     <span className={`slide-thumb ${book ? "book" : ""}`} aria-hidden>{book ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={`/api/thumb/${x.id}`} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover" }} onError={(e) => { e.currentTarget.style.display = "none"; }} /> : <><span className="slide-ico">SLIDES</span><span className="slide-lines"><i /><i /><i /></span></>}</span>
     <span className="min-w-0 flex-1"><span className="block text-sm font-black leading-snug">{x.title}{book && x.page ? `, page ${x.page}` : ""}</span>

@@ -35,7 +35,11 @@ function Thumb({ it }: { it: LibItem }) {
   </span>);
 }
 
-export function LibraryView({ items, code }: { items: LibItem[]; code: string }) {
+export function LibraryView({ items: all, code }: { items: LibItem[]; code: string }) {
+  // Textbook pages that a book turned out not to have are left out from then on.
+  const [miss, setMiss] = useState<Set<string>>(new Set());
+  useEffect(() => { const m = new Set<string>(); for (const i of all) if (i.x) { try { if (localStorage.getItem(`xs-miss:${i.id}:${i.x}`)) m.add(i.key); } catch { /* ignore */ } } setMiss(m); }, [all]);
+  const items = useMemo(() => all.filter((i) => !miss.has(i.key)), [all, miss]);
   const [tab, setTab] = useState<"slides" | "textbook" | "video">("slides");
   const [q, setQ] = useState("");
   const [hide, setHide] = useState(false);

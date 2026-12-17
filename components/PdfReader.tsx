@@ -120,7 +120,7 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
         const ck = `xs-ext2:${id}:${extract.words.join(",")}`; let r: number[] | null = null;
         try { r = JSON.parse(localStorage.getItem(ck) ?? "null"); } catch { /* none */ }
         if (!r) { r = await findPages(d, extract.words, (p) => { if (!dead) setScan(p); }); if (r) try { localStorage.setItem(ck, JSON.stringify(r)); } catch { /* full */ } }
-        if (!dead) { if (r) setRange(r); else setMissing(true); }
+        if (!dead) { if (r) setRange(r); else { setMissing(true); try { localStorage.setItem(`xs-miss:${id}:${extract.words.join(",")}`, "1"); } catch { /* full */ } } }
       }
       if (!dead) setDoc(d);
     }).catch(() => { if (!dead) setErr(true); }); return () => { dead = true; }; }, [id]);
