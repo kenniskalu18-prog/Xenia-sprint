@@ -1,0 +1,46 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { requireUser } from "@/lib/session";
+import { LibraryView, type LibItem } from "@/components/LibraryView";
+import { moduleCover } from "@/lib/moduleArt";
+
+export const metadata = { title: "Library" };
+type Slide = { id: string; title: string; kind?: "slides" | "textbook"; note?: string; page?: number };
+type Vid = { id: string; title: string; channel?: string };
+
+export default async function ModuleLibrary({ params }: { params: Promise<{ code: string }> }) {
+  const code = decodeURIComponent((await params).code);
+  const { sb } = await requireUser();
+  const { data: mod } = await sb.from("modules").select("id,code,title").eq("code", code).maybeSingle();
+  if (!mod) notFound();
+  const { data: lessons } = await sb.from("lessons").select("id,title,position,thumb").eq("module_id", mod.id).eq("status", "published").order("position");
+  const ids = (lessons ?? []).map((l) => l.id as string);
+  const [{ data: secs }, { data: extra }] = await Promise.all([
+    sb.from("lesson_sections").select("lesson_id,position,title,slides,videos").in("lesson_id", ids).order("position"),
+    sb.from("library_items").select("kind,drive_id,title,topic,sort,keywords,blurb").eq("module_code", code),
+  ]);
+  const les = new Map((lessons ?? []).map((l) => [l.id as string, l]));
+  const cover = (lessons ?? []).find((l) => l.thumb)?.thumb as string | undefined;
+  const fb = (t?: string | null) => t ? `/media/${t}` : cover ? `/media/${cover}` : moduleCover(code, "mbbs");
+  const map = new Map<string, LibItem>();
+  const upsert = (it: LibItem) => { const ex = map.get(it.key); if (!ex) { map.set(it.key, it); return it; } if (!ex.where.includes(it.where)) ex.where += (ex.where ? "; " : "") + it.where; return ex; };
+  for (const s of secs ?? []) {
+    const l = les.get(s.lesson_id as string); if (!l) continue;
+    for (const x of (s.slides as Slide[]) ?? []) {
+      const kind = x.kind === "textbook" ? "textbook" : "slides";
+      const it = upsert({ key: `${kind}-${x.id}`, kind, title: x.title, id: x.id, topic: l.title as string, sort: l.position as number, where: l.title as string, fallback: fb(l.thumb as string | null) });
+      if (kind === "textbook" && x.page) { it.pages = [...(it.pages ?? []), { label: l.title as string, page: x.page }]; it.topic = "Textbooks"; it.sort = 0; }
+    }
+    for (const v of (s.videos as Vid[]) ?? []) upsert({ key: `video-${v.id}`, kind: "video", title: v.title, id: v.id, topic: l.title as string, sort: l.position as number, where: l.title as string, channel: v.channel, fallback: fb(l.thumb as string | null) });
+  }
+  for (const e of extra ?? []) {
+    const k = `${e.kind}-${e.drive_id}`;
+    if (e.kind === "textbook") { const it = upsert({ key: k, kind: "textbook", title: e.title as string, id: e.drive_id as string, topic: "Textbooks", sort: 0, where: "", blurb: e.blurb as string }); it.blurb = it.blurb ?? (e.blurb as string); it.title = e.title as string; it.sort = e.sort as number; }
+    else if (!map.has(k)) map.set(k, { key: k, kind: "slides", title: e.title as string, id: e.drive_id as string, topic: e.topic as string, sort: e.sort as number, where: e.keywords as string, fallback: fb(null) });
+  }
+  const items = [...map.values()].map((i) => i.kind === "textbook" ? { ...i, topic: "Textbooks", pages: i.pages?.sort((a, b) => a.page - b.page) } : i);
+  return (<>
+    <header><Link href="/library" className="text-sm font-black text-info">← Libraries</Link><h1 className="text-2xl font-black">{mod.code} library</h1><p className="text-sm font-semibold text-muted">{mod.title}</p></header>
+    <LibraryView items={items} />
+  </>);
+}

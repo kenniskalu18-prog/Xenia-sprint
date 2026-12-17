@@ -10,7 +10,7 @@ const items: { href: string; label: string; icon: IconName }[] = [
   { href: "/learn", label: "Learn", icon: "learn" },
   { href: "/compete", label: "Compete", icon: "compete" },
   { href: "/atlas", label: "Atlas", icon: "atlas" },
-  { href: "/library", label: "Library", icon: "book" },
+  { href: "/library", label: "Library", icon: "library" },
   { href: "/achievements", label: "Badges", icon: "badges" },
   { href: "/profile", label: "Profile", icon: "profile" },
 ];

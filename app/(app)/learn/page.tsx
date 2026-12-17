@@ -82,8 +82,7 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
                       <h2 className="mod-hero-title">{activeMod.title}</h2>
                       <div className="mod-hero-prog" role="progressbar" aria-label="Module progress" aria-valuenow={mdone} aria-valuemin={0} aria-valuemax={mtot}><span style={{ width: `${mtot ? (mdone / mtot) * 100 : 0}%` }} /></div>
                       <div className="mod-hero-count">{mdone} of {mtot} lessons</div>
-                      <Link href={`/learn?c=${course.slug}&s=${activeMod.semester}`} className="mod-hero-btn"><Icon name="book" size={18} />All modules</Link>
-                      <Link href="/library" className="mod-hero-btn"><Icon name="book" size={18} />Library</Link>
+                      <Link href={`/library/${encodeURIComponent(activeMod.code)}`} className="mod-hero-btn"><Icon name="library" size={18} />Library</Link>
                     </div>
                     <div className="mod-hero-art" aria-hidden>
                       {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -1,45 +1,61 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
-export type LibItem = { key: string; kind: "slides" | "textbook" | "video"; title: string; id: string; module: string; topic: string; sort: number; where: string; note?: string; channel?: string };
+export type LibItem = { key: string; kind: "slides" | "textbook" | "video"; title: string; id: string; topic: string; sort: number; where: string; blurb?: string; channel?: string; fallback?: string; pages?: { label: string; page: number }[] };
 const TABS = [["slides", "Slides"], ["textbook", "Textbooks"], ["video", "Videos"]] as const;
+const href = (it: LibItem, page?: number) => it.kind === "video" ? `https://www.youtube.com/watch?v=${it.id}` : `https://drive.google.com/file/d/${it.id}/view${page ? `#page=${page}` : ""}`;
 
 function Thumb({ it }: { it: LibItem }) {
-  const [bad, setBad] = useState(false);
-  const src = it.kind === "video" ? `https://i.ytimg.com/vi/${it.id}/mqdefault.jpg` : `https://drive.google.com/thumbnail?id=${it.id}&sz=w400`;
+  const first = it.kind === "video" ? `https://i.ytimg.com/vi/${it.id}/mqdefault.jpg` : `https://drive.google.com/thumbnail?id=${it.id}&sz=w400`;
+  const srcs = [first, ...(it.fallback ? [it.fallback] : [])];
+  const [i, setI] = useState(0);
+  const label = it.kind === "video" ? "VIDEO" : it.kind === "textbook" ? "BOOK" : "SLIDES";
   return (<span className={`lib-thumb ${it.kind}`}>
-    {!bad && /* eslint-disable-next-line @next/next/no-img-element */ <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBad(true)} />}
-    <span className="lib-badge">{it.kind === "video" ? "VIDEO" : it.kind === "textbook" ? "BOOK" : "SLIDES"}</span>
+    {i < srcs.length && /* eslint-disable-next-line @next/next/no-img-element */ <img src={srcs[i]} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setI(i + 1)} />}
+    <span className="lib-badge">{label}</span>
   </span>);
 }
-const href = (it: LibItem) => it.kind === "video" ? `https://www.youtube.com/watch?v=${it.id}` : `https://drive.google.com/file/d/${it.id}/view`;
 
 export function LibraryView({ items }: { items: LibItem[] }) {
   const [tab, setTab] = useState<"slides" | "textbook" | "video">("slides");
   const [q, setQ] = useState("");
-  const [mod, setMod] = useState("all");
+  const [hide, setHide] = useState(false);
+  const last = useRef(0); const timer = useRef<ReturnType<typeof setTimeout> | null>(null); const focused = useRef(false);
+  useEffect(() => {
+    const onScroll = () => {
+      const y = window.scrollY; const down = y > last.current + 4 && y > 140; last.current = y;
+      if (down && !focused.current) setHide(true);
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = setTimeout(() => setHide(false), 350);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => { window.removeEventListener("scroll", onScroll); if (timer.current) clearTimeout(timer.current); };
+  }, []);
   const counts = useMemo(() => ({ slides: items.filter((i) => i.kind === "slides").length, textbook: items.filter((i) => i.kind === "textbook").length, video: items.filter((i) => i.kind === "video").length }), [items]);
-  const mods = useMemo(() => [...new Set(items.filter((i) => i.kind === tab).map((i) => i.module))].sort(), [items, tab]);
   const shown = useMemo(() => {
     const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-    return items.filter((i) => i.kind === tab && (mod === "all" || i.module === mod) && words.every((w) => `${i.title} ${i.topic} ${i.where} ${i.module} ${i.note ?? ""} ${i.channel ?? ""}`.toLowerCase().includes(w)))
-      .sort((a, b) => a.module.localeCompare(b.module) || a.sort - b.sort || a.title.localeCompare(b.title));
-  }, [items, tab, q, mod]);
-  const groups = useMemo(() => { const g: { head: string; list: LibItem[] }[] = []; for (const i of shown) { const h = `${i.module} · ${i.topic}`; const last = g[g.length - 1]; if (last && last.head === h) last.list.push(i); else g.push({ head: h, list: [i] }); } return g; }, [shown]);
+    return items.filter((i) => i.kind === tab && words.every((w) => `${i.title} ${i.topic} ${i.where} ${i.blurb ?? ""} ${i.channel ?? ""} ${(i.pages ?? []).map((p) => p.label).join(" ")}`.toLowerCase().includes(w)))
+      .sort((a, b) => a.sort - b.sort || a.title.localeCompare(b.title));
+  }, [items, tab, q]);
+  const groups = useMemo(() => { const g: { head: string; list: LibItem[] }[] = []; for (const i of shown) { const last = g[g.length - 1]; if (last && last.head === i.topic) last.list.push(i); else g.push({ head: i.topic, list: [i] }); } return g; }, [shown]);
   return (<div className="space-y-4">
-    <div className="lib-tabs" role="tablist">{TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => { setTab(k); setMod("all"); }}>{l}<span>{counts[k]}</span></button>)}</div>
-    <input className="input" type="search" placeholder={tab === "video" ? "Search videos by title, topic or channel" : tab === "textbook" ? "Search textbooks" : "Search slides by name, topic or keyword"} value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search the library" />
-    {mods.length > 1 && <div className="flex gap-2 overflow-x-auto pb-1">{["all", ...mods].map((m) => <button key={m} className={`lib-chip ${mod === m ? "on" : ""}`} onClick={() => setMod(m)}>{m === "all" ? "All modules" : m}</button>)}</div>}
+    <div className={`lib-sticky ${hide ? "away" : ""}`}>
+      <div className="lib-tabs" role="tablist">{TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}<span>{counts[k]}</span></button>)}</div>
+      <input className="input" type="search" placeholder={tab === "video" ? "Search videos" : tab === "textbook" ? "Search textbooks" : "Search slides"} value={q} onChange={(e) => setQ(e.target.value)} onFocus={() => { focused.current = true; }} onBlur={() => { focused.current = false; }} aria-label="Search the library" />
+    </div>
     {groups.length === 0 && <p className="text-center text-muted font-bold py-8">Nothing matches. Try another word.</p>}
     {groups.map((g) => (<section key={g.head} className="space-y-2">
       <h2 className="lib-head">{g.head}</h2>
       <div className="grid gap-2 sm:grid-cols-2">{g.list.map((i) => (
-        <a key={i.key} href={href(i)} target="_blank" rel="noopener noreferrer" className="lib-card">
-          <Thumb it={i} />
-          <span className="min-w-0 flex-1"><span className="block font-black leading-snug text-sm">{i.title}</span>
-            <span className="block text-xs font-semibold text-muted leading-snug mt-0.5">{i.kind === "video" && i.channel ? `${i.channel} · ` : ""}{i.where}</span>
-            {i.note && <span className="block text-xs font-semibold text-muted">{i.note}</span>}
-            <span className="block text-xs font-black text-info mt-1">Open →</span></span>
-        </a>))}</div></section>))}
+        <div key={i.key} className="lib-card !block">
+          <a href={href(i)} target="_blank" rel="noopener noreferrer" className="flex gap-3 items-center">
+            <Thumb it={i} />
+            <span className="min-w-0 flex-1"><span className="block font-black leading-snug text-sm">{i.title}</span>
+              {(i.blurb || i.channel) && <span className="block text-xs font-semibold text-muted leading-snug mt-0.5 line-clamp-2">{i.blurb ?? i.channel}</span>}
+              <span className="block text-xs font-black text-info mt-1">Open →</span></span>
+          </a>
+          {i.pages && i.pages.length > 0 && <details className="mt-2"><summary className="text-xs font-black cursor-pointer text-muted">Pages to study ({i.pages.length})</summary>
+            <ul className="mt-1 text-xs divide-y divide-line">{i.pages.map((p) => <li key={p.label + p.page}><a className="flex justify-between gap-3 py-1.5 font-bold" href={href(i, p.page)} target="_blank" rel="noopener noreferrer"><span>{p.label}</span><span className="text-info whitespace-nowrap">p. {p.page}</span></a></li>)}</ul></details>}
+        </div>))}</div></section>))}
   </div>);
 }

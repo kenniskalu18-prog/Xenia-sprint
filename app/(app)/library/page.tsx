@@ -1,32 +1,15 @@
+import Link from "next/link";
 import { requireUser } from "@/lib/session";
-import { LibraryView, type LibItem } from "@/components/LibraryView";
+import { Icon } from "@/components/Icons";
 
 export const metadata = { title: "Library" };
-type Slide = { id: string; title: string; kind?: "slides" | "textbook"; note?: string; page?: number };
-type Vid = { id: string; title: string; channel?: string };
-export default async function Library() {
+export default async function LibraryHome() {
   const { sb } = await requireUser();
-  const [{ data: mods }, { data: lessons }, { data: secs }, { data: extra }] = await Promise.all([
-    sb.from("modules").select("id,code"),
-    sb.from("lessons").select("id,title,position,module_id").eq("status", "published"),
-    sb.from("lesson_sections").select("lesson_id,position,title,slides,videos").order("position"),
-    sb.from("library_items").select("kind,drive_id,title,module_code,topic,sort,keywords"),
-  ]);
-  const code = new Map((mods ?? []).map((m) => [m.id as string, m.code as string]));
-  const les = new Map((lessons ?? []).map((l) => [l.id as string, l]));
-  const map = new Map<string, LibItem>();
-  const add = (it: LibItem, where: string) => { const ex = map.get(it.key); if (!ex) map.set(it.key, { ...it, where }); else if (!ex.where.includes(where)) ex.where += `; ${where}`; };
-  for (const s of secs ?? []) {
-    const l = les.get(s.lesson_id as string); if (!l) continue;
-    const m = code.get(l.module_id as string) ?? "";
-    const where = `${l.title}: ${s.title}`;
-    for (const x of (s.slides as Slide[]) ?? []) { const kind = x.kind === "textbook" ? "textbook" : "slides"; add({ key: `${kind}-${x.id}`, kind, title: x.title, id: x.id, module: m, topic: l.title as string, sort: l.position as number, where: "", note: kind === "textbook" ? x.note : undefined }, where); }
-    for (const v of (s.videos as Vid[]) ?? []) add({ key: `video-${v.id}`, kind: "video", title: v.title, id: v.id, module: m, topic: l.title as string, sort: l.position as number, where: "", channel: v.channel }, where);
-  }
-  for (const e of extra ?? []) { const k = `${e.kind}-${e.drive_id}`; if (!map.has(k)) map.set(k, { key: k, kind: e.kind as "slides" | "textbook", title: e.title as string, id: e.drive_id as string, module: e.module_code as string, topic: e.topic as string, sort: e.sort as number, where: e.keywords as string }); else { const ex = map.get(k)!; ex.where += `; ${e.keywords}`; } }
-  const items = [...map.values()].map((i) => ({ ...i, where: i.where.replace(/^; /, "") }));
+  const [{ data: mods }, { data: lessons }] = await Promise.all([sb.from("modules").select("id,code,title"), sb.from("lessons").select("module_id").eq("status", "published")]);
+  const count = new Map<string, number>(); for (const l of lessons ?? []) count.set(l.module_id as string, (count.get(l.module_id as string) ?? 0) + 1);
+  const list = (mods ?? []).filter((m) => (count.get(m.id as string) ?? 0) > 0 && /^ANA/i.test(m.code as string)).sort((a, b) => String(a.code).localeCompare(String(b.code)));
   return (<>
-    <header><h1 className="text-2xl font-black">Library</h1><p className="text-sm font-semibold text-muted">All slides, textbooks and videos in one place, arranged by module and topic. Search by name or keyword.</p></header>
-    <LibraryView items={items} />
+    <header><h1 className="text-2xl font-black">Library</h1><p className="text-sm font-semibold text-muted">Pick a module. Each one has its own slides, textbooks and videos.</p></header>
+    <ul className="grid gap-3 sm:grid-cols-2">{list.map((m) => <li key={m.id as string}><Link href={`/library/${encodeURIComponent(m.code as string)}`} className="lib-card items-center"><span className="lib-mod"><Icon name="library" size={26} /></span><span className="min-w-0"><span className="block font-black">{m.code}</span><span className="block text-xs font-semibold text-muted">{m.title}</span></span></Link></li>)}</ul>
   </>);
 }

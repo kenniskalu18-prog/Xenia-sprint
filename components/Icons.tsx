@@ -1,4 +1,4 @@
-export type IconName = "learn" | "compete" | "badges" | "profile" | "fire" | "bolt" | "lock" | "check" | "star" | "book" | "admin" | "plus" | "close" | "camera" | "flask" | "heart" | "bulb" | "target" | "flag" | "trophy" | "gear" | "back" | "speaker" | "atlas";
+export type IconName = "learn" | "compete" | "badges" | "profile" | "fire" | "bolt" | "lock" | "check" | "star" | "book" | "admin" | "plus" | "close" | "camera" | "flask" | "heart" | "bulb" | "target" | "flag" | "trophy" | "gear" | "back" | "speaker" | "atlas" | "library";
 const P: Record<IconName, React.ReactNode> = {
   learn: <path d="M12 2.8 2.6 10.6a1 1 0 0 0-.35.76V20a1.4 1.4 0 0 0 1.4 1.4H9v-6.2h6v6.2h5.35a1.4 1.4 0 0 0 1.4-1.4v-8.64a1 1 0 0 0-.35-.76z" />,
   compete: <><path d="M6.5 3h11v6.2a5.5 5.5 0 0 1-11 0z" /><path d="M6.5 5H3.6v1.7A3.3 3.3 0 0 0 6.9 10M17.5 5h2.9v1.7A3.3 3.3 0 0 1 17.1 10" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /><path d="M10.8 14.6h2.4v3.6h-2.4zM8 18.4h8v2.6H8z" /></>,
@@ -14,6 +14,7 @@ const P: Record<IconName, React.ReactNode> = {
   plus: <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" />,
   close: <path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" />,
   flask: <path d="M9 2.5h6v2h-1v5.2l5.2 9a2 2 0 0 1-1.7 2.8h-11a2 2 0 0 1-1.7-2.8L10 9.7V4.5H9z" />,
+  library: <><rect x="3.2" y="4" width="5.2" height="16" rx="1.6" /><rect x="9.8" y="4" width="5.2" height="16" rx="1.6" /><rect x="16.4" y="5" width="4.6" height="15" rx="1.6" transform="rotate(-12 18.7 12.5)" /><path d="M3.2 16.2h5.2M9.8 16.2H15" stroke="#fff" strokeOpacity=".55" strokeWidth="1.6" /></>,
   atlas: <path d="M12 2.5 3.5 7.2v9.6l8.5 4.7 8.5-4.7V7.2L12 2.5zm0 2.3 5.9 3.3L12 11.4 6.1 8.1 12 4.8zM5.5 9.8l5.5 3v6.1l-5.5-3.1V9.8zm13 0v6l-5.5 3.1v-6.1l5.5-3z" />,
   heart: <path d="M12 21s-8.5-5.2-8.5-11A4.7 4.7 0 0 1 12 7.4 4.7 4.7 0 0 1 20.5 10c0 5.8-8.5 11-8.5 11z" />,
   bulb: <path d="M12 2.5a6.5 6.5 0 0 0-3.8 11.8c.6.5.8 1 .8 1.7v.5h6V16c0-.7.2-1.2.8-1.7A6.5 6.5 0 0 0 12 2.5zM9.5 18.5h5v1.3a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2z" />,

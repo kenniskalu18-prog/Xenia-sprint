@@ -692,7 +692,7 @@ html[data-theme="dark"] .mc-body > .mc-num, html[data-theme="black"] .mc-body > 
 html[data-theme="dark"] .node-pic.node-clin-locked, html[data-theme="black"] .node-pic.node-clin-locked { border-color: #6B5A20; box-shadow: 0 8px 0 #1A1D2E, 0 0 0 4px rgba(245,183,0,.2); }
 
 /* slide / textbook link cards inside lesson sections */
-.slide-card{display:flex;gap:12px;align-items:center;border:2px solid var(--line,#e5e5e5);border-radius:16px;padding:10px;background:var(--surface,#fff);text-decoration:none;color:inherit;transition:transform .12s,border-color .12s}
+.slide-card{display:flex;gap:12px;align-items:center;border:2px solid var(--color-line);border-radius:16px;padding:10px;background:var(--color-paper);text-decoration:none;color:inherit;transition:transform .12s,border-color .12s}
 .slide-card:active{transform:scale(.98)}
 .slide-card:hover{border-color:#1cb0f6}
 .slide-thumb{position:relative;flex:none;width:88px;height:62px;border-radius:10px;background:linear-gradient(135deg,#ff9600,#ffc800);display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 3px 0 rgba(0,0,0,.15)}
@@ -717,8 +717,8 @@ html[data-theme="dark"] .node-pic.node-clin-locked, html[data-theme="black"] .no
 
 /* flashcards */
 .fc-card{position:relative;display:block;width:100%;min-height:270px;perspective:1000px;background:none;border:0;padding:0;cursor:pointer;text-align:center}
-.fc-face{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;border-radius:20px;border:2px solid var(--line,#e5e5e5);border-bottom-width:6px;backface-visibility:hidden;transition:transform .45s;overflow:hidden}
-.fc-front{background:var(--surface,#fff);transform:rotateY(0)}
+.fc-face{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;border-radius:20px;border:2px solid var(--color-line);border-bottom-width:6px;backface-visibility:hidden;transition:transform .45s;overflow:hidden}
+.fc-front{background:var(--color-paper);transform:rotateY(0)}
 .fc-back{background:linear-gradient(160deg,#B07CFF,#6A3DE0);color:#fff;transform:rotateY(180deg);border-color:#5B2FC0}
 .fc-card.flip .fc-front{transform:rotateY(-180deg)}
 .fc-card.flip .fc-back{transform:rotateY(0)}
@@ -726,23 +726,23 @@ html[data-theme="dark"] .node-pic.node-clin-locked, html[data-theme="black"] .no
 .fc-text{font-weight:900;font-size:1.1rem;line-height:1.3}
 .fc-hint{position:absolute;bottom:8px;font-size:10px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;opacity:.5}
 /* flashcards v3: clean, white, one purple accent */
-.fc-sec{border-radius:20px;border:2px solid var(--line,#e5e5e5);background:var(--surface,#fff);overflow:hidden}
-.fc-head{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:2px solid var(--line,#e5e5e5)}
+.fc-sec{border-radius:20px;border:2px solid var(--color-line);background:var(--color-paper);overflow:hidden}
+.fc-head{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:2px solid var(--color-line)}
 .fc-badge{display:grid;place-items:center;min-width:34px;height:34px;padding:0 8px;border-radius:10px;background:#6A3DE0;color:#fff;font-weight:900;font-size:.95rem}
 .fc-head h2{color:inherit!important}
-.fc-head p{color:var(--muted,#777)!important;font-size:.8rem}
-.fc-bar{height:6px;border-radius:99px;background:var(--line,#e5e5e5);overflow:hidden}
+.fc-head p{color:var(--color-muted)!important;font-size:.8rem}
+.fc-bar{height:6px;border-radius:99px;background:var(--color-line);overflow:hidden}
 .fc-bar span{display:block;height:100%;border-radius:99px;background:#6A3DE0;transition:width .3s}
-.fc-chip{color:var(--muted,#777)}
+.fc-chip{color:var(--color-muted)}
 .fc-chip.ok{color:#58A700}
 .fc-tag{position:absolute;top:12px;left:14px;font-size:10px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:var(--muted,#888)}
 .fc-back .fc-tag{color:rgba(255,255,255,.75)}
 .fc-sec .fc-card{min-height:280px}
 .fc-sec .fc-face{padding-top:34px;border-bottom-width:4px}
-.fc-sec .fc-front{background:var(--surface,#fff)}
+.fc-sec .fc-front{background:var(--color-paper)}
 .fc-sec .fc-back{background:#6A3DE0;border-color:#5329BF}
 .fc-text{white-space:pre-line}
-.fc-btn{min-height:46px;border-radius:14px;font-weight:800;border:2px solid var(--line,#e5e5e5);border-bottom-width:4px;background:var(--surface,#fff);color:inherit}
+.fc-btn{min-height:46px;border-radius:14px;font-weight:800;border:2px solid var(--color-line);border-bottom-width:4px;background:var(--color-paper);color:inherit}
 .fc-btn:active{transform:translateY(2px)}
 .fc-btn:disabled{opacity:.4}
 .fc-btn.got{background:#58A700;border-color:#468700;color:#fff}
@@ -754,15 +754,18 @@ html[data-theme="dark"] .node-pic.node-clin-locked, html[data-theme="black"] .no
 .fc-sec .fc-hint{position:static;margin-top:auto;padding-top:6px}
 .fc-sec .fc-face img{max-height:170px}
 /* library */
-.lib-tabs{display:flex;gap:6px;padding:4px;border-radius:16px;background:var(--color-snow,#f5f5f5)}
-.lib-tabs button{flex:1;min-height:42px;border-radius:12px;font-weight:900;color:var(--muted,#777);display:flex;align-items:center;justify-content:center;gap:6px}
+.lib-sticky{position:sticky;top:56px;z-index:15;background:var(--color-paper);padding:8px 0;display:grid;gap:8px;transition:transform .25s ease}
+.lib-sticky.away{transform:translateY(-140%)}
+.lib-mod{flex:none;width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,#8E5CF0,#5B2FC0)}
+.lib-tabs{display:flex;gap:6px;padding:4px;border-radius:16px;background:var(--color-snow)}
+.lib-tabs button{flex:1;min-height:42px;border-radius:12px;font-weight:900;color:var(--color-muted);display:flex;align-items:center;justify-content:center;gap:6px}
 .lib-tabs button span{font-size:.7rem;padding:1px 7px;border-radius:99px;background:rgba(0,0,0,.07)}
 .lib-tabs button.on{background:#6A3DE0;color:#fff}
 .lib-tabs button.on span{background:rgba(255,255,255,.25)}
-.lib-chip{white-space:nowrap;padding:6px 12px;border-radius:99px;border:2px solid var(--line,#e5e5e5);font-weight:800;font-size:.8rem}
+.lib-chip{white-space:nowrap;padding:6px 12px;border-radius:99px;border:2px solid var(--color-line);font-weight:800;font-size:.8rem}
 .lib-chip.on{background:#6A3DE0;border-color:#6A3DE0;color:#fff}
-.lib-head{font-size:.8rem;font-weight:900;text-transform:uppercase;letter-spacing:.08em;color:var(--muted,#777);padding-top:6px}
-.lib-card{display:flex;gap:12px;align-items:center;padding:10px;border-radius:16px;border:2px solid var(--line,#e5e5e5);border-bottom-width:4px;background:var(--surface,#fff)}
+.lib-head{font-size:.8rem;font-weight:900;text-transform:uppercase;letter-spacing:.08em;color:var(--color-muted);padding-top:6px}
+.lib-card{display:flex;gap:12px;align-items:center;padding:10px;border-radius:16px;border:2px solid var(--color-line);border-bottom-width:4px;background:var(--color-paper)}
 .lib-thumb{position:relative;flex:none;width:104px;height:70px;border-radius:10px;overflow:hidden;background:linear-gradient(135deg,#8E5CF0,#5B2FC0);display:block}
 .lib-thumb.video{background:linear-gradient(135deg,#444,#111)}
 .lib-thumb.textbook{background:linear-gradient(135deg,#1CB0F6,#0A6FA8)}
