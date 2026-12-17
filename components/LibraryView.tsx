@@ -3,13 +3,24 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 export type LibItem = { key: string; kind: "slides" | "textbook" | "video"; title: string; id: string; topic: string; sort: number; where: string; blurb?: string; channel?: string; fallback?: string; pages?: { label: string; page: number }[] };
 const TABS = [["slides", "Slides"], ["textbook", "Textbooks"], ["video", "Videos"]] as const;
-const href = (it: LibItem, page?: number) => it.kind === "video" ? `https://www.youtube.com/watch?v=${it.id}` : `https://drive.google.com/file/d/${it.id}/view${page ? `#page=${page}` : ""}`;
+const href = (it: LibItem, page?: number) => `/view?k=${it.kind}&id=${encodeURIComponent(it.id)}${page ? `&p=${page}` : ""}`;
 
+const COVERS = [["#0F766E", "#14B8A6"], ["#1E3A8A", "#3B82F6"], ["#B91C1C", "#F87171"], ["#166534", "#4ADE80"], ["#6D28D9", "#A78BFA"], ["#C2410C", "#FB923C"]];
+function BookCover({ it }: { it: LibItem }) {
+  let h = 0; for (const c of it.title) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const [a, b] = COVERS[h % COVERS.length];
+  const [author, rest] = it.title.includes(":") ? [it.title.split(":")[0], it.title.split(":").slice(1).join(":").trim()] : [it.title, ""];
+  return (<span className="lib-thumb book" style={{ background: `linear-gradient(135deg, ${a}, ${b})`, flexDirection: "column", alignItems: "flex-start", justifyContent: "space-between", padding: "8px 8px 8px 14px", color: "#fff", boxShadow: "inset 6px 0 0 rgba(0,0,0,.22)" }}>
+    <span style={{ font: "900 13px/1.1 var(--font-display, inherit)", textTransform: "uppercase", letterSpacing: ".04em" }}>{author}</span>
+    <span style={{ font: "700 9px/1.2 inherit", opacity: .9, display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{rest}</span>
+  </span>);
+}
 function Thumb({ it }: { it: LibItem }) {
+  if (it.kind === "textbook") return <BookCover it={it} />;
   const first = it.kind === "video" ? `https://i.ytimg.com/vi/${it.id}/mqdefault.jpg` : `https://drive.google.com/thumbnail?id=${it.id}&sz=w400`;
   const srcs = [first, ...(it.fallback ? [it.fallback] : [])];
   const [i, setI] = useState(0);
-  const label = it.kind === "video" ? "VIDEO" : it.kind === "textbook" ? "BOOK" : "SLIDES";
+  const label = it.kind === "video" ? "VIDEO" : "SLIDES";
   return (<span className={`lib-thumb ${it.kind}`}>
     {i < srcs.length && /* eslint-disable-next-line @next/next/no-img-element */ <img src={srcs[i]} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setI(i + 1)} />}
     <span className="lib-badge">{label}</span>
@@ -66,14 +77,14 @@ export function LibraryView({ items }: { items: LibItem[] }) {
       <h2 className="lib-head">{g.head}</h2>
       <div className="grid gap-2 sm:grid-cols-2">{g.list.map((i) => (
         <div key={i.key} className="lib-card !block">
-          <a href={href(i)} target="_blank" rel="noopener noreferrer" className="flex gap-3 items-center">
+          <a href={href(i)} className="flex gap-3 items-center">
             <Thumb it={i} />
             <span className="min-w-0 flex-1"><span className="block font-black leading-snug text-sm">{i.title}</span>
               {(i.blurb || i.channel) && <span className="block text-xs font-semibold text-muted leading-snug mt-0.5 line-clamp-2">{i.blurb ?? i.channel}</span>}
               <span className="block text-xs font-black text-info mt-1">Open →</span></span>
           </a>
           {i.pages && i.pages.length > 0 && <details className="mt-2"><summary className="text-xs font-black cursor-pointer text-muted">Pages to study ({i.pages.length})</summary>
-            <ul className="mt-1 text-xs divide-y divide-line">{i.pages.map((p) => <li key={p.label + p.page}><a className="flex justify-between gap-3 py-1.5 font-bold" href={href(i, p.page)} target="_blank" rel="noopener noreferrer"><span>{p.label}</span><span className="text-info whitespace-nowrap">p. {p.page}</span></a></li>)}</ul></details>}
+            <ul className="mt-1 text-xs divide-y divide-line">{i.pages.map((p) => <li key={p.label + p.page}><a className="flex justify-between gap-3 py-1.5 font-bold" href={href(i, p.page)}><span>{p.label}</span><span className="text-info whitespace-nowrap">p. {p.page}</span></a></li>)}</ul></details>}
         </div>))}</div></section>))}
   </div>);
 }

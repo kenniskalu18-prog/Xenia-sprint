@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 // Refreshes the auth session cookie and gates signed-in areas.
-const PUBLIC = ["/", "/login", "/signup", "/privacy", "/terms", "/help", "/auth", "/offline"];
+const PUBLIC = ["/", "/login", "/signup", "/privacy", "/terms", "/help", "/auth", "/offline", "/api/cron"];
 export async function proxy(req: NextRequest) {
   let res = NextResponse.next({ request: req });
   const supabase = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {

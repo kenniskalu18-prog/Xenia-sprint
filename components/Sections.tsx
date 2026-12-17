@@ -20,13 +20,13 @@ function Video({ v }: { v: Sec["videos"][number] }) {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={`https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`} alt="" loading="lazy" style={{ position: "absolute", inset: 0 }} /><span style={{ position: "relative" }}>▶</span></button>}</div>
     <div className="text-sm font-bold leading-snug">{v.title}{v.channel ? <span className="text-muted font-semibold"> · {v.channel}</span> : null}
-      {" "}<a className="text-info font-black" href={`https://www.youtube.com/watch?v=${v.id}`} target="_blank" rel="noopener noreferrer">Open on YouTube</a></div>
+</div>
   </div>);
 }
 
 function SlideLink({ x }: { x: NonNullable<Sec["slides"]>[number] }) {
   const book = x.kind === "textbook";
-  return (<a className="slide-card" href={`https://drive.google.com/file/d/${x.id}/view${x.page ? `#page=${x.page}` : ""}`} target="_blank" rel="noopener noreferrer">
+  return (<a className="slide-card" href={`/view?k=${book ? "textbook" : "slides"}&id=${encodeURIComponent(x.id)}${x.page ? `&p=${x.page}` : ""}`}>
     <span className={`slide-thumb ${book ? "book" : ""}`} aria-hidden><span className="slide-ico">{book ? "BOOK" : "SLIDES"}</span><span className="slide-lines"><i /><i /><i /></span></span>
     <span className="min-w-0 flex-1"><span className="block text-sm font-black leading-snug">{x.title}{book && x.page ? `, page ${x.page}` : ""}</span>
       {x.note && <span className="block text-xs font-semibold text-muted leading-snug">{x.note}</span>}
@@ -133,10 +133,10 @@ export function Sections({ lessonId, sections, done: doneIds, ticks: savedTicks 
       <h2 className="text-xl pt-2">Check yourself</h2>
       <div className="space-y-2">{sections.map((s) => s.checks.map((c, k) => { const key = `${s.id}:${k}`; return (
         <label key={key} className="flex items-start gap-3 font-bold cursor-pointer"><input type="checkbox" className="mt-1 size-5 accent-[var(--t,#58A700)]" checked={!!ticks[key]} onChange={() => tick(key)} /><span>{c}</span></label>); }))}</div>
-      <a href="https://www.youtube.com/@ccmaswithken/playlists" target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 rounded-2xl border-2 border-line p-3 font-bold hover:bg-snow">
+      <a href="/library" className="flex items-center gap-3 rounded-2xl border-2 border-line p-3 font-bold hover:bg-snow">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/brand/ccmas-ken.png" alt="" width={48} height={48} className="size-12 rounded-xl bg-white shrink-0" />
-        <span className="min-w-0"><span className="block font-black">CCMAS with Ken: playlists</span><span className="block text-xs text-muted">Whiteboard video playlists for ANA, PHS and BCH. Opens YouTube.</span></span></a>
+        <span className="min-w-0"><span className="block font-black">CCMAS with Ken videos</span><span className="block text-xs text-muted">Whiteboard videos for ANA, PHS and BCH, in the Library.</span></span></a>
       <p className="text-sm font-semibold text-muted">Done reading? Start the quiz below. You can also go straight to it any time.</p>
     </section>
   </div>);

@@ -21,3 +21,15 @@ self.addEventListener("fetch", (e) => {
     e.respondWith(caches.match(r).then((hit) => hit || fetch(r)));
   }
 });
+
+// Push reminders
+self.addEventListener("push", (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch {}
+  e.waitUntil(self.registration.showNotification(d.title || "Xenia Sprint", { body: d.body || "", icon: "/icons/icon-192.png", badge: "/icons/favicon-64.png", data: { url: d.url || "/learn" }, tag: "daily" }));
+});
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || "/learn";
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUninstalled: false }).then((cs) => { for (const c of cs) { if ("focus" in c) { c.navigate(url); return c.focus(); } } return self.clients.openWindow(url); }));
+});

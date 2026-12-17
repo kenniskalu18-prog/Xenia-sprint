@@ -773,3 +773,5 @@ html[data-theme="dark"] .node-pic.node-clin-locked, html[data-theme="black"] .no
 .lib-badge{position:absolute;left:6px;bottom:6px;padding:1px 7px;border-radius:6px;background:rgba(0,0,0,.65);color:#fff;font-size:9px;font-weight:900;letter-spacing:.08em}
 
 .lib-modimg{flex:none;width:56px;height:56px;border-radius:14px;object-fit:cover;background:var(--color-snow)}
+.push-drop { animation: pushdrop .35s cubic-bezier(.2,.9,.3,1.2) both; }
+@keyframes pushdrop { from { transform: translateY(-120%); } to { transform: none; } }

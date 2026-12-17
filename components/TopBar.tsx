@@ -13,7 +13,7 @@ export async function TopBar() {
   const pill = "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-black text-sm";
   return (
     <header className="sticky top-0 z-20 bg-white/95 backdrop-blur border-b-2 border-line">
-      <div className="max-w-5xl mx-auto flex items-center gap-2 px-4 h-14">
+      <div className="max-w-5xl mx-auto flex items-center gap-2 pl-4 pr-6 h-14">
         <Link href="/learn" className="md:hidden"><Wordmark /></Link>
         <div className="ml-auto flex items-center gap-2">
           <span className={`${pill} text-orange-500`} title="Day streak"><Icon name="fire" size={22} /><span className="text-ink">{s?.current_streak ?? 0}</span></span>

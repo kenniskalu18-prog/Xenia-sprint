@@ -5,6 +5,7 @@ import { TopBar } from "@/components/TopBar";
 import { Notice } from "@/components/ui";
 import { Suspense } from "react";
 import { NavProgress } from "@/components/NavProgress";
+import { PushPrompt } from "@/components/PushPrompt";
 import { UsagePing } from "@/components/UsagePing";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -14,6 +15,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <div className="md:pl-64">
       <Suspense fallback={null}><NavProgress /></Suspense>
       <UsagePing />
+      <PushPrompt userId={profile.id} />
       <Nav isStaff={isStaff} />
       <TopBar />
       <main id="main" className="max-w-5xl mx-auto p-4 pb-28 md:pb-10 space-y-5">
