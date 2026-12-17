@@ -40,7 +40,7 @@ function Pg({ doc, n, width, eager, center, asp }: { doc: any; n: number; width:
 const Ic = ({ d, ...r }: { d: string } & React.SVGProps<SVGSVGElement>) => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden {...r}><path d={d} /></svg>;
 const IB = ({ label, onClick, disabled, on, d, dark }: { label: string; onClick: () => void; disabled?: boolean; on?: boolean; d: string; dark?: boolean }) => (
   <button type="button" aria-label={label} title={label} onClick={(e) => { e.stopPropagation(); onClick(); }} disabled={disabled}
-    className={`h-10 w-10 shrink-0 rounded-full flex items-center justify-center active:scale-95 transition disabled:opacity-35 ${on ? "bg-[#7c3aed] text-white" : dark ? "bg-white/15 text-white" : "bg-white border-2 border-line text-ink"}`}><Ic d={d} /></button>);
+    className={`h-10 w-10 shrink-0 rounded-full flex items-center justify-center active:scale-95 transition disabled:opacity-35 ${on ? "bg-[#7c3aed] text-white" : dark ? "bg-paper/15 text-white" : "bg-paper border-2 border-line text-ink"}`}><Ic d={d} /></button>);
 const D = {
   scroll: "M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4", page: "M7 3h8l4 4v14H7zM15 3v4h4",
   minus: "M5 12h14", plus: "M12 5v14M5 12h14", list: "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01",
@@ -252,10 +252,10 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
     {!full && extract && range && <div className="pb-2 text-xs font-bold text-muted">{range.length === 1 ? `Page ${range[0]}` : `Pages ${range[0]} to ${range[range.length - 1]}`} of {extract.name}</div>}
     {!full && <div className="flex items-center gap-1.5 pb-2 overflow-x-auto">{tools(false)}<span className="flex-1" /><IB label="Full screen" d={D.full} onClick={toggleFull} /></div>}
     <div className="relative flex-1 min-h-0">
-      <div ref={scroller} data-scroller="1" className={`absolute inset-0 overflow-auto bg-neutral-200 ${full ? "" : "rounded-2xl"}`} style={{ touchAction: "pan-x pan-y", padding: full ? 0 : 8, paddingTop: full ? "env(safe-area-inset-top)" : 8, paddingBottom: full ? "env(safe-area-inset-bottom)" : 8 }} onTouchStart={onTS} onTouchMove={onTM} onTouchEnd={onTE} onClick={() => { if (full) { if (show) setShow(false); else peek(); } }} aria-label={label}>
+      <div ref={scroller} data-scroller="1" className={`absolute inset-0 overflow-auto bg-line ${full ? "" : "rounded-2xl"}`} style={{ touchAction: "pan-x pan-y", padding: full ? 0 : 8, paddingTop: full ? "env(safe-area-inset-top)" : 8, paddingBottom: full ? "env(safe-area-inset-bottom)" : 8 }} onTouchStart={onTS} onTouchMove={onTM} onTouchEnd={onTE} onClick={() => { if (full) { if (show) setShow(false); else peek(); } }} aria-label={label}>
         {!doc && (() => { const pc = prog && prog.total ? Math.min(99, Math.round((prog.loaded / prog.total) * 100)) : null; const el = Math.max(1, ((now || Date.now()) - t0.current) / 1000); const left = prog && prog.total && prog.loaded > 0 ? Math.max(1, Math.round((el * (prog.total - prog.loaded)) / prog.loaded)) : null; return (<div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-10">
           <div className="font-black text-muted">{scan !== null ? `Finding the pages in ${extract?.name ?? "the book"}` : "Opening"}</div>
-          <div className="w-full max-w-xs h-3 rounded-full bg-white border-2 border-line overflow-hidden">{pc != null ? <div className="h-full bg-[#7c3aed] transition-all" style={{ width: `${pc}%` }} /> : <div className="h-full w-1/3 bg-[#7c3aed] rounded-full animate-pulse" />}</div>
+          <div className="w-full max-w-xs h-3 rounded-full bg-paper border-2 border-line overflow-hidden">{pc != null ? <div className="h-full bg-[#7c3aed] transition-all" style={{ width: `${pc}%` }} /> : <div className="h-full w-1/3 bg-[#7c3aed] rounded-full animate-pulse" />}</div>
           <div className="text-xs font-bold text-muted">{pc != null ? `${pc}%${left != null ? ` · about ${left >= 60 ? `${Math.round(left / 60)} min` : `${left} s`} left` : ""}` : "Getting the file ready"}</div>
         </div>); })()}
         <div ref={content} style={{ width: "max-content", minWidth: "100%", height: mode === "page" ? "100%" : undefined }}>
@@ -273,7 +273,7 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
       </div>}
     </div>
     {showToc && <div className="fixed inset-0 z-[80] bg-black/50 flex items-end sm:items-center justify-center" onClick={() => setShowToc(false)}>
-      <div className="bg-white w-full max-w-md max-h-[75dvh] rounded-t-3xl sm:rounded-3xl p-4 overflow-auto" onClick={(e) => e.stopPropagation()}>
+      <div className="bg-paper w-full max-w-md max-h-[75dvh] rounded-t-3xl sm:rounded-3xl p-4 overflow-auto" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center mb-2"><h2 className="text-lg font-black flex-1">Contents</h2><IB label="Close" d={D.close} onClick={() => setShowToc(false)} /></div>
         <input className="input w-full mb-2" type="text" inputMode="search" autoComplete="off" placeholder="Search contents" value={tq} onChange={(e) => setTq(e.target.value)} aria-label="Search contents" />
         {(() => {

@@ -88,9 +88,9 @@ async function VideoWatch({ id, back, sb, autoplay }: { id: string; back: string
         <VideoFrame key={id} id={id} title={title} flat back={back} prev={prevId} next={nextId} autoplay={autoplay} />
       </div>
       <h1 className="text-lg font-bold leading-snug">{title}</h1>
-      <details className="rounded-xl bg-neutral-100 px-3 py-2.5">
-        <summary className="cursor-pointer list-none text-sm"><span className="font-bold">{[channel, module].filter(Boolean).join(" · ") || "Description"}</span><span className="block text-neutral-700 line-clamp-1 mt-0.5">{desc} <b>…more</b></span></summary>
-        <p className="mt-2 text-sm whitespace-pre-wrap">{desc}</p>{lesson?.title && <p className="mt-2 text-sm text-neutral-600">Lesson: {lesson.title}</p>}
+      <details className="rounded-xl bg-snow px-3 py-2.5">
+        <summary className="cursor-pointer list-none text-sm"><span className="font-bold text-ink">{[channel, module].filter(Boolean).join(" · ") || "Description"}</span><span className="block text-muted line-clamp-1 mt-0.5">{desc} <b>…more</b></span></summary>
+        <p className="mt-2 text-sm whitespace-pre-wrap text-ink">{desc}</p>{lesson?.title && <p className="mt-2 text-sm text-muted">Lesson: {lesson.title}</p>}
       </details>
     </div>
     <div className="mt-6 md:mt-0 min-w-0">{recs.length > 0 && <VideoRecs key={id} items={recs} back={back} />}</div>

@@ -37,13 +37,13 @@ export function VideoSearch({ items, back }: { items: VItem[]; back: string }) {
       <svg className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
       <input className="input !pl-10 !pr-12 w-full" type="text" inputMode="search" enterKeyHint="search" autoComplete="off" placeholder="Search videos" aria-label="Search videos" value={q}
         onChange={(e) => { setQ(e.target.value); setOpen(true); }} onFocus={() => { focused.current = true; setOpen(true); }} onBlur={() => { focused.current = false; }} />
-      {q && <button type="button" aria-label="Clear search" onClick={() => { setQ(""); setOpen(false); }} className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8 rounded-full bg-black/10 flex items-center justify-center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" aria-hidden><path d="M5 5l14 14M19 5 5 19" /></svg></button>}
+      {q && <button type="button" aria-label="Clear search" onClick={() => { setQ(""); setOpen(false); }} className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8 rounded-full bg-line flex items-center justify-center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" aria-hidden><path d="M5 5l14 14M19 5 5 19" /></svg></button>}
     </div>
-    {open && q.trim() && <ul className="absolute left-4 right-4 top-full -mt-1 z-30 max-h-[70dvh] overflow-y-auto rounded-2xl border-2 border-line bg-white shadow-lg divide-y divide-line">
+    {open && q.trim() && <ul className="absolute left-4 right-4 top-full -mt-1 z-30 max-h-[70dvh] overflow-y-auto rounded-2xl border-2 border-line bg-paper shadow-lg divide-y divide-line">
       {res.length === 0 && <li className="px-4 py-4 text-center text-sm font-bold text-muted">No video matches. Try another word.</li>}
       {res.map((i) => <li key={i.id}><Link replace href={`/view?k=video&id=${i.id}&b=${encodeURIComponent(back)}&a=1`} onClick={() => setOpen(false)} className="flex items-center gap-3 p-2.5">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={`https://i.ytimg.com/vi/${i.id}/default.jpg`} alt="" loading="lazy" className="w-24 aspect-video object-cover rounded-lg bg-neutral-200 shrink-0" />
+        <img src={`https://i.ytimg.com/vi/${i.id}/default.jpg`} alt="" loading="lazy" className="w-24 aspect-video object-cover rounded-lg bg-line shrink-0" />
         <span className="min-w-0"><span className="block text-sm font-bold leading-snug line-clamp-2">{i.title}</span><span className="block text-xs text-muted mt-0.5 line-clamp-1">{[i.channel, i.tag].filter(Boolean).join(" · ")}</span></span></Link></li>)}
     </ul>}
   </div>);
