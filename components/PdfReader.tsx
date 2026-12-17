@@ -99,6 +99,10 @@ export function PdfReader({ id, start, hidden, label, fallback }: { id: string; 
   // The page number shows briefly whenever the page changes, then goes away.
   useEffect(() => { if (first.current) { first.current = false; return; } setPill(true); clearTimeout(pillT.current); pillT.current = setTimeout(() => setPill(false), 1100); }, [cur]);
   useEffect(() => { if (doc && mode === "page") ready.current = true; }, [doc, mode]);
+  // Changing mode, full screen or rotation rebuilds the reading area; put the reader back on the page it was on.
+  const curRef = useRef(cur); curRef.current = cur;
+  useEffect(() => { if (!doc) return; const ts = [60, 250, 700].map((t) => setTimeout(() => go(curRef.current), t)); return () => ts.forEach(clearTimeout); // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [full, mode, rot, doc]);
   // Open a slide at the page it was linked to (scroll mode).
   const started = useRef(false);
   useEffect(() => { if (started.current || !doc || !vis.length || mode !== "scroll") return; started.current = true; const i = begin ? vis.findIndex((n) => n >= begin) : -1; if (i >= 0) { setTimeout(() => go(i), 200); setTimeout(() => { ready.current = true; }, 900); } else ready.current = true; }, [doc, vis, begin, mode, go]);
