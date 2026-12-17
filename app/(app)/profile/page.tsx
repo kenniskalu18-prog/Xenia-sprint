@@ -1,4 +1,5 @@
 import { JoinClass } from "@/components/JoinClass";
+import { CreateClass } from "@/components/CreateClass";
 import Link from "next/link";
 import { requireUser, getStats } from "@/lib/session";
 import { AvatarEditor } from "@/components/AvatarEditor";
@@ -30,7 +31,7 @@ export default async function Profile() {
           <div><div className="text-xl font-black leading-none">{t.value}</div><div className="text-xs font-extrabold uppercase tracking-wide text-muted mt-1">{t.label}</div></div></div>))}
       </section>
       <LeagueCard xp={s?.total_xp ?? 0} />
-      {!profile.cohort_id && <JoinClass compact />}
+      {!profile.cohort_id && <><JoinClass compact /><CreateClass /></>}
       <details className="card xpdrop">
         <summary><span className="text-lg font-black">Recent XP</span><span className="xp-count">{events?.length ?? 0} entries</span><span className="xp-chev" aria-hidden /></summary>
         {events?.length ? <ul className="xp-list" tabIndex={0} aria-label="Recent XP entries">{events.map((e) => (

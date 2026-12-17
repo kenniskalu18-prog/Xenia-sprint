@@ -1,6 +1,7 @@
 import { requireUser, getStats } from "@/lib/session";
 import { Leaderboard, type LbRow } from "@/components/Leaderboard";
 import { JoinClass } from "@/components/JoinClass";
+import { CreateClass } from "@/components/CreateClass";
 import { LeaveClass } from "@/components/LeaveClass";
 import { Bee } from "@/components/Bee";
 
@@ -16,6 +17,7 @@ export default async function Compete({ searchParams }: { searchParams: Promise<
       <h1 className="text-2xl">Class leaderboard</h1>
       <p className="text-muted font-semibold">You are learning on your own, and that is fine. You have <b className="text-ink">{st?.total_xp ?? 0} XP</b> so far. Leaderboards compare you with your classmates, so join a class to see them.</p>
       <JoinClass />
+      <div className="text-left"><CreateClass /></div>
     </div>);
   const [{ data: courses }, { data: mods }] = await Promise.all([
     sb.from("courses").select("id,slug,title").order("position"),

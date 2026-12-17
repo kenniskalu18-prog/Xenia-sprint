@@ -16,6 +16,7 @@ export function JoinClass({ compact = false }: { compact?: boolean }) {
         <button className="btn btn-gold" disabled={pending}>{pending ? "Joining…" : "Join"}</button>
       </div>
       {s?.error && <Notice kind="bad">{s.error}</Notice>}
-      {s?.ok && <Notice kind="ok">You are in the class. Your class leaderboard is on the Compete tab.</Notice>}
+      {s?.ok && !s.pending && <Notice kind="ok">You are in the class. Your class leaderboard is on the Compete tab.</Notice>}
+      {s?.ok && s.pending && <Notice kind="ok">Request sent. The class owner has to approve you, and you will get a notification.</Notice>}
     </form>);
 }

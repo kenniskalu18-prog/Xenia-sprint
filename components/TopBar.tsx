@@ -4,10 +4,12 @@ import { Avatar } from "@/components/Avatar";
 import { Icon } from "@/components/Icons";
 import { Wordmark } from "@/components/Brand";
 import { HeartsPill } from "@/components/HeartsPill";
+import { Bell } from "@/components/Bell";
 
 /** Mobile header + desktop corner: streak, XP and profile picture. */
 export async function TopBar() {
-  const [{ profile }, s, h] = await Promise.all([requireUser(), getStats(), getHearts()]);
+  const [{ profile, sb }, s, h] = await Promise.all([requireUser(), getStats(), getHearts()]);
+  const { count } = await sb.from("notifications").select("id", { count: "exact", head: true }).eq("read", false);
   const pill = "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-black text-sm";
   return (
     <header className="sticky top-0 z-20 bg-white/95 backdrop-blur border-b-2 border-line">
@@ -17,6 +19,7 @@ export async function TopBar() {
           <span className={`${pill} text-orange-500`} title="Day streak"><Icon name="fire" size={22} /><span className="text-ink">{s?.current_streak ?? 0}</span></span>
           <HeartsPill hearts={h.hearts} nextIn={h.next_in} />
           <span className={`${pill} text-gold-dark`} title="Total XP"><Icon name="bolt" size={22} /><span className="text-ink">{s?.total_xp ?? 0}</span></span>
+          <Bell count={count ?? 0} />
           <Link href="/profile" aria-label="Your profile"><Avatar avatar={profile.avatar} name={profile.display_name} size={36} /></Link>
         </div>
       </div>
