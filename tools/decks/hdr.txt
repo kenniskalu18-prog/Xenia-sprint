@@ -1,0 +1,6 @@
+const B = (tone, t, x) => ({ tone, t, x });
+const T = (title, head, rows, boxes, img, caption) => ({ title, table: { head, rows }, boxes, img, caption });
+const M = (title, bullets, boxes, img, caption) => ({ title, bullets, boxes, img, caption });
+const P = (title, prose, boxes, img, caption) => ({ title, prose, boxes, img, caption });
+const Q = (rows, tip) => ({ title: "Self-test", table: { head: ["Question", "Answer"], rows }, boxes: [B("mint", "Tip", tip)] });
+const D = (slug, topic, title, sub, img, tone, slides) => ({ slug, module: "ANA 201b", topic, title, sub, img, tone, slides });

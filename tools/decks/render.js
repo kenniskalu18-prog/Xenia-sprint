@@ -1,6 +1,6 @@
 const fs = require("fs"), path = require("path");
 const { chromium } = require("playwright");
-const decks = [...require("./decks.js"), ...require("./decks2.js"), ...require("./decks3.js")]; const EX = require("./extra.js"), MORE = require("./more.js"), PR = require("./prose.js"); for (const d of decks) { d.slides.push(...(EX[d.slug] || []), ...(MORE[d.slug] || [])); const pr = (PR[d.slug] || []).map((x, i) => ({ ...x, img: undefined })); d.slides.unshift(...pr); }
+const decks = [...require("./decks.js"), ...require("./decks2.js"), ...require("./decks3.js"), ...require("./decks4.js"), ...require("./decks5.js"), ...require("./decks6.js")]; const EX = require("./extra.js"), MORE = require("./more.js"), PR = require("./prose.js"); for (const d of decks) { if (/^(ll-|hip-|ilium|ischium|pubis|femur|leg-|tibia|fibula|patella|foot-|anterior-thigh|gluteal|posterior-thigh|knee-|popliteal|lumbar|sacral|ankle|arches|sole)/.test(d.slug) && !d.slides[0].img) d.slides[0].img = d.img; d.slides.push(...(EX[d.slug] || []), ...(MORE[d.slug] || [])); const pr = (PR[d.slug] || []).map((x, i) => ({ ...x, img: undefined })); d.slides.unshift(...pr); }
 const ROOT = "/home/user/Xenia-sprint", IMG = ROOT + "/private-assets/lessons", OUT = ROOT + "/public/own";
 fs.mkdirSync(OUT, { recursive: true });
 const font = (pkg, file, fam, w) => `@font-face{font-family:'${fam}';font-weight:${w};src:url(data:font/woff2;base64,${fs.readFileSync(`node_modules/@fontsource/${pkg}/files/${file}`).toString("base64")}) format('woff2')}`;
