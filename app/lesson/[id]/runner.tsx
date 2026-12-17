@@ -17,11 +17,11 @@ import { Countdown } from "@/components/HeartsPill";
 type Q = { id: string; stem: string; image?: string | null; kind?: string; time_limit?: number; model3d?: { key: string; focus?: string[] } | null; options: { id: string; text: string }[] };
 type Result = { question_id: string; chosen: string | null; is_correct: boolean; correct_option_id: string; explanation: string };
 type Out = { score: number; total: number; xp_awarded: number; results: Result[]; passed?: boolean; boss?: boolean; clinical?: boolean; unlocked?: { id: string; title: string } | null; xp_today?: number; xp_cap?: number; first_trial?: boolean; speed_xp?: number; streak_xp?: number };
-type Props = { lessonId: string; title: string; body: string; objectives: string[]; sourceRef: string | null; isSample: boolean; backHref: string; courseSlug: string | null; questions: Q[]; alreadyDone: boolean; hearts: number; nextIn: number; sections?: Sec[]; sectionsDone?: string[]; lockedBy?: string | null; saved: QuizState | null; lessonNo?: number; lessonTotal?: number; ticks?: Record<string, boolean>; cards?: { id: string; front: string; back: string; image?: string | null }[] };
+type Props = { lessonId: string; title: string; body: string; objectives: string[]; sourceRef: string | null; isSample: boolean; backHref: string; courseSlug: string | null; questions: Q[]; alreadyDone: boolean; hearts: number; nextIn: number; sections?: Sec[]; sectionsDone?: string[]; lockedBy?: string | null; saved: QuizState | null; lessonNo?: number; lessonTotal?: number; firstTrial?: boolean; ticks?: Record<string, boolean>; cards?: { id: string; front: string; back: string; image?: string | null }[] };
 
 const shuffle = <T,>(a: T[]): T[] => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 
-export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSample, backHref, courseSlug, questions, alreadyDone, hearts, nextIn, sections, sectionsDone, lockedBy, saved, ticks, lessonNo, lessonTotal, cards }: Props) {
+export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSample, backHref, courseSlug, questions, alreadyDone, hearts, nextIn, sections, sectionsDone, lockedBy, saved, ticks, lessonNo, lessonTotal, cards, firstTrial = true }: Props) {
   const [stage, setStage] = useState<"read" | "quiz" | "result" | "out" | "unlock">("read");
   const [out, setOut] = useState<Out | null>(null);
   const [xp, setXp] = useState<number | null>(null);
@@ -47,6 +47,22 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
   const [toast, setToast] = useState<string | null>(null);
   const [timedOut, setTimedOut] = useState(false);
   const expireRef = useRef<() => void>(() => {});
+  /* Live streak: mirrors the server rule (5/10/15/20 in a row, doubled when every answer in the run was within half the time limit). */
+  const run = useRef({ n: 0, slow: 0 });
+  const qStart = useRef(0);
+  const [pop, setPop] = useState<{ xp: number; n: number; fast: boolean } | null>(null);
+  const [streakN, setStreakN] = useState(0);
+  const streakStep = (ok: boolean, q: { time_limit?: number }) => {
+    const r = run.current;
+    if (!ok) { r.n = 0; r.slow = 0; setStreakN(0); return; }
+    r.n += 1; if (Date.now() - qStart.current > (q.time_limit ?? 15) * 500) r.slow += 1; setStreakN(r.n);
+    if ([5, 10, 15, 20].includes(r.n)) {
+      const base = r.n === 5 ? 3 : r.n === 10 ? 7 : r.n === 15 ? 12 : 20, fast = r.slow === 0;
+      if (firstTrial) setPop({ xp: fast ? base * 2 : base, n: r.n, fast });
+      if (r.n === 20) { r.n = 0; r.slow = 0; }
+    }
+  };
+  useEffect(() => { if (!pop) return; const t = setTimeout(() => setPop(null), 2600); return () => clearTimeout(t); }, [pop]);
   const violateRef = useRef<(why: string, msg: string) => void>(() => {});
   const busy = useRef(false);
   const cur = queue.length ? pool[queue[0]] : undefined;
@@ -61,7 +77,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
   const qid = stage === "quiz" && !fb ? cur?.id : undefined;
   useEffect(() => {
     if (!qid) return;
-    const end = Date.now() + limit * 1000; setLeft(limit); let fired = false;
+    const end = Date.now() + limit * 1000; qStart.current = Date.now(); setLeft(limit); let fired = false;
     const t = setInterval(() => { const r = Math.max(0, Math.ceil((end - Date.now()) / 1000)); setLeft(r); if (r <= 0 && !fired) { fired = true; clearInterval(t); expireRef.current(); } }, 200);
     return () => clearInterval(t);
   }, [qid, limit]);
@@ -200,7 +216,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
       setChecking(false);
       if (r.outOfHearts) { setHl(0); setStage("out"); return; }
       if (!r.data) { setError(r.error ?? "Could not check that answer."); return; }
-      setError(null); setFb(r.data); setState(r.data.state);
+      setError(null); setFb(r.data); setState(r.data.state); streakStep(r.data.correct, q);
       if (r.data.correct) sfx.correct(); else { sfx.wrong(); if (r.data.hearts != null) { setHl(r.data.hearts); setNx(r.data.next_in ?? 0); } setHit(true); setTimeout(() => setHit(false), 500); }
     };
     const doTimeout = async () => {
@@ -210,7 +226,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
       setChecking(false);
       if (r.outOfHearts) { setHl(0); setStage("out"); return; }
       if (!r.data) { setError(r.error ?? "Could not record that."); return; }
-      setError(null); setTimedOut(true); setFb(r.data); setState(r.data.state); sfx.wrong();
+      setError(null); setTimedOut(true); setFb(r.data); setState(r.data.state); streakStep(false, q); sfx.wrong();
       if (r.data.hearts != null) { setHl(r.data.hearts); setNx(r.data.next_in ?? 0); } setHit(true); setTimeout(() => setHit(false), 500);
     };
     expireRef.current = () => { if (fb || checking) return; if (chosen) doCheck(); else doTimeout(); };
@@ -218,12 +234,13 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
     const urgent = left <= 5;
     return (<div className="themed" style={themeFor(courseSlug)}>
       {bar}
+      {pop && <div className="fixed inset-x-0 top-20 z-30 flex justify-center pointer-events-none" role="status" aria-live="polite"><div className="xp-pop rounded-2xl border-2 border-gold bg-gold-soft text-gold-deep px-5 py-3 shadow-lg text-center"><div className="text-3xl font-black flex items-center justify-center gap-1"><Icon name="bolt" size={28} />+{pop.xp} XP</div><div className="text-xs font-black uppercase tracking-widest">{pop.n} in a row{pop.fast ? ", answered fast: double" : ""}</div></div></div>}
       <section className="max-w-2xl mx-auto px-4 pb-56 space-y-5 select-none" style={{ WebkitUserSelect: "none", WebkitTouchCallout: "none" }} aria-label="Practice quiz">
         {!fb && <div className="flex items-center gap-3" role="timer" aria-label={`${left} seconds left`}>
           <div className="flex-1 h-2.5 rounded-full bg-line overflow-hidden"><div className={`h-full rounded-full ${urgent ? "bg-bad" : "bar-theme"}`} style={{ width: `${Math.max(0, (left / limit) * 100)}%`, transition: "width .25s linear" }} /></div>
           <span className={`font-black tabular-nums w-10 text-right ${urgent ? "text-bad" : "text-muted"}`}>{left}s</span></div>}
         <div className="flex items-center justify-between gap-3">
-          <div className="text-xs font-black uppercase tracking-widest text-muted flex items-center gap-2">{correctN} of {total} correct{q.kind === "clinical" && <span className="sec-chip !bg-bad-soft !text-bad-dark">Clinical</span>}{again && <span className="sec-chip !bg-gold-soft !text-gold-deep">Try again</span>}</div>
+          <div className="text-xs font-black uppercase tracking-widest text-muted flex items-center gap-2">{correctN} of {total} correct{firstTrial && streakN >= 2 && <span className="sec-chip !bg-gold-soft !text-gold-deep">{streakN} in a row</span>}{q.kind === "clinical" && <span className="sec-chip !bg-bad-soft !text-bad-dark">Clinical</span>}{again && <span className="sec-chip !bg-gold-soft !text-gold-deep">Try again</span>}</div>
         </div>
         <h2 id={`q-${q.id}`} className="text-2xl leading-snug">{q.stem}</h2>
         {q.model3d && <Model3D key={q.id} modelKey={q.model3d.key} focus={q.model3d.focus} />}
