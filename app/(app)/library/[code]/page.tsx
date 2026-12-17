@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/session";
 import { LibraryView, type LibItem } from "@/components/LibraryView";
+import type { DiagramGroup } from "@/components/DiagramDeck";
 import { moduleCover } from "@/lib/moduleArt";
 import { blockedIds } from "@/lib/driveProbe";
 import { OWN_DECKS, OWN_KEY, BOOKS, BOOK_WORDS, BOOK_PAGES, pageText, DEAD_TITLE } from "@/lib/ownSlides";
@@ -71,9 +72,14 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
   const blocked = await blockedIds([...map.values()].filter((i) => i.kind !== "video" && !i.id.startsWith("own-")).map((i) => i.id));
   for (const [k, v] of [...map]) if (v.kind !== "video" && !v.id.startsWith("own-") && blocked.has(v.id)) map.delete(k);
   const items = [...map.values()].map((i) => i.kind === "textbook" ? { ...i, topic: "Textbooks", pages: i.pages?.sort((a, b) => a.page - b.page) } : i);
+  const { data: dc } = await sb.from("diagram_cards").select("id,lesson_id,position,title,labeled,unlabeled").in("lesson_id", ids).order("position");
+  const diagrams: DiagramGroup[] = [];
+  for (const l of lessons ?? []) {
+    const cards = (dc ?? []).filter((c) => c.lesson_id === l.id).map((c) => ({ id: c.id as string, title: c.title as string, labeled: c.labeled as string, unlabeled: c.unlabeled as string }));
+    if (cards.length) diagrams.push({ lesson: l.title as string, sort: l.position as number, cards });
+  }
   return (<>
-    <header><Link href="/library" className="text-sm font-black text-info">← Libraries</Link><h1 className="text-2xl font-black">{mod.code} library</h1><p className="text-sm font-semibold text-muted">{mod.title}</p>
-      <Link href={`/library/${encodeURIComponent(code)}/diagrams`} className="mt-2 inline-block rounded-xl border-2 border-line px-3 py-2 text-xs font-black">Diagram cards</Link></header>
-    <LibraryView items={items} code={code} />
+    <header><Link href="/library" className="text-sm font-black text-info">← Libraries</Link><h1 className="text-2xl font-black">{mod.code} library</h1><p className="text-sm font-semibold text-muted">{mod.title}</p></header>
+    <LibraryView items={items} code={code} diagrams={diagrams} />
   </>);
 }

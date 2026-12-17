@@ -2,9 +2,10 @@
 import { Icon } from "@/components/Icons";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PdfCover } from "@/components/PdfCover";
+import { DiagramDeck, type DiagramGroup } from "@/components/DiagramDeck";
 
 export type LibItem = { key: string; kind: "slides" | "textbook" | "video"; title: string; id: string; topic: string; sort: number; where: string; blurb?: string; channel?: string; fallback?: string; x?: string; n?: string; r?: string; pages?: { label: string; page: number }[] };
-const TABS = [["slides", "Slides"], ["textbook", "Textbooks"], ["video", "Videos"]] as const;
+const TABS = [["slides", "Slides"], ["textbook", "Textbooks"], ["video", "Videos"], ["diagrams", "Diagrams"]] as const;
 const href = (it: LibItem, code: string, page?: number) => `/view?k=${it.x ? "textbook" : it.kind}${it.x ? `&x=${encodeURIComponent(it.x)}&n=${encodeURIComponent(it.n ?? "")}${it.r ? `&r=${it.r}` : ""}` : ""}&id=${encodeURIComponent(it.id)}${page ? `&p=${page}` : ""}&b=${encodeURIComponent(`/library/${code}`)}`;
 
 const TONES = ["#7C3AED", "#0EA5E9", "#F59E0B", "#10B981", "#EF4444", "#EC4899"];
@@ -35,12 +36,12 @@ function Thumb({ it }: { it: LibItem }) {
   </span>);
 }
 
-export function LibraryView({ items: all, code }: { items: LibItem[]; code: string }) {
+export function LibraryView({ items: all, code, diagrams = [] }: { items: LibItem[]; code: string; diagrams?: DiagramGroup[] }) {
   // Textbook pages that a book turned out not to have are left out from then on.
   const [miss, setMiss] = useState<Set<string>>(new Set());
   useEffect(() => { const m = new Set<string>(); for (const i of all) if (i.x) { try { if (localStorage.getItem(`xs-miss:${i.id}:${i.x}`)) m.add(i.key); } catch { /* ignore */ } } setMiss(m); }, [all]);
   const items = useMemo(() => all.filter((i) => !miss.has(i.key)), [all, miss]);
-  const [tab, setTab] = useState<"slides" | "textbook" | "video">("slides");
+  const [tab, setTab] = useState<"slides" | "textbook" | "video" | "diagrams">("slides");
   const [q, setQ] = useState("");
   const [hide, setHide] = useState(false);
   const last = useRef(0); const timer = useRef<ReturnType<typeof setTimeout> | null>(null); const focused = useRef(false); const inputRef = useRef<HTMLInputElement>(null);
@@ -54,7 +55,7 @@ export function LibraryView({ items: all, code }: { items: LibItem[]; code: stri
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => { window.removeEventListener("scroll", onScroll); if (timer.current) clearTimeout(timer.current); };
   }, []);
-  const counts = useMemo(() => ({ slides: items.filter((i) => i.kind === "slides").length, textbook: items.filter((i) => i.kind === "textbook").length, video: items.filter((i) => i.kind === "video").length }), [items]);
+  const counts = useMemo(() => ({ slides: items.filter((i) => i.kind === "slides").length, textbook: items.filter((i) => i.kind === "textbook").length, video: items.filter((i) => i.kind === "video").length, diagrams: diagrams.reduce((n, g) => n + g.cards.length, 0) }), [items, diagrams]);
   const shown = useMemo(() => {
     const words = q.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
     const starts = (text: string, w: string) => text.split(/[^a-z0-9]+/).some((t) => t.startsWith(w));
@@ -107,10 +108,11 @@ export function LibraryView({ items: all, code }: { items: LibItem[]; code: stri
     <div className={`lib-sticky ${hide ? "away" : ""}`}>
       <div className="lib-tabs" role="tablist">{TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}<span>{counts[k]}</span></button>)}</div>
       <div className="relative">
-        <input ref={inputRef} className="input !pr-12 w-full" type="text" inputMode="search" enterKeyHint="search" autoComplete="off" placeholder={tab === "video" ? "Search videos" : tab === "textbook" ? "Search textbooks" : "Search slides"} value={q} onChange={(e) => setQ(e.target.value)} onFocus={() => { focused.current = true; }} onBlur={() => { focused.current = false; }} aria-label="Search the library" />
+        <input ref={inputRef} className="input !pr-12 w-full" type="text" inputMode="search" enterKeyHint="search" autoComplete="off" placeholder={tab === "diagrams" ? "Search diagrams" : tab === "video" ? "Search videos" : tab === "textbook" ? "Search textbooks" : "Search slides"} value={q} onChange={(e) => setQ(e.target.value)} onFocus={() => { focused.current = true; }} onBlur={() => { focused.current = false; }} aria-label="Search the library" />
         {q && <button type="button" aria-label="Clear search" onClick={() => { setQ(""); inputRef.current?.focus(); }} className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8 rounded-full bg-black/10 flex items-center justify-center text-ink"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" aria-hidden><path d="M5 5l14 14M19 5 5 19" /></svg></button>}
       </div>
     </div>
+    {tab === "diagrams" ? <DiagramDeck groups={diagrams} tones={TONES} q={q} /> : <>
     {groups.length === 0 && <p className="text-center text-muted font-bold py-8">Nothing matches. Try another word.</p>}
     {groups.map((g, gi) => { const tone = TONES[gi % TONES.length]; const open = !accordion || openTopic === g.head; return (<section key={g.head} className="space-y-2">
       {accordion ? <button type="button" aria-expanded={open} onClick={() => setOpenTopic(open ? null : g.head)} className="w-full flex items-center gap-3 rounded-2xl border-2 border-line bg-white p-3 text-left" style={{ borderLeft: `8px solid ${tone}` }}>
@@ -130,5 +132,5 @@ export function LibraryView({ items: all, code }: { items: LibItem[]; code: stri
           {i.pages && i.pages.length > 0 && <details className="mt-2"><summary className="text-xs font-black cursor-pointer text-muted">Pages to study ({i.pages.length})</summary>
             <ul className="mt-1 text-xs divide-y divide-line">{i.pages.map((p) => <li key={p.label + p.page}><a className="flex justify-between gap-3 py-1.5 font-bold" href={href(i, code, p.page)}><span>{p.label}</span><span className="text-info whitespace-nowrap">p. {p.page}</span></a></li>)}</ul></details>}
         </div>))}</div>}</section>); })}
-  </div>);
+  </>}</div>);
 }

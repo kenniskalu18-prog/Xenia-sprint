@@ -789,3 +789,5 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 @keyframes xppop { 0% { transform: translateY(14px) scale(.7); opacity: 0 } 18% { transform: translateY(0) scale(1.08); opacity: 1 } 30% { transform: scale(1) } 85% { opacity: 1 } 100% { transform: translateY(-18px) scale(1); opacity: 0 } }
 .xp-pop { animation: xppop 2.6s ease-out forwards; }
 @media (prefers-reduced-motion: reduce) { .xp-pop { animation: none; } }
+@keyframes xsflip { from { opacity: 0; transform: scale(.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { img[style*="xsflip"] { animation: none !important; } }
