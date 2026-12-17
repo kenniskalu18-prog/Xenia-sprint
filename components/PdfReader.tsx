@@ -59,6 +59,7 @@ export function PdfReader({ id, start, hidden, label, fallback }: { id: string; 
   const [full, setFull] = useState(false);
   const [toc, setToc] = useState<Toc[] | null>(null);
   const [showToc, setShowToc] = useState(false);
+  const [tq, setTq] = useState("");
   const [titles, setTitles] = useState<Record<number, string>>({});
   const [cur, setCur] = useState(0); // index into vis
   const [box, setBox] = useState({ w: 340, h: 600 });
@@ -217,9 +218,19 @@ export function PdfReader({ id, start, hidden, label, fallback }: { id: string; 
     {showToc && <div className="fixed inset-0 z-[80] bg-black/50 flex items-end sm:items-center justify-center" onClick={() => setShowToc(false)}>
       <div className="bg-white w-full max-w-md max-h-[75dvh] rounded-t-3xl sm:rounded-3xl p-4 overflow-auto" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center mb-2"><h2 className="text-lg font-black flex-1">Contents</h2><IB label="Close" d={D.close} onClick={() => setShowToc(false)} /></div>
-        {toc && toc.length > 0
-          ? <ul>{toc.map((t, i) => <li key={i}><button className="w-full text-left py-2 border-b border-line font-bold text-sm" style={{ paddingLeft: t.depth * 14 }} onClick={() => jump(t)}>{t.title}</button></li>)}</ul>
-          : <ul>{vis.map((p, i) => <li key={p}><button className={`w-full text-left py-2.5 border-b border-line flex gap-3 items-baseline ${i === cur ? "text-[#7c3aed]" : ""}`} onClick={() => { setShowToc(false); setTimeout(() => go(i), 50); }}><span className="w-7 shrink-0 text-xs font-black text-muted">{i + 1}</span><span className="font-bold text-sm leading-snug">{titles[p] === undefined ? "…" : titles[p] || "Illustration"}</span></button></li>)}</ul>}
+        <input className="input w-full mb-2" type="text" inputMode="search" autoComplete="off" placeholder="Search contents" value={tq} onChange={(e) => setTq(e.target.value)} aria-label="Search contents" />
+        {(() => {
+          const q = tq.trim().toLowerCase(); const HUES = ["#7C3AED", "#0EA5E9", "#F59E0B", "#10B981", "#EF4444", "#EC4899"];
+          if (toc && toc.length > 0) {
+            let g = -1; const rows = toc.map((t, i) => { if (t.depth === 0) g++; return { t, i, g: Math.max(0, g) }; }).filter((r) => !q || r.t.title.toLowerCase().includes(q));
+            if (!rows.length) return <p className="py-6 text-center font-bold text-muted">Nothing matches</p>;
+            return <ul>{rows.map(({ t, i, g }) => { const c = HUES[g % HUES.length]; return <li key={i}><button className={`w-full text-left py-2 border-b border-line text-sm flex items-center gap-2 ${t.depth === 0 ? "font-black" : "font-semibold"}`} style={{ paddingLeft: q ? 0 : t.depth * 14 }} onClick={() => jump(t)}><span className="shrink-0 rounded-full" style={{ background: c, width: t.depth === 0 ? 10 : 7, height: t.depth === 0 ? 10 : 7 }} /><span style={t.depth === 0 ? { color: c } : undefined}>{t.title}</span></button></li>; })}</ul>;
+          }
+          const rows = vis.map((p, i) => ({ p, i, t: titles[p] })).filter((r) => !q || String(r.i + 1) === q || (r.t ?? "").toLowerCase().includes(q));
+          if (!rows.length) return <p className="py-6 text-center font-bold text-muted">{Object.keys(titles).length < vis.length ? "Still reading the pages, try again in a moment" : "Nothing matches"}</p>;
+          let last = -1;
+          return <ul>{rows.map(({ p, i, t }) => { const gi = Math.floor(i / 10); const head = !q && gi !== last; last = gi; const c = HUES[gi % HUES.length]; return <li key={p}>{head && <div className="mt-2 mb-1 text-[11px] font-black uppercase tracking-wide" style={{ color: c }}>Pages {gi * 10 + 1} to {Math.min(vis.length, gi * 10 + 10)}</div>}<button className={`w-full text-left py-2.5 border-b border-line flex gap-3 items-baseline ${i === cur ? "text-[#7c3aed]" : ""}`} onClick={() => { setShowToc(false); setTimeout(() => go(i), 50); }}><span className="w-8 shrink-0 text-center rounded-lg text-xs font-black text-white py-0.5" style={{ background: c }}>{i + 1}</span><span className="font-bold text-sm leading-snug">{t === undefined ? "…" : t || "Illustration"}</span></button></li>; })}</ul>;
+        })()}
       </div>
     </div>}
   </div>);

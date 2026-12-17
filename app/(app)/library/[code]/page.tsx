@@ -34,6 +34,9 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
     }
     for (const v of (s.videos as Vid[]) ?? []) upsert({ key: `video-${v.id}`, kind: "video", title: v.title, id: v.id, topic: l.title as string, sort: l.position as number, where: l.title as string, channel: v.channel, fallback: fb(l.thumb as string | null) });
   }
+  const KEY: Record<string, RegExp> = { "Brachial plexus": /brachial|plexus/i, "Elbow and cubital fossa": /cubital|elbow/i, "Axilla": /axill/i, "Forearm wrist and hand": /forearm|wrist|hand|carpal/i, "Femoral region": /femoral|thigh|adductor/i, "Vessels of the lower limb": /vessel|artery|arteries|vein|lymph/i };
+  // Match a slide to the lesson it is about by its words, so it never lands under an unrelated lesson.
+  const byWords = (title: string) => { for (const re of Object.values(KEY)) if (re.test(title)) { const l = (lessons ?? []).find((x) => re.test(x.title as string)); if (l) return l; } return undefined; };
   for (const e of extra ?? []) {
     const k = `${e.kind}-${e.drive_id}`;
     if (e.kind === "textbook") { const it = upsert({ key: k, kind: "textbook", title: e.title as string, id: e.drive_id as string, topic: "Textbooks", sort: 0, where: "", blurb: e.blurb as string, fallback: fb(null) }); it.blurb = it.blurb ?? (e.blurb as string); it.title = e.title as string; it.sort = e.sort as number; }
@@ -41,17 +44,16 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
       if (map.has(k)) continue;
       // Anatomy: file each extra video under the lesson it belongs to, so a topic is never split in two.
       const sort = e.sort as number;
-      const home = code.startsWith("ANA 201") && sort < 2000 ? [...(lessons ?? [])].filter((l) => (l.position as number) <= sort).pop() : undefined;
+      const home = code.startsWith("ANA 201") && sort < 2000 ? (byWords(`${e.title}`) ?? [...(lessons ?? [])].filter((l) => (l.position as number) <= sort).pop()) : undefined;
       map.set(k, { key: `video-${e.drive_id}`, kind: "video", title: e.title as string, id: e.drive_id as string, topic: home ? (home.title as string) : (e.topic as string), sort: home ? (home.position as number) : sort, where: "", channel: (e.channel as string) ?? undefined, fallback: fb(home ? (home.thumb as string | null) : null) });
     }
     else if (!map.has(k)) {
       const sort = e.sort as number;
-      const home = code.startsWith("ANA 201") && sort < 2000 ? [...(lessons ?? [])].filter((l) => (l.position as number) <= sort).pop() : undefined;
+      const home = code.startsWith("ANA 201") && sort < 2000 ? (byWords(`${e.title}`) ?? [...(lessons ?? [])].filter((l) => (l.position as number) <= sort).pop()) : undefined;
       map.set(k, { key: k, kind: "slides", title: e.title as string, id: e.drive_id as string, topic: home ? (home.title as string) : (e.topic as string), sort: home ? (home.position as number) + 0.5 : sort, where: e.keywords as string, fallback: fb(home ? (home.thumb as string | null) : null) });
     }
   }
   // Own decks sit under the lesson they match, so reading order and colours stay as the lessons define them.
-  const KEY: Record<string, RegExp> = { "Brachial plexus": /brachial|plexus/i, "Elbow and cubital fossa": /cubital|elbow/i, "Axilla": /axill/i, "Forearm wrist and hand": /forearm|wrist|hand|carpal/i, "Femoral region": /femoral|thigh|adductor/i, "Vessels of the lower limb": /vessel|artery|arteries|vein|lymph/i };
   let oi = 0;
   for (const o of OWN_DECKS) if (o.module === code) {
     const re = KEY[o.topic]; const home = re ? [...(lessons ?? [])].find((l) => re.test(l.title as string)) : undefined;

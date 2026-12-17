@@ -779,3 +779,9 @@ html[data-theme="dark"] .node-pic.node-clin-locked, html[data-theme="black"] .no
 .rd-btn{height:40px;min-width:40px;padding:0 12px;border-radius:12px;border:2px solid var(--color-line);background:#fff;font-weight:900;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .rd-btn.on{background:#6A3DE0;border-color:#6A3DE0;color:#fff}
 .rd-btn:disabled{opacity:.4}
+
+/* Behave like an installed app: no browser link/image menu on long-press, no accidental text selection on controls. */
+html { -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+a, button, img, svg, nav, [role="tab"], [role="button"], summary, canvas, label { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+img, a { -webkit-user-drag: none; }
+input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }

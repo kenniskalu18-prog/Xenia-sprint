@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { Icon } from "@/components/Icons";
-import { DAYS, type PlannerData, type Session, addDays, empty, endOf, fmt, hrs, load, onDay, save, weekStart, ymd } from "@/lib/planner";
+import { DAYS, toMin, type PlannerData, type Session, addDays, empty, endOf, fmt, hrs, load, onDay, save, weekStart, ymd } from "@/lib/planner";
 
 type Course = { code: string; title: string };
 const LEN = [30, 60, 90, 120, 180, 240];
@@ -15,6 +15,7 @@ export function Planner({ userId, courses }: { userId: string; courses: Course[]
   const today = new Date(); const ws = useMemo(() => weekStart(), []);
   const [sel, setSel] = useState(today.getDay());
   const [edit, setEdit] = useState<Session | null>(null);
+  const [view, setView] = useState<"week" | "day">("week");
   const [perm, setPerm] = useState<string>("granted");
   useEffect(() => { setD(load(userId)); setReady(true); if (typeof Notification !== "undefined") setPerm(Notification.permission); else setPerm("unsupported"); }, [userId]);
   const commit = (n: PlannerData) => { setD(n); save(userId, n); };
@@ -55,7 +56,9 @@ export function Planner({ userId, courses }: { userId: string; courses: Course[]
       <Stat label="In a row" value={String(streak)} sub={streak === 1 ? "full day" : "full days"} />
     </div>
 
-    <p className="text-sm font-semibold text-muted -mb-2">Pick a day to see what you planned for it.</p>
+    <div className="flex gap-1 rounded-full bg-snow border-2 border-line p-1" role="tablist" aria-label="View">{(["week", "day"] as const).map((k) => <button key={k} type="button" role="tab" aria-selected={view === k} onClick={() => setView(k)} className={`flex-1 h-9 rounded-full font-black text-sm ${view === k ? "bg-[#7C3AED] text-white" : "text-muted"}`}>{k === "week" ? "Timetable" : "Day list"}</button>)}</div>
+    {view === "week" && <Timetable d={d} week={week} courses={courses} tone={tone} today={today.getDay()} dateOf={dateOf} onOpen={setEdit} onPick={(i) => { setSel(i); setView("day"); }} />}
+    {view === "day" && <>
     <div className="flex gap-1.5" role="tablist" aria-label="Days of the week">
       {DAYS.map((n, i) => { const on = i === sel; const st = week[i]; const isToday = i === today.getDay(); return (
         <button key={n} role="tab" aria-selected={on} aria-label={n} onClick={() => setSel(i)} className={`flex-1 rounded-2xl border-2 py-2 flex flex-col items-center gap-0.5 ${on ? "border-[#7C3AED] bg-[#7C3AED] text-white" : "border-line bg-white"}`}>
@@ -79,6 +82,7 @@ export function Planner({ userId, courses }: { userId: string; courses: Course[]
           </button>
         </div>); })}
     </section>
+    </>}
 
     <section className="rounded-2xl border-2 border-line bg-white p-4 space-y-3" aria-label="Weekly progress">
       <h2 className="font-black">How the week is going</h2>
@@ -103,28 +107,57 @@ function Stat({ label, value, sub }: { label: string; value: string; sub: string
 
 function Editor({ s, courses, exists, onSave, onDelete, onClose }: { s: Session; courses: Course[]; exists: boolean; onSave: (s: Session) => void; onDelete: (id: string) => void; onClose: () => void }) {
   const [v, setV] = useState(s);
+  const [pick, setPick] = useState(false);
   const ok = v.course && v.days.length > 0 && v.start;
   return (<div className="fixed inset-0 z-[60] bg-black/50 flex items-end sm:items-center justify-center" onClick={onClose}>
     <div className="bg-white w-full max-w-md max-h-[92dvh] overflow-auto rounded-t-3xl sm:rounded-3xl p-4 space-y-4" onClick={(e) => e.stopPropagation()}>
       <div className="flex items-center"><h2 className="text-lg font-black flex-1">{exists ? "Change this session" : "Add a study session"}</h2><button type="button" aria-label="Close" onClick={onClose} className="h-10 w-10 rounded-full border-2 border-line flex items-center justify-center"><Icon name="close" size={18} /></button></div>
-      <div><label className="label" htmlFor="pc">1. Which course?</label>
-        <select id="pc" className="input" value={v.course} onChange={(e) => setV({ ...v, course: e.target.value })}>{courses.map((c) => <option key={c.code} value={c.code}>{c.code} · {c.title}</option>)}</select></div>
+      <div><span className="label">1. Which course?</span>
+        <button type="button" onClick={() => setPick(true)} className="w-full rounded-2xl border-2 border-line bg-white p-3 flex items-center gap-3 text-left"><span className="h-10 w-10 rounded-xl shrink-0" style={{ background: TONES[Math.max(0, courses.findIndex((c) => c.code === v.course)) % TONES.length] }} /><span className="flex-1 min-w-0"><span className="block font-black">{v.course || "Choose a course"}</span><span className="block text-xs font-semibold text-muted truncate">{courses.find((c) => c.code === v.course)?.title}</span></span><span className="text-muted font-black">Change</span></button></div>
       <div><label className="label" htmlFor="pg">2. What will you study? (optional)</label>
         <input id="pg" className="input" maxLength={80} placeholder="For example: finish the brachial plexus slides" value={v.goal} onChange={(e) => setV({ ...v, goal: e.target.value })} /></div>
       <div><span className="label">3. Which days? (tap one or more)</span>
         <div className="flex gap-1.5">{DAYS.map((n, i) => { const on = v.days.includes(i); return <button key={n} type="button" aria-label={n} aria-pressed={on} onClick={() => setV({ ...v, days: on ? v.days.filter((x) => x !== i) : [...v.days, i].sort() })} className={`flex-1 h-11 rounded-full border-2 font-black text-sm ${on ? "bg-[#7C3AED] border-[#7C3AED] text-white" : "border-line bg-white text-muted"}`}>{n[0]}</button>; })}</div></div>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3">
         <div><label className="label" htmlFor="pt">4. Start time</label><input id="pt" type="time" className="input" value={v.start} onChange={(e) => setV({ ...v, start: e.target.value })} /></div>
-        <div><label className="label" htmlFor="pr">6. Remind me</label>
-          <select id="pr" className="input" value={v.remind ?? ""} onChange={(e) => setV({ ...v, remind: e.target.value === "" ? null : Number(e.target.value) })}>{REM.map(([m, l]) => <option key={l} value={m ?? ""}>{l}</option>)}</select></div>
       </div>
       <div><span className="label">5. How long?</span>
         <div className="flex flex-wrap gap-1.5">{LEN.map((m) => <button key={m} type="button" aria-pressed={v.mins === m} onClick={() => setV({ ...v, mins: m })} className={`px-3.5 h-10 rounded-full border-2 font-black text-sm ${v.mins === m ? "bg-[#7C3AED] border-[#7C3AED] text-white" : "border-line bg-white"}`}>{hrs(m)}</button>)}</div></div>
+      <div><span className="label">6. Remind me</span>
+        <div className="flex flex-wrap gap-1.5">{REM.map(([m, l]) => <button key={l} type="button" aria-pressed={v.remind === m} onClick={() => setV({ ...v, remind: m })} className={`px-3.5 h-10 rounded-full border-2 font-black text-sm ${v.remind === m ? "bg-[#7C3AED] border-[#7C3AED] text-white" : "border-line bg-white"}`}>{l}</button>)}</div></div>
       <p className="text-xs font-semibold text-muted -mt-2">Reminders appear while the app is open on this phone.</p>
       <div className="flex gap-2">
         {exists && <button type="button" aria-label="Delete session" title="Delete session" onClick={() => onDelete(v.id)} className="h-12 w-12 shrink-0 rounded-2xl border-2 border-line text-bad flex items-center justify-center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg></button>}
         <button type="button" className="btn btn-gold flex-1" disabled={!ok} onClick={() => onSave(v)}>Save</button>
       </div>
+    </div>
+    {pick && <div className="fixed inset-0 z-[70] bg-black/50 flex items-end justify-center" onClick={(e) => { e.stopPropagation(); setPick(false); }}>
+      <div className="bg-white w-full max-w-md max-h-[80dvh] overflow-auto rounded-t-3xl p-4 space-y-3" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center"><h2 className="text-lg font-black flex-1">Choose a course</h2><button type="button" aria-label="Close" onClick={() => setPick(false)} className="h-10 w-10 rounded-full border-2 border-line flex items-center justify-center"><Icon name="close" size={18} /></button></div>
+        <div className="grid grid-cols-2 gap-2.5">{courses.map((c, i) => { const on = v.course === c.code; const col = TONES[i % TONES.length]; return <button key={c.code} type="button" onClick={() => { setV({ ...v, course: c.code }); setPick(false); }} className="rounded-2xl border-2 p-3 text-left min-h-[88px] flex flex-col justify-between" style={{ borderColor: on ? col : "#e5e5e5", background: on ? col : "#fff", color: on ? "#fff" : undefined }}><span className="h-3 w-8 rounded-full" style={{ background: on ? "#fff" : col }} /><span><span className="block font-black">{c.code}</span><span className="block text-xs font-semibold leading-tight opacity-80">{c.title}</span></span></button>; })}</div>
+      </div>
+    </div>}
+  </div>);
+}
+
+function Timetable({ d, week, courses, tone, today, dateOf, onOpen, onPick }: { d: PlannerData; week: { list: Session[]; plan: number; got: number }[]; courses: Course[]; tone: (c: string) => string; today: number; dateOf: (i: number) => Date; onOpen: (s: Session) => void; onPick: (i: number) => void }) {
+  const all = d.sessions;
+  const lo = Math.min(6, ...all.map((s) => Math.floor(toMin(s.start) / 60))), hi = Math.max(21, ...all.map((s) => Math.ceil((toMin(s.start) + s.mins) / 60)));
+  const H = 48, hours = Array.from({ length: hi - lo + 1 }, (_, i) => lo + i);
+  void courses;
+  return (<div className="rounded-2xl border-2 border-line bg-white overflow-hidden">
+    <div className="flex border-b-2 border-line bg-snow"><div className="w-10 shrink-0" />{DAYS.map((n, i) => <button key={n} type="button" onClick={() => onPick(i)} aria-label={`Open ${n}`} className={`flex-1 py-1.5 text-center ${i === today ? "text-[#7C3AED]" : "text-muted"}`}><span className="block text-[10px] font-black uppercase">{n.slice(0, 3)}</span><span className="block text-sm font-black text-ink">{dateOf(i).getDate()}</span></button>)}</div>
+    <div className="relative flex" style={{ height: hours.length * H }}>
+      <div className="w-10 shrink-0 relative">{hours.map((h, i) => <span key={h} className="absolute right-1 text-[10px] font-bold text-muted" style={{ top: i * H - 6 }}>{i === 0 ? "" : `${((h + 11) % 12) + 1}${h < 12 ? "a" : "p"}`}</span>)}</div>
+      {DAYS.map((n, di) => {
+        const list = week[di].list; const lanes: number[] = []; const place = list.map((s) => { const a = toMin(s.start), b = a + s.mins; let l = lanes.findIndex((end) => end <= a); if (l < 0) { l = lanes.length; lanes.push(b); } else lanes[l] = b; return { s, l }; });
+        const n2 = Math.max(1, lanes.length);
+        return (<div key={n} className={`flex-1 relative border-l border-line ${di === today ? "bg-[#7C3AED]/5" : ""}`}>
+          {hours.map((h, i) => <div key={h} className="absolute inset-x-0 border-t border-line/70" style={{ top: i * H }} />)}
+          {place.map(({ s, l }) => { const top = ((toMin(s.start) - lo * 60) / 60) * H, ht = Math.max(26, (s.mins / 60) * H - 2); return (
+            <button key={s.id} type="button" onClick={() => onOpen(s)} aria-label={`${s.course} ${fmt(s.start)} to ${fmt(endOf(s))}`} className="absolute rounded-lg text-white text-[10px] font-black leading-tight p-1 overflow-hidden text-left" style={{ top, height: ht, left: `${(l / n2) * 100}%`, width: `calc(${100 / n2}% - 2px)`, background: tone(s.course) }}>{s.course.replace(/\s/g, "")}</button>); })}
+        </div>);
+      })}
     </div>
   </div>);
 }

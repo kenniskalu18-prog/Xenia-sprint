@@ -24,6 +24,19 @@ export const DRIVE_COPIES: Record<string, string> = {
   "1hZdlxmJ1oRyTDYM0HACv-xqSjnn6kCi1": "130cnJG61RL8Dq_EgH5whSoAgd5A3mxdP",
   "1J_qAyyYVC-LHSD99YR2Kqc6K39zksKI6": "1JC2pTRkkNFr7ZqQ7tXn3EEMePQM-rLFR",
   "1gkBpXJWtHZC4pE1S36XZ7lijyWZ4jsa_": "1p_-Yhx5TisGZzxKqjzcfsqYw-3iEFFMA",
-  "16W8jLlXcwR2Qk4_VTjd2SmrVb_oq4mT3": "1eTDWMGF5jdlyDuscEsYadlICy8bo0WZ3"
+  "16W8jLlXcwR2Qk4_VTjd2SmrVb_oq4mT3": "1eTDWMGF5jdlyDuscEsYadlICy8bo0WZ3",
+  "1v3yNeEhw-0RSwIzrcYZdc3KVz8tmsVED": "12P3h-Ve7ni2FUCaWRUq9f6kmiGCkvfAB",
+  "1JcbEDwHOPreDyt87jE6Ngg4t8MQXF2AT": "12P3h-Ve7ni2FUCaWRUq9f6kmiGCkvfAB",
+  "1Uv0BRyxPCSAWhao91qChgAAln6VONQXy": "1XsY1Vsj8We9x3rRrBXLd-EvlMsOlOVpc",
+  "1rz4_4o-Z0xJY-3NrP-EdA9sTT9sNuyCk": "1XsY1Vsj8We9x3rRrBXLd-EvlMsOlOVpc",
+  "1LMVd2n6Q7glwsPWUHM96JStNc135b1VN": "17z2uui5E5e0AuRXzQF7sfAUOfCWII0Lf",
+  "1AixtAVhQ8Hg-FVMsWqquEkvtLuiO8qrY": "1DkRMKtufmcGh-xvVquTCFx2cH6BdBQUU",
+  "11vGYRvF5vqYzN5u1Ndl_BsmMQxIu6ESp": "1DkRMKtufmcGh-xvVquTCFx2cH6BdBQUU",
+  "1dRszQoZtHTIqbSqRkUtm-WwiY_f0CHvp": "1ZjTbfCH5_j9TbofYqsIKY5EFYku5r4TP",
+  "1CbI3PYTa-9ECSC00UgtRWfkgiIS4FFGB": "1rEt4YX4CuCefSqzEB_65T9Av2ByqDgrU",
+  "15RKB6VSHyGCu-mqlWsAEmdWbLVs52GFX": "1ihd1AnGtI9Mdek1qw1BVqZoJliKBSG7U",
+  "1IiS9nXKfPAy9qusrCXwoNcND4Z4icKiG": "1JAHk9FYff5sOH5T98TIOszhHCo-hat1H",
+  "113kVmz2suaKCTAn2ifXLiM6l4yujmJzO": "1FFczR25idO7MxcpIaNXO_0XUNqSs6LDV",
+  "14gCJcICNJWN-fkH1Sx9H2wLOWLSjR3yu": "1FFczR25idO7MxcpIaNXO_0XUNqSs6LDV"
 };
 export const driveId = (id: string) => DRIVE_COPIES[id] ?? id;
