@@ -1,5 +1,6 @@
 "use client";
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { lockLandscape, unlockOrientation } from "@/lib/landscape";
 import { createPortal } from "react-dom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { openPdfFull, type Prog } from "@/lib/pdf";
@@ -46,13 +47,30 @@ const D = {
   minus: "M5 12h14", plus: "M12 5v14M5 12h14", list: "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01",
   full: "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5", close: "M6 6l12 12M18 6 6 18", rotate: "M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5", prev: "M15 5l-7 7 7 7", next: "M9 5l7 7-7 7",
 };
-export function PdfReader({ id, start, hidden, label, fallback }: { id: string; start?: number; hidden: number[]; label: string; fallback: React.ReactNode }) {
+/** Finds the run of pages in a book that is about the given words (for example a chapter on the clavicle). */
+async function findRange(d: any, words: string[], on: (p: number) => void): Promise<[number, number] | null> {
+  const ws = words.map((w) => w.toLowerCase()); const n = d.numPages; const sc: number[] = new Array(n + 2).fill(0);
+  for (let i = 1; i <= n; i++) {
+    try { const pg = await d.getPage(i); const tc = await pg.getTextContent(); const t = (tc.items as any[]).map((x) => x.str).join(" ").toLowerCase(); let c = 0; for (const w of ws) { let k = -1; while ((k = t.indexOf(w, k + 1)) >= 0) c++; } sc[i] = c; } catch { /* skip */ }
+    if (i % 8 === 0) { on(i / n); await new Promise((r) => setTimeout(r, 0)); }
+  }
+  let peak = 1; for (let i = 1; i <= n; i++) if (sc[i] > sc[peak]) peak = i;
+  if (sc[peak] < 3) return null;
+  const t = Math.max(2, Math.round(sc[peak] * 0.12)); let lo = peak, hi = peak;
+  while (lo > 1 && hi - lo < 40 && (sc[lo - 1] >= t || sc[lo - 2] >= t)) lo--;
+  while (hi < n && hi - lo < 40 && (sc[hi + 1] >= t || sc[hi + 2] >= t)) hi++;
+  while (sc[lo] < t && lo < peak) lo++; while (sc[hi] < t && hi > peak) hi--;
+  return [lo, hi];
+}
+export function PdfReader({ id, start, hidden, label, fallback, extract }: { id: string; start?: number; hidden: number[]; label: string; fallback: React.ReactNode; extract?: { words: string[]; name: string } }) {
+  const [range, setRange] = useState<[number, number] | null>(null);
+  const [scan, setScan] = useState<number | null>(null);
   const [doc, setDoc] = useState<any>(null);
   const [err, setErr] = useState(false);
   const [prog, setProg] = useState<Prog | null>(null);
   const t0 = useRef(Date.now()); const lastMove = useRef(Date.now());
   const [now, setNow] = useState(0);
-  const [begin] = useState<number | undefined>(() => start ?? (typeof window !== "undefined" ? Number(localStorage.getItem(`xs-pg:${id}`)) || undefined : undefined));
+  const [begin] = useState<number | undefined>(() => start ?? (typeof window !== "undefined" ? Number(localStorage.getItem(`xs-pg:${id}${extract ? ":x" + extract.words[0] : ""}`)) || undefined : undefined));
   const ready = useRef(false);
   const [mode, setMode] = useState<"page" | "scroll">("scroll");
   const [zoom, setZoom] = useState(1);
@@ -75,9 +93,17 @@ export function PdfReader({ id, start, hidden, label, fallback }: { id: string; 
   const wrap = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const hid = useMemo(() => new Set(hidden), [hidden]);
-  const vis = useMemo(() => (doc ? Array.from({ length: doc.numPages }, (_, i) => i + 1).filter((n) => !hid.has(n)) : []), [doc, hid]);
+  const vis = useMemo(() => (doc ? Array.from({ length: doc.numPages }, (_, i) => i + 1).filter((n) => !hid.has(n) && (!range || (n >= range[0] && n <= range[1]))) : []), [doc, hid, range]);
 
-  useEffect(() => { let dead = false; openPdfFull(id, (p) => { lastMove.current = Date.now(); if (!dead) setProg(p); }).then((d) => { if (!dead) setDoc(d); }).catch(() => { if (!dead) setErr(true); }); return () => { dead = true; }; }, [id]);
+  useEffect(() => { let dead = false; openPdfFull(id, (p) => { lastMove.current = Date.now(); if (!dead) setProg(p); }).then(async (d) => {
+      if (extract && d) {
+        const ck = `xs-ext:${id}:${extract.words.join(",")}`; let r: [number, number] | null = null;
+        try { r = JSON.parse(localStorage.getItem(ck) ?? "null"); } catch { /* none */ }
+        if (!r) { r = await findRange(d, extract.words, (p) => { if (!dead) setScan(p); }); if (r) try { localStorage.setItem(ck, JSON.stringify(r)); } catch { /* full */ } }
+        if (r && !dead) setRange(r);
+      }
+      if (!dead) setDoc(d);
+    }).catch(() => { if (!dead) setErr(true); }); return () => { dead = true; }; }, [id]);
   // Tick for the loading bar, and give up if nothing has arrived for a while.
   useEffect(() => { if (doc || err) return; const t = setInterval(() => { setNow(Date.now()); if (Date.now() - lastMove.current > 40000) setErr(true); }, 500); return () => clearInterval(t); }, [doc, err]);
   useEffect(() => {
@@ -89,7 +115,7 @@ export function PdfReader({ id, start, hidden, label, fallback }: { id: string; 
   }, [doc]);
   useEffect(() => { if (vis.length && begin) { const i = vis.findIndex((n) => n >= begin); if (i >= 0) setCur(i); } }, [vis, begin]);
   // Remember the page, so the file reopens where the learner stopped.
-  useEffect(() => { if (ready.current && vis[cur]) try { localStorage.setItem(`xs-pg:${id}`, String(vis[cur])); } catch { /* ignore */ } }, [cur, vis, id]);
+  useEffect(() => { if (ready.current && vis[cur]) try { localStorage.setItem(`xs-pg:${id}${extract ? ":x" + extract.words[0] : ""}`, String(vis[cur])); } catch { /* ignore */ } }, [cur, vis, id, extract]);
   useEffect(() => { if (!doc) return; doc.getPage(1).then((p: any) => { const v = p.getViewport({ scale: 1 }); setAsp(v.width / v.height); }).catch(() => {}); }, [doc]);
   useEffect(() => {
     const el = scroller.current; if (!el) return;
@@ -148,7 +174,7 @@ export function PdfReader({ id, start, hidden, label, fallback }: { id: string; 
   }
   // Full screen is a page-level overlay (portalled to <body> so no parent transform can trap it).
   useEffect(() => { if (!full) return; const o = document.body.style.overflow; document.body.style.overflow = "hidden"; return () => { document.body.style.overflow = o; }; }, [full]);
-  function toggleFull() { if (!full) { setRot(mode === "page" && window.innerHeight > window.innerWidth); peek(); } else setRot(false); setFull(!full); }
+  function toggleFull() { if (!full) { setRot(mode === "page" && window.innerHeight > window.innerWidth); peek(); } else { setRot(false); unlockOrientation(); } setFull(!full); }
   // Pinch to zoom: the page follows the fingers with a CSS transform, and is sharpened once on release.
   const content = useRef<HTMLDivElement>(null);
   const pinch = useRef<{ d: number; z: number; fx: number; fy: number; mx: number; my: number; s: number } | null>(null); const sx = useRef<number | null>(null);
@@ -190,16 +216,17 @@ export function PdfReader({ id, start, hidden, label, fallback }: { id: string; 
   const n = vis[cur];
   const peek = () => { setShow(true); clearTimeout(hideT.current); hideT.current = setTimeout(() => setShow(false), 3000); };
   const tools = (dark: boolean) => (<>
-    <IB dark={dark} label={mode === "page" ? "Scroll through pages" : "One page at a time"} d={mode === "page" ? D.scroll : D.page} onClick={() => { const m = mode === "page" ? "scroll" : "page"; setMode(m); if (m === "scroll") setRot(false); if (m === "scroll") setTimeout(() => go(cur), 60); }} />
-    {full && mode === "page" && <IB dark={dark} label="Rotate" d={D.rotate} onClick={() => setRot((r) => !r)} on={rot} />}
+    <IB dark={dark} label={mode === "page" ? "Scroll through pages" : "One page at a time"} d={mode === "page" ? D.scroll : D.page} onClick={() => { const m = mode === "page" ? "scroll" : "page"; setMode(m); if (m === "scroll") setTimeout(() => go(cur), 60); }} />
+    {full && <IB dark={dark} label="Landscape" d={D.rotate} onClick={async () => { if (rot) { setRot(false); return; } if (window.innerWidth > window.innerHeight) return; const ok = await lockLandscape(); if (!ok && mode === "page") setRot(true); }} on={rot} />}
     <IB dark={dark} label="Contents" d={D.list} onClick={() => setShowToc(true)} disabled={!doc} />
   </>);
   const ui = (<div ref={wrap} className={full ? "fixed z-[70] bg-neutral-900 flex flex-col" : "flex flex-col"} style={full ? (rot ? { top: 0, left: "100vw", width: "100dvh", height: "100vw", transform: "rotate(90deg)", transformOrigin: "top left" } : { inset: 0, height: "100dvh" }) : { height: "calc(100dvh - 12rem)", minHeight: 420 }}>
+    {!full && extract && range && <div className="pb-2 text-xs font-bold text-muted">Pages {range[0]} to {range[1]} from {extract.name}</div>}
     {!full && <div className="flex items-center gap-1.5 pb-2 overflow-x-auto">{tools(false)}<span className="flex-1" /><IB label="Full screen" d={D.full} onClick={toggleFull} /></div>}
     <div className="relative flex-1 min-h-0">
       <div ref={scroller} data-scroller="1" className={`absolute inset-0 overflow-auto bg-neutral-200 ${full ? "" : "rounded-2xl"}`} style={{ touchAction: "pan-x pan-y", padding: full ? 0 : 8, paddingTop: full ? "env(safe-area-inset-top)" : 8, paddingBottom: full ? "env(safe-area-inset-bottom)" : 8 }} onTouchStart={onTS} onTouchMove={onTM} onTouchEnd={onTE} onClick={() => { if (full) { if (show) setShow(false); else peek(); } }} aria-label={label}>
         {!doc && (() => { const pc = prog && prog.total ? Math.min(99, Math.round((prog.loaded / prog.total) * 100)) : null; const el = Math.max(1, ((now || Date.now()) - t0.current) / 1000); const left = prog && prog.total && prog.loaded > 0 ? Math.max(1, Math.round((el * (prog.total - prog.loaded)) / prog.loaded)) : null; return (<div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-10">
-          <div className="font-black text-muted">Opening</div>
+          <div className="font-black text-muted">{scan !== null ? `Finding the pages in ${extract?.name ?? "the book"}` : "Opening"}</div>
           <div className="w-full max-w-xs h-3 rounded-full bg-white border-2 border-line overflow-hidden">{pc != null ? <div className="h-full bg-[#7c3aed] transition-all" style={{ width: `${pc}%` }} /> : <div className="h-full w-1/3 bg-[#7c3aed] rounded-full animate-pulse" />}</div>
           <div className="text-xs font-bold text-muted">{pc != null ? `${pc}%${left != null ? ` · about ${left >= 60 ? `${Math.round(left / 60)} min` : `${left} s`} left` : ""}` : "Getting the file ready"}</div>
         </div>); })()}

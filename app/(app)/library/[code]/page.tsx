@@ -4,7 +4,7 @@ import { requireUser } from "@/lib/session";
 import { LibraryView, type LibItem } from "@/components/LibraryView";
 import { moduleCover } from "@/lib/moduleArt";
 import { blockedIds } from "@/lib/driveProbe";
-import { OWN_DECKS } from "@/lib/ownSlides";
+import { OWN_DECKS, OWN_KEY, BOOKS, BOOK_WORDS } from "@/lib/ownSlides";
 
 export const metadata = { title: "Library" };
 type Slide = { id: string; title: string; kind?: "slides" | "textbook"; note?: string; page?: number };
@@ -35,7 +35,7 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
     }
     for (const v of (s.videos as Vid[]) ?? []) upsert({ key: `video-${v.id}`, kind: "video", title: v.title, id: v.id, topic: l.title as string, sort: l.position as number, where: l.title as string, channel: v.channel, fallback: fb(l.thumb as string | null) });
   }
-  const KEY: Record<string, RegExp> = { "Clavicle": /clavicle/i, "Scapula": /scapula/i, "Humerus": /humer/i, "Bones of the forearm and hand": /bones.*(forearm|hand)|(forearm|hand).*bones/i, "Shoulder and pectoral region": /shoulder|pectoral|breast/i, "Brachial plexus": /brachial|plexus/i, "Elbow and cubital fossa": /cubital|elbow/i, "Axilla": /axill/i, "Forearm wrist and hand": /forearm|wrist|hand|carpal/i, "Femoral region": /femoral|thigh|adductor/i, "Vessels of the lower limb": /vessel|artery|arteries|vein|lymph/i };
+  const KEY = OWN_KEY;
   // Match a slide to the lesson it is about by its words, so it never lands under an unrelated lesson.
   const byWords = (title: string) => { for (const re of Object.values(KEY)) if (re.test(title)) { const l = (lessons ?? []).find((x) => re.test(x.title as string) && (!/bone/i.test(x.title as string) || re.source.includes("bone") || /clavicle|scapula|humer/.test(re.source))); if (l) return l; } return undefined; };
   for (const e of extra ?? []) {
@@ -59,6 +59,13 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
   for (const o of OWN_DECKS) if (o.module === code) {
     const re = KEY[o.topic]; const home = re ? [...(lessons ?? [])].find((l) => re.test(l.title as string) && (!/bone/i.test(l.title as string) || /bone|clavicle|scapula|humer/.test(re.source))) : undefined;
     map.set(`slides-${o.id}`, { key: `slides-${o.id}`, kind: "slides", title: o.title, id: o.id, topic: home ? (home.title as string) : o.topic, sort: home ? (home.position as number) + 0.7 + (oi++) * 0.001 : o.sort, where: "", blurb: o.sub, fallback: fb(home ? (home.thumb as string | null) : null) });
+  }
+  // Textbook pages on each topic, found by searching the class textbook, shown beside the slides.
+  const bk = BOOKS[code];
+  if (bk) for (const [topic, words] of Object.entries(BOOK_WORDS)) {
+    const re = OWN_KEY[topic]; const home = re ? [...(lessons ?? [])].find((l) => re.test(l.title as string) && (!/bone/i.test(l.title as string) || /bone|clavicle|scapula|humer/.test(re.source))) : undefined;
+    if (!home) continue;
+    map.set(`slides-bk-${topic}`, { key: `slides-bk-${topic}`, kind: "slides", title: `${topic}: textbook pages`, id: bk.id, topic: home.title as string, sort: (home.position as number) + 0.9, where: "", blurb: `From ${bk.name}`, x: words.join(","), n: bk.name, fallback: fb(home.thumb as string | null) });
   }
   // Anything a learner could not open is left out.
   const blocked = await blockedIds([...map.values()].filter((i) => i.kind !== "video" && !i.id.startsWith("own-")).map((i) => i.id));

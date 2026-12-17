@@ -11,10 +11,10 @@ async function check(id: string): Promise<boolean> {
     const html = (r.headers.get("content-type") ?? "").includes("text/html");
     if (!html) { r.body?.cancel().catch(() => {}); return true; }
     const text = (await r.text()).slice(0, 20000);
-    return !/request access|you need access|need permission|does not exist|sign in|can.t be found/i.test(text);
+    return text.includes("download-form") || text.includes("uc-download-link");
   } catch { return true; }
 }
-const cached = unstable_cache(async (id: string) => check(id), ["drive-open-v2"], { revalidate: 3600 });
+const cached = unstable_cache(async (id: string) => check(id), ["drive-open-v3"], { revalidate: 3600 });
 
 /** Returns the ids that visitors cannot open. */
 export async function blockedIds(ids: string[]): Promise<Set<string>> {

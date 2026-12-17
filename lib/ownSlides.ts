@@ -200,8 +200,25 @@ export const OWN_DECKS: OwnDeck[] = [
   "title": "Pectoral region and the breast",
   "sub": "Muscles, fascia, breast and lymph drainage",
   "sort": 5024
+ },
+ {
+  "id": "own-intro-anatomy-v2",
+  "module": "ANA 201a",
+  "topic": "Introduction",
+  "title": "Introduction to human anatomy",
+  "sub": "The anatomical position, planes, terms and movements",
+  "sort": 5025
  }
 ];
 
 /** Which lesson titles each deck topic belongs to (matched by words). */
-export const OWN_KEY: Record<string, RegExp> = { "Clavicle": /clavicle/i, "Scapula": /scapula/i, "Humerus": /humer/i, "Bones of the forearm and hand": /bones.*(forearm|hand)|(forearm|hand).*bones/i, "Shoulder and pectoral region": /shoulder|pectoral|breast/i, "Brachial plexus": /brachial|plexus/i, "Elbow and cubital fossa": /cubital|elbow/i, "Axilla": /axill/i, "Forearm, wrist and hand": /forearm|wrist|hand|carpal/i, "Femoral region": /femoral|thigh|adductor/i, "Vessels of the lower limb": /vessel|artery|arteries|vein|lymph/i };
+export const OWN_KEY: Record<string, RegExp> = { "Clavicle": /clavicle/i, "Scapula": /scapula/i, "Humerus": /humer/i, "Bones of the forearm and hand": /bones.*(forearm|hand)|(forearm|hand).*bones/i, "Shoulder and pectoral region": /shoulder|pectoral|breast/i, "Introduction": /^(start here|introduc|human anatomy|anatomical)/i, "Brachial plexus": /brachial|plexus/i, "Elbow and cubital fossa": /cubital|elbow/i, "Axilla": /axill/i, "Forearm, wrist and hand": /forearm|wrist|hand|carpal/i, "Femoral region": /femoral|thigh|adductor/i, "Vessels of the lower limb": /vessel|artery|arteries|vein|lymph/i };
+
+/** Pages of a class textbook that cover a topic. The reader finds them by searching the book, so no page numbers are stored. */
+export const BOOKS: Record<string, { id: string; name: string }> = { "ANA 201a": { id: "1Bfw9WEgBVRg7rV7BSsA4a-VPERc2DZWb", name: "Adel Bondok, Upper Limb" } };
+export const BOOK_WORDS: Record<string, string[]> = {
+  "Introduction": ["anatomical position", "anatomical planes", "median plane"], "Clavicle": ["clavicle", "collar bone"], "Scapula": ["scapula"], "Humerus": ["humerus"],
+  "Bones of the forearm and hand": ["radius", "ulna", "metacarpal"], "Shoulder and pectoral region": ["rotator cuff", "supraspinatus", "pectoralis"],
+  "Brachial plexus": ["brachial plexus"], "Elbow and cubital fossa": ["cubital fossa", "elbow joint"], "Axilla": ["axilla", "axillary artery"],
+  "Forearm, wrist and hand": ["carpal tunnel", "flexor retinaculum", "forearm"],
+};

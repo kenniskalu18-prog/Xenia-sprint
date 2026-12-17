@@ -3,10 +3,11 @@ import { useEffect, useMemo, useState } from "react";
 import { Md } from "@/components/ui";
 import { Model3D } from "@/components/Model3D";
 import { sfx } from "@/lib/sfx";
+import { VideoFrame } from "@/components/VideoFrame";
 import { sectionCheckAction, setSectionDoneAction, saveChecksAction, type Checked } from "@/app/(app)/actions";
 
 export type SecQ = { id: string; stem: string; image?: string | null; kind?: string; options: { id: string; text: string }[] };
-export type Sec = { id: string; position: number; title: string; body: string; source: "slides" | "textbook" | "both"; textbook_ref: string; videos: { id: string; title: string; channel?: string }[]; slides?: { id: string; title: string; note?: string; kind?: "slides" | "textbook"; page?: number }[]; summary: string; checks: string[]; more?: SecQ[]; models?: { key: string; focus?: string[]; caption?: string }[]; status?: string; questions: SecQ[] };
+export type Sec = { id: string; position: number; title: string; body: string; source: "slides" | "textbook" | "both"; textbook_ref: string; videos: { id: string; title: string; channel?: string }[]; slides?: { id: string; title: string; note?: string; kind?: "slides" | "textbook"; page?: number; x?: string; n?: string }[]; summary: string; checks: string[]; more?: SecQ[]; models?: { key: string; focus?: string[]; caption?: string }[]; status?: string; questions: SecQ[] };
 
 export const SEC_COLORS = ["#1CB0F6", "#CE82FF", "#FF9600", "#FF4B4B", "#00B894", "#FF6FB5", "#4C6EF5", "#8E5BD9", "#F2B100", "#0FA3A3"];
 const SRC = { slides: "From class slides", textbook: "From the textbook", both: "Slides and textbook" } as const;
@@ -14,8 +15,8 @@ const SRC = { slides: "From class slides", textbook: "From the textbook", both: 
 function Video({ v }: { v: Sec["videos"][number] }) {
   const [on, setOn] = useState(false);
   return (<div className="space-y-1.5">
-    <div className="sec-vid">{on
-      ? <iframe src={`https://www.youtube-nocookie.com/embed/${v.id}?rel=0&autoplay=1`} title={v.title} allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowFullScreen />
+    <div className={on ? "" : "sec-vid"}>{on
+      ? <VideoFrame id={v.id} title={v.title} autoplay />
       : <button type="button" className="play" onClick={() => setOn(true)} aria-label={`Play video: ${v.title}`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={`https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`} alt="" loading="lazy" style={{ position: "absolute", inset: 0 }} /><span style={{ position: "relative" }}>▶</span></button>}</div>
@@ -26,7 +27,7 @@ function Video({ v }: { v: Sec["videos"][number] }) {
 
 function SlideLink({ x }: { x: NonNullable<Sec["slides"]>[number] }) {
   const book = x.kind === "textbook";
-  return (<a className="slide-card" onClick={(e) => { const a = e.currentTarget; if (!a.href.includes("&b=")) a.href += `&b=${encodeURIComponent(location.pathname + location.search)}`; }} href={`/view?k=${book ? "textbook" : "slides"}&id=${encodeURIComponent(x.id)}${x.page ? `&p=${x.page}` : ""}`}>
+  return (<a className="slide-card" onClick={(e) => { const a = e.currentTarget; if (!a.href.includes("&b=")) a.href += `&b=${encodeURIComponent(location.pathname + location.search)}`; }} href={`/view?k=${book ? "textbook" : "slides"}${x.x ? `&x=${encodeURIComponent(x.x)}&n=${encodeURIComponent(x.n ?? "")}` : ""}&id=${encodeURIComponent(x.id)}${x.page ? `&p=${x.page}` : ""}`}>
     <span className={`slide-thumb ${book ? "book" : ""}`} aria-hidden><span className="slide-ico">{book ? "BOOK" : "SLIDES"}</span><span className="slide-lines"><i /><i /><i /></span></span>
     <span className="min-w-0 flex-1"><span className="block text-sm font-black leading-snug">{x.title}{book && x.page ? `, page ${x.page}` : ""}</span>
       {x.note && <span className="block text-xs font-semibold text-muted leading-snug">{x.note}</span>}

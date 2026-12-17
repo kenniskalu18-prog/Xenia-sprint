@@ -2,7 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { requireUser, getHearts } from "@/lib/session";
 import { LessonFlow } from "./runner";
 import { blockedIds } from "@/lib/driveProbe";
-import { OWN_DECKS, OWN_KEY } from "@/lib/ownSlides";
+import { OWN_DECKS, OWN_KEY, BOOKS, BOOK_WORDS } from "@/lib/ownSlides";
 import type { QuizState } from "../../(app)/actions";
 
 export default async function LessonPage({ params }: { params: Promise<{ id: string }> }) {
@@ -37,13 +37,16 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
     more: (qs ?? []).filter((q) => q.section_id !== x.id && !q.model3d).map((q) => ({ id: q.id, stem: q.stem, image: q.image, kind: q.kind, options: [...(q.question_options ?? [])].sort((a, b) => a.position - b.position) })) }));
   // Sections show only slides a learner can open, and carry the handwritten notes that match them.
   const code = (mod as unknown as { code?: string } | null)?.code;
-  const all = sections.flatMap((x) => ((x.slides as { id: string }[] | null) ?? []).map((y) => y.id)).filter((i) => !i.startsWith("own-"));
+  const bkId = code ? BOOKS[code]?.id : undefined;
+  const all = [...(bkId ? [bkId] : []), ...sections.flatMap((x) => ((x.slides as { id: string }[] | null) ?? []).map((y) => y.id))].filter((i) => !i.startsWith("own-"));
   const blocked = all.length ? await blockedIds(all) : new Set<string>();
   const decks = OWN_DECKS.filter((o) => o.module === code && OWN_KEY[o.topic]?.test(lesson.title));
   const withNotes = sections.map((x, i) => {
     const keep = ((x.slides as { id: string; title: string }[] | null) ?? []).filter((y) => !blocked.has(y.id));
     const mine = decks.filter((o) => { const re = OWN_KEY[o.topic]; return re.test(x.title) || (i === 0 && !sections.some((z) => re.test(z.title))); }).map((o) => ({ id: o.id, title: o.title, kind: "slides", note: `Handwritten notes: ${o.sub}` }));
-    return { ...x, slides: [...mine, ...keep.filter((y) => !mine.some((m) => m.id === y.id))] };
+    const bk = code ? BOOKS[code] : undefined;
+    const pages = bk && !blocked.has(bk.id) ? Object.entries(BOOK_WORDS).filter(([t]) => OWN_KEY[t]?.test(x.title) || (i === 0 && OWN_KEY[t]?.test(lesson.title) && !sections.some((z) => OWN_KEY[t].test(z.title)))).map(([t, w]) => ({ id: bk.id, title: `${t}: textbook pages`, kind: "textbook", note: `From ${bk.name}`, x: w.join(","), n: bk.name })) : [];
+    return { ...x, slides: [...mine, ...pages, ...keep.filter((y) => !mine.some((m) => m.id === y.id))] };
   });
   return <LessonFlow cards={cardRows ?? []} lessonNo={lessonNo} lessonTotal={lessonTotal} lockedBy={lockedBy} sections={withNotes as never} sectionsDone={(sprog ?? []).map((r) => r.section_id)} lessonId={lesson.id} title={lesson.title} body={lesson.body || (lesson.title.startsWith("Clinical Level") ? "**This is a clinical level.** It tests the last five lessons with clinical cases only: injuries, signs, nerve and vessel damage and what you would do. You need 70 percent to pass and unlock the next lessons. Revise the lessons before you start." : lesson.title.startsWith("Final Boss") ? "**This is the final boss.** It mixes everything in this module, including clinical cases. You need 70 percent to pass." : "Add approved class content here.")} objectives={lesson.objectives ?? []}
     sourceRef={lesson.source_ref} isSample={lesson.is_sample} courseSlug={course?.slug ?? null} backHref={course ? `/learn?c=${course.slug}&m=${lesson.module_id}&l=${lesson.id}` : "/learn"} questions={questions} saved={(qstate as QuizState | null) ?? null} ticks={(chk?.ticks as Record<string, boolean> | undefined) ?? {}} alreadyDone={!!done} hearts={hearts.hearts} nextIn={hearts.next_in} />;
