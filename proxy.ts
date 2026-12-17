@@ -21,6 +21,7 @@ export async function proxy(req: NextRequest) {
   if (!data?.claims && !isPublic) {
     const url = req.nextUrl.clone(); url.pathname = "/login"; return NextResponse.redirect(url);
   }
+  if (data?.claims && (path === "/login" || path === "/signup")) { const url = req.nextUrl.clone(); url.pathname = "/learn"; url.search = ""; return NextResponse.redirect(url); }
   return res;
 }
 export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|.*\\.(?:png|svg|jpg|jpeg|webp|gif|ico)$).*)"] };

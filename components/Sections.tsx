@@ -94,7 +94,7 @@ function Flashcards({ cards }: { cards: Card[] }) {
   </div>);
 }
 
-export function Sections({ lessonId, sections, done: doneIds, ticks: savedTicks = {}, cards = [] }: { lessonId: string; sections: Sec[]; done: string[]; ticks?: Record<string, boolean>; cards?: Card[] }) {
+export function Sections({ lessonId, sections, done: doneIds, ticks: savedTicks = {}, cards = [], onChecks }: { lessonId: string; sections: Sec[]; done: string[]; ticks?: Record<string, boolean>; cards?: Card[]; onChecks?: (left: number) => void }) {
   const [open, setOpen] = useState<string | null>(sections[0]?.id ?? null);
   const [done, setDone] = useState<Set<string>>(new Set(doneIds));
   const [practice, setPractice] = useState<string | null>(null);
@@ -119,6 +119,8 @@ export function Sections({ lessonId, sections, done: doneIds, ticks: savedTicks 
     const now = !done.has(id); const n = new Set(done); if (now) n.add(id); else n.delete(id); setDone(n); if (now) sfx.tap();
     const r = await setSectionDoneAction(id, now); if (r.error) { const b = new Set(n); if (now) b.delete(id); else b.add(id); setDone(b); }
   };
+  const checksLeft = sections.reduce((a, x) => a + x.checks.filter((_, k) => !ticks[`${x.id}:${k}`]).length, 0);
+  useEffect(() => { onChecks?.(checksLeft); }, [checksLeft]); // eslint-disable-line react-hooks/exhaustive-deps
   const tick = (k: string) => { const n = { ...ticks, [k]: !ticks[k] }; setTicks(n); saveChecksAction(lessonId, n); };
   return (<div className="space-y-3">
     <div className="flex items-center justify-between text-xs font-black uppercase tracking-widest text-muted"><span>{done.size} of {sections.length} sections done</span><span>Reading is optional</span></div>
@@ -143,7 +145,7 @@ export function Sections({ lessonId, sections, done: doneIds, ticks: savedTicks 
           </div></div>}
       </section>); })}
     {cards.length > 0 && <section className="fc-sec"><div className="fc-head"><span className="fc-badge">{cards.length}</span><div><h2 className="text-xl text-white">Flashcards</h2><p className="text-sm font-bold text-white/85">Read the front, say the answer out loud, then flip to check.</p></div></div><div className="p-4"><Flashcards cards={cards} /></div></section>}
-    <section className="sec p-4 space-y-4">
+    <section id="check-yourself" className="sec p-4 space-y-4" style={{ scrollMarginTop: 80 }}>
       <h2 className="text-xl">Summary notes</h2>
       {sections.map((s) => s.summary && <div key={s.id}><div className="font-black text-sm uppercase tracking-widest text-muted mb-1">{s.title}</div><Md text={s.summary} /></div>)}
       <h2 className="text-xl pt-2">Check yourself</h2>
@@ -153,7 +155,7 @@ export function Sections({ lessonId, sections, done: doneIds, ticks: savedTicks 
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/brand/ccmas-ken.png" alt="" width={48} height={48} className="size-12 rounded-xl bg-white shrink-0" />
         <span className="min-w-0"><span className="block font-black">CCMAS with Ken videos</span><span className="block text-xs text-muted">Whiteboard videos for ANA, PHS and BCH, in the Library.</span></span></a>
-      <p className="text-sm font-semibold text-muted">Done reading? Start the quiz below. You can also go straight to it any time.</p>
+      <p className="text-sm font-semibold text-muted">{checksLeft > 0 ? `Tick every box above to show you can do each thing. ${checksLeft} left. The quiz opens when all are ticked.` : "All ticked. You can start the quiz below."}</p>
     </section>
   </div>);
 }

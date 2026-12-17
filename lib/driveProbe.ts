@@ -3,18 +3,36 @@ import { driveId } from "@/lib/driveCopies";
 
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
 /** Can an anonymous visitor download this Drive file? Only a clear "no" returns false; any doubt (network, throttling) counts as yes. */
+/** The reader opens PDFs only. A PowerPoint or Word file would show up as "not available", so it counts as not openable. */
+async function isPdf(r: Response): Promise<boolean> {
+  try {
+    const rd = r.body?.getReader(); if (!rd) return true;
+    const { value } = await rd.read(); rd.cancel().catch(() => {});
+    if (!value || value.length < 4) return true;
+    return String.fromCharCode(value[0], value[1], value[2], value[3]) === "%PDF";
+  } catch { return true; }
+}
 async function check(id: string): Promise<boolean> {
   try {
-    const r = await fetch(`https://drive.usercontent.google.com/download?id=${driveId(id)}&export=download&confirm=t`, { headers: { "User-Agent": UA, Range: "bytes=0-0" }, redirect: "follow", signal: AbortSignal.timeout(8000) });
+    const r = await fetch(`https://drive.usercontent.google.com/download?id=${driveId(id)}&export=download&confirm=t`, { headers: { "User-Agent": UA, Range: "bytes=0-4" }, redirect: "follow", signal: AbortSignal.timeout(8000) });
     if (r.status === 404 || r.status === 403 || r.status === 401) { r.body?.cancel().catch(() => {}); return false; }
     if (r.status >= 500 || r.status === 429) { r.body?.cancel().catch(() => {}); return true; }
     const html = (r.headers.get("content-type") ?? "").includes("text/html");
-    if (!html) { r.body?.cancel().catch(() => {}); return true; }
+    if (!html) return await isPdf(r);
     const text = (await r.text()).slice(0, 20000);
-    return text.includes("download-form") || text.includes("uc-download-link");
+    if (!(text.includes("download-form") || text.includes("uc-download-link"))) return false;
+    // Large files come behind Drive's virus-scan page: follow it and look at the file itself.
+    const m = text.match(/<form[^>]*id="download-form"[^>]*action="([^"]+)"/);
+    if (!m) return true;
+    const inputs = [...text.matchAll(/<input[^>]*type="hidden"[^>]*name="([^"]+)"[^>]*value="([^"]*)"/g)];
+    const q = new URLSearchParams(inputs.map((x) => [x[1], x[2].replace(/&amp;/g, "&")] as [string, string]));
+    const cookie = (r.headers.getSetCookie?.() ?? []).map((c) => c.split(";")[0]).join("; ");
+    const r2 = await fetch(m[1].replace(/&amp;/g, "&") + (m[1].includes("?") ? "&" : "?") + q.toString(), { headers: { "User-Agent": UA, Range: "bytes=0-4", ...(cookie ? { Cookie: cookie } : {}) }, redirect: "follow", signal: AbortSignal.timeout(8000) });
+    if ((r2.headers.get("content-type") ?? "").includes("text/html")) { r2.body?.cancel().catch(() => {}); return true; }
+    return await isPdf(r2);
   } catch { return true; }
 }
-const cached = unstable_cache(async (id: string) => check(id), ["drive-open-v3"], { revalidate: 3600 });
+const cached = unstable_cache(async (id: string) => check(id), ["drive-open-v4"], { revalidate: 3600 });
 
 /** Returns the ids that visitors cannot open. */
 export async function blockedIds(ids: string[]): Promise<Set<string>> {

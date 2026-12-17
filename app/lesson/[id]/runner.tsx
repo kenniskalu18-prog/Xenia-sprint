@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { completeLessonAction, reportQuestionAction, quizStartAction, quizAnswerAction, quizTimeoutAction, quizViolationAction, quizFinishAction, type QuizState, type Answered } from "../../(app)/actions";
+import { completeLessonAction, lessonPreviewAction, reportQuestionAction, quizStartAction, quizAnswerAction, quizTimeoutAction, quizViolationAction, quizFinishAction, type QuizState, type Answered } from "../../(app)/actions";
 import { UnlockScene } from "@/components/UnlockScene";
 import { sfx } from "@/lib/sfx";
 import { stopSpeaking } from "@/lib/voice";
@@ -32,6 +32,8 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
   const [hl, setHl] = useState(hearts);
   const [nx, setNx] = useState(nextIn);
   const [hit, setHit] = useState(false);
+  const [checksLeft, setChecksLeft] = useState(0);
+  const [peek, setPeek] = useState<{ thumb: string | null; text: string } | null>(null);
   const [checking, setChecking] = useState(false);
   const [pending, start] = useTransition();
   const pool = useMemo(() => Object.fromEntries(questions.map((x) => [x.id, x])) as Record<string, Q>, [questions]);
@@ -85,6 +87,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
       document.removeEventListener("visibilitychange", onVis); window.removeEventListener("blur", onBlur); window.removeEventListener("focus", onFocus);
       document.removeEventListener("copy", stop); document.removeEventListener("cut", stop); document.removeEventListener("contextmenu", stop); if (blurT) clearTimeout(blurT); };
   }, [stage]);
+  useEffect(() => { const id = out?.unlocked?.id; if (!id) return; lessonPreviewAction(id).then((r) => { if ("text" in r) setPeek({ thumb: r.thumb ?? null, text: r.text ?? "" }); }).catch(() => {}); }, [out?.unlocked?.id]);
   const progress = stage === "result" || stage === "unlock" ? 100 : pct;
 
   const buildQueue = (st: QuizState) => [...st.qids.filter((id) => !st.status[id] && pool[id]), ...st.qids.filter((id) => st.status[id] === "bad" && pool[id])];
@@ -173,16 +176,17 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
       <div className="flex items-center gap-3"><Bee pose="study" size={84} /><div><div className="text-xs font-black uppercase tracking-widest text-muted">Lesson</div><h1 className="text-2xl leading-tight">{title}</h1></div></div>
       {isSample && <Notice>Sample content: unverified demonstration material, not official CCMAS teaching.</Notice>}
       {objectives.length > 0 && <div className="rounded-2xl bg-info-soft p-4"><div className="font-black text-info-dark mb-1">You will learn</div><ul className="list-disc pl-5 text-sm font-bold space-y-0.5">{objectives.map((o) => <li key={o}>{o}</li>)}</ul></div>}
-      {sections && sections.length > 0 ? <Sections lessonId={lessonId} sections={sections} done={sectionsDone ?? []} ticks={ticks} cards={cards} /> : <Md text={body} />}
+      {sections && sections.length > 0 ? <Sections lessonId={lessonId} sections={sections} done={sectionsDone ?? []} ticks={ticks} cards={cards} onChecks={setChecksLeft} /> : <Md text={body} />}
       {sourceRef && !/AI-written/i.test(sourceRef) && <p className="text-xs text-muted">Source: {sourceRef}</p>}
       {error && <Notice kind="bad">{/foreign key|violates|constraint/i.test(error) ? "Something went wrong saving your quiz. Please press Continue again." : error}</Notice>}
     </div>
     {footer(lockedBy ? <div className="w-full text-center space-y-2"><div className="font-black flex items-center justify-center gap-2"><Icon name="lock" size={20} />Quiz locked</div><p className="text-sm text-muted font-semibold">You can read these notes now. Finish “{lockedBy}” first to unlock this quiz.</p><Link href={backHref} className="btn w-full !min-h-12">Back to the map</Link></div>
       : hasQuiz && hl <= 0 ? <div className="w-full text-center"><div className="font-black text-bad flex items-center justify-center gap-2"><Icon name="heart" size={22} />Out of hearts</div><p className="text-sm text-muted font-semibold">{answeredN > 0 ? `Your quiz is saved at ${pct}%. ` : ""}You can keep reading. A heart is back in about {Math.max(1, Math.ceil(nx / 60))} min.</p><Link href="/practice" className="btn btn-theme w-full !min-h-12 mt-2">Practice to earn a heart</Link></div>
       : hasQuiz ? <div className="w-full space-y-1.5">
-        <button className="btn btn-theme w-full !min-h-14 !text-base relative overflow-hidden" disabled={pending} onClick={() => begin(false)}>
+        {checksLeft > 0 && <button type="button" className="btn w-full !min-h-14 !text-base" onClick={() => document.getElementById("check-yourself")?.scrollIntoView({ behavior: "smooth", block: "start" })}>Tick “Check yourself” first · {checksLeft} left</button>}
+        {checksLeft === 0 && <button className="btn btn-theme w-full !min-h-14 !text-base relative overflow-hidden" disabled={pending} onClick={() => begin(false)}>
           {answeredN > 0 && <span className="absolute inset-y-0 left-0 bg-black/20 transition-all" style={{ width: `${pct}%` }} aria-hidden />}
-          <span className="relative">{pending ? "Loading…" : answeredN > 0 ? `Continue quiz · ${pct}% complete` : alreadyDone ? "Retake quiz" : "Start quiz"}</span></button>
+          <span className="relative">{pending ? "Loading…" : answeredN > 0 ? `Continue quiz · ${pct}% complete` : alreadyDone ? "Retake quiz" : "Start quiz"}</span></button>}
         {answeredN > 0 && <button type="button" className="w-full rounded-xl border-2 border-bad/40 py-2 text-sm font-black text-bad-dark" onClick={startOver}>Restart quiz</button>}{overModal}</div>
       : <button className="btn btn-theme w-full !min-h-14 !text-base" disabled={pending} onClick={complete}>{pending ? "Saving…" : alreadyDone ? "Done (no extra XP)" : "Complete lesson"}</button>)}
   </div>);
@@ -267,7 +271,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
   </div>);
 
   /* ---------- UNLOCK ---------- */
-  if (stage === "unlock" && out?.unlocked) return <UnlockScene title={out.unlocked.title} href={`/lesson/${out.unlocked.id}`} backHref={backHref} />;
+  if (stage === "unlock" && out?.unlocked) return <UnlockScene title={out.unlocked.title} href={`/lesson/${out.unlocked.id}`} backHref={backHref} image={peek?.thumb} text={peek?.text} label={lessonNo && lessonTotal ? `Lesson ${lessonNo + 1} of ${lessonTotal}` : undefined} />;
 
   /* ---------- RESULT ---------- */
   const perfect = out && out.score === out.total;

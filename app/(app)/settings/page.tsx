@@ -6,6 +6,7 @@ import { signOut } from "../../(auth)/actions";
 import { Icon, type IconName } from "@/components/Icons";
 import { ThemePicker } from "@/components/ThemePicker";
 import { SoundSettings } from "@/components/SoundSettings";
+import { ResetAccount } from "@/components/ResetAccount";
 
 export const metadata = { title: "Settings" };
 
@@ -75,6 +76,11 @@ export default async function Settings() {
           <h2 id="s-admin" className="set-h">Course team</h2>
           <div className="set-card !p-0 overflow-hidden"><Row href="/admin" icon="admin" title="Admin console" hint="Content, users and announcements" /></div>
         </section>)}
+
+      <section className="set-group" aria-labelledby="s-reset">
+        <h2 id="s-reset" className="set-h">Start again</h2>
+        <div className="set-card"><ResetAccount /></div>
+      </section>
 
       <form action={signOut}><button className="btn w-full !text-bad">Sign out</button></form>
       <p className="text-xs text-muted text-center pb-2">Xenia Sprint is learning support only. It is not an official exam or clinical tool.</p>

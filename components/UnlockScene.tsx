@@ -5,7 +5,7 @@ import { Bee } from "@/components/Bee";
 import { sfx } from "@/lib/sfx";
 
 /** Full-screen "next level unlocked" moment: a padlock pops open in a burst of gold. */
-export function UnlockScene({ title, href, backHref, onBack }: { title: string; href: string; backHref: string; onBack?: () => void }) {
+export function UnlockScene({ title, href, backHref, onBack, image, text, label }: { title: string; href: string; backHref: string; onBack?: () => void; image?: string | null; text?: string; label?: string }) {
   useEffect(() => { const t = setTimeout(() => sfx.badge(), 650); return () => clearTimeout(t); }, []);
   const sparks = Array.from({ length: 20 }, (_, k) => k);
   return (
@@ -23,7 +23,10 @@ export function UnlockScene({ title, href, backHref, onBack }: { title: string; 
             <circle cx="75" cy="112" r="11" fill="#7A5A00" /><rect x="70" y="112" width="10" height="26" rx="5" fill="#7A5A00" />
           </svg>
         </div>
+        {image && (/* eslint-disable-next-line @next/next/no-img-element */ <img src={`/media/${image}`} alt="" className="mx-auto max-h-40 w-full object-contain rounded-2xl bg-white/90 p-2 mb-2" />)}
+        {label && <p className="bu-desc text-xs font-black uppercase tracking-widest">{label}</p>}
         <p className="bu-desc font-black text-lg">{title}</p>
+        {text && <p className="bu-desc">{text}</p>}
         <p className="bu-desc">You cleared the last one, so this lesson is open now.</p>
         <div className="bu-bee"><Bee pose="sprint" size={96} /></div>
         <Link href={href} className="btn btn-gold w-full" autoFocus>Start this lesson</Link>

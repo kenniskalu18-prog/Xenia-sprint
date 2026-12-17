@@ -221,3 +221,34 @@ export async function classSetAvatarAction(cohort: string, dataUrl: string | nul
   if (error) return { error: "Could not save the class logo." };
   revalidatePath("/", "layout"); return { ok: true };
 }
+
+/** Start again from the beginning. The password is checked first, on a throwaway client so the current session is untouched. */
+export async function resetAccountAction(password: string) {
+  const sb = await supabaseServer();
+  const { data: { user } } = await sb.auth.getUser();
+  if (!user?.email) return { error: "Sign in again." };
+  if (!password) return { error: "Enter your password." };
+  const { createServerClient } = await import("@supabase/ssr");
+  const probe = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, { cookies: { getAll: () => [], setAll: () => {} } });
+  const { error: pe } = await probe.auth.signInWithPassword({ email: user.email, password });
+  if (pe) return { error: "That password is not right." };
+  const { error } = await sb.rpc("reset_my_account");
+  if (error) return { error: "Could not reset the account. Try again." };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+/** Picture and short description for the lesson that has just unlocked. */
+export async function lessonPreviewAction(lessonId: string) {
+  const sb = await supabaseServer();
+  const { data: l } = await sb.from("lessons").select("title,thumb,body").eq("id", lessonId).maybeSingle();
+  if (!l) return { error: "Not found" };
+  let text = (l.body as string | null) ?? "";
+  if (text.replace(/\W/g, "").length < 40) {
+    const { data: s } = await sb.from("lesson_sections").select("body").eq("lesson_id", lessonId).order("position").limit(1).maybeSingle();
+    text = (s?.body as string | null) ?? text;
+  }
+  const clean = text.replace(/!\[[^\]]*\]\([^)]*\)/g, " ").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[#*_>`|-]+/g, " ").replace(/\s+/g, " ").trim();
+  const short = clean.length > 190 ? clean.slice(0, 190).replace(/\s+\S*$/, "") + "…" : clean;
+  return { title: l.title as string, thumb: (l.thumb as string | null) ?? null, text: short };
+}
