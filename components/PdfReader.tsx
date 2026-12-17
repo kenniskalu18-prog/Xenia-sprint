@@ -161,10 +161,16 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
   useEffect(() => {
     if (mode !== "scroll" || !scroller.current) return;
     const el = scroller.current;
-    const f = () => { setPill(true); clearTimeout(pillT.current); pillT.current = setTimeout(() => setPill(false), 1800); const top = el.getBoundingClientRect().top; for (let i = 0; i < vis.length; i++) { const e = document.getElementById(`pg-${vis[i]}`); if (e && e.getBoundingClientRect().bottom - top > 120) { setCur(i); break; } } };
+    const f = () => { const top = el.getBoundingClientRect().top; for (let i = 0; i < vis.length; i++) { const e = document.getElementById(`pg-${vis[i]}`); if (e && e.getBoundingClientRect().bottom - top > 120) { setCur(i); break; } } };
     el.addEventListener("scroll", f, { passive: true }); return () => el.removeEventListener("scroll", f);
   }, [mode, vis]);
 
+  // Show the page pill on every scroll or swipe, anywhere on the screen, and hide it 1.2 s after movement stops.
+  useEffect(() => {
+    const show = () => { setPill(true); clearTimeout(pillT.current); pillT.current = setTimeout(() => setPill(false), 1200); };
+    document.addEventListener("scroll", show, true); document.addEventListener("touchmove", show, { passive: true, capture: true }); document.addEventListener("wheel", show, { passive: true, capture: true });
+    return () => { document.removeEventListener("scroll", show, true); document.removeEventListener("touchmove", show, true); document.removeEventListener("wheel", show, true); clearTimeout(pillT.current); };
+  }, []);
   // No built-in contents? Read each page's own heading (its largest text) so the list says what every page covers.
   useEffect(() => {
     if (!showToc || !doc || !toc || toc.length > 0) return;
