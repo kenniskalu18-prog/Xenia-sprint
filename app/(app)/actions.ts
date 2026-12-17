@@ -160,7 +160,7 @@ export async function markNotificationsReadAction() {
 export async function leaveClassAction(): Promise<{ ok?: boolean; error?: string }> {
   const sb = await supabaseServer();
   const { error } = await sb.rpc("leave_class");
-  if (error) return { error: "Could not leave the class. Try again." };
+  if (error) return { error: error.message.includes("own this class") ? "You own this class. Delete it from the class page instead." : "Could not leave the class. Try again." };
   revalidatePath("/", "layout");
   return { ok: true };
 }
@@ -180,6 +180,30 @@ export async function classSetCodeAction(cohort: string, code: string): Promise<
 export async function classRemoveMemberAction(cohort: string, user: string): Promise<{ ok?: boolean; error?: string }> {
   const sb = await supabaseServer();
   const { error } = await sb.rpc("class_remove_member", { p_cohort: cohort, p_user: user });
+  if (error) return { error: error.message.replace(/^.*?: /, "") };
+  revalidatePath("/", "layout"); return { ok: true };
+}
+
+export async function classFindUsersAction(cohort: string, q: string): Promise<{ id: string; name: string; avatar: string | null }[]> {
+  const sb = await supabaseServer();
+  const { data } = await sb.rpc("class_find_users", { p_cohort: cohort, p_q: q });
+  return (data ?? []) as { id: string; name: string; avatar: string | null }[];
+}
+export async function classAddMemberAction(cohort: string, user: string): Promise<{ ok?: boolean; error?: string }> {
+  const sb = await supabaseServer();
+  const { error } = await sb.rpc("class_add_member", { p_cohort: cohort, p_user: user });
+  if (error) return { error: error.message.replace(/^.*?: /, "") };
+  revalidatePath("/", "layout"); return { ok: true };
+}
+export async function classSetAdminAction(cohort: string, user: string, admin: boolean): Promise<{ ok?: boolean; error?: string }> {
+  const sb = await supabaseServer();
+  const { error } = await sb.rpc("class_set_admin", { p_cohort: cohort, p_user: user, p_admin: admin });
+  if (error) return { error: error.message.replace(/^.*?: /, "") };
+  revalidatePath("/", "layout"); return { ok: true };
+}
+export async function classDeleteAction(cohort: string): Promise<{ ok?: boolean; error?: string }> {
+  const sb = await supabaseServer();
+  const { error } = await sb.rpc("class_delete", { p_cohort: cohort });
   if (error) return { error: error.message.replace(/^.*?: /, "") };
   revalidatePath("/", "layout"); return { ok: true };
 }

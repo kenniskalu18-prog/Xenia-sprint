@@ -1,4 +1,3 @@
-import { LeaveClass } from "@/components/LeaveClass";
 import { PrivacyToggle } from "@/components/PrivacyToggle";
 import Link from "next/link";
 import { requireUser, getHearts } from "@/lib/session";
@@ -68,11 +67,6 @@ export default async function Settings() {
       </form>
 
       <div className="space-y-6">
-        {profile.cohort_id && <section className="set-group" aria-labelledby="s-class">
-          <h2 id="s-class" className="set-h">Class</h2>
-          <div className="set-card"><LeaveClass /></div>
-        </section>}
-
         <section className="set-group" aria-labelledby="s-privacy">
           <h2 id="s-privacy" className="set-h">Privacy</h2>
           <div className="set-card">
