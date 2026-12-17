@@ -147,7 +147,7 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
 
   const go = useCallback((i: number) => { const k = Math.max(0, Math.min(vis.length - 1, i)); setCur(k); if (mode === "scroll") { const el = document.getElementById(`pg-${vis[k]}`); const sc = scroller.current; if (el && sc) sc.scrollTo({ top: Math.max(0, el.offsetTop - (full ? 0 : 8)) }); } else scroller.current?.scrollTo({ top: 0, left: 0 }); }, [vis, mode, full]);
   // The page number shows briefly whenever the page changes, then goes away.
-  useEffect(() => { if (first.current) { first.current = false; return; } setPill(true); clearTimeout(pillT.current); pillT.current = setTimeout(() => setPill(false), 1100); }, [cur]);
+  useEffect(() => { if (first.current) { first.current = false; return; } setPill(true); clearTimeout(pillT.current); pillT.current = setTimeout(() => setPill(false), 1800); }, [cur]);
   useEffect(() => { if (doc && mode === "page") ready.current = true; }, [doc, mode]);
   // Changing mode, full screen or rotation rebuilds the reading area; put the reader back on the page it was on.
   const curRef = useRef(cur); curRef.current = cur;
@@ -161,7 +161,7 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
   useEffect(() => {
     if (mode !== "scroll" || !scroller.current) return;
     const el = scroller.current;
-    const f = () => { setPill(true); clearTimeout(pillT.current); pillT.current = setTimeout(() => setPill(false), 1300); const top = el.getBoundingClientRect().top; for (let i = 0; i < vis.length; i++) { const e = document.getElementById(`pg-${vis[i]}`); if (e && e.getBoundingClientRect().bottom - top > 120) { setCur(i); break; } } };
+    const f = () => { setPill(true); clearTimeout(pillT.current); pillT.current = setTimeout(() => setPill(false), 1800); const top = el.getBoundingClientRect().top; for (let i = 0; i < vis.length; i++) { const e = document.getElementById(`pg-${vis[i]}`); if (e && e.getBoundingClientRect().bottom - top > 120) { setCur(i); break; } } };
     el.addEventListener("scroll", f, { passive: true }); return () => el.removeEventListener("scroll", f);
   }, [mode, vis]);
 
@@ -257,7 +257,7 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
         {doc && mode === "scroll" && vis.map((p) => <Pg key={`${p}-${width}`} doc={doc} n={p} width={width} asp={asp} eager={Math.abs(p - (n ?? 1)) < 3} />)}
         </div>
       </div>
-      {doc && <div className="pointer-events-none absolute left-1/2 -translate-x-1/2 z-30 rounded-full bg-black/70 text-white text-sm font-black px-4 py-1.5 transition-opacity duration-300" style={{ bottom: 16, opacity: pill ? 1 : 0 }}>{cur + 1} / {vis.length}</div>}
+      {doc && <div className="pointer-events-none fixed left-1/2 -translate-x-1/2 z-[90] rounded-full bg-black/75 text-white text-sm font-black px-4 py-1.5 transition-opacity duration-300 whitespace-nowrap" style={{ bottom: full ? 16 : "calc(env(safe-area-inset-bottom) + 84px)", opacity: pill ? 1 : 0 }}>{extract && vis[cur] ? `Page ${vis[cur]} · ${cur + 1} of ${vis.length}` : `Page ${vis[cur] ?? cur + 1} of ${doc.numPages}`}</div>}
       {doc && mode === "page" && <>
         <button type="button" aria-label="Previous page" disabled={cur <= 0} onClick={(e) => { e.stopPropagation(); go(cur - 1); }} className="absolute left-3 h-11 w-11 rounded-full bg-black/45 text-white flex items-center justify-center active:scale-95 disabled:opacity-30" style={{ bottom: 12 }}><Ic d={D.prev} /></button>
         <button type="button" aria-label="Next page" disabled={cur >= vis.length - 1} onClick={(e) => { e.stopPropagation(); go(cur + 1); }} className="absolute right-3 h-11 w-11 rounded-full bg-black/45 text-white flex items-center justify-center active:scale-95 disabled:opacity-30" style={{ bottom: 12 }}><Ic d={D.next} /></button>
