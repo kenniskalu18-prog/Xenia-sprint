@@ -56,16 +56,18 @@ async function VideoWatch({ id, back, sb }: { id: string; back: string; sb: Sb }
     sb.from("lesson_sections").select("videos,lessons!inner(position,modules!inner(code))").limit(1000),
     sb.from("library_items").select("drive_id,title,channel,topic,module_code,sort").eq("kind", "video").limit(400),
   ]) : [{ data: [] }, { data: [] }];
-  const myPos = (lesson?.position as number | undefined) ?? (v?.sort as number | undefined) ?? 0;
   const pool = new Map<string, { id: string; title: string; channel: string | null; tag: string; pos: number; topic: string | null }>();
   for (const s2 of (lv ?? []) as unknown as { videos: { id: string; title: string; channel?: string }[]; lessons: { position: number; modules: { code: string } } }[]) {
     if (fam(s2.lessons?.modules?.code) !== myFam) continue;
     for (const x of s2.videos ?? []) if (x.id !== id && !pool.has(x.id)) pool.set(x.id, { id: x.id, title: x.title, channel: x.channel ?? null, tag: s2.lessons.modules.code, pos: s2.lessons.position, topic: null });
   }
-  for (const x of lib ?? []) if (fam(x.module_code as string) === myFam && x.drive_id !== id && !pool.has(x.drive_id as string)) pool.set(x.drive_id as string, { id: x.drive_id as string, title: x.title as string, channel: (x.channel as string | null) ?? null, tag: x.module_code as string, pos: myPos + 20, topic: (x.topic as string) ?? null });
-  const words = new Set(title.toLowerCase().split(/[^a-z]+/).filter((w: string) => w.length > 3));
-  const score = (r: { title: string; pos: number }) => Math.abs(r.pos - myPos) - r.title.toLowerCase().split(/[^a-z]+/).filter((w: string) => words.has(w)).length * 15;
-  const recs = [...pool.values()].sort((a, b) => score(a) - score(b));
+  for (const x of lib ?? []) if (fam(x.module_code as string) === myFam && x.drive_id !== id && !pool.has(x.drive_id as string)) pool.set(x.drive_id as string, { id: x.drive_id as string, title: x.title as string, channel: (x.channel as string | null) ?? null, tag: x.module_code as string, pos: (x.sort as number) ?? 0, topic: (x.topic as string) ?? null });
+  // Same order as the library: by lesson, and within a lesson basics first. Recommendations are the videos that follow this one, then the earlier ones.
+  const vlevel = (t: string) => /intro|overview|basics?|what is|terminology|general|fundamental|start here|orientation/i.test(t) ? 0 : /bones?|osteology|skeleton|surface anatomy|muscles?|joints?|compartment/i.test(t) ? 1 : /nerves?|plexus|arter|vein|vessel|lymph|supply|innervation|blood/i.test(t) ? 2 : /clinical|injur|fracture|palsy|syndrome|dislocation|lesion|case|approach/i.test(t) ? 3 : /revision|review|mcq|quiz|mock|recap|summary|high.?yield|past /i.test(t) ? 4 : 1.5;
+  const here = { id, title, channel, tag: module ?? "", pos: (lesson?.position as number | undefined) ?? (v?.sort as number | undefined) ?? 0, topic: null as string | null };
+  const ordered = [here, ...pool.values()].sort((a, b) => a.pos - b.pos || vlevel(a.title) - vlevel(b.title) || a.title.localeCompare(b.title));
+  const at = ordered.findIndex((x) => x.id === id);
+  const recs = [...ordered.slice(at + 1), ...ordered.slice(0, at)];
   const desc = (v?.blurb as string | null) ?? `A class video for ${lesson?.title ? `the lesson “${lesson.title}”` : v?.topic ? `“${v.topic}”` : "this module"}${module ? ` in ${module}` : ""}. Watch it, then use the lesson notes, flashcards and practice questions to check what stayed.`;
   return (<div className="md:grid md:grid-cols-[minmax(0,1fr)_340px] md:gap-6 md:items-start">
     <div className="space-y-3 min-w-0">
