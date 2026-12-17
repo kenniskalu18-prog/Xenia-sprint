@@ -1,3 +1,114 @@
 "use client";
-import { Practice, type SecQ } from "@/components/Sections";
-export function PartQuiz({ qs, count }: { qs: SecQ[]; count: number }) { return <div className="themed"><Practice qs={qs} count={count} /></div>; }
+import Link from "next/link";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { sectionCheckAction } from "../../actions";
+import { Icon } from "@/components/Icons";
+import { Bee } from "@/components/Bee";
+import { sfx } from "@/lib/sfx";
+import type { SecQ } from "@/components/Sections";
+
+type Fb = { correct: boolean; correct_option_id: string; explanation: string };
+const LIMIT = 20;
+const shuffle = <T,>(a: T[]): T[] => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+
+/** Practice quiz for the Atlas. Same layout and behaviour as the lesson quiz: timer, progress, Check, feedback sheet. No hearts, no XP. */
+export function PartQuiz({ qs, count, title = "Quiz" }: { qs: SecQ[]; count: number; title?: string }) {
+  const [round, setRound] = useState(0);
+  const set = useMemo(() => shuffle(qs).slice(0, count).map((q) => ({ ...q, options: shuffle(q.options) })), [qs, count, round]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [i, setI] = useState(0);
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [fb, setFb] = useState<Fb | null>(null);
+  const [timedOut, setTimedOut] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [good, setGood] = useState(0);
+  const [left, setLeft] = useState(LIMIT);
+  const [miss, setMiss] = useState<{ stem: string; right: string }[]>([]);
+  const q = set[i];
+  const done = i >= set.length;
+  const expire = useRef<() => void>(() => {});
+
+  useEffect(() => {
+    if (!q || fb) return;
+    const end = Date.now() + LIMIT * 1000; setLeft(LIMIT); let fired = false;
+    const t = setInterval(() => { const r = Math.max(0, Math.ceil((end - Date.now()) / 1000)); setLeft(r); if (r <= 0 && !fired) { fired = true; clearInterval(t); expire.current(); } }, 200);
+    return () => clearInterval(t);
+  }, [q?.id, fb]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const note = (r: Fb, why?: boolean) => {
+    setFb(r); setTimedOut(!!why);
+    if (r.correct) { setGood((g) => g + 1); sfx.correct(); }
+    else { sfx.wrong(); setMiss((m) => [...m, { stem: q.stem, right: q.options.find((o) => o.id === r.correct_option_id)?.text ?? "" }]); }
+  };
+  const check = async () => {
+    if (!q || !chosen || busy || fb) return; setBusy(true);
+    const r = await sectionCheckAction(q.id, chosen); setBusy(false);
+    if (!r) { setI((x) => x + 1); setChosen(null); return; }
+    note(r as Fb);
+  };
+  const timeout = async () => {
+    if (!q || busy || fb) return; setBusy(true);
+    const wrong = q.options.find((o) => o.id !== chosen)?.id ?? q.options[0].id;
+    const r = await sectionCheckAction(q.id, wrong); setBusy(false);
+    if (r) note({ ...(r as Fb), correct: false }, true);
+  };
+  expire.current = () => { if (chosen) check(); else timeout(); };
+  const next = () => { setFb(null); setChosen(null); setTimedOut(false); setI((x) => x + 1); window.scrollTo({ top: 0 }); };
+  const again = () => { setRound((r) => r + 1); setI(0); setGood(0); setMiss([]); setFb(null); setChosen(null); };
+
+  const pct = set.length ? Math.round(((done ? set.length : i) / set.length) * 100) : 0;
+  const urgent = left <= 5;
+  const top = (
+    <header className="sticky top-0 z-10 bg-paper">
+      <div className="max-w-2xl mx-auto flex items-center gap-4 px-4 h-16">
+        <Link href="/atlas" aria-label="Leave quiz" className="text-muted hover:text-ink"><Icon name="close" size={28} /></Link>
+        <div role="progressbar" aria-label="Quiz progress" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} className="flex-1 h-4 rounded-full bg-line overflow-hidden">
+          <div className="h-full rounded-full bar-theme transition-all duration-300 relative" style={{ width: `${pct}%` }}><span className="absolute inset-x-2 top-1 h-1 rounded-full bg-white/40" /></div></div>
+        <span className="text-xs font-black uppercase tracking-widest text-muted tabular-nums">{Math.min(i + 1, set.length)}/{set.length}</span>
+      </div>
+    </header>);
+  const foot = (c: React.ReactNode) => (
+    <div className="fixed bottom-0 inset-x-0 z-20 border-t-2 border-line bg-paper"><div className="max-w-2xl mx-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))] flex gap-3 items-center">{c}</div></div>);
+
+  if (done) return (<div className="themed fixed inset-0 z-40 overflow-y-auto bg-paper">
+    {top}
+    <div className="max-w-2xl mx-auto px-4 pb-36 space-y-5 text-center">
+      <Bee pose={good === set.length ? "congrats" : good / set.length >= 0.5 ? "celebrate" : "encourage"} size={150} />
+      <h1 className="text-3xl">{good === set.length ? "Perfect score!" : good / set.length >= 0.5 ? "Nice work!" : "Keep going!"}</h1>
+      <div className="grid grid-cols-2 gap-3 max-w-sm mx-auto">
+        <div className="rounded-2xl border-2 border-ok bg-ok-soft p-3"><div className="text-[11px] font-black uppercase tracking-widest text-ok-dark">Correct</div><div className="text-2xl font-black text-ok-dark">{good}/{set.length}</div></div>
+        <div className="rounded-2xl border-2 border-info bg-info-soft p-3"><div className="text-[11px] font-black uppercase tracking-widest text-info-dark">Accuracy</div><div className="text-2xl font-black text-info-dark">{set.length ? Math.round((good / set.length) * 100) : 0}%</div></div></div>
+      <p className="text-xs font-bold text-muted">{title}. Practice only: no hearts lost and no XP.</p>
+      {miss.length > 0 && <div className="space-y-2 text-left"><h2 className="text-lg">To revise</h2>{miss.map((m, k) => <div key={k} className="rounded-2xl border-2 border-line bg-snow p-3"><p className="font-black text-sm">{m.stem}</p><p className="text-sm font-bold text-ok-dark mt-1">{m.right}</p></div>)}</div>}
+    </div>
+    {foot(<><button type="button" className="btn flex-1 !min-h-14" onClick={again}>Try again</button><Link href="/atlas" className="btn btn-theme flex-1 !min-h-14 !text-base">Done</Link></>)}
+  </div>);
+
+  return (<div className="themed fixed inset-0 z-40 overflow-y-auto bg-paper">
+    {top}
+    <section className="max-w-2xl mx-auto px-4 pb-56 space-y-5 select-none" aria-label="Practice quiz">
+      {!fb && <div className="flex items-center gap-3" role="timer" aria-label={`${left} seconds left`}>
+        <div className="flex-1 h-2.5 rounded-full bg-line overflow-hidden"><div className={`h-full rounded-full ${urgent ? "bg-bad" : "bar-theme"}`} style={{ width: `${(left / LIMIT) * 100}%`, transition: "width .25s linear" }} /></div>
+        <span className={`font-black tabular-nums w-10 text-right ${urgent ? "text-bad" : "text-muted"}`}>{left}s</span></div>}
+      <div className="text-xs font-black uppercase tracking-widest text-muted flex items-center gap-2">{good} of {set.length} correct{q.kind === "clinical" && <span className="sec-chip !bg-bad-soft !text-bad-dark">Clinical</span>}</div>
+      <h2 id={`q-${q.id}`} className="text-2xl leading-snug">{q.stem}</h2>
+      {q.image && <figure className="qfig"><img key={q.image} src={`/media/${q.image}`} alt="Diagram for this question." loading="eager" decoding="async" /></figure>}
+      <div role="radiogroup" aria-labelledby={`q-${q.id}`} className="space-y-3">
+        {q.options.map((o, oi) => { const on = chosen === o.id; const isRight = fb && fb.correct_option_id === o.id; const isWrong = fb && on && !fb.correct; return (
+          <button type="button" role="radio" aria-checked={on} key={o.id} disabled={!!fb} onClick={() => setChosen(o.id)}
+            className={`w-full text-left flex items-center gap-3 rounded-2xl border-2 border-b-4 p-4 font-bold ${fb ? "cursor-default" : "cursor-pointer active:translate-y-px"} ${isRight ? "opt-ok" : isWrong ? "opt-bad shake" : on ? "border-info bg-info-soft text-info-dark" : "border-line hover:bg-snow"}`}>
+            <span className={`grid place-items-center size-7 rounded-lg border-2 text-xs font-black shrink-0 ${isRight ? "border-ok bg-ok text-white" : isWrong ? "border-bad bg-bad text-white" : on ? "border-info bg-info text-white" : "border-line text-muted"}`} aria-hidden>{isRight ? "✓" : isWrong ? "✗" : String.fromCharCode(65 + oi)}</span>
+            <span className="flex-1">{o.text}</span></button>); })}
+      </div>
+    </section>
+    {fb ? (<div className={`fb fixed bottom-0 inset-x-0 z-20 ${fb.correct ? "fb-ok" : "fb-bad"}`} role="status">
+      <div className="max-w-2xl mx-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-3">
+        <div className="flex items-start gap-3">
+          <span className={`grid place-items-center size-10 rounded-full text-white text-xl font-black shrink-0 ${fb.correct ? "bg-ok" : "bg-bad"}`} aria-hidden>{fb.correct ? "✓" : "✗"}</span>
+          <div className="min-w-0"><div className="text-xl font-black">{fb.correct ? "Correct!" : timedOut ? "Time is up" : "Not quite"}</div>
+            {!fb.correct && <div className="text-sm font-black">Right answer: {q.options.find((o) => o.id === fb.correct_option_id)?.text}</div>}
+            {fb.explanation && <p className="text-sm font-bold mt-1 leading-snug">{fb.explanation}</p>}</div></div>
+        <button type="button" className={`btn w-full !min-h-14 !text-base ${fb.correct ? "btn-ok" : "btn-bad"}`} onClick={next}>{i + 1 < set.length ? "Continue" : "Finish"}</button>
+      </div></div>)
+      : foot(<button type="button" className="btn btn-theme flex-1 !min-h-14 !text-base" disabled={!chosen || busy} onClick={check}>{busy ? "Checking…" : "Check"}</button>)}
+  </div>);
+}

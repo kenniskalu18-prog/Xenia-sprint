@@ -797,3 +797,31 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .vf-seek::-moz-range-progress{height:4px;border-radius:4px;background:#ff2d2d}
 .vf-seek::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:#ff2d2d;margin-top:-5px}
 .vf-seek::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:#ff2d2d}
+
+/* Atlas quiz builder, tidy layout. Theme variables only. */
+.qb2 { display:flex; flex-direction:column; gap:.9rem; }
+.qb2-tabs { display:flex; gap:.25rem; padding:.25rem; border-radius:16px; background:var(--color-snow); overflow-x:auto; scrollbar-width:none; }
+.qb2-tabs::-webkit-scrollbar { display:none; }
+.qb2-tabs button { flex:1 0 auto; padding:.55rem 1rem; border-radius:12px; font-weight:900; font-size:.85rem; color:var(--color-muted); white-space:nowrap; }
+.qb2-tabs.sm button { font-size:.8rem; padding:.45rem .85rem; }
+.qb2-tabs button.on { background:var(--color-paper); color:var(--color-ink); box-shadow:0 1px 4px rgba(0,0,0,.15); }
+.qb2-tabs button:disabled { opacity:.4; }
+html[data-theme="dark"] .qb2-tabs button.on, html[data-theme="black"] .qb2-tabs button.on { background:var(--surface); }
+.qb2-list { display:flex; flex-direction:column; border:2px solid var(--color-line); border-radius:18px; overflow:hidden; }
+.qb2-head { display:flex; justify-content:space-between; align-items:center; padding:.65rem .9rem; font-size:.7rem; font-weight:900; letter-spacing:.12em; text-transform:uppercase; color:var(--color-muted); background:var(--color-snow); }
+.qb2-head button { font-size:.8rem; letter-spacing:0; text-transform:none; color:var(--color-info); }
+.qb2-row { display:flex; align-items:center; gap:.7rem; padding:.8rem .9rem; border-top:2px solid var(--color-line); font-weight:800; font-size:.92rem; color:var(--color-ink); background:var(--color-paper); }
+.qb2-row.on { background:var(--color-ok-soft); }
+.qb2-tick { display:grid; place-items:center; flex:none; width:1.4rem; height:1.4rem; border-radius:7px; border:2px solid var(--color-line); font-size:.8rem; font-weight:900; color:#fff; }
+.qb2-row.on .qb2-tick { background:var(--color-ok); border-color:var(--color-ok); }
+.qb2-n { flex:none; font-size:.75rem; font-weight:900; color:var(--color-muted); }
+.qb2-set { display:grid; grid-template-columns:1fr 1fr; gap:.7rem; }
+.qb2-set label, .qb2-step { display:flex; flex-direction:column; gap:.3rem; font-size:.7rem; font-weight:900; letter-spacing:.1em; text-transform:uppercase; color:var(--color-muted); }
+.qb2-set select { padding:.65rem .75rem; border-radius:14px; border:2px solid var(--color-line); font-weight:800; font-size:.9rem; text-transform:none; letter-spacing:0; color:var(--color-ink); background:var(--color-paper); }
+.qb2-step { grid-column:1 / -1; flex-direction:row; align-items:center; justify-content:space-between; }
+.qb2-step div { display:flex; align-items:center; gap:.4rem; }
+.qb2-step button { width:2.6rem; height:2.6rem; border-radius:12px; border:2px solid var(--color-line); border-bottom-width:4px; font-size:1.3rem; font-weight:900; color:var(--color-ink); background:var(--color-paper); }
+.qb2-step b { min-width:3rem; text-align:center; font-size:1.2rem; color:var(--color-ink); letter-spacing:0; }
+.qb2-go { position:sticky; bottom:calc(4.5rem + env(safe-area-inset-bottom)); display:flex; align-items:center; gap:.8rem; padding:.7rem .8rem; border-radius:18px; border:2px solid var(--color-line); background:var(--color-paper); }
+.qb2-go p { flex:1; font-size:.8rem; font-weight:800; color:var(--color-muted); }
+.qb2-go .btn { flex:none; gap:.4rem; padding-inline:1.4rem; }

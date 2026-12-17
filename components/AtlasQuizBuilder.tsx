@@ -1,13 +1,13 @@
 "use client";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Icon } from "@/components/Icons";
 
 export type Topic = { id: string; module_id: string; region: string; name: string; easy: number; medium: number; hard: number; diagrams: number; clinical: number; total: number };
 export type Mod = { id: string; code: string; title: string; ready: boolean };
 
 const LEVELS = [["mixed", "Mixed"], ["easy", "Easy"], ["medium", "Medium"], ["hard", "Hard"]] as const;
 const TYPES = [["all", "All questions"], ["diagrams", "Diagram questions"], ["clinical", "Clinical cases"]] as const;
-const PRESETS = [10, 20, 30, 50, 100];
 
 export function AtlasQuizBuilder({ modules, topics }: { modules: Mod[]; topics: Topic[] }) {
   const router = useRouter();
@@ -32,30 +32,25 @@ export function AtlasQuizBuilder({ modules, topics }: { modules: Mod[]; topics: 
   const toggleAll = () => setSel((s) => { const x = new Set(s); list.forEach((t) => (allOn ? x.delete(t.id) : x.add(t.id))); return x; });
   const go = () => router.push(`/atlas/quiz?t=${[...sel].join(",")}&lv=${level}&ty=${type}&n=${count}`);
 
-  return (<div className="qb">
-    <div className="qb-step"><span className="qb-no" style={{ background: "#1CB0F6" }}>1</span><b>Course</b></div>
-    <div className="qb-chips">{modules.map((m) => <button key={m.id} type="button" disabled={!m.ready} className={`qb-chip ${mod === m.id ? "on" : ""}`} onClick={() => { setMod(m.id); setRegion(null); setSel(new Set()); }}>{m.code.toUpperCase()}{!m.ready && <small> soon</small>}</button>)}</div>
+  const step = (d: number) => setN((v) => Math.max(5, Math.min(100, v + d)));
+  return (<div className="qb2">
+    <div className="qb2-tabs" role="tablist" aria-label="Course">{modules.map((m) => <button key={m.id} type="button" role="tab" aria-selected={mod === m.id} disabled={!m.ready} className={mod === m.id ? "on" : ""} onClick={() => { setMod(m.id); setRegion(null); setSel(new Set()); }}>{m.code.toUpperCase()}</button>)}</div>
     {reg && <>
-      <div className="qb-step"><span className="qb-no" style={{ background: "#CE82FF" }}>2</span><b>Region</b></div>
-      <div className="qb-chips">{regions.map((r) => <button key={r} type="button" className={`qb-chip ${reg === r ? "on" : ""}`} onClick={() => setRegion(r)}>{r}</button>)}</div>
-      <div className="qb-step"><span className="qb-no" style={{ background: "#FF9600" }}>3</span><b>Parts to be quizzed on</b>
-        <button type="button" className="qb-link" onClick={toggleAll}>{allOn ? "Clear" : "Select all"}</button></div>
-      <div className="qb-parts">{list.map((t) => <button key={t.id} type="button" aria-pressed={sel.has(t.id)} className={`qb-part ${sel.has(t.id) ? "on" : ""}`} onClick={() => toggle(t.id)}>
-        <span className="qb-tick">{sel.has(t.id) ? "✓" : ""}</span><span className="flex-1 text-left">{t.name}</span><span className="qb-n">{t.total}</span></button>)}</div>
-      <div className="qb-step"><span className="qb-no" style={{ background: "#FF4B4B" }}>4</span><b>Level</b></div>
-      <div className="qb-seg">{LEVELS.map(([k, l]) => <button key={k} type="button" className={level === k ? "on" : ""} onClick={() => setLevel(k)}>{l}</button>)}</div>
-      <div className="qb-step"><span className="qb-no" style={{ background: "#00B894" }}>5</span><b>Question type</b></div>
-      <div className="qb-seg">{TYPES.map(([k, l]) => <button key={k} type="button" className={type === k ? "on" : ""} onClick={() => setType(k)}>{l}</button>)}</div>
-      <div className="qb-step"><span className="qb-no" style={{ background: "#4C6EF5" }}>6</span><b>How many questions</b></div>
-      <div className="qb-count">
-        <div className="qb-presets">{PRESETS.map((p) => <button key={p} type="button" className={n === p ? "on" : ""} onClick={() => setN(p)}>{p}</button>)}</div>
-        <label className="qb-num">Or type a number (1 to 100)
-          <input type="number" inputMode="numeric" min={1} max={100} value={n} onChange={(e) => setN(Math.max(1, Math.min(100, Number(e.target.value) || 1)))} /></label>
+      <div className="qb2-tabs sm" role="tablist" aria-label="Region">{regions.map((r) => <button key={r} type="button" role="tab" aria-selected={reg === r} className={reg === r ? "on" : ""} onClick={() => setRegion(r)}>{r}</button>)}</div>
+      <div className="qb2-list">
+        <div className="qb2-head"><span>Topics</span><button type="button" onClick={toggleAll}>{allOn ? "Clear" : "Select all"}</button></div>
+        {list.map((t) => <button key={t.id} type="button" aria-pressed={sel.has(t.id)} className={`qb2-row ${sel.has(t.id) ? "on" : ""}`} onClick={() => toggle(t.id)}>
+          <span className="qb2-tick" aria-hidden>{sel.has(t.id) ? "✓" : ""}</span><span className="flex-1 text-left">{t.name}</span><span className="qb2-n">{t.total}</span></button>)}
       </div>
-      <div className="qb-go">
-        <div className="text-sm font-bold text-muted">{sel.size === 0 ? "Pick at least one part." : max === 0 ? "No questions match these choices yet." : count < n ? `Only ${max} questions match, so the quiz will have ${count}.` : `${count} questions from ${sel.size} part${sel.size > 1 ? "s" : ""}.`}</div>
-        <button type="button" className="btn btn-theme w-full" disabled={sel.size === 0 || max === 0} onClick={go}>Start quiz</button>
-        <p className="text-xs font-semibold text-muted">Practice only: no hearts lost and no XP.</p>
+      <div className="qb2-set">
+        <label>Level<select value={level} onChange={(e) => setLevel(e.target.value as typeof level)}>{LEVELS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+        <label>Type<select value={type} onChange={(e) => setType(e.target.value as typeof type)}>{TYPES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+        <div className="qb2-step" role="group" aria-label="Number of questions"><span>Questions</span>
+          <div><button type="button" aria-label="Fewer questions" onClick={() => step(-5)}>−</button><b>{count || n}</b><button type="button" aria-label="More questions" onClick={() => step(5)}>+</button></div></div>
+      </div>
+      <div className="qb2-go">
+        <p>{sel.size === 0 ? "Pick at least one topic." : max === 0 ? "No questions match these choices yet." : count < n ? `Only ${max} questions match.` : `${count} questions from ${sel.size} topic${sel.size > 1 ? "s" : ""}. Practice only.`}</p>
+        <button type="button" className="btn btn-theme !min-h-12" disabled={sel.size === 0 || max === 0} onClick={go} aria-label="Start quiz"><Icon name="target" size={22} />Start</button>
       </div>
     </>}
   </div>);

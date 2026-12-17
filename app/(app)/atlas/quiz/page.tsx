@@ -25,10 +25,6 @@ export default async function PartQuizPage({ searchParams }: { searchParams: Pro
     qs = (data ?? []).map((q) => ({ id: q.id, stem: q.stem, image: q.image, kind: q.kind, options: [...(q.question_options ?? [])].sort((a, b) => a.position - b.position) }));
     title = `${key.replace(/-/g, " ") || "Part"} quiz`; count = 10;
   }
-  return (<div className="space-y-4">
-    <Link href="/atlas" className="text-sm font-black text-info">‹ Back to the Atlas</Link>
-    <h1 className="text-3xl capitalize">{title}</h1>
-    {qs.length === 0 ? <p className="text-muted font-bold">No questions match yet.</p> : <PartQuiz qs={qs} count={count} />}
-    <p className="text-xs text-muted font-semibold">Practice only: no hearts lost and no XP.</p>
-  </div>);
+  if (qs.length === 0) return (<div className="space-y-4"><Link href="/atlas" className="text-sm font-black text-info">‹ Back to the Atlas</Link><p className="text-muted font-bold">No questions match yet.</p></div>);
+  return <PartQuiz qs={qs} count={count} title={title} />;
 }
