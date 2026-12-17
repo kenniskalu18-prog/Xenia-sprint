@@ -79,5 +79,10 @@ export const DRIVE_COPIES: Record<string, string> = {
   "1WLPNuPHcNEv8ZNcQBazFhk0Md247b7sA": "1t4WyytNhn9ismk1KvxxC_7-CaIh9NG1b",
   "1WOygklpheMB4-LjH1n7ojEzh5NEfA9Q9": "1UMGI7IEoI2MReUK1LK8TyeoH69HrypUP",
   "1XBQDZW_8Nz3fI3RJTD1ZrHtp8SNdC48y": "1KXPoecH8WFvaSja_pZGsawiAFb5ZT24U",
+  "14fi9N7CkeebLctvzA1T2Dy1HgDFK5AXF": "1gMPFTgtKTusTb2uU3983y71AdJJebh9_",
+  "18h5YvOaKXkPV-aenI8or_7eNAjxX6BAU": "11tWy3xhfRx3gLJrXR2FFv1IBLWL3kO4J",
+  "1nm7KZ-VnUMhmyvuA5tBDwiT5C51jGRnP": "1ZMWit1Zng497QYip1Sk-mtC8lznvGHz2",
+  "1Ulad0neMezswZy7XcpmFu0W_vclDFmFL": "1DCNIQM40SinVef4p_MDqvZUVlO3waVYg",
+  "1AkJ1bakja5B0qi8BNXEGBmhuXIBgoo3d": "1cn-IyQv1jvmwjCW_gGDsxLpoat7YI8hS",
 };
 export const driveId = (id: string) => DRIVE_COPIES[id] ?? id;
