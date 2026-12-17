@@ -24,3 +24,6 @@ No emojis, illustrations, hints in questions, childish visuals, gaps, clipped or
 - Back from a textbook or slide returns to the library of that course (`b=` is URL-encoded, spaces allowed).
 - New users get a random bee avatar when they have not chosen one.
 - Dead titles go in `DEAD_TITLE` (`lib/ownSlides.ts`) and are hidden everywhere.
+
+## Study material relevance (owner rule)
+Each section shows only slides, handwritten notes and textbook pages about its own topic. See `.claude/skills/study-material-relevance/SKILL.md` and audit with `studyFor()` in `lib/attach.ts` before every push, for every module.

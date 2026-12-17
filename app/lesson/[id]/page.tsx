@@ -2,7 +2,8 @@ import { notFound, redirect } from "next/navigation";
 import { requireUser, getHearts } from "@/lib/session";
 import { LessonFlow } from "./runner";
 import { blockedIds } from "@/lib/driveProbe";
-import { OWN_DECKS, OWN_KEY, BOOKS, BOOK_WORDS, BOOK_PAGES, pageText, DEAD_TITLE } from "@/lib/ownSlides";
+import { BOOKS } from "@/lib/ownSlides";
+import { studyFor, type Study } from "@/lib/attach";
 import type { QuizState } from "../../(app)/actions";
 
 export default async function LessonPage({ params }: { params: Promise<{ id: string }> }) {
@@ -41,15 +42,8 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
   const bks = code ? BOOKS[code] ?? [] : [];
   const all = [...bks.map((b) => b.id), ...sections.flatMap((x) => ((x.slides as { id: string }[] | null) ?? []).map((y) => y.id))].filter((i) => !i.startsWith("own-"));
   const blocked = all.length ? await blockedIds(all) : new Set<string>();
-  const decks = OWN_DECKS.filter((o) => o.module === code && OWN_KEY[o.topic]?.test(lesson.title));
-  const withNotes = sections.map((x, i) => {
-    const keep = ((x.slides as { id: string; title: string }[] | null) ?? []).filter((y) => !blocked.has(y.id) && !DEAD_TITLE.test(y.title));
-    const mine = decks.filter((o) => { const re = OWN_KEY[o.topic]; return re.test(x.title) || (i === 0 && !sections.some((z) => re.test(z.title))); }).map((o) => ({ id: o.id, title: o.title, kind: "slides", note: `Handwritten notes: ${o.sub}` }));
-    const pages = bks.filter((bk) => !blocked.has(bk.id)).flatMap((bk) => Object.entries(BOOK_WORDS).filter(([t]) => OWN_KEY[t]?.test(x.title) || (i === 0 && OWN_KEY[t]?.test(lesson.title) && !sections.some((z) => OWN_KEY[t].test(z.title)))).map(([t, w]) => ({ id: bk.id, title: `${t}: ${bk.name}`, kind: "textbook", note: pageText(BOOK_PAGES[bk.id]?.[t]) ? `${pageText(BOOK_PAGES[bk.id]?.[t])} of ${bk.name}` : `Textbook pages from ${bk.name}`, x: w.join(","), n: bk.name, r: BOOK_PAGES[bk.id]?.[t]?.join("-") })));
-    const rest = keep.filter((y) => !mine.some((m) => m.id === y.id));
-    // Order: handwritten notes, class slides, then textbook pages last.
-    return { ...x, slides: [...mine, ...rest.filter((y) => (y as { kind?: string }).kind !== "textbook"), ...pages, ...rest.filter((y) => (y as { kind?: string }).kind === "textbook")] };
-  });
+  const titles = sections.map((z) => z.title as string);
+  const withNotes = sections.map((x, i) => ({ ...x, slides: studyFor(code, lesson.title, titles, i, (x.slides as Study[] | null) ?? [], blocked) }));
   return <LessonFlow firstTrial={(tried ?? 0) === 0} cards={cardRows ?? []} lessonNo={lessonNo} lessonTotal={lessonTotal} lockedBy={lockedBy} sections={withNotes as never} sectionsDone={(sprog ?? []).map((r) => r.section_id)} lessonId={lesson.id} title={lesson.title} body={lesson.body || (lesson.title.startsWith("Clinical Level") ? "**This is a clinical level.** It tests the last five lessons with clinical cases only: injuries, signs, nerve and vessel damage and what you would do. You need 70 percent to pass and unlock the next lessons. Revise the lessons before you start." : lesson.title.startsWith("Final Boss") ? "**This is the final boss.** It mixes everything in this module, including clinical cases. You need 70 percent to pass." : "Add approved class content here.")} objectives={lesson.objectives ?? []}
     sourceRef={lesson.source_ref} isSample={lesson.is_sample} courseSlug={course?.slug ?? null} backHref={course ? `/learn?c=${course.slug}&m=${lesson.module_id}&l=${lesson.id}` : "/learn"} questions={questions} saved={(qstate as QuizState | null) ?? null} ticks={(chk?.ticks as Record<string, boolean> | undefined) ?? {}} alreadyDone={!!done} hearts={hearts.hearts} nextIn={hearts.next_in} />;
 }
