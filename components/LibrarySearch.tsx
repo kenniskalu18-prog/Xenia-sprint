@@ -19,6 +19,6 @@ export function LibrarySearch({ items }: { items: SItem[] }) {
       {q && <button type="button" aria-label="Clear search" onClick={() => setQ("")} className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8 rounded-full bg-black/10 flex items-center justify-center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" aria-hidden><path d="M5 5l14 14M19 5 5 19" /></svg></button>}
     </div>
     {q.trim() && <ul className="space-y-1.5">{res.length === 0 && <li className="text-center text-muted font-bold py-4">Nothing matches. Try another word.</li>}
-      {res.map((i) => <li key={`${i.kind}-${i.id}`}><Link href={`/view?k=${i.kind}&id=${encodeURIComponent(i.id)}`} className="lib-card items-center"><span className="min-w-0 flex-1"><span className="block font-black text-sm leading-snug">{i.title}</span><span className="block text-xs font-semibold text-muted">{i.code} · {i.topic}</span></span><span className="text-xs font-black text-info shrink-0">{KL[i.kind]}</span></Link></li>)}</ul>}
+      {res.map((i) => <li key={`${i.kind}-${i.id}`}><Link href={`/view?k=${i.kind}&id=${encodeURIComponent(i.id)}&b=${encodeURIComponent("/library")}`} className="lib-card items-center"><span className="min-w-0 flex-1"><span className="block font-black text-sm leading-snug">{i.title}</span><span className="block text-xs font-semibold text-muted">{i.code} · {i.topic}</span></span><span className="text-xs font-black text-info shrink-0">{KL[i.kind]}</span></Link></li>)}</ul>}
   </div>);
 }

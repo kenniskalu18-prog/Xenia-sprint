@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Md } from "@/components/ui";
 import { Model3D } from "@/components/Model3D";
 import { sfx } from "@/lib/sfx";
@@ -99,6 +99,18 @@ export function Sections({ lessonId, sections, done: doneIds, ticks: savedTicks 
   const [done, setDone] = useState<Set<string>>(new Set(doneIds));
   const [practice, setPractice] = useState<string | null>(null);
   const [ticks, setTicks] = useState<Record<string, boolean>>(savedTicks);
+  // Remember exactly where the learner was (open section and scroll) so coming back from a textbook, slide or video lands in the same place.
+  const posKey = `xs-pos:${lessonId}`;
+  const openRef = useRef(open); openRef.current = open;
+  useEffect(() => {
+    try {
+      const sv = JSON.parse(sessionStorage.getItem(posKey) ?? "null") as { open: string | null; y: number } | null;
+      if (sv) { sessionStorage.removeItem(posKey); if (sv.open === null || sections.some((x) => x.id === sv.open)) setOpen(sv.open); const go = () => window.scrollTo(0, sv.y); requestAnimationFrame(() => requestAnimationFrame(go)); setTimeout(go, 150); setTimeout(go, 500); }
+    } catch { /* none saved */ }
+    const save = (e: MouseEvent) => { const a = (e.target as Element | null)?.closest?.("a[href^='/view']"); if (a) try { sessionStorage.setItem(posKey, JSON.stringify({ open: openRef.current, y: window.scrollY })); } catch { /* full */ } };
+    document.addEventListener("click", save, true); return () => document.removeEventListener("click", save, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [posKey]);
   const openSec = (id: string) => {
     const next = open === id ? null : id; setOpen(next);
     if (next) requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById(`sec-${next}`)?.scrollIntoView({ block: "start", behavior: "smooth" })));
