@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/session";
 import { Wordmark } from "@/components/Brand";
 
-const links = [["/admin", "Overview"], ["/admin/content", "Content"], ["/admin/review", "Review queue"], ["/admin/people", "People & invites"], ["/admin/reports", "Reports"], ["/admin/flags", "Flagged accounts"], ["/admin/announcements", "Announcements"], ["/admin/awards", "Awards"], ["/admin/settings", "Settings"], ["/admin/audit", "Audit log"]];
+const links = [["/admin", "Overview"], ["/admin/activity", "Activity"], ["/admin/content", "Content"], ["/admin/review", "Review queue"], ["/admin/people", "People & invites"], ["/admin/reports", "Reports"], ["/admin/flags", "Flagged accounts"], ["/admin/announcements", "Announcements"], ["/admin/awards", "Awards"], ["/admin/settings", "Settings"], ["/admin/audit", "Audit log"]];
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const { isStaff, roles } = await requireUser();
   if (!isStaff) redirect("/learn");

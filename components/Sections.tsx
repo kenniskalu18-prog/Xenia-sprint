@@ -77,15 +77,16 @@ function Flashcards({ cards }: { cards: Card[] }) {
   const c = cards[order[i]];
   if (!c) return null;
   const go = (d: number) => { setFlip(false); setI((x) => Math.min(order.length - 1, Math.max(0, x + d))); };
-  const mark = (ok: boolean) => { setKnown((k) => { const n = new Set(k); if (ok) n.add(c.id); else n.delete(c.id); return n; }); if (ok) sfx.tap(); go(1); };
+  const mark = (ok: boolean) => { setKnown((k) => { const n = new Set(k); if (ok) n.add(c.id); else n.delete(c.id); return n; }); go(1); };
   return (<div className="space-y-3">
-    <div className="flex items-center justify-between text-xs font-black uppercase tracking-widest text-muted"><span>Card {i + 1} of {order.length}</span><span>{known.size} known</span></div>
+    <div className="fc-bar"><span style={{ width: `${((i + 1) / order.length) * 100}%` }} /></div>
+    <div className="flex items-center justify-between text-xs font-black uppercase tracking-widest"><span className="fc-chip">Card {i + 1} of {order.length}</span><span className="fc-chip ok">{known.size} known</span></div>
     <button type="button" className={`fc-card ${flip ? "flip" : ""}`} onClick={() => setFlip((f) => !f)} aria-label={flip ? "Show the question" : "Show the answer"}>
-      <span className="fc-face fc-front">{c.image && /* eslint-disable-next-line @next/next/no-img-element */ <img src={`/media/${c.image}`} alt="" loading="lazy" />}<span className="fc-text">{c.front}</span><span className="fc-hint">Tap to flip</span></span>
-      <span className="fc-face fc-back"><span className="fc-text">{c.back}</span><span className="fc-hint">Tap to flip back</span></span>
+      <span className="fc-face fc-front"><span className="fc-tag">Question</span>{c.image && /* eslint-disable-next-line @next/next/no-img-element */ <img src={`/media/${c.image}`} alt="" loading="lazy" />}<span className="fc-text">{c.front}</span><span className="fc-hint">Tap to flip</span></span>
+      <span className="fc-face fc-back"><span className="fc-tag">Answer</span><span className="fc-text">{c.back}</span><span className="fc-hint">Tap to flip back</span></span>
     </button>
-    <div className="grid grid-cols-3 gap-2"><button type="button" className="btn" onClick={() => mark(false)}>Again</button><button type="button" className="btn" onClick={() => go(1)} disabled={i >= order.length - 1}>Skip</button><button type="button" className="btn btn-ok" onClick={() => mark(true)}>Got it</button></div>
-    <div className="flex gap-2"><button type="button" className="btn flex-1" onClick={() => go(-1)} disabled={i === 0}>Back</button><button type="button" className="btn flex-1" onClick={() => { setOrder((o) => [...o].sort(() => Math.random() - 0.5)); setI(0); setFlip(false); }}>Shuffle</button></div>
+    <div className="grid grid-cols-3 gap-2"><button type="button" className="fc-btn again" onClick={() => mark(false)}>Again</button><button type="button" className="fc-btn skip" onClick={() => go(1)} disabled={i >= order.length - 1}>Skip</button><button type="button" className="fc-btn got" onClick={() => mark(true)}>Got it</button></div>
+    <div className="flex gap-2"><button type="button" className="fc-btn skip flex-1" onClick={() => go(-1)} disabled={i === 0}>Back</button><button type="button" className="fc-btn skip flex-1" onClick={() => { setOrder((o) => [...o].sort(() => Math.random() - 0.5)); setI(0); setFlip(false); }}>Shuffle</button></div>
   </div>);
 }
 
@@ -125,7 +126,7 @@ export function Sections({ lessonId, sections, done: doneIds, ticks: savedTicks 
               : <button type="button" className="btn btn-theme w-full" onClick={() => setPractice(s.id)}>Practice test: up to 20 questions on this section (optional)</button>)}
           </div></div>}
       </section>); })}
-    {cards.length > 0 && <section className="sec p-4 space-y-3"><h2 className="text-xl">Flashcards ({cards.length})</h2><p className="text-sm font-semibold text-muted">Look at the front, say the answer out loud, then flip the card to check.</p><Flashcards cards={cards} /></section>}
+    {cards.length > 0 && <section className="fc-sec"><div className="fc-head"><span className="fc-badge">{cards.length}</span><div><h2 className="text-xl text-white">Flashcards</h2><p className="text-sm font-bold text-white/85">Read the front, say the answer out loud, then flip to check.</p></div></div><div className="p-4"><Flashcards cards={cards} /></div></section>}
     <section className="sec p-4 space-y-4">
       <h2 className="text-xl">Summary notes</h2>
       {sections.map((s) => s.summary && <div key={s.id}><div className="font-black text-sm uppercase tracking-widest text-muted mb-1">{s.title}</div><Md text={s.summary} /></div>)}
