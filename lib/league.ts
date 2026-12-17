@@ -14,3 +14,10 @@ export function leagueFor(xp: number) {
   const pct = next ? Math.min(100, Math.round(((xp - cur.min) / (next.min - cur.min)) * 100)) : 100;
   return { index: i, cur, next, pct, toNext: next ? Math.max(0, next.min - xp) : 0 };
 }
+
+/** Inactivity: after 3 idle days league points fall 5% a day (max 50%). Practising again restores them. */
+export const IDLE_GRACE = 3;
+export function leaguePoints(xp: number, idleDays: number) {
+  const over = Math.max(0, idleDays - IDLE_GRACE);
+  return Math.round(xp * (1 - Math.min(0.5, over * 0.05)));
+}

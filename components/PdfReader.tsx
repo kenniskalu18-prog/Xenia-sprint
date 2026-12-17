@@ -1,5 +1,6 @@
 "use client";
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { createPortal } from "react-dom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { openPdf } from "@/lib/pdf";
 
@@ -57,8 +58,6 @@ export function PdfReader({ id, start, hidden, label, fallback }: { id: string; 
   }, [doc]);
   useEffect(() => { if (vis.length && start) { const i = vis.findIndex((n) => n >= start); if (i >= 0) setCur(i); } }, [vis, start]);
   useEffect(() => { const f = () => { const el = scroller.current; if (el) setW(Math.max(240, el.clientWidth - 16)); }; f(); window.addEventListener("resize", f); const t = setTimeout(f, 80); return () => { window.removeEventListener("resize", f); clearTimeout(t); }; }, [full, doc]);
-  const native = useRef(false);
-  useEffect(() => { const f = () => { if (!document.fullscreenElement && native.current) { native.current = false; setFull(false); } }; document.addEventListener("fullscreenchange", f); return () => document.removeEventListener("fullscreenchange", f); }, []);
 
   const go = useCallback((i: number) => { const k = Math.max(0, Math.min(vis.length - 1, i)); setCur(k); if (mode === "scroll") document.getElementById(`pg-${vis[k]}`)?.scrollIntoView({ block: "start" }); else scroller.current?.scrollTo({ top: 0, left: 0 }); }, [vis, mode]);
   useEffect(() => { const k = (e: KeyboardEvent) => { if (mode !== "page") return; if (e.key === "ArrowRight" || e.key === "ArrowDown" || e.key === "PageDown") go(cur + 1); if (e.key === "ArrowLeft" || e.key === "ArrowUp" || e.key === "PageUp") go(cur - 1); if (e.key === "Escape") setFull(false); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [cur, go, mode]);
@@ -73,11 +72,9 @@ export function PdfReader({ id, start, hidden, label, fallback }: { id: string; 
   async function jump(t: Toc) {
     try { let d = t.dest; if (typeof d === "string") d = await doc.getDestination(d); if (!d) return; const idx = typeof d[0] === "object" ? await doc.getPageIndex(d[0]) : d[0]; const i = vis.findIndex((n) => n >= idx + 1); if (i >= 0) { setShowToc(false); setTimeout(() => go(i), 50); } } catch { /* ignore */ }
   }
-  async function toggleFull() {
-    const el = wrap.current; if (!el) return;
-    if (!full) { setFull(true); try { if (el.requestFullscreen) { await el.requestFullscreen(); native.current = true; } } catch { /* pseudo fullscreen */ } }
-    else { setFull(false); try { if (document.fullscreenElement) await document.exitFullscreen(); } catch { /* ignore */ } }
-  }
+  // Full screen is a page-level overlay (portalled to <body> so no parent transform can trap it).
+  useEffect(() => { if (!full) return; const o = document.body.style.overflow; document.body.style.overflow = "hidden"; return () => { document.body.style.overflow = o; }; }, [full]);
+  function toggleFull() { setFull((f) => !f); }
   // Pinch to zoom (CSS during the gesture, re-render on release).
   const pinch = useRef<{ d: number; z: number } | null>(null); const sx = useRef<number | null>(null);
   const dist = (t: React.TouchList) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
@@ -92,7 +89,7 @@ export function PdfReader({ id, start, hidden, label, fallback }: { id: string; 
   if (err) return <>{fallback}</>;
   const width = Math.round(w * zoom);
   const n = vis[cur];
-  return (<div ref={wrap} className={full ? "fixed inset-0 z-[70] flex flex-col bg-neutral-900" : "flex flex-col"} style={full ? undefined : { height: "calc(100dvh - 12rem)", minHeight: 420 }}>
+  const ui = (<div ref={wrap} className={full ? "fixed inset-0 z-[70] flex flex-col bg-neutral-900" : "flex flex-col"} style={full ? { height: "100dvh", paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" } : { height: "calc(100dvh - 12rem)", minHeight: 420 }}>
     <div className={`flex items-center gap-1.5 flex-wrap ${full ? "p-2 bg-white" : "pb-2"}`}>
       <button className={`rd-btn ${mode === "page" ? "on" : ""}`} onClick={() => { setMode("page"); }}>Reader</button>
       <button className={`rd-btn ${mode === "scroll" ? "on" : ""}`} onClick={() => { setMode("scroll"); setTimeout(() => go(cur), 60); }}>Scroll</button>
@@ -121,4 +118,5 @@ export function PdfReader({ id, start, hidden, label, fallback }: { id: string; 
       </div>
     </div>}
   </div>);
+  return full && typeof document !== "undefined" ? createPortal(ui, document.body) : ui;
 }

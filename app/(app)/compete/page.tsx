@@ -1,4 +1,5 @@
-import { requireUser, getStats } from "@/lib/session";
+import { requireUser, getStats, getIdleDays } from "@/lib/session";
+import { PrivacyToggle } from "@/components/PrivacyToggle";
 import { Leaderboard, type LbRow } from "@/components/Leaderboard";
 import { ClassFolds } from "@/components/ClassFolds";
 import { Bee } from "@/components/Bee";
@@ -9,6 +10,7 @@ export default async function Compete({ searchParams }: { searchParams: Promise<
   const scope = sp.scope === "all" ? "all" : "week";
   const { sb, profile } = await requireUser();
   const st = await getStats();
+  const idle = await getIdleDays();
   const { data: mc } = await sb.rpc("my_classes");
   const owns = Array.isArray(mc) && mc.length > 0;
   if (!profile.cohort_id) return (
@@ -25,5 +27,5 @@ export default async function Compete({ searchParams }: { searchParams: Promise<
   const course = courses?.find((c) => c.id === sp.course)?.id ?? null;
   const mod = mods?.find((m) => m.id === sp.module && m.course_id === course)?.id ?? null;
   const { data } = await sb.rpc("leaderboard", { p_scope: scope, p_course: course, p_module: mod });
-  return (<><Leaderboard totalXp={st?.total_xp ?? 0} courses={courses ?? []} modules={mods ?? []} initial={{ scope, course, module: mod, rows: (data ?? []) as LbRow[] }} /><div className="max-w-xl mx-auto mt-6 space-y-4"><ClassFolds inClass owns={owns} /></div></>);
+  return (<><Leaderboard totalXp={st?.total_xp ?? 0} idle={idle} courses={courses ?? []} modules={mods ?? []} initial={{ scope, course, module: mod, rows: (data ?? []) as LbRow[] }} /><div className="max-w-xl mx-auto mt-6 space-y-4"><div className="card"><PrivacyToggle initial={profile.show_on_leaderboards} /></div><ClassFolds inClass owns={owns} /></div></>);
 }

@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Icon } from "@/components/Icons";
 
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -19,7 +20,7 @@ export function HeartsPill({ hearts, nextIn }: { hearts: number; nextIn: number 
     <button type="button" className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-black text-sm text-bad" aria-label={`${hearts} hearts. Tap for details`} onClick={() => setOpen(true)}>
       <Icon name="heart" size={22} /><span className="text-ink">{hearts}</span>
     </button>
-    {open && <div className="hearts-sheet" role="dialog" aria-modal="true" aria-label="Hearts" onClick={() => setOpen(false)}>
+    {open && createPortal(<div className="hearts-sheet" role="dialog" aria-modal="true" aria-label="Hearts" onClick={() => setOpen(false)}>
       <div onClick={(e) => e.stopPropagation()} className="text-center space-y-3">
         <h2 className="text-2xl">Hearts</h2>
         <div className="flex justify-center gap-1.5">{[0, 1, 2, 3, 4].map((i) => <span key={i} className={`heart-slot ${i < hearts ? "" : "empty"}`}><Icon name="heart" size={34} /></span>)}</div>
@@ -29,6 +30,6 @@ export function HeartsPill({ hearts, nextIn }: { hearts: number; nextIn: number 
         {hearts < 5 && <Link href="/practice" className="btn btn-theme w-full" onClick={() => setOpen(false)}>Practice to earn a heart</Link>}
         <button className="btn w-full" onClick={() => setOpen(false)}>Close</button>
       </div>
-    </div>}
+    </div>, document.body)}
   </>);
 }

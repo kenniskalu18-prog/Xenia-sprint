@@ -31,3 +31,12 @@ export const getHearts = cache(async (): Promise<Hearts> => {
   const { data } = await sb.rpc("my_hearts");
   return (data as Hearts) ?? { hearts: 5, next_in: 0 };
 });
+
+/** Whole days since the user last completed a lesson (0 if today, 0 if never). */
+export const getIdleDays = cache(async (): Promise<number> => {
+  const { sb, user } = await requireUser();
+  const { data } = await sb.from("daily_activity").select("day").eq("user_id", user.id).gt("lessons", 0).order("day", { ascending: false }).limit(1);
+  const d = data?.[0]?.day as string | undefined;
+  if (!d) return 0;
+  return Math.max(0, Math.floor((Date.now() - new Date(d + "T00:00:00Z").getTime()) / 86400000) - 1);
+});

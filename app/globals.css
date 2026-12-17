@@ -368,10 +368,10 @@ a:active, button:active { opacity: .92; }
 .gear-btn:active { transform: translateY(2px); border-bottom-width: 2px; }
 .set-h { font-size: 12px; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; color: #8b8b97; margin: 0 4px 8px; }
 .set-card { background: #fff; border: 2px solid var(--line, #E5E5E5); border-bottom-width: 4px; border-radius: 22px; padding: 16px; }
-.set-row { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-top: 2px solid var(--line, #E5E5E5); }
+.set-row { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-top: 2px solid var(--line, #E5E5E5); }
 .set-row:first-child { border-top: 0; }
 .set-row:active { background: #f7f7f9; }
-.set-ico { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: #FFF4CC; color: #A87400; flex: none; }
+.set-ico { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: #F2F2F5; color: #4b4b55; flex: none; }
 .set-chev { width: 10px; height: 10px; border-right: 3px solid #b8b8c2; border-top: 3px solid #b8b8c2; rotate: 45deg; margin-right: 4px; }
 .hearts-pill { color: #ef4444; }
 
@@ -418,7 +418,7 @@ html[data-theme="black"] :is(.card, .set-card, .gear-btn, .league, .bubble, .fig
 html[data-theme="dark"] .btn, html[data-theme="black"] .btn { --sh: #0B0C12; }
 html[data-theme="dark"] .bcard.is-earned, html[data-theme="black"] .bcard.is-earned { background: linear-gradient(180deg, var(--surface), #3A3212); }
 html[data-theme="dark"] .input:focus, html[data-theme="black"] .input:focus { background: var(--surface); }
-html[data-theme="dark"] .set-ico, html[data-theme="black"] .set-ico { background: var(--color-gold-soft); color: #FFD54A; }
+html[data-theme="dark"] .set-ico, html[data-theme="black"] .set-ico { background: var(--color-snow); color: var(--color-ink); }
 html[data-theme="dark"] .set-row:active, html[data-theme="black"] .set-row:active { background: var(--color-snow); }
 html[data-theme="dark"] .fig img, html[data-theme="black"] .fig img, html[data-theme="dark"] .qfig, html[data-theme="black"] .qfig { background: #fff; }
 html[data-theme="dark"] .unit-banner, html[data-theme="black"] .unit-banner { box-shadow: none; }
@@ -506,8 +506,8 @@ html[data-theme="dark"] .lp-final, html[data-theme="black"] .lp-final { backgrou
 
 /* Hearts */
 .hearts-pill { display:inline-flex; align-items:center; gap:.3rem; font-weight:900; color: var(--color-bad); }
-.hearts-sheet { position:fixed; inset:0; z-index:60; display:flex; align-items:flex-end; justify-content:center; background:rgba(0,0,0,.45); }
-.hearts-sheet > div { width:100%; max-width:28rem; background:#fff; border-radius:24px 24px 0 0; padding:1.25rem 1.25rem max(1.25rem, env(safe-area-inset-bottom)); animation: fbup .22s ease-out both; }
+.hearts-sheet { position:fixed; inset:0; z-index:90; display:flex; align-items:flex-end; justify-content:center; background:rgba(0,0,0,.45); }
+.hearts-sheet > div { width:100%; max-width:28rem; max-height:88dvh; overflow-y:auto; background:#fff; border-radius:24px 24px 0 0; padding:1.25rem 1.25rem max(1.25rem, env(safe-area-inset-bottom)); animation: fbup .22s ease-out both; }
 html[data-theme="dark"] .hearts-sheet > div, html[data-theme="black"] .hearts-sheet > div { background: var(--surface); color: var(--color-ink); }
 .heart-slot { color: var(--color-bad); } .heart-slot.empty { color: var(--color-line); }
 

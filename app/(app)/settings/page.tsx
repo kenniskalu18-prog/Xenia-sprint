@@ -41,39 +41,25 @@ export default async function Settings() {
         <div className="set-card"><SoundSettings /></div>
       </section>
 
-      <form action={updateProfileAction} className="space-y-6">
+      <form action={updateProfileAction}>
         <section className="set-group" aria-labelledby="s-account">
           <h2 id="s-account" className="set-h">Account</h2>
           <div className="set-card space-y-4">
             <div><label className="label" htmlFor="name">Display name</label>
               <input id="name" name="name" defaultValue={profile.display_name} minLength={2} maxLength={40} required className="input" />
-              <p className="text-xs text-muted mt-1">Classmates see this name and your picture. Change your picture from your profile.</p></div>
-          </div>
-        </section>
-
-        <section className="set-group" aria-labelledby="s-learning">
-          <h2 id="s-learning" className="set-h">Learning</h2>
-          <div className="set-card space-y-4">
+              <p className="text-xs text-muted mt-1">Classmates see this name and your picture.</p></div>
             <div><label className="label" htmlFor="goal">Daily goal</label>
-              <select id="goal" name="goal" defaultValue={profile.daily_goal_lessons} className="input">{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n} {n === 1 ? "lesson" : "lessons"} a day</option>)}</select></div>
-            <div className="flex items-center gap-3 rounded-2xl bg-snow p-3">
-              <span className="text-bad"><Icon name="heart" size={26} /></span>
-              <p className="text-sm font-semibold"><b>{hearts.hearts} of 5 hearts.</b> You lose a heart for every 4 wrong answers in a quiz, and one comes back every 20 minutes.</p>
-            </div>
+              <select id="goal" name="goal" defaultValue={profile.daily_goal_lessons} className="input">{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n} {n === 1 ? "lesson" : "lessons"} a day</option>)}</select>
+              <p className="text-xs text-muted mt-1">You have {hearts.hearts} of 5 hearts. One comes back every 20 minutes.</p></div>
+            <button className="btn btn-gold w-full">Save</button>
           </div>
         </section>
-
-        <button className="btn btn-gold w-full">Save name and daily goal</button>
       </form>
 
-      <div className="space-y-6">
-        <section className="set-group" aria-labelledby="s-privacy">
-          <h2 id="s-privacy" className="set-h">Privacy</h2>
-          <div className="set-card">
-            <PrivacyToggle initial={profile.show_on_leaderboards} />
-          </div>
-        </section>
-      </div>
+      <section className="set-group" aria-labelledby="s-privacy">
+        <h2 id="s-privacy" className="set-h">Privacy</h2>
+        <div className="set-card"><PrivacyToggle initial={profile.show_on_leaderboards} /></div>
+      </section>
 
       <section className="set-group" aria-labelledby="s-support">
         <h2 id="s-support" className="set-h">Support</h2>
