@@ -16,7 +16,7 @@ export function ImageZoom() {
 
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
-      const el = (e.target as HTMLElement | null)?.closest?.(".fig img, .qfig img") as HTMLImageElement | null;
+      const el = (e.target as HTMLElement | null)?.closest?.(".fig img, .qfig img, .dfig img") as HTMLImageElement | null;
       if (!el) return;
       e.preventDefault();
       const cap = el.closest("figure")?.querySelector("figcaption")?.textContent ?? el.alt ?? "";

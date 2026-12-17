@@ -16,15 +16,15 @@ function Flash({ cards, tone }: { cards: DiagramCard[]; tone: string }) {
   useEffect(() => { for (const k of [i + 1, i - 1]) { const n = cards[(k + cards.length) % cards.length]; if (n) for (const s of [n.unlabeled, n.labeled]) { const im = new Image(); im.src = `/media/${s}`; } } }, [i, cards]);
   return (
     <div className="rounded-2xl border-2 border-line bg-white p-2" style={{ borderTop: `6px solid ${tone}` }}>
-      <button type="button" onClick={() => setShown(!shown)} aria-label={`${c.title}. ${shown ? "Labeled" : "Not labeled"}. Tap to flip`} className="relative block w-full overflow-hidden rounded-xl bg-white">
+      <div className="dfig relative overflow-hidden rounded-xl bg-white" style={{ cursor: "zoom-in" }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img key={`${c.id}-${shown}`} src={`/media/${shown ? c.labeled : c.unlabeled}`} alt={c.title} className="block w-full bg-white" style={{ height: "min(62vh, 440px)", objectFit: "contain", animation: "xsflip .25s ease" }} />
-      </button>
+        <img key={`${c.id}-${shown}`} src={`/media/${shown ? c.labeled : c.unlabeled}`} alt={`${c.title}, ${shown ? "labeled" : "lettered, labels hidden"}`} className="block w-full bg-white" style={{ height: "min(62vh, 440px)", objectFit: "contain", animation: "xsflip .25s ease" }} />
+      </div>
       <div className="mt-2 flex items-center gap-2">
         <button type="button" onClick={() => go(-1)} aria-label="Previous diagram" className="h-11 w-11 shrink-0 rounded-full border-2 border-line flex items-center justify-center"><Arrow dir="l" /></button>
         <div className="min-w-0 flex-1 text-center">
           <div className="truncate text-sm font-black">{c.title}</div>
-          <div className="text-xs font-bold text-muted">{i + 1} of {cards.length} · {shown ? "Labeled" : "Not labeled"}</div>
+          <div className="text-xs font-bold text-muted">{i + 1} of {cards.length} · {shown ? "Labeled" : "Lettered"} · tap to zoom</div>
         </div>
         <button type="button" onClick={() => setShown(!shown)} aria-label={shown ? "Hide labels" : "Show labels"} className="h-11 w-11 shrink-0 rounded-full text-white flex items-center justify-center" style={{ background: tone }}><Eye on={shown} /></button>
         <button type="button" onClick={() => go(1)} aria-label="Next diagram" className="h-11 w-11 shrink-0 rounded-full border-2 border-line flex items-center justify-center"><Arrow dir="r" /></button>
