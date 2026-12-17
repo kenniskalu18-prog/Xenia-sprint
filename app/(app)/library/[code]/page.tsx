@@ -17,7 +17,7 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
   const ids = (lessons ?? []).map((l) => l.id as string);
   const [{ data: secs }, { data: extra }] = await Promise.all([
     sb.from("lesson_sections").select("lesson_id,position,title,slides,videos").in("lesson_id", ids).order("position"),
-    sb.from("library_items").select("kind,drive_id,title,topic,sort,keywords,blurb").eq("module_code", code),
+    sb.from("library_items").select("kind,drive_id,title,topic,sort,keywords,blurb,channel").eq("module_code", code),
   ]);
   const les = new Map((lessons ?? []).map((l) => [l.id as string, l]));
   const cover = (lessons ?? []).find((l) => l.thumb)?.thumb as string | undefined;
@@ -36,6 +36,7 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
   for (const e of extra ?? []) {
     const k = `${e.kind}-${e.drive_id}`;
     if (e.kind === "textbook") { const it = upsert({ key: k, kind: "textbook", title: e.title as string, id: e.drive_id as string, topic: "Textbooks", sort: 0, where: "", blurb: e.blurb as string }); it.blurb = it.blurb ?? (e.blurb as string); it.title = e.title as string; it.sort = e.sort as number; }
+    else if (e.kind === "video") { if (!map.has(k)) map.set(k, { key: `video-${e.drive_id}`, kind: "video", title: e.title as string, id: e.drive_id as string, topic: e.topic as string, sort: e.sort as number, where: "", channel: (e.channel as string) ?? undefined, fallback: fb(null) }); }
     else if (!map.has(k)) map.set(k, { key: k, kind: "slides", title: e.title as string, id: e.drive_id as string, topic: e.topic as string, sort: e.sort as number, where: e.keywords as string, fallback: fb(null) });
   }
   const items = [...map.values()].map((i) => i.kind === "textbook" ? { ...i, topic: "Textbooks", pages: i.pages?.sort((a, b) => a.page - b.page) } : i);
