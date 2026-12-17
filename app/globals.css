@@ -754,7 +754,7 @@ html[data-theme="dark"] .node-pic.node-clin-locked, html[data-theme="black"] .no
 .fc-sec .fc-hint{position:static;margin-top:auto;padding-top:6px}
 .fc-sec .fc-face img{max-height:170px}
 /* library */
-.lib-sticky{position:sticky;top:56px;z-index:15;background:var(--color-paper);padding:8px 0;display:grid;gap:8px;transition:transform .25s ease}
+.lib-sticky{position:sticky;top:56px;z-index:15;background:var(--color-paper);padding:8px 0;display:grid;gap:8px;transition:transform .12s ease-out}
 .lib-sticky.away{transform:translateY(-140%)}
 .lib-mod{flex:none;width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,#8E5CF0,#5B2FC0)}
 .lib-tabs{display:flex;gap:6px;padding:4px;border-radius:16px;background:var(--color-snow)}
@@ -771,3 +771,5 @@ html[data-theme="dark"] .node-pic.node-clin-locked, html[data-theme="black"] .no
 .lib-thumb.textbook{background:linear-gradient(135deg,#1CB0F6,#0A6FA8)}
 .lib-thumb img{width:100%;height:100%;object-fit:cover;display:block}
 .lib-badge{position:absolute;left:6px;bottom:6px;padding:1px 7px;border-radius:6px;background:rgba(0,0,0,.65);color:#fff;font-size:9px;font-weight:900;letter-spacing:.08em}
+
+.lib-modimg{flex:none;width:56px;height:56px;border-radius:14px;object-fit:cover;background:var(--color-snow)}

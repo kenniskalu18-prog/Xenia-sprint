@@ -4,12 +4,12 @@ import { joinClassAction } from "@/app/(app)/actions";
 import { Notice } from "@/components/ui";
 
 /** Optional class code. Learning works without it; a class only adds a class leaderboard. */
-export function JoinClass({ compact = false }: { compact?: boolean }) {
+export function JoinClass({ compact = false, switching = false }: { compact?: boolean; switching?: boolean }) {
   const [s, act, pending] = useActionState(joinClassAction, undefined);
   return (
     <form action={act} className={`card space-y-3 ${compact ? "" : "text-center"}`}>
-      <h2 className="text-lg">Join your class (optional)</h2>
-      <p className="text-sm text-muted font-semibold">You can learn on your own as long as you like. Add your class code any time to see how you rank against your classmates.</p>
+      <h2 className="text-lg">{switching ? "Join another class" : "Join your class (optional)"}</h2>
+      <p className="text-sm text-muted font-semibold">{switching ? "Enter another class code to switch. Your leaderboard then shows that class. If its owner has to approve you, you stay in your current class until they do." : "You can learn on your own as long as you like. Add your class code any time to see how you rank against your classmates."}</p>
       <div className="flex gap-2">
         <label className="sr-only" htmlFor="class-code">Class code</label>
         <input id="class-code" name="code" className="input uppercase tracking-widest flex-1" placeholder="Class code" autoComplete="off" />

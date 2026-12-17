@@ -20,28 +20,46 @@ export function LibraryView({ items }: { items: LibItem[] }) {
   const [tab, setTab] = useState<"slides" | "textbook" | "video">("slides");
   const [q, setQ] = useState("");
   const [hide, setHide] = useState(false);
-  const last = useRef(0); const timer = useRef<ReturnType<typeof setTimeout> | null>(null); const focused = useRef(false);
+  const last = useRef(0); const timer = useRef<ReturnType<typeof setTimeout> | null>(null); const focused = useRef(false); const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     const onScroll = () => {
-      const y = window.scrollY; const down = y > last.current + 4 && y > 140; last.current = y;
-      if (down && !focused.current) setHide(true);
+      const y = window.scrollY; const d = y - last.current; last.current = y;
       if (timer.current) clearTimeout(timer.current);
-      timer.current = setTimeout(() => setHide(false), 350);
+      if (y < 120 || d < -2 || focused.current) setHide(false);
+      else if (d > 2) { setHide(true); timer.current = setTimeout(() => setHide(false), 180); }
     };
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => { window.removeEventListener("scroll", onScroll); if (timer.current) clearTimeout(timer.current); };
   }, []);
   const counts = useMemo(() => ({ slides: items.filter((i) => i.kind === "slides").length, textbook: items.filter((i) => i.kind === "textbook").length, video: items.filter((i) => i.kind === "video").length }), [items]);
   const shown = useMemo(() => {
-    const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-    return items.filter((i) => i.kind === tab && words.every((w) => `${i.title} ${i.topic} ${i.where} ${i.blurb ?? ""} ${i.channel ?? ""} ${(i.pages ?? []).map((p) => p.label).join(" ")}`.toLowerCase().includes(w)))
-      .sort((a, b) => a.sort - b.sort || a.title.localeCompare(b.title));
+    const words = q.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+    const starts = (text: string, w: string) => text.split(/[^a-z0-9]+/).some((t) => t.startsWith(w));
+    const base = items.filter((i) => i.kind === tab);
+    if (!words.length) return [...base].sort((a, b) => a.sort - b.sort || a.title.localeCompare(b.title));
+    const scored: { i: LibItem; s: number }[] = [];
+    for (const i of base) {
+      const t = i.title.toLowerCase(), tp = i.topic.toLowerCase(), ex = `${i.blurb ?? ""} ${i.channel ?? ""} ${(i.pages ?? []).map((p) => p.label).join(" ")}`.toLowerCase();
+      let total = 0; let ok = true;
+      for (const w of words) {
+        let sc = 0;
+        if (starts(t, w)) sc = t.startsWith(w) ? 100 : 80; else if (t.includes(w)) sc = 50;
+        else if (starts(tp, w)) sc = 30; else if (starts(ex, w)) sc = 20;
+        if (!sc) { ok = false; break; }
+        total += sc;
+      }
+      if (ok) scored.push({ i, s: total });
+    }
+    return scored.sort((a, b) => b.s - a.s || a.i.sort - b.i.sort || a.i.title.localeCompare(b.i.title)).map((x) => x.i);
   }, [items, tab, q]);
-  const groups = useMemo(() => { const g: { head: string; list: LibItem[] }[] = []; for (const i of shown) { const last = g[g.length - 1]; if (last && last.head === i.topic) last.list.push(i); else g.push({ head: i.topic, list: [i] }); } return g; }, [shown]);
+  const groups = useMemo(() => { const g: { head: string; list: LibItem[] }[] = []; if (q.trim()) return shown.length ? [{ head: `${shown.length} result${shown.length === 1 ? "" : "s"}`, list: shown }] : g; for (const i of shown) { const last = g[g.length - 1]; if (last && last.head === i.topic) last.list.push(i); else g.push({ head: i.topic, list: [i] }); } return g; }, [shown, q]);
   return (<div className="space-y-4">
     <div className={`lib-sticky ${hide ? "away" : ""}`}>
       <div className="lib-tabs" role="tablist">{TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}<span>{counts[k]}</span></button>)}</div>
-      <input className="input" type="search" placeholder={tab === "video" ? "Search videos" : tab === "textbook" ? "Search textbooks" : "Search slides"} value={q} onChange={(e) => setQ(e.target.value)} onFocus={() => { focused.current = true; }} onBlur={() => { focused.current = false; }} aria-label="Search the library" />
+      <div className="relative">
+        <input ref={inputRef} className="input !pr-12 w-full" type="text" inputMode="search" enterKeyHint="search" autoComplete="off" placeholder={tab === "video" ? "Search videos" : tab === "textbook" ? "Search textbooks" : "Search slides"} value={q} onChange={(e) => setQ(e.target.value)} onFocus={() => { focused.current = true; }} onBlur={() => { focused.current = false; }} aria-label="Search the library" />
+        {q && <button type="button" aria-label="Clear search" onClick={() => { setQ(""); inputRef.current?.focus(); }} className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8 rounded-full bg-black/10 flex items-center justify-center text-ink"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" aria-hidden><path d="M5 5l14 14M19 5 5 19" /></svg></button>}
+      </div>
     </div>
     {groups.length === 0 && <p className="text-center text-muted font-bold py-8">Nothing matches. Try another word.</p>}
     {groups.map((g) => (<section key={g.head} className="space-y-2">
