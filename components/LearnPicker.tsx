@@ -19,6 +19,16 @@ export function LearnPicker({ courses, initialSlug, initialSem }: { courses: PCo
   const idx = Math.max(0, courses.findIndex((c) => c.slug === slug));
   const drag = useRef<{ x: number; moved: boolean } | null>(null);
   const go = (i: number) => setSlug(courses[((i % n) + n) % n].slug);
+  /* Going Back can hand us the page as first rendered (props from the original load), so restore the real choice from the URL or cookie. */
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const ck = (document.cookie.match(/(?:^|; )xs_learn=([^;]*)/)?.[1] ?? "").split(".");
+    const wantSlug = q.get("c") ?? ck[0];
+    const wantSem = Number(q.get("s") ?? ck[1]);
+    if (wantSlug && wantSlug !== slug && courses.some((c) => c.slug === wantSlug)) setSlug(wantSlug);
+    if ([1, 2, 3].includes(wantSem) && wantSem !== sem) setSem(wantSem);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => {
     history.replaceState(history.state, "", `/learn?c=${slug}&s=${sem}`);
     document.cookie = `xs_learn=${slug}.${sem}; path=/; max-age=31536000; samesite=lax`;
