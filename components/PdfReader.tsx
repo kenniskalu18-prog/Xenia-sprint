@@ -43,12 +43,13 @@ export function PdfReader({ id, start, hidden, label, fallback }: { id: string; 
   const [showToc, setShowToc] = useState(false);
   const [cur, setCur] = useState(0); // index into vis
   const [w, setW] = useState(340);
+  const [errMsg, setErrMsg] = useState("");
   const wrap = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const hid = useMemo(() => new Set(hidden), [hidden]);
   const vis = useMemo(() => (doc ? Array.from({ length: doc.numPages }, (_, i) => i + 1).filter((n) => !hid.has(n)) : []), [doc, hid]);
 
-  useEffect(() => { let dead = false; openPdf(id).then((d) => { if (!dead) setDoc(d); }).catch(() => { if (!dead) setErr(true); }); return () => { dead = true; }; }, [id]);
+  useEffect(() => { let dead = false; openPdf(id).then((d) => { if (!dead) setDoc(d); }).catch((e: any) => { if (!dead) { setErrMsg(String(e?.name ?? "") + " " + String(e?.message ?? e).slice(0, 90) + (e?.status ? " " + e.status : "")); setErr(true); } }); return () => { dead = true; }; }, [id]);
   useEffect(() => {
     if (!doc) return;
     doc.getOutline().then((o: any[] | null) => {
@@ -86,7 +87,7 @@ export function PdfReader({ id, start, hidden, label, fallback }: { id: string; 
     sx.current = null;
   };
 
-  if (err) return <>{fallback}</>;
+  if (err) return <><p className="text-[11px] font-semibold text-muted mb-1">Reader fallback: {errMsg || "unknown"}</p>{fallback}</>;
   const width = Math.round(w * zoom);
   const n = vis[cur];
   const ui = (<div ref={wrap} className={full ? "fixed inset-0 z-[70] flex flex-col bg-neutral-900" : "flex flex-col"} style={full ? { height: "100dvh", paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" } : { height: "calc(100dvh - 12rem)", minHeight: 420 }}>

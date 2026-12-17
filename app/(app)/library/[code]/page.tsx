@@ -36,7 +36,13 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
   for (const e of extra ?? []) {
     const k = `${e.kind}-${e.drive_id}`;
     if (e.kind === "textbook") { const it = upsert({ key: k, kind: "textbook", title: e.title as string, id: e.drive_id as string, topic: "Textbooks", sort: 0, where: "", blurb: e.blurb as string }); it.blurb = it.blurb ?? (e.blurb as string); it.title = e.title as string; it.sort = e.sort as number; }
-    else if (e.kind === "video") { if (!map.has(k)) map.set(k, { key: `video-${e.drive_id}`, kind: "video", title: e.title as string, id: e.drive_id as string, topic: e.topic as string, sort: e.sort as number, where: "", channel: (e.channel as string) ?? undefined, fallback: fb(null) }); }
+    else if (e.kind === "video") {
+      if (map.has(k)) continue;
+      // Anatomy: file each extra video under the lesson it belongs to, so a topic is never split in two.
+      const sort = e.sort as number;
+      const home = code.startsWith("ANA 201") && sort < 2000 ? [...(lessons ?? [])].filter((l) => (l.position as number) <= sort).pop() : undefined;
+      map.set(k, { key: `video-${e.drive_id}`, kind: "video", title: e.title as string, id: e.drive_id as string, topic: home ? (home.title as string) : (e.topic as string), sort: home ? (home.position as number) : sort, where: "", channel: (e.channel as string) ?? undefined, fallback: fb(home ? (home.thumb as string | null) : null) });
+    }
     else if (!map.has(k)) map.set(k, { key: k, kind: "slides", title: e.title as string, id: e.drive_id as string, topic: e.topic as string, sort: e.sort as number, where: e.keywords as string, fallback: fb(null) });
   }
   const items = [...map.values()].map((i) => i.kind === "textbook" ? { ...i, topic: "Textbooks", pages: i.pages?.sort((a, b) => a.page - b.page) } : i);

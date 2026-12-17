@@ -1,5 +1,5 @@
 "use client";
-import { Icon, type IconName } from "@/components/Icons";
+import { Icon } from "@/components/Icons";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PdfCover } from "@/components/PdfCover";
 
@@ -12,8 +12,18 @@ function BookCover({ it }: { it: LibItem }) {
   void it;
   return (<span className="lib-thumb book" style={{ width: "100%", height: "100%", background: "#F2F2F5", color: "#9a9aa6", display: "grid", placeItems: "center" }}><Icon name="book" size={30} /></span>);
 }
+function TopicPic({ it }: { it: LibItem }) {
+  const srcs = [it.fallback, `https://i.ytimg.com/vi/${it.id}/mqdefault.jpg`].filter(Boolean) as string[];
+  const [i, setI] = useState(0);
+  // eslint-disable-next-line @next/next/no-img-element
+  return <span className="shrink-0 overflow-hidden rounded-xl bg-snow" style={{ width: 56, height: 56 }}>{i < srcs.length && <img src={srcs[i]} alt="" width={56} height={56} loading="lazy" referrerPolicy="no-referrer" onError={() => setI(i + 1)} style={{ width: 56, height: 56, objectFit: "cover" }} />}</span>;
+}
+function TextbookThumb({ it }: { it: LibItem }) {
+  const [own, setOwn] = useState(true);
+  return (<span className="lib-thumb book" style={{ overflow: "hidden" }}>{own /* eslint-disable-next-line @next/next/no-img-element */ ? <img src={`/covers/${it.id}.jpg`} alt="" loading="lazy" onError={() => setOwn(false)} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <PdfCover id={it.id} fallback={<BookCover it={it} />} />}</span>);
+}
 function Thumb({ it }: { it: LibItem }) {
-  if (it.kind === "textbook") return <span className="lib-thumb book" style={{ overflow: "hidden" }}><PdfCover id={it.id} fallback={<BookCover it={it} />} /></span>;
+  if (it.kind === "textbook") return <TextbookThumb it={it} />;
   const first = it.kind === "video" ? `https://i.ytimg.com/vi/${it.id}/mqdefault.jpg` : `https://drive.google.com/thumbnail?id=${it.id}&sz=w400`;
   const srcs = [first, ...(it.fallback ? [it.fallback] : [])];
   const [i, setI] = useState(0);
@@ -61,9 +71,22 @@ export function LibraryView({ items }: { items: LibItem[] }) {
     }
     return scored.sort((a, b) => b.s - a.s || a.i.sort - b.i.sort || a.i.title.localeCompare(b.i.title)).map((x) => x.i);
   }, [items, tab, q]);
-  const groups = useMemo(() => { const g: { head: string; list: LibItem[] }[] = []; if (q.trim()) return shown.length ? [{ head: `${shown.length} result${shown.length === 1 ? "" : "s"}`, list: shown }] : g; for (const i of shown) { const last = g[g.length - 1]; if (last && last.head === i.topic) last.list.push(i); else g.push({ head: i.topic, list: [i] }); } return g; }, [shown, q]);
+  const groups = useMemo(() => {
+    const g: { head: string; list: LibItem[]; min: number }[] = [];
+    if (q.trim()) return shown.length ? [{ head: `${shown.length} result${shown.length === 1 ? "" : "s"}`, list: shown, min: 0 }] : g;
+    const by = new Map<string, { head: string; list: LibItem[]; min: number }>();
+    for (const i of shown) { const x = by.get(i.topic) ?? { head: i.topic, list: [], min: i.sort }; x.list.push(i); x.min = Math.min(x.min, i.sort); by.set(i.topic, x); }
+    const all = [...by.values()].sort((a, b) => a.min - b.min);
+    if (tab === "video") {
+      // Videos: no topic may hold fewer than 3, so small ones join their neighbour.
+      for (let n = 0; n < all.length;) {
+        const x = all[n];
+        if (x.list.length < 3 && all.length > 1) { const to = n > 0 ? all[n - 1] : all[n + 1]; to.list.push(...x.list); to.min = Math.min(to.min, x.min); all.splice(n, 1); } else n++;
+      }
+    }
+    return all;
+  }, [shown, q, tab]);
   const [openTopic, setOpenTopic] = useState<string | null>(null);
-  const topicIcon = (t: string): IconName => { const x = t.toLowerCase(); if (/heart|cardi|vascul|blood|circul/.test(x)) return "heart"; if (/nerve|neuro|brain|plexus/.test(x)) return "bulb"; if (/cell|histo|embryo|biochem|enzym|metab|gene|lab/.test(x)) return "flask"; if (/muscle|joint|move|physio/.test(x)) return "bolt"; if (/revision|test|quiz|steeple/.test(x)) return "target"; if (/intro|overview|basic|fundament/.test(x)) return "learn"; return "book"; };
   const accordion = tab === "video" && !q.trim();
   return (<div className="space-y-4">
     <div className={`lib-sticky ${hide ? "away" : ""}`}>
@@ -76,7 +99,7 @@ export function LibraryView({ items }: { items: LibItem[] }) {
     {groups.length === 0 && <p className="text-center text-muted font-bold py-8">Nothing matches. Try another word.</p>}
     {groups.map((g) => { const open = !accordion || openTopic === g.head; return (<section key={g.head} className="space-y-2">
       {accordion ? <button type="button" aria-expanded={open} onClick={() => setOpenTopic(open ? null : g.head)} className="w-full flex items-center gap-3 rounded-2xl border-2 border-line bg-white p-3 text-left">
-        <span className="set-ico"><Icon name={topicIcon(g.head)} size={20} /></span>
+        <TopicPic it={g.list[0]} />
         <span className="flex-1 min-w-0"><span className="block font-black leading-tight">{g.head}</span><span className="block text-xs font-semibold text-muted">{g.list.length} video{g.list.length === 1 ? "" : "s"}</span></span>
         <span aria-hidden className="set-chev" style={{ rotate: open ? "135deg" : "45deg", transition: "rotate .2s" }} />
       </button> : <h2 className="lib-head">{g.head}</h2>}
