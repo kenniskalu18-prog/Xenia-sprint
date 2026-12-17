@@ -8,7 +8,7 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
   const { sb, user } = await requireUser();
   const { data: lesson } = await sb.from("lessons").select("id,title,body,objectives,source_ref,is_sample,module_id,prerequisite_lesson_id").eq("id", id).maybeSingle();
   if (!lesson) notFound();
-  const [{ data: qs }, { data: done }, { data: mod }, { data: secs }, { data: sprog }, { data: qstate }, { data: chk }] = await Promise.all([
+  const [{ data: qs }, { data: done }, { data: mod }, { data: secs }, { data: sprog }, { data: qstate }, { data: chk }, { data: cardRows }] = await Promise.all([
     sb.from("questions").select("id,stem,image,position,section_id,kind,model3d,time_limit,question_options(id,text,position)").eq("lesson_id", id).order("position"),
     sb.from("lesson_progress").select("lesson_id").eq("user_id", user.id).eq("lesson_id", id).maybeSingle(),
     sb.from("modules").select("course_id,courses(slug,title)").eq("id", lesson.module_id).single(),
@@ -16,6 +16,7 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
     sb.from("section_progress").select("section_id").eq("user_id", user.id),
     sb.rpc("quiz_state", { p_lesson: id }),
     sb.from("check_progress").select("ticks").eq("user_id", user.id).eq("lesson_id", id).maybeSingle(),
+    sb.from("flashcards").select("id,front,back,image").eq("lesson_id", id).order("position"),
   ]);
   const { data: sibs } = await sb.from("lessons").select("id,title").eq("module_id", lesson.module_id).order("position");
   const sibIds = (sibs ?? []).filter((r) => !r.title.startsWith("Clinical Level")).map((r) => r.id);
@@ -30,7 +31,8 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
   const hearts = await getHearts();
   const questions = (qs ?? []).map((q) => ({ id: q.id, stem: q.stem, image: q.image, kind: q.kind, time_limit: q.time_limit, model3d: q.model3d as { key: string; focus?: string[] } | null, options: [...(q.question_options ?? [])].sort((a, b) => a.position - b.position) }));
   const sections = (secs ?? []).map((x) => ({ ...x, videos: (x.videos as { id: string; title: string; channel?: string }[]) ?? [], checks: (x.checks as string[]) ?? [],
-    models: (x.models as { key: string; focus?: string[]; caption?: string }[]) ?? [], questions: (qs ?? []).filter((q) => q.section_id === x.id && !q.model3d).map((q) => ({ id: q.id, stem: q.stem, image: q.image, kind: q.kind, options: [...(q.question_options ?? [])].sort((a, b) => a.position - b.position) })) }));
-  return <LessonFlow lessonNo={lessonNo} lessonTotal={lessonTotal} lockedBy={lockedBy} sections={sections as never} sectionsDone={(sprog ?? []).map((r) => r.section_id)} lessonId={lesson.id} title={lesson.title} body={lesson.body || (lesson.title.startsWith("Clinical Level") ? "**This is a clinical level.** It tests the last five lessons with clinical cases only: injuries, signs, nerve and vessel damage and what you would do. You need 70 percent to pass and unlock the next lessons. Revise the lessons before you start." : lesson.title.startsWith("Final Boss") ? "**This is the final boss.** It mixes everything in this module, including clinical cases. You need 70 percent to pass." : "Add approved class content here.")} objectives={lesson.objectives ?? []}
+    models: (x.models as { key: string; focus?: string[]; caption?: string }[]) ?? [], questions: (qs ?? []).filter((q) => q.section_id === x.id && !q.model3d).map((q) => ({ id: q.id, stem: q.stem, image: q.image, kind: q.kind, options: [...(q.question_options ?? [])].sort((a, b) => a.position - b.position) })),
+    more: (qs ?? []).filter((q) => q.section_id !== x.id && !q.model3d).map((q) => ({ id: q.id, stem: q.stem, image: q.image, kind: q.kind, options: [...(q.question_options ?? [])].sort((a, b) => a.position - b.position) })) }));
+  return <LessonFlow cards={cardRows ?? []} lessonNo={lessonNo} lessonTotal={lessonTotal} lockedBy={lockedBy} sections={sections as never} sectionsDone={(sprog ?? []).map((r) => r.section_id)} lessonId={lesson.id} title={lesson.title} body={lesson.body || (lesson.title.startsWith("Clinical Level") ? "**This is a clinical level.** It tests the last five lessons with clinical cases only: injuries, signs, nerve and vessel damage and what you would do. You need 70 percent to pass and unlock the next lessons. Revise the lessons before you start." : lesson.title.startsWith("Final Boss") ? "**This is the final boss.** It mixes everything in this module, including clinical cases. You need 70 percent to pass." : "Add approved class content here.")} objectives={lesson.objectives ?? []}
     sourceRef={lesson.source_ref} isSample={lesson.is_sample} courseSlug={course?.slug ?? null} backHref={course ? `/learn?c=${course.slug}&m=${lesson.module_id}&l=${lesson.id}` : "/learn"} questions={questions} saved={(qstate as QuizState | null) ?? null} ticks={(chk?.ticks as Record<string, boolean> | undefined) ?? {}} alreadyDone={!!done} hearts={hearts.hearts} nextIn={hearts.next_in} />;
 }

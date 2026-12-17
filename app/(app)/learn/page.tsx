@@ -131,10 +131,14 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
                               <span className="np-badge" aria-hidden><Icon name={locked ? "lock" : done ? "check" : clin ? "admin" : boss ? "trophy" : current ? "star" : "book"} size={16} /></span>
                             </>);
                             if (clin) return (<Link href={`/lesson/${l.id}`} aria-label={`${label}. Clinical quiz`} className={`clin-node ${done ? "is-done" : locked ? "is-locked" : "is-open"}`}>
-                              <svg className="clin-flag" viewBox="0 0 24 26" aria-hidden><defs><linearGradient id={`cg-${l.id}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FF6B6B" /><stop offset="1" stopColor="#C81E3C" /></linearGradient></defs><path d="M12 1.5 21.5 5v6.2c0 5.8-4 10.2-9.5 12.3C6.5 21.4 2.5 17 2.5 11.2V5z" fill={`url(#cg-${l.id})`} stroke="#FFD54A" strokeWidth="1.6" strokeLinejoin="round" /><path d="M10.4 7.2h3.2v3.2h3.2v3.2h-3.2v3.2h-3.2v-3.2H7.2v-3.2h3.2z" fill="#fff" /></svg>
+                              <svg className="clin-flag" viewBox="0 0 48 56" aria-hidden><defs>
+                                <linearGradient id={`cg-${l.id}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FFF1A8" /><stop offset=".45" stopColor="#FFC93C" /><stop offset="1" stopColor="#C98A00" /></linearGradient>
+                                <linearGradient id={`ci-${l.id}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#B07CFF" /><stop offset="1" stopColor="#6A3DE0" /></linearGradient></defs>
+                                <path d="M24 2 43 9v15c0 13-8.5 21.500-19 27C13.500 45.500 5 37 5 24V9z" fill={`url(#cg-${l.id})`} stroke="#8A5A00" strokeWidth="1.500" strokeLinejoin="round" />
+                                <path d="M24 7 38.500 12.500V24c0 10-6.500 17.500-14.500 22C16 41.500 9.500 34 9.500 24V12.500z" fill={`url(#ci-${l.id})`} />
+                                <path d="M21.500 16h5v7h7v5h-7v7h-5v-7h-7v-5h7z" fill="#fff" /><path d="M13 10.500 24 6.500" stroke="#fff" strokeOpacity=".55" strokeWidth="2" strokeLinecap="round" /></svg>
                               <span className="clin-medal">{done ? <span className="np-tick" aria-hidden><Icon name="check" size={46} /></span> : <img className="np-img" src={pic} alt="" loading="lazy" decoding="async" draggable={false} />}</span>
                               {locked && <span className="clin-lock" aria-hidden><Icon name="lock" size={15} /></span>}
-                              <span className="clin-tag">CLINICAL QUIZ</span>
                             </Link>);
                             return <Link href={`/lesson/${l.id}`} aria-label={locked ? `${label}. You can read the notes, but the quiz unlocks after the previous lesson` : label} className={`node node-pic ${cls}`}>{inner}</Link>;
                           })()}

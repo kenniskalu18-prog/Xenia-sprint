@@ -6,7 +6,7 @@ import { sfx } from "@/lib/sfx";
 import { sectionCheckAction, setSectionDoneAction, saveChecksAction, type Checked } from "@/app/(app)/actions";
 
 export type SecQ = { id: string; stem: string; image?: string | null; kind?: string; options: { id: string; text: string }[] };
-export type Sec = { id: string; position: number; title: string; body: string; source: "slides" | "textbook" | "both"; textbook_ref: string; videos: { id: string; title: string; channel?: string }[]; slides?: { id: string; title: string; note?: string; kind?: "slides" | "textbook" }[]; summary: string; checks: string[]; models?: { key: string; focus?: string[]; caption?: string }[]; status?: string; questions: SecQ[] };
+export type Sec = { id: string; position: number; title: string; body: string; source: "slides" | "textbook" | "both"; textbook_ref: string; videos: { id: string; title: string; channel?: string }[]; slides?: { id: string; title: string; note?: string; kind?: "slides" | "textbook" }[]; summary: string; checks: string[]; more?: SecQ[]; models?: { key: string; focus?: string[]; caption?: string }[]; status?: string; questions: SecQ[] };
 
 export const SEC_COLORS = ["#1CB0F6", "#CE82FF", "#FF9600", "#FF4B4B", "#00B894", "#FF6FB5", "#4C6EF5", "#8E5BD9", "#F2B100", "#0FA3A3"];
 const SRC = { slides: "From class slides", textbook: "From the textbook", both: "Slides and textbook" } as const;
@@ -33,8 +33,8 @@ function SlideLink({ x }: { x: NonNullable<Sec["slides"]>[number] }) {
       <span className="block text-sm font-black text-info mt-0.5">Click to study more →</span></span></a>);
 }
 
-export function Practice({ qs, count = 10 }: { qs: SecQ[]; count?: number }) {
-  const set = useMemo(() => [...qs].sort(() => Math.random() - 0.5).slice(0, count), [qs, count]);
+export function Practice({ qs, extra = [], count = 20 }: { qs: SecQ[]; extra?: SecQ[]; count?: number }) {
+  const set = useMemo(() => { const sh = (a: SecQ[]) => [...a].sort(() => Math.random() - 0.5); const own = sh(qs).slice(0, count); const ids = new Set(own.map((x) => x.id)); return own.length >= count ? own : [...own, ...sh(extra).filter((x) => !ids.has(x.id))].slice(0, count); }, [qs, extra, count]);
   const [i, setI] = useState(0);
   const [chosen, setChosen] = useState<string | null>(null);
   const [fb, setFb] = useState<Checked | null>(null);
@@ -67,7 +67,29 @@ export function Practice({ qs, count = 10 }: { qs: SecQ[]; count?: number }) {
 }
 
 /** Notes as drop-down sections with ticks, videos, optional practice, then summary and self-check. */
-export function Sections({ lessonId, sections, done: doneIds, ticks: savedTicks = {} }: { lessonId: string; sections: Sec[]; done: string[]; ticks?: Record<string, boolean> }) {
+export type Card = { id: string; front: string; back: string; image?: string | null };
+
+function Flashcards({ cards }: { cards: Card[] }) {
+  const [order, setOrder] = useState<number[]>(() => cards.map((_, i) => i));
+  const [i, setI] = useState(0);
+  const [flip, setFlip] = useState(false);
+  const [known, setKnown] = useState<Set<string>>(new Set());
+  const c = cards[order[i]];
+  if (!c) return null;
+  const go = (d: number) => { setFlip(false); setI((x) => Math.min(order.length - 1, Math.max(0, x + d))); };
+  const mark = (ok: boolean) => { setKnown((k) => { const n = new Set(k); if (ok) n.add(c.id); else n.delete(c.id); return n; }); if (ok) sfx.tap(); go(1); };
+  return (<div className="space-y-3">
+    <div className="flex items-center justify-between text-xs font-black uppercase tracking-widest text-muted"><span>Card {i + 1} of {order.length}</span><span>{known.size} known</span></div>
+    <button type="button" className={`fc-card ${flip ? "flip" : ""}`} onClick={() => setFlip((f) => !f)} aria-label={flip ? "Show the question" : "Show the answer"}>
+      <span className="fc-face fc-front">{c.image && /* eslint-disable-next-line @next/next/no-img-element */ <img src={`/media/${c.image}`} alt="" loading="lazy" />}<span className="fc-text">{c.front}</span><span className="fc-hint">Tap to flip</span></span>
+      <span className="fc-face fc-back"><span className="fc-text">{c.back}</span><span className="fc-hint">Tap to flip back</span></span>
+    </button>
+    <div className="grid grid-cols-3 gap-2"><button type="button" className="btn" onClick={() => mark(false)}>Again</button><button type="button" className="btn" onClick={() => go(1)} disabled={i >= order.length - 1}>Skip</button><button type="button" className="btn btn-ok" onClick={() => mark(true)}>Got it</button></div>
+    <div className="flex gap-2"><button type="button" className="btn flex-1" onClick={() => go(-1)} disabled={i === 0}>Back</button><button type="button" className="btn flex-1" onClick={() => { setOrder((o) => [...o].sort(() => Math.random() - 0.5)); setI(0); setFlip(false); }}>Shuffle</button></div>
+  </div>);
+}
+
+export function Sections({ lessonId, sections, done: doneIds, ticks: savedTicks = {}, cards = [] }: { lessonId: string; sections: Sec[]; done: string[]; ticks?: Record<string, boolean>; cards?: Card[] }) {
   const [open, setOpen] = useState<string | null>(sections[0]?.id ?? null);
   const [done, setDone] = useState<Set<string>>(new Set(doneIds));
   const [practice, setPractice] = useState<string | null>(null);
@@ -99,10 +121,11 @@ export function Sections({ lessonId, sections, done: doneIds, ticks: savedTicks 
           <div className="flex flex-col gap-2 pt-1">
             <button type="button" className={`btn w-full ${d ? "btn-ok" : ""}`} aria-pressed={d} onClick={() => toggle(s.id)}>{d ? "Section finished ✓" : "I finished this section"}</button>
             {s.questions.length > 0 && (practice === s.id
-              ? <div className="rounded-2xl border-2 border-line p-3"><Practice qs={s.questions} /></div>
-              : <button type="button" className="btn btn-theme w-full" onClick={() => setPractice(s.id)}>Practice this section ({Math.min(10, s.questions.length)} questions, optional)</button>)}
+              ? <div className="rounded-2xl border-2 border-line p-3"><Practice qs={s.questions} extra={s.more ?? []} /></div>
+              : <button type="button" className="btn btn-theme w-full" onClick={() => setPractice(s.id)}>Practice test: up to 20 questions on this section (optional)</button>)}
           </div></div>}
       </section>); })}
+    {cards.length > 0 && <section className="sec p-4 space-y-3"><h2 className="text-xl">Flashcards ({cards.length})</h2><p className="text-sm font-semibold text-muted">Look at the front, say the answer out loud, then flip the card to check.</p><Flashcards cards={cards} /></section>}
     <section className="sec p-4 space-y-4">
       <h2 className="text-xl">Summary notes</h2>
       {sections.map((s) => s.summary && <div key={s.id}><div className="font-black text-sm uppercase tracking-widest text-muted mb-1">{s.title}</div><Md text={s.summary} /></div>)}
