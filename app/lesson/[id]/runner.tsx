@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { completeLessonAction, lessonPreviewAction, reportQuestionAction, quizStartAction, quizAnswerAction, quizTimeoutAction, quizFinishAction, type QuizState, type Answered } from "../../(app)/actions";
 import { UnlockScene } from "@/components/UnlockScene";
@@ -51,16 +52,12 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
   const run = useRef({ n: 0, slow: 0 });
   const qStart = useRef(0);
   const [pop, setPop] = useState<{ xp: number; n: number; fast: boolean } | null>(null);
+  const router = useRouter();
   const [streakN, setStreakN] = useState(0);
   const streakStep = (ok: boolean, q: { time_limit?: number }) => {
     const r = run.current;
     if (!ok) { r.n = 0; r.slow = 0; setStreakN(0); return; }
     r.n += 1; if (Date.now() - qStart.current > (q.time_limit ?? 15) * 500) r.slow += 1; setStreakN(r.n);
-    if ([5, 10, 15, 20].includes(r.n)) {
-      const base = r.n === 5 ? 3 : r.n === 10 ? 7 : r.n === 15 ? 12 : 20, fast = r.slow === 0;
-      if (firstTrial) setPop({ xp: fast ? base * 2 : base, n: r.n, fast });
-      if (r.n === 20) { r.n = 0; r.slow = 0; }
-    }
   };
   useEffect(() => { if (!pop) return; const t = setTimeout(() => setPop(null), 2600); return () => clearTimeout(t); }, [pop]);
   const violateRef = useRef<(why: string, msg: string) => void>(() => {});
@@ -217,6 +214,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
       if (r.outOfHearts) { setHl(0); setStage("out"); return; }
       if (!r.data) { setError(r.error ?? "Could not check that answer."); return; }
       setError(null); setFb(r.data); setState(r.data.state); streakStep(r.data.correct, q);
+      if (firstTrial && (r.data.xp ?? 0) > 0) { setPop({ xp: r.data.xp ?? 0, n: run.current.n, fast: false, streak: (r.data.streak_xp ?? 0) > 0 } as never); router.refresh(); }
       if (r.data.correct) sfx.correct(); else { sfx.wrong(); if (r.data.hearts != null) { setHl(r.data.hearts); setNx(r.data.next_in ?? 0); } setHit(true); setTimeout(() => setHit(false), 500); }
     };
     const doTimeout = async () => {
@@ -234,7 +232,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
     const urgent = left <= 5;
     return (<div className="themed" style={themeFor(courseSlug)}>
       {bar}
-      {pop && <div className="fixed inset-x-0 top-20 z-30 flex justify-center pointer-events-none" role="status" aria-live="polite"><div className="xp-pop rounded-2xl border-2 border-gold bg-gold-soft text-gold-deep px-5 py-3 shadow-lg text-center"><div className="text-3xl font-black flex items-center justify-center gap-1"><Icon name="bolt" size={28} />+{pop.xp} XP</div><div className="text-xs font-black uppercase tracking-widest">{pop.n} in a row{pop.fast ? ", answered fast: double" : ""}</div></div></div>}
+      {pop && <div className="fixed inset-x-0 top-20 z-30 flex justify-center pointer-events-none" role="status" aria-live="polite"><div className="xp-pop rounded-2xl border-2 border-gold bg-gold-soft text-gold-deep px-5 py-3 shadow-lg text-center"><div className="text-3xl font-black flex items-center justify-center gap-1"><Icon name="bolt" size={28} />+{pop.xp} XP</div><div className="text-xs font-black uppercase tracking-widest">{(pop as { streak?: boolean }).streak ? `${pop.n} in a row bonus` : "Correct answer"}</div></div></div>}
       <section className="max-w-2xl mx-auto px-4 pb-56 space-y-5 select-none" style={{ WebkitUserSelect: "none", WebkitTouchCallout: "none" }} aria-label="Practice quiz">
         {!fb && <div className="flex items-center gap-3" role="timer" aria-label={`${left} seconds left`}>
           <div className="flex-1 h-2.5 rounded-full bg-line overflow-hidden"><div className={`h-full rounded-full ${urgent ? "bg-bad" : "bar-theme"}`} style={{ width: `${Math.max(0, (left / limit) * 100)}%`, transition: "width .25s linear" }} /></div>

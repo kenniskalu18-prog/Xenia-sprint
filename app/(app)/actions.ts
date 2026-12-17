@@ -23,11 +23,12 @@ export async function quizStartAction(lessonId: string, fresh = false): Promise<
   const { data, error } = await sb.rpc("quiz_start", { p_lesson: lessonId, p_fresh: fresh });
   return error || !data ? { error: error?.message ?? "Could not start the quiz." } : { state: data as QuizState };
 }
-export type Answered = { correct: boolean; correct_option_id: string; explanation: string; hearts?: number; next_in?: number; state: QuizState };
+export type Answered = { correct: boolean; correct_option_id: string; explanation: string; hearts?: number; next_in?: number; state: QuizState; xp?: number; streak_xp?: number };
 export async function quizAnswerAction(lessonId: string, questionId: string, optionId: string): Promise<{ data?: Answered; error?: string; outOfHearts?: boolean }> {
   const sb = await supabaseServer();
   const { data, error } = await sb.rpc("quiz_answer", { p_lesson: lessonId, p_question: questionId, p_option: optionId });
   if (error) return { error: error.message, outOfHearts: error.message.includes("out of hearts") };
+  if (((data as Answered | null)?.xp ?? 0) > 0) revalidatePath("/", "layout");
   return { data: data as Answered };
 }
 export async function quizTimeoutAction(lessonId: string, questionId: string): Promise<{ data?: Answered; error?: string; outOfHearts?: boolean }> {
