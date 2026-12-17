@@ -71,7 +71,7 @@ export function Practice({ qs, extra = [], count = 20 }: { qs: SecQ[]; extra?: S
 }
 
 /** Notes as drop-down sections with ticks, videos, optional practice, then summary and self-check. */
-export type Card = { id: string; front: string; back: string; image?: string | null; image_back?: string | null };
+export type Card = { id: string; front: string; back: string; image?: string | null; image_back?: string | null; section_id?: string | null };
 
 function Flashcards({ cards }: { cards: Card[] }) {
   const [order, setOrder] = useState<number[]>(() => cards.map((_, i) => i));
@@ -98,6 +98,7 @@ export function Sections({ lessonId, sections, done: doneIds, ticks: savedTicks 
   const [open, setOpen] = useState<string | null>(sections[0]?.id ?? null);
   const [done, setDone] = useState<Set<string>>(new Set(doneIds));
   const [practice, setPractice] = useState<string | null>(null);
+  const [deck, setDeck] = useState<string | null>(null);
   const [ticks, setTicks] = useState<Record<string, boolean>>(savedTicks);
   // Remember exactly where the learner was (open section and scroll) so coming back from a textbook, slide or video lands in the same place.
   const posKey = `xs-pos:${lessonId}`;
@@ -138,14 +139,18 @@ export function Sections({ lessonId, sections, done: doneIds, ticks: savedTicks 
           {s.source !== "slides" && s.textbook_ref && <p className="text-xs font-bold text-muted border-l-4 border-ok pl-3">Textbook reference: {s.textbook_ref}</p>}
           {s.videos.length > 0 && <div className="space-y-3"><div className="font-black text-lg">Watch to understand it better</div>{s.videos.map((v) => <Video key={v.id} v={v} />)}</div>}
           {(s.slides ?? []).length > 0 && <div className="space-y-2"><div className="font-black text-lg">Study the slides and textbook</div>{(s.slides ?? []).map((x) => <SlideLink key={`${x.id}-${x.page ?? 0}`} x={x} />)}</div>}
-          <div className="flex flex-col gap-2 pt-1">
+          {(() => { const mine = cards.filter((c) => c.section_id === s.id); return (<div className="flex flex-col gap-2 pt-1">
             <button type="button" className={`btn w-full ${d ? "btn-ok" : ""}`} aria-pressed={d} onClick={() => toggle(s.id)}>{d ? "Section finished ✓" : "I finished this section"}</button>
-            {s.questions.length > 0 && (practice === s.id
-              ? <div className="rounded-2xl border-2 border-line p-3"><Practice qs={s.questions} extra={s.more ?? []} /></div>
-              : <button type="button" className="btn btn-theme w-full" onClick={() => setPractice(s.id)}>Practice test: up to 20 questions on this section (optional)</button>)}
-          </div></div>}
+            {(s.questions.length > 0 || mine.length > 0) && <div className="grid grid-cols-2 gap-2">
+              {s.questions.length > 0 && <button type="button" className={`btn !min-h-10 !text-sm ${practice === s.id ? "btn-theme" : ""}`} aria-pressed={practice === s.id} onClick={() => setPractice(practice === s.id ? null : s.id)}>Practice test</button>}
+              {mine.length > 0 && <button type="button" className={`btn !min-h-10 !text-sm ${deck === s.id ? "btn-theme" : ""}`} aria-pressed={deck === s.id} onClick={() => setDeck(deck === s.id ? null : s.id)}>Flashcards · {mine.length}</button>}
+            </div>}
+            {practice === s.id && s.questions.length > 0 && <div className="rounded-2xl border-2 border-line p-3"><Practice qs={s.questions} extra={s.more ?? []} /></div>}
+            {deck === s.id && mine.length > 0 && <div className="rounded-2xl border-2 border-line p-3"><Flashcards key={s.id} cards={mine} /></div>}
+          </div>); })()}
+          </div>}
       </section>); })}
-    {cards.length > 0 && <section className="fc-sec"><div className="fc-head"><span className="fc-badge">{cards.length}</span><div><h2 className="text-xl text-white">Flashcards</h2><p className="text-sm font-bold text-white/85">Read the front, say the answer out loud, then flip to check.</p></div></div><div className="p-4"><Flashcards cards={cards} /></div></section>}
+    {cards.length > 0 && <section className="fc-sec"><div className="fc-head"><span className="fc-badge">{cards.length}</span><div><h2 className="text-xl text-white">Final flashcards</h2><p className="text-sm font-bold text-white/85">Every section together. Say the answer out loud, then flip to check. Repeat as often as you like.</p></div></div><div className="p-4"><Flashcards cards={cards} /></div></section>}
     <section id="check-yourself" className="sec p-4 space-y-4" style={{ scrollMarginTop: 80 }}>
       <h2 className="text-xl">Summary notes</h2>
       {sections.map((s) => s.summary && <div key={s.id}><div className="font-black text-sm uppercase tracking-widest text-muted mb-1">{s.title}</div><Md text={s.summary} /></div>)}

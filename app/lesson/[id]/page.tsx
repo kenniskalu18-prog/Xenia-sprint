@@ -18,7 +18,7 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
     sb.from("section_progress").select("section_id").eq("user_id", user.id),
     sb.rpc("quiz_state", { p_lesson: id }),
     sb.from("check_progress").select("ticks").eq("user_id", user.id).eq("lesson_id", id).maybeSingle(),
-    sb.from("flashcards").select("id,front,back,image,image_back").eq("lesson_id", id).order("position"),
+    sb.from("flashcards").select("id,front,back,image,image_back,section_id").eq("lesson_id", id).order("position"),
   ]);
   const { data: sibs } = await sb.from("lessons").select("id,title").eq("module_id", lesson.module_id).order("position");
   const sibIds = (sibs ?? []).filter((r) => !r.title.startsWith("Clinical Level")).map((r) => r.id);
