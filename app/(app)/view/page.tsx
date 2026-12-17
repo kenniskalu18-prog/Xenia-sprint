@@ -5,14 +5,15 @@ import { BackButton } from "@/components/BackButton";
 import { RetryButton } from "@/components/RetryButton";
 import { PdfReader } from "@/components/PdfReader";
 import { VideoRecs } from "@/components/VideoRecs";
+import { VideoSearch, type VItem } from "@/components/VideoSearch";
 
 export const metadata = { title: "Study" };
 const ID = /^[A-Za-z0-9_-]{6,80}$/;
 
 /** In-app viewer: slides, textbooks and videos open here, so learners never see a file name or leave the app. */
-export default async function View({ searchParams }: { searchParams: Promise<{ k?: string; id?: string; p?: string; b?: string; x?: string; n?: string; r?: string }> }) {
+export default async function View({ searchParams }: { searchParams: Promise<{ a?: string; k?: string; id?: string; p?: string; b?: string; x?: string; n?: string; r?: string }> }) {
   const { sb } = await requireUser();
-  const { k, id, p, b, x, n, r } = await searchParams;
+  const { a, k, id, p, b, x, n, r } = await searchParams;
   const extract = x && /^[A-Za-z0-9 ,'-]{3,120}$/.test(x) ? { words: x.split(",").map((w) => w.trim()).filter(Boolean).slice(0, 6), name: (n ?? "the textbook").replace(/[^A-Za-z0-9 ,.'&-]/g, "").slice(0, 80), pages: /^\d{1,4}-\d{1,4}$/.test(r ?? "") ? (r as string).split("-").map(Number) as [number, number] : undefined } : undefined;
   const back = b && /^\/(?!\/)[A-Za-z0-9%_\-\/?=&. +]{1,300}$/.test(b) && !b.startsWith("/view") ? encodeURI(b) : "/library";
   if (!id || !ID.test(id) || !["slides", "textbook", "video"].includes(k ?? "")) redirect("/library");
@@ -20,7 +21,7 @@ export default async function View({ searchParams }: { searchParams: Promise<{ k
   const { data: hp } = k === "video" ? { data: [] } : await sb.from("library_hidden_pages").select("page").eq("drive_id", id);
   const hidden = (hp ?? []).map((x) => x.page as number);
   const label = k === "video" ? "Video" : k === "textbook" ? "Textbook" : "Slides";
-  if (k === "video") return <VideoWatch id={id} back={back} sb={sb} />;
+  if (k === "video") return <VideoWatch id={id} back={back} sb={sb} autoplay={a === "1"} />;
   return (<div className="space-y-3">
     <div className="flex items-center gap-3"><BackButton fallback={back} /><h1 className="text-xl font-black">{label}{page ? ` · page ${page}` : ""}</h1></div>
     {k === "video"
@@ -36,7 +37,7 @@ export default async function View({ searchParams }: { searchParams: Promise<{ k
 
 type Sb = Awaited<ReturnType<typeof requireUser>>["sb"];
 /** A video page laid out like a video site: player, title, actions, description, comments, then related videos. */
-async function VideoWatch({ id, back, sb }: { id: string; back: string; sb: Sb }) {
+async function VideoWatch({ id, back, sb, autoplay }: { id: string; back: string; sb: Sb; autoplay: boolean }) {
   const [{ data: me }, { data: sec }] = await Promise.all([
     sb.from("library_items").select("title,channel,topic,module_code,blurb,sort").eq("kind", "video").eq("drive_id", id).limit(1),
     sb.from("lesson_sections").select("lesson_id,videos").contains("videos", JSON.stringify([{ id }])).limit(1),
@@ -68,11 +69,23 @@ async function VideoWatch({ id, back, sb }: { id: string; back: string; sb: Sb }
   const ordered = [here, ...pool.values()].sort((a, b) => a.pos - b.pos || vlevel(a.title) - vlevel(b.title) || a.title.localeCompare(b.title));
   const at = ordered.findIndex((x) => x.id === id);
   const recs = [...ordered.slice(at + 1), ...ordered.slice(0, at)];
+  const prevId = at > 0 ? ordered[at - 1].id : null, nextId = at >= 0 && at < ordered.length - 1 ? ordered[at + 1].id : null;
+  // Search pool: every video in the app, with its lesson, topic and description words.
+  const [{ data: allSec }, { data: allLib }] = await Promise.all([
+    sb.from("lesson_sections").select("title,videos,lessons!inner(title,modules!inner(code))").limit(1500),
+    sb.from("library_items").select("drive_id,title,channel,topic,module_code,blurb,keywords").eq("kind", "video").limit(600),
+  ]);
+  const sp = new Map<string, VItem>();
+  for (const s2 of (allSec ?? []) as unknown as { title: string; videos: { id: string; title: string; channel?: string }[]; lessons: { title: string; modules: { code: string } } }[])
+    for (const x of s2.videos ?? []) { const e = sp.get(x.id); const extra = `${s2.lessons?.title ?? ""} ${s2.title ?? ""}`; if (e) { if (!e.text.includes(extra)) e.text += ` ${extra}`; } else sp.set(x.id, { id: x.id, title: x.title, channel: x.channel ?? null, tag: s2.lessons?.modules?.code ?? "", text: `${x.title} ${x.channel ?? ""} ${s2.lessons?.modules?.code ?? ""} ${extra}` }); }
+  for (const x of allLib ?? []) { const e = sp.get(x.drive_id as string); const extra = `${x.topic ?? ""} ${x.blurb ?? ""} ${(x.keywords as string[] | string | null) ?? ""}`; if (e) e.text += ` ${extra}`; else sp.set(x.drive_id as string, { id: x.drive_id as string, title: x.title as string, channel: (x.channel as string | null) ?? null, tag: (x.module_code as string) ?? "", text: `${x.title} ${x.channel ?? ""} ${x.module_code ?? ""} ${extra}` }); }
+  const searchItems = [...sp.values()];
   const desc = (v?.blurb as string | null) ?? `A class video for ${lesson?.title ? `the lesson “${lesson.title}”` : v?.topic ? `“${v.topic}”` : "this module"}${module ? ` in ${module}` : ""}. Watch it, then use the lesson notes, flashcards and practice questions to check what stayed.`;
   return (<div className="md:grid md:grid-cols-[minmax(0,1fr)_340px] md:gap-6 md:items-start">
     <div className="space-y-3 min-w-0">
-      <div className="-mx-4 -mt-4 md:mx-0 md:mt-0">
-        <VideoFrame key={id} id={id} title={title} flat back={back} />
+      <VideoSearch items={searchItems} back={back} />
+      <div className="-mx-4 md:mx-0">
+        <VideoFrame key={id} id={id} title={title} flat back={back} prev={prevId} next={nextId} autoplay={autoplay} />
       </div>
       <h1 className="text-lg font-bold leading-snug">{title}</h1>
       <details className="rounded-xl bg-neutral-100 px-3 py-2.5">

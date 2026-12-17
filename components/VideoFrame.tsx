@@ -1,47 +1,140 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
-const I = { full: "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5", exit: "M6 6l12 12M18 6 6 18", rot: "M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5" };
-const Ic = ({ d }: { d: string }) => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>;
+/* eslint-disable @typescript-eslint/no-explicit-any */
+declare global { interface Window { YT?: any; onYouTubeIframeAPIReady?: () => void } }
+let apiReady: Promise<void> | null = null;
+const loadApi = () => (apiReady ??= new Promise<void>((res) => {
+  if (window.YT?.Player) return res();
+  const prev = window.onYouTubeIframeAPIReady;
+  window.onYouTubeIframeAPIReady = () => { prev?.(); res(); };
+  const s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(s);
+}));
 
-// YouTube embed that never leaves the app. Full screen is drawn by the app itself (no browser "exit full screen"
-// banner), turned to landscape when the phone is upright, with small buttons at the left edge so the video's own
-// captions and settings buttons stay free.
-export function VideoFrame({ id, title, autoplay, flat, back }: { id: string; title: string; autoplay?: boolean; flat?: boolean; back?: string }) {
+const P = {
+  full: "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5",
+  exit: "M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5",
+  rot: "M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5",
+  back: "M15 5l-7 7 7 7",
+  cc: "M4 6h16v12H4zM8 11h2M14 11h2M8 14h3M13 14h3",
+};
+const Ic = ({ d, s = 20, fill }: { d: string; s?: number; fill?: boolean }) => <svg width={s} height={s} viewBox="0 0 24 24" fill={fill ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>;
+const tm = (n: number) => { n = Math.max(0, Math.floor(n || 0)); const h = Math.floor(n / 3600), m = Math.floor((n % 3600) / 60), s = n % 60; return h ? `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}` : `${m}:${String(s).padStart(2, "0")}`; };
+const RATES = [1, 1.25, 1.5, 2, 0.75];
+
+/**
+ * YouTube player that never leaves the app. The player's own bar is off; the app draws the controls so they behave like a video site:
+ * tap the picture to show or hide them, previous and next follow the library order, and full screen is drawn by the app itself
+ * (turned to landscape when the phone is upright) with the full-screen button at the bottom right.
+ */
+export function VideoFrame({ id, title, autoplay, flat, back, prev, next }: { id: string; title: string; autoplay?: boolean; flat?: boolean; back?: string; prev?: string | null; next?: string | null }) {
   const router = useRouter();
+  const host = useRef<HTMLDivElement>(null);
+  const pl = useRef<any>(null);
+  const hideT = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const [ready, setReady] = useState(false);
+  const [state, setState] = useState(-1);
+  const [cur, setCur] = useState(0);
+  const [dur, setDur] = useState(0);
+  const [drag, setDrag] = useState<number | null>(null);
+  const [show, setShow] = useState(true);
   const [full, setFull] = useState(false);
   const [rot, setRot] = useState(false);
-  const [dim, setDim] = useState(false);
-  const [mounted, setMounted] = useState(false);
-  const hideT = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => setMounted(true), []);
+  const [cc, setCc] = useState(false);
+  const [rate, setRate] = useState(0);
+  const playing = state === 1 || state === 3;
+  const nav = prev !== undefined || next !== undefined;
+
+  const href = useCallback((to: string) => `/view?k=video&id=${to}&b=${encodeURIComponent(back ?? "/library")}&a=1`, [back]);
+  const go = useCallback((to: string) => { try { sessionStorage.setItem("vf", JSON.stringify({ full, rot })); } catch { /* ignore */ } router.replace(href(to)); }, [full, rot, router, href]);
+  const arm = useCallback(() => { clearTimeout(hideT.current); hideT.current = setTimeout(() => setShow(false), 3000); }, []);
+  const reveal = useCallback(() => { setShow(true); arm(); }, [arm]);
+
+  useEffect(() => {
+    let dead = false;
+    loadApi().then(() => {
+      if (dead || !host.current) return;
+      pl.current = new window.YT.Player(host.current, {
+        videoId: id, width: "100%", height: "100%",
+        playerVars: { controls: 0, disablekb: 1, fs: 0, rel: 0, modestbranding: 1, playsinline: 1, iv_load_policy: 3, autoplay: autoplay ? 1 : 0, origin: window.location.origin },
+        events: {
+          onReady: (e: any) => { if (dead) return; setReady(true); setDur(e.target.getDuration?.() ?? 0); if (autoplay) { try { e.target.playVideo(); } catch { /* ignore */ } } },
+          onStateChange: (e: any) => { setState(e.data); if (e.data === 1) { setDur(e.target.getDuration?.() ?? 0); } },
+        },
+      });
+    });
+    return () => { dead = true; clearTimeout(hideT.current); try { pl.current?.destroy?.(); } catch { /* ignore */ } pl.current = null; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+
+  // Controls hide a few seconds after play starts, and stay while paused.
+  useEffect(() => { if (playing) arm(); else { clearTimeout(hideT.current); setShow(true); } }, [playing, arm]);
+  // Keep the clock in step.
+  useEffect(() => {
+    if (!ready) return;
+    const t = setInterval(() => { try { const p = pl.current; if (p?.getCurrentTime && drag === null) { setCur(p.getCurrentTime()); const d = p.getDuration(); if (d) setDur(d); } } catch { /* ignore */ } }, 400);
+    return () => clearInterval(t);
+  }, [ready, drag]);
+  // Play on to the next video in the library order.
+  useEffect(() => { if (state === 0 && next) go(next); }, [state, next, go]);
+  // Coming back from next or previous in full screen keeps full screen.
+  useEffect(() => { try { const v = sessionStorage.getItem("vf"); if (v && autoplay) { const o = JSON.parse(v); if (o.full) { setFull(true); setRot(!!o.rot); } } sessionStorage.removeItem("vf"); } catch { /* ignore */ } }, [autoplay]);
   useEffect(() => {
     if (!full) return;
     const o = document.body.style.overflow; document.body.style.overflow = "hidden";
     const f = () => { if (window.innerWidth > window.innerHeight) setRot(false); };
     window.addEventListener("resize", f); window.addEventListener("orientationchange", f);
-    const t = setTimeout(() => setDim(true), 2500);
-    return () => { document.body.style.overflow = o; window.removeEventListener("resize", f); window.removeEventListener("orientationchange", f); clearTimeout(t); };
+    return () => { document.body.style.overflow = o; window.removeEventListener("resize", f); window.removeEventListener("orientationchange", f); };
   }, [full]);
-  const reveal = () => { setDim(false); clearTimeout(hideT.current); hideT.current = setTimeout(() => setDim(true), 2500); };
-  const open = () => { setDim(false); setRot(window.innerHeight > window.innerWidth); setFull(true); };
-  const close = () => { setFull(false); setRot(false); };
-  const src = `https://www.youtube-nocookie.com/embed/${id}?rel=0&modestbranding=1&playsinline=1&fs=0${autoplay ? "&autoplay=1" : ""}`;
-  const frame = <iframe src={src} title={title} allow="accelerometer; autoplay; encrypted-media; picture-in-picture" style={{ width: "100%", height: "100%", border: 0 }} />;
-  const btn = "grid place-items-center w-10 h-10 rounded-full bg-black/70 text-white active:scale-95 transition-opacity";
-  const box = rot ? { top: 0, left: "100vw", width: "100dvh", height: "100vw", transform: "rotate(90deg)", transformOrigin: "top left" } : { inset: 0 };
-  const ov = (<div className="fixed z-[80] bg-black" style={box}>{frame}
-    <div className="absolute left-0 top-0 bottom-0 w-14 z-10" onClick={reveal} onTouchStart={reveal} />
-    <div className="absolute left-2 top-1/2 -translate-y-1/2 z-20 flex flex-col gap-2 transition-opacity duration-200" style={{ opacity: dim ? 0 : 1, pointerEvents: dim ? "none" : "auto" }} onTouchStart={() => { clearTimeout(hideT.current); hideT.current = setTimeout(() => setDim(true), 2500); }}>
-      <button type="button" onClick={() => setRot((r) => !r)} aria-label="Rotate" className={btn}><Ic d={I.rot} /></button>
-      <button type="button" onClick={close} aria-label="Exit full screen" className={btn}><Ic d={I.exit} /></button>
-    </div></div>);
+
+  const toggle = () => { const p = pl.current; if (!p) return; if (playing) p.pauseVideo(); else p.playVideo(); reveal(); };
+  const seekBy = (d: number) => { const p = pl.current; if (!p) return; const t = Math.max(0, Math.min(dur || 1e9, p.getCurrentTime() + d)); p.seekTo(t, true); setCur(t); reveal(); };
+  const doPrev = () => { if (cur > 3 || !prev) { pl.current?.seekTo(0, true); setCur(0); reveal(); } else go(prev); };
+  const toggleCc = () => { const p = pl.current; try { if (cc) p.unloadModule("captions"); else p.loadModule("captions"); } catch { /* ignore */ } setCc(!cc); reveal(); };
+  const cycleRate = () => { const n = (rate + 1) % RATES.length; try { pl.current?.setPlaybackRate(RATES[n]); } catch { /* ignore */ } setRate(n); reveal(); };
+  const openFull = () => { setRot(window.innerHeight > window.innerWidth); setFull(true); reveal(); };
+  const closeFull = () => { setFull(false); setRot(false); reveal(); };
+
+  const btn = "grid place-items-center rounded-full bg-black/55 text-white active:scale-95 transition-transform";
+  const box: React.CSSProperties | undefined = full ? (rot ? { position: "fixed", zIndex: 80, top: 0, left: "100vw", width: "100dvh", height: "100vw", transform: "rotate(90deg)", transformOrigin: "top left", background: "#000" } : { position: "fixed", zIndex: 80, inset: 0, background: "#000" }) : undefined;
+  const shown = show || !playing;
+  const pct = dur ? Math.min(100, ((drag ?? cur) / dur) * 100) : 0;
+
   return (<div className="space-y-1.5">
-    {full ? <div className="sec-vid" /> : <div className={`sec-vid relative ${flat ? "!rounded-none" : ""}`}>{frame}
-      {back && <button type="button" onClick={() => router.push(back)} onPointerEnter={() => router.prefetch(back)} aria-label="Back" className="absolute left-2 top-2 grid place-items-center w-9 h-9 rounded-full bg-black/45 text-white active:scale-95"><Ic d="M15 5l-7 7 7 7" /></button>}
-      <button type="button" onClick={open} aria-label="Full screen in landscape" className="absolute right-2 top-2 grid place-items-center w-9 h-9 rounded-full bg-black/60 text-white active:scale-95"><Ic d={I.full} /></button></div>}
-    {mounted && full && createPortal(ov, document.body)}
+    {full && <div className="sec-vid" />}
+    <div className={full ? "" : `sec-vid relative ${flat ? "!rounded-none" : ""}`} style={box} aria-label={title}>
+      <div className="absolute inset-0 [&_iframe]:!w-full [&_iframe]:!h-full [&_iframe]:!object-contain pointer-events-none"><div ref={host} /></div>
+      <div className="absolute inset-0 z-10 select-none" onClick={() => { if (show && playing) { clearTimeout(hideT.current); setShow(false); } else reveal(); }}>
+        <div className="absolute inset-0 transition-opacity duration-200 pointer-events-none" style={{ opacity: shown ? 1 : 0, background: "linear-gradient(to bottom,rgba(0,0,0,.55),rgba(0,0,0,.15) 35%,rgba(0,0,0,.15) 60%,rgba(0,0,0,.65))" }} />
+        <div className="absolute inset-0 transition-opacity duration-200" style={{ opacity: shown ? 1 : 0, pointerEvents: shown ? "none" : "none" }}>
+          {/* top row */}
+          <div className="absolute left-2 top-2 right-2 flex items-center justify-between" style={{ pointerEvents: shown ? "auto" : "none" }} onClick={(e) => e.stopPropagation()}>
+            {full ? <button type="button" aria-label="Exit full screen" onClick={closeFull} className={`${btn} w-9 h-9`}><Ic d={P.back} /></button>
+              : back ? <button type="button" aria-label="Back" onClick={() => router.push(back)} onPointerEnter={() => router.prefetch(back)} className={`${btn} w-9 h-9`}><Ic d={P.back} /></button> : <span />}
+            <div className="flex items-center gap-2">
+              <button type="button" aria-label="Playback speed" onClick={cycleRate} className={`${btn} h-9 min-w-9 px-2 text-xs font-black`}>{RATES[rate]}x</button>
+              <button type="button" aria-label="Captions" aria-pressed={cc} onClick={toggleCc} className={`${btn} w-9 h-9`} style={cc ? { background: "#fff", color: "#000" } : undefined}><Ic d={P.cc} s={18} /></button>
+              {full && <button type="button" aria-label="Rotate" onClick={() => { setRot((r) => !r); reveal(); }} className={`${btn} w-9 h-9`}><Ic d={P.rot} /></button>}
+            </div>
+          </div>
+          {/* centre row */}
+          <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 flex items-center justify-center gap-8" style={{ pointerEvents: shown ? "auto" : "none" }} onClick={(e) => e.stopPropagation()}>
+            {nav && <button type="button" aria-label="Previous video" onClick={doPrev} className={`${btn} w-11 h-11`}><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M6 5h2.5v14H6zM20 5v14L9.5 12z" /></svg></button>}
+            <button type="button" aria-label={playing ? "Pause" : "Play"} onClick={toggle} className={`${btn} w-16 h-16`}>{playing ? <svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M6 4h4v16H6zM14 4h4v16h-4z" /></svg> : <svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M7 4v16l13-8z" /></svg>}</button>
+            {nav && <button type="button" aria-label="Next video" disabled={!next} onClick={() => next && go(next)} className={`${btn} w-11 h-11 disabled:opacity-35`}><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M15.5 5H18v14h-2.5zM4 5v14l10.5-7z" /></svg></button>}
+          </div>
+          {/* bottom row */}
+          <div className="absolute left-3 right-2 bottom-1.5 flex items-center gap-2 text-white" style={{ pointerEvents: shown ? "auto" : "none" }} onClick={(e) => e.stopPropagation()}>
+            <span className="text-xs font-bold tabular-nums w-[5.2rem] shrink-0">{tm(drag ?? cur)} / {tm(dur)}</span>
+            <input type="range" min={0} max={Math.max(1, Math.floor(dur))} step={1} value={Math.floor(drag ?? cur)} aria-label="Seek" className="vf-seek flex-1 min-w-0" style={{ ["--p" as string]: `${pct}%` }}
+              onChange={(e) => { setDrag(Number(e.target.value)); clearTimeout(hideT.current); }}
+              onPointerUp={() => { if (drag !== null) { pl.current?.seekTo(drag, true); setCur(drag); setDrag(null); reveal(); } }}
+              onTouchEnd={() => { if (drag !== null) { pl.current?.seekTo(drag, true); setCur(drag); setDrag(null); reveal(); } }} />
+            <button type="button" aria-label={full ? "Exit full screen" : "Full screen"} onClick={full ? closeFull : openFull} className={`${btn} w-9 h-9 shrink-0`}><Ic d={full ? P.exit : P.full} /></button>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>);
 }

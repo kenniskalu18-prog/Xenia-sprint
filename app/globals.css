@@ -791,3 +791,9 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 @media (prefers-reduced-motion: reduce) { .xp-pop { animation: none; } }
 @keyframes xsflip { from { opacity: 0; transform: scale(.98); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { img[style*="xsflip"] { animation: none !important; } }
+.vf-seek{-webkit-appearance:none;appearance:none;height:22px;background:transparent;touch-action:none}
+.vf-seek::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(to right,#ff2d2d var(--p,0%),rgba(255,255,255,.4) var(--p,0%))}
+.vf-seek::-moz-range-track{height:4px;border-radius:4px;background:rgba(255,255,255,.4)}
+.vf-seek::-moz-range-progress{height:4px;border-radius:4px;background:#ff2d2d}
+.vf-seek::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:#ff2d2d;margin-top:-5px}
+.vf-seek::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:#ff2d2d}
