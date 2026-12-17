@@ -37,29 +37,40 @@ export default async function View({ searchParams }: { searchParams: Promise<{ k
 type Sb = Awaited<ReturnType<typeof requireUser>>["sb"];
 /** A video page laid out like a video site: player, title, actions, description, comments, then related videos. */
 async function VideoWatch({ id, back, sb }: { id: string; back: string; sb: Sb }) {
-  const [{ data: me }, { data: sec }, { data: all }] = await Promise.all([
+  const [{ data: me }, { data: sec }] = await Promise.all([
     sb.from("library_items").select("title,channel,topic,module_code,blurb,sort").eq("kind", "video").eq("drive_id", id).limit(1),
     sb.from("lesson_sections").select("lesson_id,videos").contains("videos", JSON.stringify([{ id }])).limit(1),
-    sb.from("library_items").select("drive_id,title,channel,topic,module_code,sort").eq("kind", "video").limit(400),
   ]);
   const v = me?.[0];
   const fromSec = ((sec?.[0]?.videos as { id: string; title: string; channel?: string }[] | undefined) ?? []).find((x) => x.id === id);
   const title = v?.title ?? fromSec?.title ?? "Video";
   const channel = (v?.channel as string | undefined) ?? fromSec?.channel ?? null;
   const lessonId = (sec?.[0]?.lesson_id as string | undefined) ?? null;
-  const { data: lesson } = lessonId ? await sb.from("lessons").select("title").eq("id", lessonId).single() : { data: null };
-  const module = v?.module_code as string | undefined;
-  // Related first: same topic, then the same module by nearness in the course, then the rest of the same subject, then everything else.
-  const subj = module?.slice(0, 3);
-  const rank = (x: { topic: string | null; module_code: string | null; sort: number | null }) =>
-    x.module_code === module && x.topic === v?.topic ? 0 : x.module_code === module ? 1000 + Math.abs((x.sort ?? 0) - (v?.sort ?? 0)) : x.module_code?.slice(0, 3) === subj ? 100000 : 200000;
-  const recs = (all ?? []).filter((x) => x.drive_id !== id).sort((a, b) => rank(a) - rank(b)).map((x) => ({ id: x.drive_id as string, title: x.title as string, channel: (x.channel as string | null) ?? null, tag: (x.module_code as string) ?? "" }));
+  const { data: lesson } = lessonId ? await sb.from("lessons").select("title,position,module_id").eq("id", lessonId).single() : { data: null };
+  const { data: mrow } = lesson?.module_id ? await sb.from("modules").select("code").eq("id", lesson.module_id).single() : { data: null };
+  const module = (v?.module_code as string | undefined) || (mrow?.code as string | undefined);
+  // Related videos come only from the same course part (ANA 201a and 201b count as one), nearest lesson first. Never other subjects.
+  const fam = (c?: string | null) => (c ?? "").replace(/^(\w+ \d+)[ab]$/, "$1");
+  const myFam = fam(module);
+  const [{ data: lv }, { data: lib }] = myFam ? await Promise.all([
+    sb.from("lesson_sections").select("videos,lessons!inner(position,modules!inner(code))").limit(1000),
+    sb.from("library_items").select("drive_id,title,channel,topic,module_code,sort").eq("kind", "video").limit(400),
+  ]) : [{ data: [] }, { data: [] }];
+  const myPos = (lesson?.position as number | undefined) ?? (v?.sort as number | undefined) ?? 0;
+  const pool = new Map<string, { id: string; title: string; channel: string | null; tag: string; pos: number; topic: string | null }>();
+  for (const s2 of (lv ?? []) as unknown as { videos: { id: string; title: string; channel?: string }[]; lessons: { position: number; modules: { code: string } } }[]) {
+    if (fam(s2.lessons?.modules?.code) !== myFam) continue;
+    for (const x of s2.videos ?? []) if (x.id !== id && !pool.has(x.id)) pool.set(x.id, { id: x.id, title: x.title, channel: x.channel ?? null, tag: s2.lessons.modules.code, pos: s2.lessons.position, topic: null });
+  }
+  for (const x of lib ?? []) if (fam(x.module_code as string) === myFam && x.drive_id !== id && !pool.has(x.drive_id as string)) pool.set(x.drive_id as string, { id: x.drive_id as string, title: x.title as string, channel: (x.channel as string | null) ?? null, tag: x.module_code as string, pos: myPos + 20, topic: (x.topic as string) ?? null });
+  const words = new Set(title.toLowerCase().split(/[^a-z]+/).filter((w: string) => w.length > 3));
+  const score = (r: { title: string; pos: number }) => Math.abs(r.pos - myPos) - r.title.toLowerCase().split(/[^a-z]+/).filter((w: string) => words.has(w)).length * 15;
+  const recs = [...pool.values()].sort((a, b) => score(a) - score(b));
   const desc = (v?.blurb as string | null) ?? `A class video for ${lesson?.title ? `the lesson “${lesson.title}”` : v?.topic ? `“${v.topic}”` : "this module"}${module ? ` in ${module}` : ""}. Watch it, then use the lesson notes, flashcards and practice questions to check what stayed.`;
   return (<div className="md:grid md:grid-cols-[minmax(0,1fr)_340px] md:gap-6 md:items-start">
     <div className="space-y-3 min-w-0">
       <div className="-mx-4 -mt-4 md:mx-0 md:mt-0">
-        <div className="flex items-center h-11 px-2 md:px-0"><BackButton fallback={back} /></div>
-        <VideoFrame key={id} id={id} title={title} flat />
+        <VideoFrame key={id} id={id} title={title} flat back={back} />
       </div>
       <h1 className="text-lg font-bold leading-snug">{title}</h1>
       <details className="rounded-xl bg-neutral-100 px-3 py-2.5">
