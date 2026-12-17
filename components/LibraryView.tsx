@@ -29,11 +29,9 @@ function Thumb({ it }: { it: LibItem }) {
   const first = it.kind === "video" ? `https://i.ytimg.com/vi/${it.id}/mqdefault.jpg` : `https://drive.google.com/thumbnail?id=${it.id}&sz=w400`;
   const srcs = [first, ...(it.fallback ? [it.fallback] : [])];
   const [i, setI] = useState(0);
-  const label = it.kind === "video" ? "VIDEO" : "SLIDES";
-  if (it.kind === "slides") return (<span className="lib-thumb slides" style={{ overflow: "hidden" }}><PdfCover id={it.id} fallback={<span className="lib-thumb-ph" style={{ width: "100%", height: "100%", display: "block", background: it.fallback ? `center/cover url(${it.fallback})` : undefined }} />} /><span className="lib-badge">SLIDES</span></span>);
+  if (it.kind === "slides") return (<span className="lib-thumb slides" style={{ overflow: "hidden" }}><PdfCover id={it.id} fallback={<span className="lib-thumb-ph" style={{ width: "100%", height: "100%", display: "block", background: it.fallback ? `center/cover url(${it.fallback})` : undefined }} />} /></span>);
   return (<span className={`lib-thumb ${it.kind}`}>
     {i < srcs.length && /* eslint-disable-next-line @next/next/no-img-element */ <img src={srcs[i]} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setI(i + 1)} />}
-    <span className="lib-badge">{label}</span>
   </span>);
 }
 
@@ -83,7 +81,7 @@ export function LibraryView({ items }: { items: LibItem[] }) {
       // Videos and slides: no topic may hold fewer than 3, so small ones join their neighbour.
       for (let n = 0; n < all.length;) {
         const x = all[n];
-        if (x.list.length < 3 && all.length > 1) { const to = n > 0 ? all[n - 1] : all[n + 1]; to.list.push(...x.list); to.min = Math.min(to.min, x.min); all.splice(n, 1); } else n++;
+        if (x.list.length < 3 && all.length > 1) { const to = n > 0 ? all[n - 1] : all[n + 1]; if (n === 0) to.head = x.head; to.list.push(...x.list); to.min = Math.min(to.min, x.min); all.splice(n, 1); } else n++;
       }
     }
     const rank = (t: string) => /intro|overview|^human anatomy|start here/i.test(t) ? 0 : /clinical|revision|question|mcq|mock|steeplechase|past /i.test(t) ? 2 : 1;
@@ -108,7 +106,7 @@ export function LibraryView({ items }: { items: LibItem[] }) {
         <span aria-hidden className="set-chev" style={{ rotate: open ? "135deg" : "45deg", transition: "rotate .2s" }} />
       </button> : <h2 className="lib-head">{g.head}</h2>}
       {open && <div className="grid gap-2 sm:grid-cols-2">{g.list.map((i, ii) => (
-        <div key={i.key} className="lib-card !block" style={accordion ? { borderLeft: `6px solid ${tone}` } : undefined}>
+        <div key={i.key} className="lib-card !block">
           <a href={href(i)} className="flex gap-3 items-center">
             {accordion && <span className="h-7 w-7 shrink-0 rounded-full text-white text-xs font-black flex items-center justify-center" style={{ background: tone }}>{ii + 1}</span>}
             <Thumb it={i} />
