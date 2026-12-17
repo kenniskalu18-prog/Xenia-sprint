@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/session";
 import { BackButton } from "@/components/BackButton";
+import { RetryButton } from "@/components/RetryButton";
 import { PdfReader } from "@/components/PdfReader";
 
 export const metadata = { title: "Study" };
@@ -23,7 +24,7 @@ export default async function View({ searchParams }: { searchParams: Promise<{ k
         <div className="rounded-2xl border-2 border-line bg-snow p-6 text-center space-y-3">
           <p className="font-black text-lg">This file is not available yet</p>
           <p className="text-sm text-muted">Please try again later.</p>
-          <a href={`/view?k=${k}&id=${id}${page ? `&p=${page}` : ""}`} className="btn btn-primary inline-block">Try again</a>
+          <RetryButton />
         </div>} />}
   </div>);
 }

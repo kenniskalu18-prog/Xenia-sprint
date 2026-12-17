@@ -7,9 +7,11 @@ export type LibItem = { key: string; kind: "slides" | "textbook" | "video"; titl
 const TABS = [["slides", "Slides"], ["textbook", "Textbooks"], ["video", "Videos"]] as const;
 const href = (it: LibItem, page?: number) => `/view?k=${it.kind}&id=${encodeURIComponent(it.id)}${page ? `&p=${page}` : ""}`;
 
+const TONES = ["#7C3AED", "#0EA5E9", "#F59E0B", "#10B981", "#EF4444", "#EC4899"];
 const COVERS = [["#0F766E", "#14B8A6"], ["#1E3A8A", "#3B82F6"], ["#B91C1C", "#F87171"], ["#166534", "#4ADE80"], ["#6D28D9", "#A78BFA"], ["#C2410C", "#FB923C"]];
 function BookCover({ it }: { it: LibItem }) {
-  void it;
+  // eslint-disable-next-line @next/next/no-img-element
+  if (it.fallback) return <img src={it.fallback} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover" }} />;
   return (<span className="lib-thumb book" style={{ width: "100%", height: "100%", background: "#F2F2F5", color: "#9a9aa6", display: "grid", placeItems: "center" }}><Icon name="book" size={30} /></span>);
 }
 function TopicPic({ it }: { it: LibItem }) {
@@ -84,6 +86,8 @@ export function LibraryView({ items }: { items: LibItem[] }) {
         if (x.list.length < 3 && all.length > 1) { const to = n > 0 ? all[n - 1] : all[n + 1]; to.list.push(...x.list); to.min = Math.min(to.min, x.min); all.splice(n, 1); } else n++;
       }
     }
+    const rank = (t: string) => /intro|overview|^human anatomy|start here/i.test(t) ? 0 : /clinical|revision|question|mcq|mock|steeplechase|past /i.test(t) ? 2 : 1;
+    if (tab !== "textbook") for (const x of all) x.list.sort((a, b) => rank(a.title) - rank(b.title) || a.sort - b.sort || a.title.localeCompare(b.title));
     return all;
   }, [shown, q, tab]);
   const [openTopic, setOpenTopic] = useState<string | null>(null);
@@ -97,15 +101,16 @@ export function LibraryView({ items }: { items: LibItem[] }) {
       </div>
     </div>
     {groups.length === 0 && <p className="text-center text-muted font-bold py-8">Nothing matches. Try another word.</p>}
-    {groups.map((g) => { const open = !accordion || openTopic === g.head; return (<section key={g.head} className="space-y-2">
-      {accordion ? <button type="button" aria-expanded={open} onClick={() => setOpenTopic(open ? null : g.head)} className="w-full flex items-center gap-3 rounded-2xl border-2 border-line bg-white p-3 text-left">
+    {groups.map((g, gi) => { const tone = TONES[gi % TONES.length]; const open = !accordion || openTopic === g.head; return (<section key={g.head} className="space-y-2">
+      {accordion ? <button type="button" aria-expanded={open} onClick={() => setOpenTopic(open ? null : g.head)} className="w-full flex items-center gap-3 rounded-2xl border-2 border-line bg-white p-3 text-left" style={{ borderLeft: `8px solid ${tone}` }}>
         <TopicPic it={g.list[0]} />
         <span className="flex-1 min-w-0"><span className="block font-black leading-tight">{g.head}</span><span className="block text-xs font-semibold text-muted">{g.list.length} {tab === "video" ? "video" : "slide deck"}{g.list.length === 1 ? "" : "s"}</span></span>
         <span aria-hidden className="set-chev" style={{ rotate: open ? "135deg" : "45deg", transition: "rotate .2s" }} />
       </button> : <h2 className="lib-head">{g.head}</h2>}
-      {open && <div className="grid gap-2 sm:grid-cols-2">{g.list.map((i) => (
-        <div key={i.key} className="lib-card !block">
+      {open && <div className="grid gap-2 sm:grid-cols-2">{g.list.map((i, ii) => (
+        <div key={i.key} className="lib-card !block" style={accordion ? { borderLeft: `6px solid ${tone}` } : undefined}>
           <a href={href(i)} className="flex gap-3 items-center">
+            {accordion && <span className="h-7 w-7 shrink-0 rounded-full text-white text-xs font-black flex items-center justify-center" style={{ background: tone }}>{ii + 1}</span>}
             <Thumb it={i} />
             <span className="min-w-0 flex-1"><span className="block font-black leading-snug text-sm">{i.title}</span>
               {(i.blurb || i.channel) && <span className="block text-xs font-semibold text-muted leading-snug mt-0.5 line-clamp-2">{i.blurb ?? i.channel}</span>}

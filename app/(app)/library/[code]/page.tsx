@@ -35,7 +35,7 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
   }
   for (const e of extra ?? []) {
     const k = `${e.kind}-${e.drive_id}`;
-    if (e.kind === "textbook") { const it = upsert({ key: k, kind: "textbook", title: e.title as string, id: e.drive_id as string, topic: "Textbooks", sort: 0, where: "", blurb: e.blurb as string }); it.blurb = it.blurb ?? (e.blurb as string); it.title = e.title as string; it.sort = e.sort as number; }
+    if (e.kind === "textbook") { const it = upsert({ key: k, kind: "textbook", title: e.title as string, id: e.drive_id as string, topic: "Textbooks", sort: 0, where: "", blurb: e.blurb as string, fallback: fb(null) }); it.blurb = it.blurb ?? (e.blurb as string); it.title = e.title as string; it.sort = e.sort as number; }
     else if (e.kind === "video") {
       if (map.has(k)) continue;
       // Anatomy: file each extra video under the lesson it belongs to, so a topic is never split in two.
