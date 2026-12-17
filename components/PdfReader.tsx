@@ -1,6 +1,5 @@
 "use client";
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { lockLandscape, unlockOrientation } from "@/lib/landscape";
 import { createPortal } from "react-dom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { openPdfFull, type Prog } from "@/lib/pdf";
@@ -104,8 +103,6 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
   const [box, setBox] = useState({ w: 340, h: 600 });
   const [asp, setAsp] = useState(1.5);
   const [rot, setRot] = useState(false);
-  const locked = useRef(false);
-  useEffect(() => () => { unlockOrientation(); }, []);
   // A phone already held sideways needs no turning: drop the forced rotation so the page is never cut off.
   useEffect(() => { const f = () => { if (window.innerWidth > window.innerHeight) setRot(false); }; window.addEventListener("resize", f); window.addEventListener("orientationchange", f); return () => { window.removeEventListener("resize", f); window.removeEventListener("orientationchange", f); }; }, []);
   const [show, setShow] = useState(true);
@@ -197,7 +194,7 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
   }
   // Full screen is a page-level overlay (portalled to <body> so no parent transform can trap it).
   useEffect(() => { if (!full) return; const o = document.body.style.overflow; document.body.style.overflow = "hidden"; return () => { document.body.style.overflow = o; }; }, [full]);
-  function toggleFull() { if (!full) { setRot(mode === "page" && window.innerHeight > window.innerWidth); peek(); } else { setRot(false); locked.current = false; unlockOrientation(); } setFull(!full); }
+  function toggleFull() { if (!full) { setRot(mode === "page" && window.innerHeight > window.innerWidth); peek(); } else { setRot(false); } setFull(!full); }
   // Pinch to zoom: the page follows the fingers with a CSS transform, and is sharpened once on release.
   const content = useRef<HTMLDivElement>(null);
   const pinch = useRef<{ d: number; z: number; fx: number; fy: number; mx: number; my: number; s: number } | null>(null); const sx = useRef<number | null>(null);
@@ -241,15 +238,7 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
   const peek = () => { setShow(true); clearTimeout(hideT.current); hideT.current = setTimeout(() => setShow(false), 3000); };
   const tools = (dark: boolean) => (<>
     <IB dark={dark} label={mode === "page" ? "Scroll through pages" : "One page at a time"} d={mode === "page" ? D.scroll : D.page} onClick={() => { const m = mode === "page" ? "scroll" : "page"; setMode(m); if (m === "scroll") setTimeout(() => go(cur), 60); }} />
-    {full && <IB dark={dark} label="Rotate" d={D.rotate} onClick={async () => {
-      if (rot) { setRot(false); return; }
-      if (locked.current) { locked.current = false; unlockOrientation(); setRot(false); return; }
-      if (window.innerWidth > window.innerHeight) return;
-      const ok = await lockLandscape();
-      if (ok) { locked.current = true; return; }
-      if (mode === "scroll") { setMode("page"); }
-      setRot(true);
-    }} on={rot} />}
+    {full && <IB dark={dark} label="Rotate" d={D.rotate} onClick={() => { if (rot) { setRot(false); return; } if (window.innerWidth > window.innerHeight) return; setMode("page"); setRot(true); }} on={rot} />}
     <IB dark={dark} label="Contents" d={D.list} onClick={() => setShowToc(true)} disabled={!doc} />
   </>);
   const ui = (<div ref={wrap} className={full ? "fixed z-[70] bg-neutral-900 flex flex-col" : "flex flex-col"} style={full ? (rot ? { top: 0, left: "100vw", width: "100dvh", height: "100vw", transform: "rotate(90deg)", transformOrigin: "top left" } : { top: 0, left: 0, width: "100vw", height: "100dvh", overflow: "hidden" }) : { height: "calc(100dvh - 12rem)", minHeight: 420 }}>
@@ -290,7 +279,7 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
           const rows = vis.map((p, i) => ({ p, i, t: titles[p] })).filter((r) => !q || String(r.i + 1) === q || (r.t ?? "").toLowerCase().includes(q));
           if (!rows.length) return <p className="py-6 text-center font-bold text-muted">{Object.keys(titles).length < vis.length ? "Still reading the pages, try again in a moment" : "Nothing matches"}</p>;
           let last = -1;
-          return <ul>{rows.map(({ p, i, t }) => { const gi = Math.floor(i / 10); const head = !q && gi !== last; last = gi; const c = HUES[gi % HUES.length]; return <li key={p}>{head && <div className="mt-2 mb-1 text-[11px] font-black uppercase tracking-wide" style={{ color: c }}>Pages {gi * 10 + 1} to {Math.min(vis.length, gi * 10 + 10)}</div>}<button className={`w-full text-left py-2.5 border-b border-line flex gap-3 items-baseline ${i === cur ? "text-[#7c3aed]" : ""}`} onClick={() => { setShowToc(false); setTimeout(() => go(i), 50); }}><span className="w-8 shrink-0 text-center rounded-lg text-xs font-black text-white py-0.5" style={{ background: c }}>{i + 1}</span><span className="font-bold text-sm leading-snug">{t === undefined ? "…" : t || "Illustration"}</span></button></li>; })}</ul>;
+          return <ul>{rows.map(({ p, i, t }) => { const gi = Math.floor(i / 10); const head = !q && gi !== last; last = gi; const c = HUES[gi % HUES.length]; return <li key={p}>{head && <div className="mt-2 mb-1 text-[11px] font-black uppercase tracking-wide" style={{ color: c }}>Pages {gi * 10 + 1} to {Math.min(vis.length, gi * 10 + 10)}</div>}<button className={`w-full text-left py-2.5 border-b border-line flex gap-3 items-baseline ${i === cur ? "text-[#7c3aed]" : ""}`} onClick={() => { setShowToc(false); setTimeout(() => go(i), 50); }}><span className="w-8 shrink-0 text-center rounded-lg text-xs font-black text-white py-0.5" style={{ background: c }}>{i + 1}</span><span className="font-bold text-sm leading-snug">{t === undefined ? "…" : t || `Page ${p}`}</span></button></li>; })}</ul>;
         })()}
       </div>
     </div>}

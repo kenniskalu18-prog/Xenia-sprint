@@ -320,7 +320,6 @@ export const OWN_KEY: Record<string, RegExp> = { "Clavicle": /clavicle/i, "Scapu
 
 /** Pages of a class textbook that cover a topic. The reader finds them by searching the book, so no page numbers are stored. */
 export const BOOKS: Record<string, { id: string; name: string }[]> = { "ANA 201a": [
-  { id: "1Bfw9WEgBVRg7rV7BSsA4a-VPERc2DZWb", name: "Adel Bondok, Upper Limb" },
   { id: "1c6SGrCzuUStTDqfZL-vJFnG7DKpp0ef5", name: "Moore, Clinically Oriented Anatomy" },
   { id: "1Rb_2O52cBpTufwxslORfN_2Yp6rAikeZ", name: "Textbook of Anatomy: Upper Limb and Thorax" },
   { id: "1sh9I1BJHdGMv9B0dSc1Fm4hDUpYhj2sq", name: "Ellis, Clinical Anatomy" },
