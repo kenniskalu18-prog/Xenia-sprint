@@ -164,3 +164,22 @@ export async function leaveClassAction(): Promise<{ ok?: boolean; error?: string
   revalidatePath("/", "layout");
   return { ok: true };
 }
+
+export async function classUpdateAction(cohort: string, name: string, approval: boolean): Promise<{ ok?: boolean; error?: string }> {
+  const sb = await supabaseServer();
+  const { error } = await sb.rpc("class_update", { p_cohort: cohort, p_name: name, p_approval: approval });
+  if (error) return { error: error.message.replace(/^.*?: /, "") };
+  revalidatePath("/", "layout"); return { ok: true };
+}
+export async function classSetCodeAction(cohort: string, code: string): Promise<{ ok?: boolean; error?: string }> {
+  const sb = await supabaseServer();
+  const { error } = await sb.rpc("class_set_code", { p_cohort: cohort, p_code: code });
+  if (error) return { error: error.message.replace(/^.*?: /, "") };
+  revalidatePath("/", "layout"); return { ok: true };
+}
+export async function classRemoveMemberAction(cohort: string, user: string): Promise<{ ok?: boolean; error?: string }> {
+  const sb = await supabaseServer();
+  const { error } = await sb.rpc("class_remove_member", { p_cohort: cohort, p_user: user });
+  if (error) return { error: error.message.replace(/^.*?: /, "") };
+  revalidatePath("/", "layout"); return { ok: true };
+}

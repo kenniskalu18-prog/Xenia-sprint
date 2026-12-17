@@ -1,5 +1,4 @@
-import { JoinClass } from "@/components/JoinClass";
-import { CreateClass } from "@/components/CreateClass";
+import { ClassFolds } from "@/components/ClassFolds";
 import Link from "next/link";
 import { requireUser, getStats } from "@/lib/session";
 import { AvatarEditor } from "@/components/AvatarEditor";
@@ -9,6 +8,8 @@ import { LeagueCard } from "@/components/LeagueCard";
 export const metadata = { title: "Profile" };
 export default async function Profile() {
   const { sb, user, profile } = await requireUser();
+  const { data: mc } = await sb.rpc("my_classes");
+  const owns = Array.isArray(mc) && mc.length > 0;
   const [s, { data: events }, { count }] = await Promise.all([
     getStats(), sb.from("xp_events").select("id,amount,reason,created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(40),
     sb.from("user_achievements").select("code", { count: "exact", head: true })]);
@@ -31,7 +32,7 @@ export default async function Profile() {
           <div><div className="text-xl font-black leading-none">{t.value}</div><div className="text-xs font-extrabold uppercase tracking-wide text-muted mt-1">{t.label}</div></div></div>))}
       </section>
       <LeagueCard xp={s?.total_xp ?? 0} />
-      {!profile.cohort_id && <><JoinClass compact /><CreateClass /></>}
+      <ClassFolds inClass={!!profile.cohort_id} owns={owns} />
       <details className="card xpdrop">
         <summary><span className="text-lg font-black">Recent XP</span><span className="xp-count">{events?.length ?? 0} entries</span><span className="xp-chev" aria-hidden /></summary>
         {events?.length ? <ul className="xp-list" tabIndex={0} aria-label="Recent XP entries">{events.map((e) => (

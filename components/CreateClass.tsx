@@ -3,11 +3,11 @@ import { useActionState } from "react";
 import { createClassAction } from "@/app/(app)/actions";
 import { Notice } from "@/components/ui";
 
-export function CreateClass() {
+export function CreateClass({ bare = false }: { bare?: boolean }) {
   const [s, act, pending] = useActionState(createClassAction, undefined);
   return (
-    <form action={act} className="card space-y-3">
-      <h2 className="text-lg">Create your own class</h2>
+    <form action={act} className={`${bare ? "" : "card"} space-y-3`}>
+      {!bare && <h2 className="text-lg">Create your own class</h2>}
       <p className="text-sm text-muted font-semibold">Pick a name and a code, then share the code with your classmates.</p>
       <input name="name" className="input" placeholder="Class name" maxLength={60} required />
       <input name="code" className="input uppercase tracking-widest" placeholder="Class code (4 to 20 letters or numbers)" maxLength={20} required autoComplete="off" />
