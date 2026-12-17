@@ -319,14 +319,15 @@ export const OWN_DECKS: OwnDeck[] = [
 export const OWN_KEY: Record<string, RegExp> = { "Clavicle": /clavicle/i, "Scapula": /scapula/i, "Humerus": /humer/i, "Bones of the forearm and hand": /bones.*(forearm|hand)|(forearm|hand).*bones/i, "Shoulder and pectoral region": /shoulder|pectoral|breast/i, "Introduction": /^(start here|human anatomy|anatomical)/i, "Brachial plexus": /brachial|plexus/i, "Elbow and cubital fossa": /cubital|elbow/i, "Axilla": /axill/i, "Forearm, wrist and hand": /wrist|carpal|forearm muscles/i, "Femoral region": /femoral|thigh|adductor/i, "Vessels of the lower limb": /vessel|artery|arteries|vein|lymph/i, "Fundamentals: skin, fascia and bone": /skin, fascia/i, "Fundamentals: joints and muscles": /fundamentals: joints/i, "Fundamentals: nerves, vessels and lymphatics": /fundamentals: nerves/i, "Introduction to the upper limb": /^introduction to the upper limb/i, "Shoulder joints": /^shoulder joints/i, "Scapular anastomosis": /scapular anastomosis/i, "Muscles of the arm and the brachial artery": /muscles of the arm/i, "Anterior forearm muscles": /anterior forearm/i, "Posterior forearm muscles": /posterior forearm/i, "Intrinsic muscles of the hand": /intrinsic muscles/i, "Upper limb nerve injuries": /nerve injuries/i, "Arteries, veins and lymphatics of the upper limb": /veins and lymphatics of the upper limb/i, "Dermatomes, myotomes and cutaneous nerves": /dermatomes, myotomes/i };
 
 /** Pages of a class textbook that cover a topic. The reader finds them by searching the book, so no page numbers are stored. */
-export const BOOKS: Record<string, { id: string; name: string }[]> = { "ANA 201a": [
-  { id: "1c6SGrCzuUStTDqfZL-vJFnG7DKpp0ef5", name: "Moore, Clinically Oriented Anatomy" },
-  { id: "1Rb_2O52cBpTufwxslORfN_2Yp6rAikeZ", name: "Textbook of Anatomy: Upper Limb and Thorax" },
-  { id: "1sh9I1BJHdGMv9B0dSc1Fm4hDUpYhj2sq", name: "Ellis, Clinical Anatomy" },
-], "ANA 201b": [
-  { id: "1c6SGrCzuUStTDqfZL-vJFnG7DKpp0ef5", name: "Moore, Clinically Oriented Anatomy" },
-  { id: "1sh9I1BJHdGMv9B0dSc1Fm4hDUpYhj2sq", name: "Ellis, Clinical Anatomy" },
-] };
+export const BOOKS: Record<string, { id: string; name: string }[]> = {
+  "ANA 201a": [
+    { id: "1pZVLKcu21pph9qTYd0VSmdprw7TYOpzi", name: "Textbook of Anatomy: Upper Limb and Thorax" },
+    { id: "1sh9I1BJHdGMv9B0dSc1Fm4hDUpYhj2sq", name: "Ellis, Clinical Anatomy" },
+  ],
+  "ANA 201b": [
+    { id: "1sh9I1BJHdGMv9B0dSc1Fm4hDUpYhj2sq", name: "Ellis, Clinical Anatomy" },
+  ],
+};
 /** Slides that were never openable and are removed everywhere. */
 export const DEAD_TITLE = /^human anatomy:?\s*(an\s+)?introduction/i;
 export const BOOK_WORDS: Record<string, string[]> = {

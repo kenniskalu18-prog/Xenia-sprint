@@ -1,5 +1,7 @@
 // Class files that were private on Drive. Each now has a link-shared copy that the app serves instead. Keys keep the id stored in the library.
 export const DRIVE_COPIES: Record<string, string> = {
+  "1sh9I1BJHdGMv9B0dSc1Fm4hDUpYhj2sq": "1q8sR2U1FGzUjmNtsbkHs5MySn9fv1Iq3",
+  "1mHn7HPj1cRE9ura1UN790Gxyd-25o_Es": "1c6SGrCzuUStTDqfZL-vJFnG7DKpp0ef5",
   "1CI1RkCl11DHhIjD8sw-jVDT3m--nmiZl": "1FFczR25idO7MxcpIaNXO_0XUNqSs6LDV",
   "1Bfw9WEgBVRg7rV7BSsA4a-VPERc2DZWb": "1LRagnbHdcAjioIi5vdDtCJYB0wxypUnp",
   "1YYXxBlGo1rD8gYmnwtiBnsLjeZYryJjD": "1LYLy9FqezVFqSPg7tvKsFSVNX44oESkn",
