@@ -111,7 +111,7 @@ export function PdfReader({ id, start, hidden, label, fallback }: { id: string; 
   useEffect(() => {
     if (mode !== "scroll" || !scroller.current) return;
     const el = scroller.current;
-    const f = () => { const top = el.getBoundingClientRect().top; for (let i = 0; i < vis.length; i++) { const e = document.getElementById(`pg-${vis[i]}`); if (e && e.getBoundingClientRect().bottom - top > 120) { setCur(i); break; } } };
+    const f = () => { setPill(true); clearTimeout(pillT.current); pillT.current = setTimeout(() => setPill(false), 1300); const top = el.getBoundingClientRect().top; for (let i = 0; i < vis.length; i++) { const e = document.getElementById(`pg-${vis[i]}`); if (e && e.getBoundingClientRect().bottom - top > 120) { setCur(i); break; } } };
     el.addEventListener("scroll", f, { passive: true }); return () => el.removeEventListener("scroll", f);
   }, [mode, vis]);
 
@@ -146,13 +146,36 @@ export function PdfReader({ id, start, hidden, label, fallback }: { id: string; 
   // Full screen is a page-level overlay (portalled to <body> so no parent transform can trap it).
   useEffect(() => { if (!full) return; const o = document.body.style.overflow; document.body.style.overflow = "hidden"; return () => { document.body.style.overflow = o; }; }, [full]);
   function toggleFull() { if (!full) { setRot(mode === "page" && window.innerHeight > window.innerWidth); peek(); } else setRot(false); setFull(!full); }
-  // Pinch to zoom (CSS during the gesture, re-render on release).
-  const pinch = useRef<{ d: number; z: number } | null>(null); const sx = useRef<number | null>(null);
+  // Pinch to zoom: the page follows the fingers with a CSS transform, and is sharpened once on release.
+  const content = useRef<HTMLDivElement>(null);
+  const pinch = useRef<{ d: number; z: number; fx: number; fy: number; mx: number; my: number; s: number } | null>(null); const sx = useRef<number | null>(null);
   const dist = (t: React.TouchList) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
-  const onTS = (e: React.TouchEvent) => { if (e.touches.length === 2) { pinch.current = { d: dist(e.touches), z: zoom }; sx.current = null; } else sx.current = rot && full ? e.touches[0].clientY : e.touches[0].clientX; };
-  const onTM = (e: React.TouchEvent) => { if (pinch.current && e.touches.length === 2) { const z = Math.max(1, Math.min(4, pinch.current.z * (dist(e.touches) / pinch.current.d))); setZoom(Math.round(z * 20) / 20); } };
+  const onTS = (e: React.TouchEvent) => {
+    if (e.touches.length === 2 && content.current && scroller.current) {
+      const mx = (e.touches[0].clientX + e.touches[1].clientX) / 2, my = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+      const r = content.current.getBoundingClientRect();
+      pinch.current = { d: dist(e.touches), z: zoom, fx: mx - r.left, fy: my - r.top, mx, my, s: 1 };
+      content.current.style.transformOrigin = `${pinch.current.fx}px ${pinch.current.fy}px`; content.current.style.willChange = "transform"; sx.current = null;
+    } else if (!pinch.current) sx.current = rot && full ? e.touches[0].clientY : e.touches[0].clientX;
+  };
+  const onTM = (e: React.TouchEvent) => {
+    const p = pinch.current; if (!p || e.touches.length < 2 || !content.current) return;
+    const s = Math.max(1 / p.z, Math.min(4 / p.z, dist(e.touches) / p.d)); p.s = s; content.current.style.transform = `scale(${s})`;
+  };
   const onTE = (e: React.TouchEvent) => {
-    if (pinch.current) { if (e.touches.length < 2) pinch.current = null; return; }
+    const p = pinch.current;
+    if (p) {
+      if (e.touches.length >= 2) return;
+      pinch.current = null; const c = content.current, sc = scroller.current; if (!c || !sc) return;
+      c.style.transform = ""; c.style.willChange = "";
+      const z = Math.round(p.z * p.s * 100) / 100;
+      if (Math.abs(p.s - 1) > 0.02) {
+        const ratio = z / p.z; const r = sc.getBoundingClientRect();
+        const wantL = (sc.scrollLeft + (p.mx - r.left)) * ratio - (p.mx - r.left), wantT = (sc.scrollTop + (p.my - r.top)) * ratio - (p.my - r.top);
+        setZoom(z); requestAnimationFrame(() => requestAnimationFrame(() => { sc.scrollLeft = wantL; sc.scrollTop = wantT; }));
+      }
+      return;
+    }
     if (mode === "page" && zoom <= 1.05 && sx.current != null && e.changedTouches[0]) { const dx = (rot && full ? e.changedTouches[0].clientY : e.changedTouches[0].clientX) - sx.current; if (Math.abs(dx) > 60) go(cur + (dx < 0 ? 1 : -1)); }
     sx.current = null;
   };
@@ -165,8 +188,6 @@ export function PdfReader({ id, start, hidden, label, fallback }: { id: string; 
   const peek = () => { setShow(true); clearTimeout(hideT.current); hideT.current = setTimeout(() => setShow(false), 3000); };
   const tools = (dark: boolean) => (<>
     <IB dark={dark} label={mode === "page" ? "Scroll through pages" : "One page at a time"} d={mode === "page" ? D.scroll : D.page} onClick={() => { const m = mode === "page" ? "scroll" : "page"; setMode(m); if (m === "scroll") setRot(false); if (m === "scroll") setTimeout(() => go(cur), 60); }} />
-    <IB dark={dark} label="Zoom out" d={D.minus} onClick={() => setZoom((z) => Math.max(1, Math.round((z - 0.25) * 4) / 4))} disabled={zoom <= 1} />
-    <IB dark={dark} label="Zoom in" d={D.plus} onClick={() => setZoom((z) => Math.min(4, Math.round((z + 0.25) * 4) / 4))} disabled={zoom >= 4} />
     {full && mode === "page" && <IB dark={dark} label="Rotate" d={D.rotate} onClick={() => setRot((r) => !r)} on={rot} />}
     <IB dark={dark} label="Contents" d={D.list} onClick={() => setShowToc(true)} disabled={!doc} />
   </>);
@@ -179,10 +200,12 @@ export function PdfReader({ id, start, hidden, label, fallback }: { id: string; 
           <div className="w-full max-w-xs h-3 rounded-full bg-white border-2 border-line overflow-hidden">{pc != null ? <div className="h-full bg-[#7c3aed] transition-all" style={{ width: `${pc}%` }} /> : <div className="h-full w-1/3 bg-[#7c3aed] rounded-full animate-pulse" />}</div>
           <div className="text-xs font-bold text-muted">{pc != null ? `${pc}%${left != null ? ` · about ${left >= 60 ? `${Math.round(left / 60)} min` : `${left} s`} left` : ""}` : "Getting the file ready"}</div>
         </div>); })()}
+        <div ref={content} style={{ width: "max-content", minWidth: "100%", height: mode === "page" ? "100%" : undefined }}>
         {doc && mode === "page" && n && <div style={{ display: "flex", minHeight: "100%" }}><Pg key={`${n}-${width}`} doc={doc} n={n} width={width} eager center asp={asp} /></div>}
         {doc && mode === "scroll" && vis.map((p) => <Pg key={`${p}-${width}`} doc={doc} n={p} width={width} asp={asp} eager={Math.abs(p - (n ?? 1)) < 3} />)}
+        </div>
       </div>
-      {doc && <div className="pointer-events-none absolute left-1/2 -translate-x-1/2 rounded-full bg-black/60 text-white text-xs font-black px-3 py-1 transition-opacity duration-300" style={{ bottom: 10, opacity: pill ? 1 : 0 }}>{cur + 1} / {vis.length}</div>}
+      {doc && <div className="pointer-events-none absolute left-1/2 -translate-x-1/2 z-30 rounded-full bg-black/70 text-white text-sm font-black px-4 py-1.5 transition-opacity duration-300" style={{ bottom: 16, opacity: pill ? 1 : 0 }}>{cur + 1} / {vis.length}</div>}
       {doc && mode === "page" && <>
         <button type="button" aria-label="Previous page" disabled={cur <= 0} onClick={(e) => { e.stopPropagation(); go(cur - 1); }} className="absolute left-3 h-11 w-11 rounded-full bg-black/45 text-white flex items-center justify-center active:scale-95 disabled:opacity-30" style={{ bottom: 12 }}><Ic d={D.prev} /></button>
         <button type="button" aria-label="Next page" disabled={cur >= vis.length - 1} onClick={(e) => { e.stopPropagation(); go(cur + 1); }} className="absolute right-3 h-11 w-11 rounded-full bg-black/45 text-white flex items-center justify-center active:scale-95 disabled:opacity-30" style={{ bottom: 12 }}><Ic d={D.next} /></button>

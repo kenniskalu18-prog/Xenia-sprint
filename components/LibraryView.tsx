@@ -76,7 +76,8 @@ export function LibraryView({ items, code }: { items: LibItem[]; code: string })
     if (q.trim()) return shown.length ? [{ head: `${shown.length} result${shown.length === 1 ? "" : "s"}`, list: shown, min: 0 }] : g;
     const by = new Map<string, { head: string; list: LibItem[]; min: number }>();
     for (const i of shown) { const x = by.get(i.topic) ?? { head: i.topic, list: [], min: i.sort }; x.list.push(i); x.min = Math.min(x.min, i.sort); by.set(i.topic, x); }
-    const all = [...by.values()].sort((a, b) => a.min - b.min);
+    const trank = (t: string) => /^(start here|intro|introduction|overview)/i.test(t) ? 0 : /past question|revision|mcq|mock|steeplechase/i.test(t) ? 2 : 1;
+    const all = [...by.values()].sort((a, b) => trank(a.head) - trank(b.head) || a.min - b.min);
     if (tab === "video" || tab === "slides") {
       // Videos and slides: no topic may hold fewer than 3, so small ones join their neighbour.
       for (let n = 0; n < all.length;) {

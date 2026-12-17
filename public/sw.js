@@ -37,6 +37,7 @@ self.addEventListener("notificationclick", (e) => {
 
 // Book downloads run here, not in the page, so they carry on when the reader is closed or the learner changes tab.
 // Large files come in parallel 4 MB pieces; every finished piece is kept, so an interrupted download resumes.
+const lastP = new Map();
 const jobs = new Map();
 async function tell(msg) { const cs = await self.clients.matchAll({ includeUncontrolled: true }); cs.forEach((c) => c.postMessage(msg)); }
 async function fetchPiece(url, a, b) {
@@ -46,6 +47,7 @@ async function fetchPiece(url, a, b) {
   }
   throw new Error("piece");
 }
+function prog(id, loaded, total) { const m = { type: "progress", id, loaded, total }; lastP.set(id, m); tell(m); }
 async function download(id) {
   const url = `/api/file/${id}`; const files = await caches.open(FILES);
   if (await files.match(url)) return;
@@ -57,7 +59,7 @@ async function download(id) {
   if (!total || total < 6 * 1048576) {
     const r = await fetch(url); if (!r.ok || !r.body) throw new Error("status " + r.status);
     const len = Number(r.headers.get("content-length")) || total; const rd = r.body.getReader(); const parts = []; let got = 0;
-    for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; tell({ type: "progress", id, loaded: got, total: len }); }
+    for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; prog(id, got, len); }
     await files.put(url, new Response(new Blob(parts, { type: "application/pdf" }), type)); return;
   }
   const CH = 4 * 1048576, n = Math.ceil(total / CH), chunks = await caches.open(CHUNKS), key = (i) => `/__chunk/${id}/${i}`;
@@ -68,7 +70,7 @@ async function download(id) {
       const a = i * CH, b = Math.min(total, a + CH) - 1, k = key(i);
       const hit = await chunks.match(k);
       if (!hit) { const bl = await fetchPiece(url, a, b); await chunks.put(k, new Response(bl)); }
-      loaded += b - a + 1; tell({ type: "progress", id, loaded, total });
+      loaded += b - a + 1; prog(id, loaded, total);
     }
   }
   await Promise.all([worker(), worker(), worker(), worker(), worker()]);
@@ -79,5 +81,6 @@ async function download(id) {
 self.addEventListener("message", (e) => {
   const d = e.data; if (!d || d.type !== "get" || typeof d.id !== "string" || !/^[A-Za-z0-9_-]{6,80}$/.test(d.id)) return;
   if (!jobs.has(d.id)) jobs.set(d.id, download(d.id).then(() => tell({ type: "done", id: d.id }), () => tell({ type: "fail", id: d.id })).finally(() => jobs.delete(d.id)));
+  else { const l = lastP.get(d.id); if (l && e.source) e.source.postMessage(l); }
   e.waitUntil(jobs.get(d.id));
 });
