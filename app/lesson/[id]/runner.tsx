@@ -174,7 +174,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
       {isSample && <Notice>Sample content: unverified demonstration material, not official CCMAS teaching.</Notice>}
       {objectives.length > 0 && <div className="rounded-2xl bg-info-soft p-4"><div className="font-black text-info-dark mb-1">You will learn</div><ul className="list-disc pl-5 text-sm font-bold space-y-0.5">{objectives.map((o) => <li key={o}>{o}</li>)}</ul></div>}
       {sections && sections.length > 0 ? <Sections lessonId={lessonId} sections={sections} done={sectionsDone ?? []} ticks={ticks} /> : <Md text={body} />}
-      {sourceRef && <p className="text-xs text-muted">Source: {sourceRef}</p>}
+      {sourceRef && !/AI-written/i.test(sourceRef) && <p className="text-xs text-muted">Source: {sourceRef}</p>}
       {error && <Notice kind="bad">{error}</Notice>}
     </div>
     {footer(lockedBy ? <div className="w-full text-center space-y-2"><div className="font-black flex items-center justify-center gap-2"><Icon name="lock" size={20} />Quiz locked</div><p className="text-sm text-muted font-semibold">You can read these notes now. Finish “{lockedBy}” first to unlock this quiz.</p><Link href={backHref} className="btn w-full !min-h-12">Back to the map</Link></div>
