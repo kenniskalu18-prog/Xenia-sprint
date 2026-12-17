@@ -2,7 +2,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { createPortal } from "react-dom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { openPdf } from "@/lib/pdf";
+import { openPdfFull, type Prog } from "@/lib/pdf";
 
 type Toc = { title: string; dest: any; depth: number };
 
@@ -49,6 +49,11 @@ const D = {
 export function PdfReader({ id, start, hidden, label, fallback }: { id: string; start?: number; hidden: number[]; label: string; fallback: React.ReactNode }) {
   const [doc, setDoc] = useState<any>(null);
   const [err, setErr] = useState(false);
+  const [prog, setProg] = useState<Prog | null>(null);
+  const t0 = useRef(Date.now()); const lastMove = useRef(Date.now());
+  const [now, setNow] = useState(0);
+  const [begin] = useState<number | undefined>(() => start ?? (typeof window !== "undefined" ? Number(localStorage.getItem(`xs-pg:${id}`)) || undefined : undefined));
+  const ready = useRef(false);
   const [mode, setMode] = useState<"page" | "scroll">("scroll");
   const [zoom, setZoom] = useState(1);
   const [full, setFull] = useState(false);
@@ -69,7 +74,9 @@ export function PdfReader({ id, start, hidden, label, fallback }: { id: string; 
   const hid = useMemo(() => new Set(hidden), [hidden]);
   const vis = useMemo(() => (doc ? Array.from({ length: doc.numPages }, (_, i) => i + 1).filter((n) => !hid.has(n)) : []), [doc, hid]);
 
-  useEffect(() => { let dead = false; openPdf(id).then((d) => { if (!dead) setDoc(d); }).catch((e: any) => { if (!dead) { setErr(true); } }); return () => { dead = true; }; }, [id]);
+  useEffect(() => { let dead = false; openPdfFull(id, (p) => { lastMove.current = Date.now(); if (!dead) setProg(p); }).then((d) => { if (!dead) setDoc(d); }).catch(() => { if (!dead) setErr(true); }); return () => { dead = true; }; }, [id]);
+  // Tick for the loading bar, and give up if nothing has arrived for a while.
+  useEffect(() => { if (doc || err) return; const t = setInterval(() => { setNow(Date.now()); if (Date.now() - lastMove.current > 40000) setErr(true); }, 500); return () => clearInterval(t); }, [doc, err]);
   useEffect(() => {
     if (!doc) return;
     doc.getOutline().then((o: any[] | null) => {
@@ -77,7 +84,9 @@ export function PdfReader({ id, start, hidden, label, fallback }: { id: string; 
       if (o) walk(o, 0); setToc(out);
     }).catch(() => setToc([]));
   }, [doc]);
-  useEffect(() => { if (vis.length && start) { const i = vis.findIndex((n) => n >= start); if (i >= 0) setCur(i); } }, [vis, start]);
+  useEffect(() => { if (vis.length && begin) { const i = vis.findIndex((n) => n >= begin); if (i >= 0) setCur(i); } }, [vis, begin]);
+  // Remember the page, so the file reopens where the learner stopped.
+  useEffect(() => { if (ready.current && vis[cur]) try { localStorage.setItem(`xs-pg:${id}`, String(vis[cur])); } catch { /* ignore */ } }, [cur, vis, id]);
   useEffect(() => { if (!doc) return; doc.getPage(1).then((p: any) => { const v = p.getViewport({ scale: 1 }); setAsp(v.width / v.height); }).catch(() => {}); }, [doc]);
   useEffect(() => {
     const el = scroller.current; if (!el) return;
@@ -89,9 +98,10 @@ export function PdfReader({ id, start, hidden, label, fallback }: { id: string; 
   const go = useCallback((i: number) => { const k = Math.max(0, Math.min(vis.length - 1, i)); setCur(k); if (mode === "scroll") { const el = document.getElementById(`pg-${vis[k]}`); const sc = scroller.current; if (el && sc) sc.scrollTo({ top: Math.max(0, el.offsetTop - (full ? 0 : 8)) }); } else scroller.current?.scrollTo({ top: 0, left: 0 }); }, [vis, mode, full]);
   // The page number shows briefly whenever the page changes, then goes away.
   useEffect(() => { if (first.current) { first.current = false; return; } setPill(true); clearTimeout(pillT.current); pillT.current = setTimeout(() => setPill(false), 1100); }, [cur]);
+  useEffect(() => { if (doc && mode === "page") ready.current = true; }, [doc, mode]);
   // Open a slide at the page it was linked to (scroll mode).
   const started = useRef(false);
-  useEffect(() => { if (started.current || !doc || !vis.length || !start || mode !== "scroll") return; started.current = true; const i = vis.findIndex((n) => n >= start); if (i >= 0) setTimeout(() => go(i), 200); }, [doc, vis, start, mode, go]);
+  useEffect(() => { if (started.current || !doc || !vis.length || mode !== "scroll") return; started.current = true; const i = begin ? vis.findIndex((n) => n >= begin) : -1; if (i >= 0) { setTimeout(() => go(i), 200); setTimeout(() => { ready.current = true; }, 900); } else ready.current = true; }, [doc, vis, begin, mode, go]);
   useEffect(() => { const k = (e: KeyboardEvent) => { if (mode !== "page") return; if (e.key === "ArrowRight" || e.key === "ArrowDown" || e.key === "PageDown") go(cur + 1); if (e.key === "ArrowLeft" || e.key === "ArrowUp" || e.key === "PageUp") go(cur - 1); if (e.key === "Escape") setFull(false); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [cur, go, mode]);
   // Track the page in view while scrolling.
   useEffect(() => {
@@ -160,19 +170,23 @@ export function PdfReader({ id, start, hidden, label, fallback }: { id: string; 
     {!full && <div className="flex items-center gap-1.5 pb-2 overflow-x-auto">{tools(false)}<span className="flex-1" /><IB label="Full screen" d={D.full} onClick={toggleFull} /></div>}
     <div className="relative flex-1 min-h-0">
       <div ref={scroller} data-scroller="1" className={`absolute inset-0 overflow-auto bg-neutral-200 ${full ? "" : "rounded-2xl"}`} style={{ touchAction: "pan-x pan-y", padding: full ? 0 : 8, paddingTop: full ? "env(safe-area-inset-top)" : 8, paddingBottom: full ? "env(safe-area-inset-bottom)" : 8 }} onTouchStart={onTS} onTouchMove={onTM} onTouchEnd={onTE} onClick={() => { if (full) { if (show) setShow(false); else peek(); } }} aria-label={label}>
-        {!doc && <div className="absolute inset-0 flex items-center justify-center font-black text-muted">Opening…</div>}
+        {!doc && (() => { const pc = prog && prog.total ? Math.min(99, Math.round((prog.loaded / prog.total) * 100)) : null; const el = Math.max(1, ((now || Date.now()) - t0.current) / 1000); const left = prog && prog.total && prog.loaded > 0 ? Math.max(1, Math.round((el * (prog.total - prog.loaded)) / prog.loaded)) : null; return (<div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-10">
+          <div className="font-black text-muted">Opening</div>
+          <div className="w-full max-w-xs h-3 rounded-full bg-white border-2 border-line overflow-hidden">{pc != null ? <div className="h-full bg-[#7c3aed] transition-all" style={{ width: `${pc}%` }} /> : <div className="h-full w-1/3 bg-[#7c3aed] rounded-full animate-pulse" />}</div>
+          <div className="text-xs font-bold text-muted">{pc != null ? `${pc}%${left != null ? ` · about ${left >= 60 ? `${Math.round(left / 60)} min` : `${left} s`} left` : ""}` : "Getting the file ready"}</div>
+        </div>); })()}
         {doc && mode === "page" && n && <div style={{ display: "flex", minHeight: "100%" }}><Pg key={`${n}-${width}`} doc={doc} n={n} width={width} eager center asp={asp} /></div>}
         {doc && mode === "scroll" && vis.map((p) => <Pg key={`${p}-${width}`} doc={doc} n={p} width={width} asp={asp} eager={Math.abs(p - (n ?? 1)) < 3} />)}
       </div>
       {doc && <div className="pointer-events-none absolute left-1/2 -translate-x-1/2 rounded-full bg-black/60 text-white text-xs font-black px-3 py-1 transition-opacity duration-300" style={{ bottom: 10, opacity: pill ? 1 : 0 }}>{cur + 1} / {vis.length}</div>}
+      {doc && mode === "page" && <>
+        <button type="button" aria-label="Previous page" disabled={cur <= 0} onClick={(e) => { e.stopPropagation(); go(cur - 1); }} className="absolute left-3 h-11 w-11 rounded-full bg-black/45 text-white flex items-center justify-center active:scale-95 disabled:opacity-30" style={{ bottom: 12 }}><Ic d={D.prev} /></button>
+        <button type="button" aria-label="Next page" disabled={cur >= vis.length - 1} onClick={(e) => { e.stopPropagation(); go(cur + 1); }} className="absolute right-3 h-11 w-11 rounded-full bg-black/45 text-white flex items-center justify-center active:scale-95 disabled:opacity-30" style={{ bottom: 12 }}><Ic d={D.next} /></button>
+      </>}
       {full && <div className="absolute left-0 right-0 top-0 flex items-center gap-1.5 p-2 bg-gradient-to-b from-black/70 to-transparent transition-opacity overflow-x-auto" style={{ paddingTop: "calc(env(safe-area-inset-top) + 8px)", opacity: show ? 1 : 0, pointerEvents: show ? "auto" : "none" }} onClick={(e) => e.stopPropagation()}>
         {tools(true)}<span className="flex-1" /><IB dark label="Exit full screen" d={D.close} onClick={toggleFull} />
       </div>}
     </div>
-    {doc && mode === "page" && <div className={`flex items-center justify-between gap-3 shrink-0 ${full ? "px-4 pt-2 bg-neutral-900 text-white" : "pt-2"}`} style={full && !rot ? { paddingBottom: "calc(env(safe-area-inset-bottom) + 8px)" } : { paddingBottom: full ? 8 : 0 }}>
-      <IB dark={full} label="Previous page" d={D.prev} onClick={() => go(cur - 1)} disabled={cur <= 0} />
-      <IB dark={full} label="Next page" d={D.next} onClick={() => go(cur + 1)} disabled={cur >= vis.length - 1} />
-    </div>}
     {showToc && <div className="fixed inset-0 z-[80] bg-black/50 flex items-end sm:items-center justify-center" onClick={() => setShowToc(false)}>
       <div className="bg-white w-full max-w-md max-h-[75dvh] rounded-t-3xl sm:rounded-3xl p-4 overflow-auto" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center mb-2"><h2 className="text-lg font-black flex-1">Contents</h2><IB label="Close" d={D.close} onClick={() => setShowToc(false)} /></div>
