@@ -1,27 +1,27 @@
 import { requireUser } from "@/lib/session";
 import { Stat } from "@/components/ui";
+import { ActivityList, hrs, type ARow } from "@/components/ActivityList";
 
 export const metadata = { title: "Learner activity" };
 export const dynamic = "force-dynamic";
-
-type Row = { id: string; name: string | null; email: string | null; status: string; joined: string; last_sign_in: string | null; last_active: string | null; xp: number; lessons_done: number; sections_done: number; answers_7d: number; answers_total: number; accuracy: number | null; active_days_30: number; violations: number; courses: string[]; current: { lesson: string; module: string; at: string } | null; last_lessons: { lesson: string; at: string }[] };
-
-function ago(t: string | null) {
-  if (!t) return "never";
-  const s = (Date.now() - new Date(t).getTime()) / 1000;
-  if (s < 90) return "just now"; if (s < 3600) return `${Math.round(s / 60)} min ago`; if (s < 86400) return `${Math.round(s / 3600)} h ago`;
-  return `${Math.round(s / 86400)} d ago`;
-}
-const when = (t: string | null) => t ? new Date(t).toLocaleString("en-GB", { timeZone: "Africa/Lagos", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "never";
+type Base = { id: string; name: string | null; email: string | null; status: string; last_active: string | null; xp: number };
+type Sum = { days: { day: string; minutes: number; users: number }[]; per_user: { id: string; d1: number; d7: number; d30: number }[] };
 
 export default async function Activity() {
   const { sb, roles } = await requireUser();
   if (!roles.includes("super_admin")) return <div className="card">Super admin only.</div>;
-  const { data } = await sb.rpc("admin_activity");
-  const rows = ((data ?? []) as Row[]);
+  const [{ data: a }, { data: u }] = await Promise.all([sb.rpc("admin_activity"), sb.rpc("admin_usage_summary")]);
+  const sum = (u ?? { days: [], per_user: [] }) as Sum;
+  const pu = new Map(sum.per_user.map((p) => [p.id, p]));
+  const rows: ARow[] = ((a ?? []) as Base[]).map((r) => ({ id: r.id, name: r.name, email: r.email, status: r.status, last_active: r.last_active, xp: r.xp, d1: pu.get(r.id)?.d1 ?? 0, d7: pu.get(r.id)?.d7 ?? 0, d30: pu.get(r.id)?.d30 ?? 0 }));
   const now = Date.now();
   const within = (t: string | null, d: number) => !!t && now - new Date(t).getTime() < d * 864e5;
-  const heavy = [...rows].sort((a, b) => b.active_days_30 - a.active_days_30 || b.answers_7d - a.answers_7d).slice(0, 5);
+  const todayKey = new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Lagos" });
+  const dayOf = (n: number) => new Date(new Date(todayKey).getTime() - n * 864e5).toISOString().slice(0, 10);
+  const dm = new Map(sum.days.map((d) => [d.day, d.minutes]));
+  const days = Array.from({ length: 30 }, (_, i) => { const day = dayOf(29 - i); return { day, minutes: dm.get(day) ?? 0 }; });
+  const tot = (n: number) => days.slice(-n).reduce((s, d) => s + d.minutes, 0);
+  const max = Math.max(1, ...days.slice(-30).map((d) => d.minutes));
   return (<>
     <h1 className="text-2xl font-black">Learner activity</h1>
     <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -30,29 +30,10 @@ export default async function Activity() {
       <Stat label="Active (7 days)" value={rows.filter((r) => within(r.last_active, 7)).length} />
       <Stat label="Not seen (7 days+)" value={rows.filter((r) => !within(r.last_active, 7)).length} />
     </div>
-    <section className="card space-y-2"><h2 className="font-black">Most frequent users (last 30 days)</h2>
-      <ol className="text-sm divide-y divide-line">{heavy.map((r, i) => <li key={r.id} className="flex items-center justify-between py-1.5 gap-2"><span className="font-bold">{i + 1}. {r.name || r.email}</span><span className="text-muted">{r.active_days_30} active days · {r.answers_7d} answers this week</span></li>)}</ol></section>
-    <section className="space-y-3"><h2 className="font-black">Everyone, most recently active first</h2>
-      {rows.map((r) => (
-        <article key={r.id} className="card space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="min-w-0"><div className="font-black truncate">{r.name || "No name"}{r.status !== "active" && <span className="chip ml-2">{r.status}</span>}</div><div className="text-xs text-muted truncate">{r.email}</div></div>
-            <div className="text-right text-xs"><div className="font-black">Last active {ago(r.last_active)}</div><div className="text-muted">Last sign-in {when(r.last_sign_in)}</div></div>
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-sm">
-            <div><b>{r.active_days_30}</b> <span className="text-muted">active days / 30</span></div>
-            <div><b>{r.xp}</b> <span className="text-muted">XP</span></div>
-            <div><b>{r.lessons_done}</b> <span className="text-muted">lessons done</span></div>
-            <div><b>{r.sections_done}</b> <span className="text-muted">sections read</span></div>
-            <div><b>{r.answers_total}</b> <span className="text-muted">answers ({r.answers_7d} this week)</span></div>
-            <div><b>{r.accuracy ?? "–"}{r.accuracy != null && "%"}</b> <span className="text-muted">accuracy</span></div>
-            <div><b>{r.violations}</b> <span className="text-muted">integrity flags</span></div>
-            <div><span className="text-muted">Joined</span> <b>{when(r.joined)}</b></div>
-          </div>
-          <div className="text-sm"><span className="text-muted">Courses: </span><b>{r.courses.length ? r.courses.join(", ") : "none"}</b></div>
-          <div className="text-sm"><span className="text-muted">Working on: </span><b>{r.current ? `${r.current.module}: ${r.current.lesson}` : "nothing yet"}</b>{r.current && <span className="text-muted"> ({ago(r.current.at)})</span>}</div>
-          {r.last_lessons.length > 0 && <div className="text-xs text-muted">Recently finished: {r.last_lessons.map((l) => `${l.lesson} (${ago(l.at)})`).join(" · ")}</div>}
-        </article>))}
-    </section>
+    <section className="card space-y-3"><h2 className="font-black">Hours of use, everyone</h2>
+      <div className="grid grid-cols-3 gap-2 text-center"><div><div className="text-xl font-black">{hrs(tot(1))}</div><div className="text-xs text-muted">Today</div></div><div><div className="text-xl font-black">{hrs(tot(7))}</div><div className="text-xs text-muted">7 days</div></div><div><div className="text-xl font-black">{hrs(tot(30))}</div><div className="text-xs text-muted">30 days</div></div></div>
+      <div className="flex items-end gap-[3px] h-16" aria-label="Minutes per day, last 30 days">{days.slice(-30).map((d) => <span key={d.day} title={`${d.day}: ${d.minutes} min`} className="flex-1 rounded-sm bg-[#6A3DE0]" style={{ height: `${Math.max(4, (d.minutes / max) * 100)}%`, opacity: d.minutes ? 1 : 0.2 }} />)}</div>
+      <p className="text-xs text-muted font-semibold">Hours are counted from when each person has the app open and visible. Counting starts from the latest update.</p></section>
+    <ActivityList rows={rows} />
   </>);
 }

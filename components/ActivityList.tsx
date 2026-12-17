@@ -1,0 +1,32 @@
+"use client";
+import Link from "next/link";
+import { useMemo, useState } from "react";
+
+export type ARow = { id: string; name: string | null; email: string | null; status: string; last_active: string | null; xp: number; d1: number; d7: number; d30: number };
+export const hrs = (m: number) => m < 60 ? `${m}m` : `${(m / 60).toFixed(1)}h`;
+function ago(t: string | null) {
+  if (!t) return "never";
+  const s = (Date.now() - new Date(t).getTime()) / 1000;
+  if (s < 90) return "just now"; if (s < 3600) return `${Math.round(s / 60)} min ago`; if (s < 86400) return `${Math.round(s / 3600)} h ago`;
+  return `${Math.round(s / 86400)} d ago`;
+}
+type Sort = "recent" | "d1" | "d7" | "d30";
+export function ActivityList({ rows }: { rows: ARow[] }) {
+  const [q, setQ] = useState(""); const [sort, setSort] = useState<Sort>("recent");
+  const list = useMemo(() => {
+    const w = q.toLowerCase().trim();
+    const f = rows.filter((r) => !w || `${r.name ?? ""} ${r.email ?? ""}`.toLowerCase().includes(w));
+    return f.sort((a, b) => sort === "recent" ? (new Date(b.last_active ?? 0).getTime() - new Date(a.last_active ?? 0).getTime()) : b[sort] - a[sort]);
+  }, [rows, q, sort]);
+  return (<section className="space-y-3">
+    <input className="input" type="search" placeholder="Search by name or email" value={q} onChange={(e) => setQ(e.target.value)} />
+    <div className="flex gap-2 overflow-x-auto">{([["recent", "Last active"], ["d1", "Today"], ["d7", "7 days"], ["d30", "30 days"]] as const).map(([k, l]) => <button key={k} onClick={() => setSort(k)} className={`lib-chip ${sort === k ? "on" : ""}`}>{l}</button>)}</div>
+    <div className="card !p-0 divide-y divide-line overflow-hidden">
+      <div className="grid grid-cols-[1fr_auto_auto_auto] gap-3 px-4 py-2 text-[11px] font-black uppercase tracking-wider text-muted"><span>Learner</span><span className="w-12 text-right">Today</span><span className="w-12 text-right">7d</span><span className="w-12 text-right">30d</span></div>
+      {list.map((r) => (<Link key={r.id} href={`/admin/activity/${r.id}`} className="grid grid-cols-[1fr_auto_auto_auto] gap-3 px-4 py-3 items-center">
+        <span className="min-w-0"><span className="block font-black truncate">{r.name || r.email || "No name"}</span><span className="block text-xs text-muted truncate">{ago(r.last_active)}{r.status !== "active" ? ` · ${r.status}` : ""}</span></span>
+        <span className="w-12 text-right text-sm font-bold">{hrs(r.d1)}</span><span className="w-12 text-right text-sm font-bold">{hrs(r.d7)}</span><span className="w-12 text-right text-sm font-bold">{hrs(r.d30)}</span>
+      </Link>))}
+      {list.length === 0 && <p className="p-4 text-sm text-muted font-bold">No one matches.</p>}
+    </div></section>);
+}
