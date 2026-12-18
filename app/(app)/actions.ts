@@ -295,3 +295,22 @@ export async function libraryFlashAction(lessonId: string): Promise<LibCard[]> {
   const { data } = await sb.from("flashcards").select("id,front,back,image,image_back,section_id").eq("lesson_id", lessonId).order("position").limit(400);
   return (data as LibCard[] | null) ?? [];
 }
+
+/** Tick or untick a library item (video, slides, textbook) for the signed-in learner. */
+export async function setLibraryDoneAction(key: string, code: string | null, done: boolean): Promise<{ error?: string }> {
+  if (!/^[\w.:-]{3,200}$/.test(key)) return { error: "Bad item" };
+  const sb = await supabaseServer();
+  const { data } = await sb.auth.getClaims(); const uid = data?.claims?.sub as string | undefined;
+  if (!uid) return { error: "Sign in" };
+  if (done) { const { error } = await sb.from("library_progress").upsert({ user_id: uid, item_key: key, module_code: code }, { onConflict: "user_id,item_key", ignoreDuplicates: true }); return error ? { error: error.message } : {}; }
+  const { error } = await sb.from("library_progress").delete().eq("user_id", uid).eq("item_key", key);
+  return error ? { error: error.message } : {};
+}
+/** Remember how many items a module's library holds, so the library home can show a percentage. */
+export async function saveLibraryTotalAction(code: string, total: number): Promise<void> {
+  if (!code || !Number.isFinite(total) || total < 0) return;
+  const sb = await supabaseServer();
+  const { data } = await sb.auth.getClaims(); const uid = data?.claims?.sub as string | undefined;
+  if (!uid) return;
+  await sb.from("library_totals").upsert({ user_id: uid, module_code: code, total: Math.floor(total) }, { onConflict: "user_id,module_code" });
+}

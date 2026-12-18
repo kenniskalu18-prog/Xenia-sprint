@@ -5,7 +5,7 @@ import { PdfCover } from "@/components/PdfCover";
 import { DiagramDeck, type DiagramGroup } from "@/components/DiagramDeck";
 import { type Card } from "@/components/Sections";
 import { MixDeck } from "@/components/MixDeck";
-import { libraryFlashAction } from "@/app/(app)/actions";
+import { libraryFlashAction, setLibraryDoneAction, saveLibraryTotalAction } from "@/app/(app)/actions";
 
 export type LibItem = { key: string; kind: "slides" | "textbook" | "video"; title: string; id: string; topic: string; sort: number; where: string; blurb?: string; channel?: string; fallback?: string; x?: string; n?: string; r?: string; pages?: { label: string; page: number }[] };
 const TABS = [["slides", "Slides"], ["textbook", "Textbooks"], ["video", "Videos"], ["diagrams", "Cards"]] as const;
@@ -41,12 +41,18 @@ function Thumb({ it }: { it: LibItem }) {
   </span>);
 }
 
-export function LibraryView({ items: all, code, diagrams = [] }: { items: LibItem[]; code: string; diagrams?: DiagramGroup[] }) {
+export function LibraryView({ items: all, code, diagrams = [], done: doneProp = [] }: { items: LibItem[]; code: string; diagrams?: DiagramGroup[]; done?: string[] }) {
+  // Ticks: tap the circle on a card when you have watched, read or finished it. Videos tick themselves when they end.
+  const [done, setDone] = useState<Set<string>>(() => new Set(doneProp));
+  useEffect(() => { setDone((d) => new Set([...d, ...doneProp])); }, [doneProp]);
+  const flip = (k: string) => { const on = !done.has(k); setDone((d) => { const n = new Set(d); if (on) n.add(k); else n.delete(k); return n; }); void setLibraryDoneAction(k, code, on).then((r) => { if (r.error) setDone((d) => { const n = new Set(d); if (on) n.delete(k); else n.add(k); return n; }); }); };
   // Textbook pages that a book turned out not to have are left out from then on.
   const [miss, setMiss] = useState<Set<string>>(new Set());
   useEffect(() => { const m = new Set<string>(); for (const i of all) if (i.x) { try { if (localStorage.getItem(`xs-miss:${i.id}:${i.x}`)) m.add(i.key); } catch { /* ignore */ } } setMiss(m); }, [all]);
   const items = useMemo(() => all.filter((i) => !miss.has(i.key)), [all, miss]);
   const [tab, setTab] = useState<"slides" | "textbook" | "video" | "diagrams">("slides");
+  useEffect(() => { void saveLibraryTotalAction(code, items.length); }, [code, items.length]);
+  const pctOf = (list: LibItem[]) => list.length ? Math.round((list.filter((i) => done.has(i.key)).length / list.length) * 100) : 0;
   const [q, setQ] = useState("");
   const [hide, setHide] = useState(false);
   const last = useRef(0); const timer = useRef<ReturnType<typeof setTimeout> | null>(null); const focused = useRef(false); const inputRef = useRef<HTMLInputElement>(null);
@@ -119,23 +125,27 @@ export function LibraryView({ items: all, code, diagrams = [] }: { items: LibIte
         {q && <button type="button" aria-label="Clear search" onClick={() => { setQ(""); inputRef.current?.focus(); }} className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8 rounded-full bg-black/10 flex items-center justify-center text-ink"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" aria-hidden><path d="M5 5l14 14M19 5 5 19" /></svg></button>}
       </div>
     </div>
+    {tab !== "diagrams" && (() => { const list = items.filter((i) => i.kind === tab); const p = pctOf(list); return list.length ? (<div className="flex items-center gap-3" aria-label={`${p} percent done`}><div className="flex-1 h-2.5 rounded-full bg-line overflow-hidden"><div className="h-full rounded-full" style={{ width: `${p}%`, background: "var(--color-ok)", transition: "width .3s" }} /></div><span className="text-xs font-black tabular-nums text-muted">{list.filter((i) => done.has(i.key)).length}/{list.length} · {p}%</span></div>) : null; })()}
     {tab === "diagrams" ? <CardsTab groups={diagrams} q={q} /> : <>
     {groups.length === 0 && <p className="text-center text-muted font-bold py-8">Nothing matches. Try another word.</p>}
     {groups.map((g, gi) => { const tone = TONES[gi % TONES.length]; const open = !accordion || openTopic === g.head; return (<section key={g.head} className="space-y-2">
       {accordion ? <button type="button" aria-expanded={open} onClick={() => setOpenTopic(open ? null : g.head)} className="w-full flex items-center gap-3 rounded-2xl border-2 border-line bg-white p-3 text-left" style={{ borderLeft: `8px solid ${tone}` }}>
         <TopicPic it={g.list[0]} />
-        <span className="flex-1 min-w-0"><span className="block font-black leading-tight">{g.head}</span><span className="block text-xs font-semibold text-muted">{g.list.length} {tab === "video" ? "video" : "slide deck"}{g.list.length === 1 ? "" : "s"}</span></span>
+        <span className="flex-1 min-w-0"><span className="block font-black leading-tight">{g.head}</span><span className="block text-xs font-semibold text-muted">{g.list.filter((x) => done.has(x.key)).length} of {g.list.length} {tab === "video" ? "watched" : tab === "slides" ? "read" : "done"}</span></span>
         <span aria-hidden className="set-chev" style={{ rotate: open ? "135deg" : "45deg", transition: "rotate .2s" }} />
       </button> : <h2 className="lib-head">{g.head}</h2>}
       {open && <div className="grid gap-2 sm:grid-cols-2">{g.list.map((i, ii) => (
         <div key={i.key} className="lib-card !block">
-          <a href={href(i, code)} className="flex gap-3 items-center">
+          <div className="flex items-center gap-2">
+          <a href={href(i, code)} className="flex gap-3 items-center flex-1 min-w-0">
             {accordion && <span className="h-7 w-7 shrink-0 rounded-full text-white text-xs font-black flex items-center justify-center" style={{ background: tone }}>{ii + 1}</span>}
             <Thumb it={i} />
             <span className="min-w-0 flex-1"><span className="block font-black leading-snug text-sm">{i.title}</span>
               {(i.blurb || i.channel) && <span className="block text-xs font-semibold text-muted leading-snug mt-0.5 line-clamp-2">{i.blurb ?? i.channel}</span>}
               <span className="block text-xs font-black text-info mt-1">Open →</span></span>
           </a>
+          <button type="button" aria-pressed={done.has(i.key)} aria-label={done.has(i.key) ? `Mark ${i.kind === "video" ? "unwatched" : "unread"}: ${i.title}` : `Mark ${i.kind === "video" ? "watched" : "read"}: ${i.title}`} onClick={() => flip(i.key)} className="shrink-0 h-9 w-9 rounded-full grid place-items-center border-2 transition-colors" style={done.has(i.key) ? { background: "var(--color-ok)", borderColor: "var(--color-ok)", color: "#fff" } : { background: "transparent", borderColor: "var(--color-line)", color: "var(--color-muted)" }}><Icon name="check" size={18} /></button>
+          </div>
           {i.pages && i.pages.length > 0 && <details className="mt-2"><summary className="text-xs font-black cursor-pointer text-muted">Pages to study ({i.pages.length})</summary>
             <ul className="mt-1 text-xs divide-y divide-line">{i.pages.map((p) => <li key={p.label + p.page}><a className="flex justify-between gap-3 py-1.5 font-bold" href={href(i, code, p.page)}><span>{p.label}</span><span className="text-info whitespace-nowrap">p. {p.page}</span></a></li>)}</ul></details>}
         </div>))}</div>}</section>); })}

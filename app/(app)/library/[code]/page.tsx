@@ -13,7 +13,7 @@ type Vid = { id: string; title: string; channel?: string };
 
 export default async function ModuleLibrary({ params }: { params: Promise<{ code: string }> }) {
   const code = decodeURIComponent((await params).code);
-  const { sb } = await requireUser();
+  const { sb, user } = await requireUser();
   const { data: mod } = await sb.from("modules").select("id,code,title").eq("code", code).maybeSingle();
   if (!mod) notFound();
   const { data: lessons } = await sb.from("lessons").select("id,title,position,thumb").eq("module_id", mod.id).eq("status", "published").order("position");
@@ -81,8 +81,10 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
     const f = fcm.get(l.id as string);
     if (cards.length || f) diagrams.push({ lesson: l.title as string, sort: l.position as number, cards, lessonId: l.id as string, img: f?.with_img ?? 0, text: f?.no_img ?? 0, thumb: cards[0]?.labeled ? `/media/${cards[0].labeled}` : fb(l.thumb as string | null) });
   }
+  const { data: pr } = await sb.from("library_progress").select("item_key").eq("user_id", user.id);
+  const done = (pr ?? []).map((r) => r.item_key as string);
   return (<>
     <header><Link href="/library" className="text-sm font-black text-info">← Libraries</Link><h1 className="text-2xl font-black">{mod.code} library</h1><p className="text-sm font-semibold text-muted">{mod.title}</p></header>
-    <LibraryView items={items} code={code} diagrams={diagrams} />
+    <LibraryView items={items} code={code} diagrams={diagrams} done={done} />
   </>);
 }

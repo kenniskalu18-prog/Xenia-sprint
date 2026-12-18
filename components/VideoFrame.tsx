@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { setLibraryDoneAction } from "@/app/(app)/actions";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 declare global { interface Window { YT?: any; onYouTubeIframeAPIReady?: () => void } }
@@ -92,6 +93,8 @@ export function VideoFrame({ id, title, autoplay, flat, back, prev: prevProp, ne
     const t = setInterval(() => { try { const p = pl.current; if (p?.getCurrentTime && drag === null) { setCur(p.getCurrentTime()); const d = p.getDuration(); if (d) setDur(d); } } catch { /* ignore */ } }, 400);
     return () => clearInterval(t);
   }, [ready, drag]);
+  // Finishing a video ticks it off in the library.
+  useEffect(() => { if (state !== 0) return; const m = /^\/library\/([^/?#]+)/.exec(back ?? ""); void setLibraryDoneAction(`video-${id}`, m ? decodeURIComponent(m[1]) : null, true); }, [state, id, back]);
   // Play on to the next video in the library order.
   useEffect(() => { if (state === 0 && next) go(next); }, [state, next, go]);
   // Coming back from next or previous in full screen keeps full screen.
