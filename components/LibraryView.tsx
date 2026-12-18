@@ -43,19 +43,25 @@ function Thumb({ it }: { it: LibItem }) {
 
 export function LibraryView({ items: all, code, diagrams = [], done: doneProp = [] }: { items: LibItem[]; code: string; diagrams?: DiagramGroup[]; done?: string[] }) {
   // Ticks: tap the circle on a card when you have watched, read or finished it. Videos tick themselves when they end.
+  // Ticks are also kept on this device, so they survive leaving the page even before the server copy comes back.
+  const lk = `xs-libdone:${code}`;
+  const readLocal = (): Record<string, number> => { try { return JSON.parse(localStorage.getItem(lk) ?? "{}"); } catch { return {}; } };
+  const merge = (srv: string[]) => { const l = readLocal(); const n = new Set(srv); for (const [k, v] of Object.entries(l)) { if (v) n.add(k); else n.delete(k); } return n; };
   const [done, setDone] = useState<Set<string>>(() => new Set(doneProp));
-  useEffect(() => { setDone((d) => new Set([...d, ...doneProp])); }, [doneProp]);
-  const flip = (k: string) => { const on = !done.has(k); setDone((d) => { const n = new Set(d); if (on) n.add(k); else n.delete(k); return n; }); void setLibraryDoneAction(k, code, on).then((r) => { if (r.error) setDone((d) => { const n = new Set(d); if (on) n.delete(k); else n.add(k); return n; }); }); };
+  useEffect(() => { setDone(merge(doneProp)); const f = () => setDone(merge(doneProp)); window.addEventListener("focus", f); document.addEventListener("visibilitychange", f); return () => { window.removeEventListener("focus", f); document.removeEventListener("visibilitychange", f); }; // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [doneProp]);
+  const flip = (k: string) => { const on = !done.has(k); try { localStorage.setItem(lk, JSON.stringify({ ...readLocal(), [k]: on ? 1 : 0 })); } catch { /* ignore */ } setDone((d) => { const n = new Set(d); if (on) n.add(k); else n.delete(k); return n; }); void setLibraryDoneAction(k, code, on).then((r) => { if (r.error) setDone((d) => { const n = new Set(d); if (on) n.delete(k); else n.add(k); return n; }); }); };
   // Textbook pages that a book turned out not to have are left out from then on.
   const [miss, setMiss] = useState<Set<string>>(new Set());
   useEffect(() => { const m = new Set<string>(); for (const i of all) if (i.x) { try { if (localStorage.getItem(`xs-miss:${i.id}:${i.x}`)) m.add(i.key); } catch { /* ignore */ } } setMiss(m); }, [all]);
   const items = useMemo(() => all.filter((i) => !miss.has(i.key)), [all, miss]);
   const [tab, setTab] = useState<"slides" | "textbook" | "video" | "diagrams">("slides");
-  useEffect(() => { void saveLibraryTotalAction(code, items.length); }, [code, items.length]);
+  useEffect(() => { void saveLibraryTotalAction(code, items.filter((i) => i.kind !== "textbook" && !i.x).length); }, [code, items.length]);
   // How much of each video has been watched on this device: it fills as the video plays and ticks itself at the end.
   const [frac, setFrac] = useState<Record<string, number>>({});
   useEffect(() => { const read = () => { const m: Record<string, number> = {}; for (const i of all) if (i.kind === "video") { try { const v = Number(localStorage.getItem(`vfrac:${i.id}`)); if (v > 0) m[i.key] = Math.min(1, v); } catch { /* ignore */ } } setFrac(m); }; read(); window.addEventListener("focus", read); document.addEventListener("visibilitychange", read); return () => { window.removeEventListener("focus", read); document.removeEventListener("visibilitychange", read); }; }, [all]);
   const share = (i: LibItem) => done.has(i.key) ? 1 : i.kind === "video" ? (frac[i.key] ?? 0) : 0;
+  const tickable = (i: LibItem) => i.kind !== "textbook" && !i.x;
   const pctOf = (list: LibItem[]) => list.length ? Math.round((list.reduce((a, i) => a + share(i), 0) / list.length) * 100) : 0;
   const [q, setQ] = useState("");
   const [hide, setHide] = useState(false);
@@ -129,13 +135,13 @@ export function LibraryView({ items: all, code, diagrams = [], done: doneProp = 
         {q && <button type="button" aria-label="Clear search" onClick={() => { setQ(""); inputRef.current?.focus(); }} className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8 rounded-full bg-black/10 flex items-center justify-center text-ink"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" aria-hidden><path d="M5 5l14 14M19 5 5 19" /></svg></button>}
       </div>
     </div>
-    {tab !== "diagrams" && (() => { const list = items.filter((i) => i.kind === tab); const p = pctOf(list); return list.length ? (<div className="flex items-center gap-3" aria-label={`${p} percent done`}><div className="flex-1 h-2.5 rounded-full bg-line overflow-hidden"><div className="h-full rounded-full" style={{ width: `${p}%`, background: "var(--color-ok)", transition: "width .3s" }} /></div><span className="text-xs font-black tabular-nums text-muted">{list.filter((i) => done.has(i.key)).length}/{list.length} · {p}%</span></div>) : null; })()}
+    {tab !== "diagrams" && (() => { const list = items.filter((i) => i.kind === tab && tickable(i)); const p = pctOf(list); return list.length ? (<div className="flex items-center gap-3" aria-label={`${p} percent done`}><div className="flex-1 h-2.5 rounded-full bg-line overflow-hidden"><div className="h-full rounded-full" style={{ width: `${p}%`, background: "var(--color-ok)", transition: "width .3s" }} /></div><span className="text-xs font-black tabular-nums text-muted">{list.filter((i) => done.has(i.key)).length}/{list.length} · {p}%</span></div>) : null; })()}
     {tab === "diagrams" ? <CardsTab groups={diagrams} q={q} /> : <>
     {groups.length === 0 && <p className="text-center text-muted font-bold py-8">Nothing matches. Try another word.</p>}
     {groups.map((g, gi) => { const tone = TONES[gi % TONES.length]; const open = !accordion || openTopic === g.head; return (<section key={g.head} className="space-y-2">
       {accordion ? <button type="button" aria-expanded={open} onClick={() => setOpenTopic(open ? null : g.head)} className="w-full flex items-center gap-3 rounded-2xl border-2 border-line bg-white p-3 text-left" style={{ borderLeft: `8px solid ${tone}` }}>
         <TopicPic it={g.list[0]} />
-        <span className="flex-1 min-w-0"><span className="block font-black leading-tight">{g.head}</span><span className="block text-xs font-semibold text-muted">{g.list.filter((x) => done.has(x.key)).length} of {g.list.length} {tab === "video" ? "watched" : tab === "slides" ? "read" : "done"}</span></span>
+        <span className="flex-1 min-w-0"><span className="block font-black leading-tight">{g.head}</span><span className="block text-xs font-semibold text-muted">{(() => { const t = g.list.filter(tickable); return t.length ? `${t.filter((x) => done.has(x.key)).length} of ${t.length} ${tab === "video" ? "watched" : "read"}` : `${g.list.length} to browse`; })()}</span></span>
         <span aria-hidden className="set-chev" style={{ rotate: open ? "135deg" : "45deg", transition: "rotate .2s" }} />
       </button> : <h2 className="lib-head">{g.head}</h2>}
       {open && <div className="grid gap-2 sm:grid-cols-2">{g.list.map((i, ii) => (
@@ -148,7 +154,7 @@ export function LibraryView({ items: all, code, diagrams = [], done: doneProp = 
               {(i.blurb || i.channel) && <span className="block text-xs font-semibold text-muted leading-snug mt-0.5 line-clamp-2">{i.blurb ?? i.channel}</span>}
               <span className="block text-xs font-black text-info mt-1">Open →</span></span>
           </a>
-          {(() => { const f = share(i); const isDone = done.has(i.key); const part = !isDone && f > 0.01; return (<button type="button" aria-pressed={isDone} aria-label={isDone ? `Mark ${i.kind === "video" ? "unwatched" : "unread"}: ${i.title}` : `Mark ${i.kind === "video" ? "watched" : "read"}: ${i.title}${part ? `, ${Math.round(f * 100)} percent watched` : ""}`} onClick={() => flip(i.key)} className="shrink-0 h-10 w-10 rounded-full grid place-items-center relative transition-colors" style={isDone ? { background: "var(--color-ok)", color: "#fff" } : { background: part ? `conic-gradient(var(--color-ok) ${Math.round(f * 360)}deg, var(--color-line) 0)` : "var(--color-line)", color: "var(--color-muted)" }}>
+          {tickable(i) && (() => { const f = share(i); const isDone = done.has(i.key); const part = !isDone && f > 0.01; return (<button type="button" aria-pressed={isDone} aria-label={isDone ? `Mark ${i.kind === "video" ? "unwatched" : "unread"}: ${i.title}` : `Mark ${i.kind === "video" ? "watched" : "read"}: ${i.title}${part ? `, ${Math.round(f * 100)} percent watched` : ""}`} onClick={() => flip(i.key)} className="shrink-0 h-10 w-10 rounded-full grid place-items-center relative transition-colors" style={isDone ? { background: "var(--color-ok)", color: "#fff" } : { background: part ? `conic-gradient(var(--color-ok) ${Math.round(f * 360)}deg, var(--color-line) 0)` : "var(--color-line)", color: "var(--color-muted)" }}>
             {!isDone && <span className="absolute inset-[3px] rounded-full bg-paper grid place-items-center">{part ? <span className="text-[10px] font-black text-ink tabular-nums">{Math.round(f * 100)}</span> : <Icon name="check" size={18} />}</span>}
             {isDone && <Icon name="check" size={20} />}</button>); })()}
           </div>

@@ -2,7 +2,7 @@ export function ProgressBar({ value, max = 100, label, themed }: { value: number
   const pct = max > 0 ? Math.min(100, Math.round((value / max) * 100)) : 0;
   return (
     <div role="progressbar" aria-label={label} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} className="h-4 rounded-full bg-line overflow-hidden">
-      <div className={`h-full rounded-full transition-all relative ${themed ? "bar-theme" : "bg-gold"}`} style={{ width: `${pct}%` }}><span className="absolute inset-x-2 top-1 h-1 rounded-full bg-white/40" /></div>
+      <div className={`h-full rounded-full transition-all relative ${themed ? "bar-theme" : "bg-gold"}`} style={{ width: `${pct}%` }}><span className="absolute inset-x-2 top-1 h-1 rounded-full" style={{ background: "rgba(255,255,255,.4)" }} /></div>
     </div>
   );
 }

@@ -577,8 +577,8 @@ html[data-theme="dark"] .atlas-part, html[data-theme="black"] .atlas-part { back
 @keyframes ulopen { 0% { transform: translateY(0) rotate(0); } 100% { transform: translateY(-20px) rotate(-38deg); } }
 @media (prefers-reduced-motion: reduce) { .ul-lock, .ul-shackle { animation: none; } .ul-shackle { transform: translateY(-20px) rotate(-38deg); } }
 .node-ring { position: absolute; inset: -11px; width: calc(100% + 22px); height: calc(100% + 22px); pointer-events: none; z-index: 3; transform: rotate(-90deg); }
-.node-ring circle { fill: none; stroke-width: 6; stroke-linecap: round; }
-.node-ring .rg-bg { stroke: rgba(0,0,0,.09); }
+.node-ring circle { fill: none; stroke-width: 7; stroke-linecap: round; }
+.node-ring .rg-bg { stroke: var(--color-line); }
 .node-ring .rg-fg { stroke: var(--t); transition: stroke-dashoffset .6s ease; filter: drop-shadow(0 1px 0 rgba(0,0,0,.15)); }
 .pct-chip { margin-top: 4px; border-radius: 999px; background: var(--color-paper); border: 2px solid var(--t); padding: 0 .55rem; font-size: 11px; font-weight: 900; color: var(--t-d); }
 .pct-chip.started { background: var(--t); color: #fff; }
@@ -1013,3 +1013,6 @@ html[data-theme="dark"] .bz-row.on, html[data-theme="black"] .bz-row.on { backgr
 .tb-hr { font-size: 10px; font-weight: 800; color: var(--color-muted); text-align: right; padding-right: 4px; align-self: center; }
 .tb-cell { height: 38px; border-radius: 9px; background: var(--color-snow); border: 0; font-size: 7.5px; letter-spacing: -.2px; padding: 0; font-weight: 900; color: #fff; overflow: hidden; }
 .tb-cell:not(.on):active { background: var(--color-line); }
+@keyframes bz-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+.bz-float { animation: bz-bob 1.8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .bz-float { animation: none; } }

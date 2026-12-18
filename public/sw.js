@@ -1,6 +1,6 @@
 // Service worker: installable app + offline practice. Pages, scripts, pictures and downloaded books are kept for offline use;
 // scores, XP and the map always go to the network. Lessons and questions for offline practice live in IndexedDB (lib/offline.ts).
-const CACHE = "xenia-offline-v5", PAGES = "xs-pages-v1", MEDIA = "xs-media-v1";
+const CACHE = "xenia-offline-v6", PAGES = "xs-pages-v1", MEDIA = "xs-media-v1";
 const FILES = "xs-files-v1", CHUNKS = "xs-chunks-v1";
 async function precache() {
   const c = await caches.open(CACHE);
@@ -11,6 +11,7 @@ async function precache() {
   for (const m of html.matchAll(/\/_next\/static\/[^"'\\\s)]+\.(?:css|js|woff2)/g)) assets.add(m[0]);
   await Promise.all([...assets].map((a) => c.add(a).catch(() => {})));
 }
+self.addEventListener("message", (e) => { if (e.data === "refresh") e.waitUntil(precache().catch(() => {})); });
 self.addEventListener("install", (e) => e.waitUntil(precache().catch(() => {}).then(() => self.skipWaiting())));
 self.addEventListener("activate", (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => ![CACHE, FILES, CHUNKS, PAGES, MEDIA].includes(k)).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
 const keepPage = (p) => p === "/library" || p.startsWith("/library/") || p.startsWith("/view/");

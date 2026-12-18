@@ -4,6 +4,11 @@ import { getMeta, startSync } from "@/lib/offline";
 
 /** Keeps the offline copy fresh from anywhere in the app. The download runs in one app-wide job, so leaving a page does not stop it, and a download that was cut short resumes the next time the app opens. */
 export default function OfflineSync() {
+  // While online, refresh the saved offline screen so it never runs an old version of the app.
+  useEffect(() => {
+    const t = setTimeout(() => { try { if (navigator.onLine) void navigator.serviceWorker?.ready.then((r) => r.active?.postMessage("refresh")); } catch { /* ignore */ } }, 8000);
+    return () => clearTimeout(t);
+  }, []);
   useEffect(() => {
     const t = setTimeout(async () => {
       try {

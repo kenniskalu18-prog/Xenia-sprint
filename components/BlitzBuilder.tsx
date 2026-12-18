@@ -46,7 +46,7 @@ export function BlitzBuilder({ code, title, lessons }: { code: string; title: st
   const allOn = lessons.length > 0 && sel.size === lessons.length;
   const step = (d: number) => setN((v) => Math.max(5, Math.min(100, v + d)));
   const groups = useMemo(() => { const m = new Map<string, { code: string; title: string; slug?: string; items: BlitzLesson[] }>(); for (const l of lessons) { const g = l.group ?? ""; if (!m.has(g)) m.set(g, { code: g, title: l.groupTitle ?? "", slug: l.slug, items: [] }); m.get(g)!.items.push(l); } return [...m.values()]; }, [lessons]);
-  const grouped = groups.length > 1 || !!groups[0]?.code;
+  const grouped = true;
   const toggleGroup = (items: BlitzLesson[]) => setSel((s) => { const x = new Set(s); const all = items.every((l) => x.has(l.id)); for (const l of items) { if (all) x.delete(l.id); else x.add(l.id); } return x; });
   const [open, setOpen] = useState<Set<string>>(new Set());
   const flip = (c: string) => setOpen((o) => { const x = new Set(o); if (x.has(c)) x.delete(c); else x.add(c); return x; });
@@ -75,11 +75,11 @@ export function BlitzBuilder({ code, title, lessons }: { code: string; title: st
           {grouped && <div className="bz-mh">
             <button type="button" className={`bz-tick ${all ? "on" : n ? "part" : ""}`} aria-label={`Select all of ${g.code}`} aria-pressed={all} onClick={() => toggleGroup(g.items)}>{all ? "✓" : n ? "–" : ""}</button>
             <button type="button" className="bz-mt" aria-expanded={isOpen} onClick={() => flip(g.code)}>
-              <span className="bz-name"><b>{g.code}</b><em>{g.title}</em></span>
+              <span className="bz-name"><b>{g.code || "All topics"}</b><em>{g.title}</em></span>
               <span className="bz-n">{n ? `${n} of ${g.items.length}` : `${g.items.length} topics`}</span>
               <span className={`bz-chev ${isOpen ? "up" : ""}`} aria-hidden><Icon name="back" size={16} /></span>
             </button></div>}
-          {isOpen && <div className="bz-list">{g.items.map((l, i) => (<button key={l.id} type="button" aria-pressed={sel.has(l.id)} className={`bz-row ${sel.has(l.id) ? "on" : ""}`} onClick={() => toggle(l.id)}>
+          {isOpen && <div className="bz-list" style={{ maxHeight: "18rem", overflowY: "auto" }}>{g.items.map((l, i) => (<button key={l.id} type="button" aria-pressed={sel.has(l.id)} className={`bz-row ${sel.has(l.id) ? "on" : ""}`} onClick={() => toggle(l.id)}>
             <span className={`bz-tick ${sel.has(l.id) ? "on" : ""}`} aria-hidden>{sel.has(l.id) ? "✓" : ""}</span>
             <span className="bz-name">{l.title.replace(/^(Clinical Level|Final Boss):\s*/, "")}{kindLabel(l) && <em>{kindLabel(l)}</em>}</span>
             <span className="bz-n">{pick(l)}</span></button>))}</div>}

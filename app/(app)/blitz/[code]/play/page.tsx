@@ -18,8 +18,17 @@ export default async function BlitzPlay({ params, searchParams }: { params: Prom
   const n = Math.max(1, Math.min(100, Number(sp.n) || 20));
   const secs = Math.max(0, Math.min(120, Number(sp.s) || 0));
   if (sp.resume === "1") return <PartQuiz qs={[]} count={0} title={code === "all" ? "Blitz" : `Blitz, ${code}`} leave={code === "all" ? "/blitz" : `/blitz/${encodeURIComponent(code)}`} saveKey={`blitz:${code}`} resume />;
-  const { data } = ids.length ? await sb.rpc("blitz_quiz", { p_lessons: ids, p_level: lv, p_type: ty, p_n: n, p_order: o, p_style: st }) : { data: [] };
-  const qs = (data as SecQ[] | null) ?? [];
+  const { data } = ids.length ? await sb.rpc("blitz_quiz", { p_lessons: ids, p_level: lv, p_type: ty, p_n: o === "random" ? Math.min(100, n * 4) : n, p_order: o, p_style: st }) : { data: [] };
+  const raw = (data as SecQ[] | null) ?? [];
+  // Rotate the question styles: one of each style in turn before any style comes round again.
+  const rotate = (list: SecQ[]) => {
+    const by = new Map<string, SecQ[]>();
+    for (const q of list) { const k = q.qtype || "mcq"; if (!by.has(k)) by.set(k, []); by.get(k)!.push(q); }
+    const lanes = [...by.values()].sort(() => Math.random() - 0.5); const out: SecQ[] = [];
+    while (out.length < n && lanes.some((l) => l.length)) for (const l of lanes) { const q = l.shift(); if (q && out.length < n) out.push(q); }
+    return out;
+  };
+  const qs = o === "random" ? rotate(raw) : raw.slice(0, n);
   const back = code === "all" ? "/blitz" : `/blitz/${encodeURIComponent(code)}`;
   if (qs.length === 0) return (<div className="space-y-4"><Link href={back} className="text-sm font-black text-info">‹ Back to Blitz</Link><p className="text-muted font-bold">No questions match yet.</p></div>);
   return <PartQuiz qs={qs} count={qs.length} title={code === "all" ? "Blitz" : `Blitz, ${code}`} timed={secs > 0} limit={secs || 20} leave={back} ordered={o === "map"} saveKey={`blitz:${code}`} />;

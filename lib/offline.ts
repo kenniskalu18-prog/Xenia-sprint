@@ -56,15 +56,20 @@ async function getKV<T>(key: string): Promise<T | null> {
 async function setKV(key: string, v: unknown) { const db = await open(); const t = db.transaction("meta", "readwrite"); t.objectStore("meta").put(v, key); await done(t); db.close(); }
 /** Replace everything saved for these lessons, so rows deleted online disappear here too. */
 async function replaceLessons(ids: string[], p: { lessons: OLesson[]; sections: OSection[]; questions: unknown[]; cards: OCard[]; diagrams: ODia[] }) {
-  const db = await open(); const t = db.transaction(["lessons", "sections", "questions", "cards", "diagrams"], "readwrite"); const set = new Set(ids);
+  const set = new Set(ids);
+  // Step 1: clear the old rows and wait for it to finish. Writing the new rows in the same step lets the clearing pass delete them again.
+  const db = await open(); const t1 = db.transaction(["lessons", "sections", "questions", "cards", "diagrams"], "readwrite");
   for (const st of ["sections", "questions", "cards", "diagrams"] as const) {
-    const c = t.objectStore(st).openCursor();
+    const c = t1.objectStore(st).openCursor();
     c.onsuccess = () => { const cur = c.result; if (!cur) return; if (set.has((cur.value as { lesson_id: string }).lesson_id)) cur.delete(); cur.continue(); };
   }
-  for (const id of ids) t.objectStore("lessons").delete(id);
-  const put = (st: S, rows: unknown[]) => { const o = t.objectStore(st); for (const r of rows) o.put(r); };
+  for (const id of ids) t1.objectStore("lessons").delete(id);
+  await done(t1);
+  // Step 2: save the new rows.
+  const t2 = db.transaction(["lessons", "sections", "questions", "cards", "diagrams"], "readwrite");
+  const put = (st: S, rows: unknown[]) => { const o = t2.objectStore(st); for (const r of rows) o.put(r); };
   put("lessons", p.lessons); put("sections", p.sections); put("questions", p.questions); put("cards", p.cards); put("diagrams", p.diagrams);
-  await done(t); db.close();
+  await done(t2); db.close();
 }
 
 export type SyncResult = "updated" | "uptodate";
@@ -80,7 +85,7 @@ export async function syncOffline(onProgress?: (p: Progress) => void): Promise<S
   ]);
   if (e1 || e2 || !mods || !ls) throw new Error(`course list: ${e1?.message ?? e2?.message ?? "empty"}`);
   const remote = (man.data ?? {}) as Record<string, string>;
-  const have = (await getKV<Record<string, string>>("hashes")) ?? {};
+  const have = (await getKV<Record<string, string>>("hashes-v2")) ?? {};
   const existing = await getMeta();
   const ids = ls.map((l) => l.id as string);
   const todo = ids.filter((id) => !remote[id] || have[id] !== remote[id]); 
@@ -107,13 +112,13 @@ export async function syncOffline(onProgress?: (p: Progress) => void): Promise<S
     bytes += JSON.stringify(p).length;
     try { await replaceLessons(batches[b], p); } catch (e) { throw new Error(`saving: ${e instanceof Error ? e.message : String(e)}`); }
     for (const id of batches[b]) have[id] = remote[id];
-    await setKV("hashes", have); // saved batch by batch, so an interrupted download keeps what it got
+    await setKV("hashes-v2", have); // saved batch by batch, so an interrupted download keeps what it got
     for (const q of p.questions) if (q.image) images.add(q.image);
     for (const c of p.cards) { if (c.image) images.add(c.image); if (c.image_back) images.add(c.image_back); }
     for (const d of p.diagrams) { images.add(d.labeled); images.add(d.unlabeled); }
   }
   for (const id of gone) delete have[id];
-  await setKV("hashes", have);
+  await setKV("hashes-v2", have);
   const counts = new Map<string, number>(); for (const q of await loadQuestions()) counts.set(q.lesson_id, (counts.get(q.lesson_id) ?? 0) + 1);
   const meta: OMeta = {
     at: Date.now(), bytes,

@@ -10,5 +10,7 @@ export function nearAnswer(k: string, r: string): boolean {
   for (const w of rw) if (!kw.some((a) => like(a, w))) return false;
   const hit = kw.filter((a) => rw.some((b) => like(a, b))).length;
   if (kw.length === 1) return hit === 1;
+  const main = kw.reduce((m, a) => (a.length > m.length ? a : m), "");
+  if (kw.length <= 3 && main.length >= 5 && rw.some((b) => like(main, b))) return true;
   return hit / kw.length >= 0.6;
 }

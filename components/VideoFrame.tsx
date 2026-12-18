@@ -106,7 +106,8 @@ export function VideoFrame({ id, title, autoplay, flat, back, prev: prevProp, ne
   }, []);
   useEffect(() => { if (state === 0) { try { localStorage.removeItem(`vpos:${loaded.current}`); } catch { /* ignore */ } } }, [state]);
   // Finishing a video ticks it off in the library.
-  useEffect(() => { if (state !== 0) return; try { localStorage.setItem(`vfrac:${id}`, "1"); } catch { /* ignore */ } const m = /^\/library\/([^/?#]+)/.exec(back ?? ""); void setLibraryDoneAction(`video-${id}`, m ? decodeURIComponent(m[1]) : null, true); }, [state, id, back]);
+  useEffect(() => { if (state !== 0) return; try { localStorage.setItem(`vfrac:${id}`, "1"); } catch { /* ignore */ } const m = /^\/library\/([^/?#]+)/.exec(back ?? ""); if (m) { try { const lk = `xs-libdone:${decodeURIComponent(m[1])}`; localStorage.setItem(lk, JSON.stringify({ ...JSON.parse(localStorage.getItem(lk) ?? "{}"), [`video-${id}`]: 1 })); } catch { /* ignore */ } }
+    void setLibraryDoneAction(`video-${id}`, m ? decodeURIComponent(m[1]) : null, true); }, [state, id, back]);
   // Play on to the next video in the library order.
   useEffect(() => { if (state === 0 && next) go(next); }, [state, next, go]);
   // Coming back from next or previous in full screen keeps full screen.
@@ -142,6 +143,15 @@ export function VideoFrame({ id, title, autoplay, flat, back, prev: prevProp, ne
   // Drag the video down to close it and go back to where you came from.
   const sw0 = useRef<{ x: number; y: number; t: number } | null>(null);
   const [sw, setSw] = useState(0); const [swDrag, setSwDrag] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  // Dragging down moves the whole page, not just the player, so you can see where you were underneath.
+  useEffect(() => {
+    const el = (rootRef.current?.closest("[data-swipe-page]") as HTMLElement | null) ?? rootRef.current; if (!el) return;
+    el.style.transform = sw ? `translateY(${sw}px)` : ""; el.style.opacity = sw ? String(Math.max(0.35, 1 - sw / 600)) : "";
+    el.style.transition = swDrag ? "none" : "transform .16s ease-out, opacity .16s";
+    return () => { if (!sw) return; };
+  }, [sw, swDrag]);
+  useEffect(() => () => { const el = rootRef.current?.closest("[data-swipe-page]") as HTMLElement | null; if (el) { el.style.transform = ""; el.style.opacity = ""; } }, []);
   const canSwipe = back !== undefined && !full;
   const leave = useCallback(() => { if (back) router.push(back); else router.back(); }, [back, router]);
   const onMove = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -185,7 +195,7 @@ export function VideoFrame({ id, title, autoplay, flat, back, prev: prevProp, ne
   const shown = show;
   const pct = dur ? Math.min(100, ((drag ?? cur) / dur) * 100) : 0;
 
-  return (<div className="space-y-1.5" style={sw ? { transform: `translateY(${sw}px)`, opacity: Math.max(0.35, 1 - sw / 500), transition: swDrag ? "none" : "transform .16s ease-out, opacity .16s" } : undefined}>
+  return (<div ref={rootRef} className="space-y-1.5">
     {full && <div className="sec-vid" />}
     <div className={full ? "" : `sec-vid relative ${flat ? "!rounded-none" : ""}`} style={box} aria-label={title}>
       <div className="absolute inset-0 [&_iframe]:!w-full [&_iframe]:!h-full [&_iframe]:!object-contain pointer-events-none"><div ref={host} /></div>

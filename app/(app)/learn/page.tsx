@@ -148,7 +148,7 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
                           })()}
                         </div>
                         <span className="node-label">{l.title}</span>
-                        {!locked && !done && (() => { const pc = quizPct.get(l.id); return <span className={`pct-chip ${pc ? "started" : ""}`}>{pc ? `${pc}% complete` : "0%"}</span>; })()}
+                        
                         {l.is_sample && <span className="chip mt-1">Sample</span>}
                         {(() => {
                           const cur = activeMod.lessons.findIndex((x) => x.id === next?.id);

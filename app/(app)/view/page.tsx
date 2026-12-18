@@ -81,7 +81,7 @@ async function VideoWatch({ id, back, sb, autoplay }: { id: string; back: string
   for (const x of allLib ?? []) { const e = sp.get(x.drive_id as string); const extra = `${x.topic ?? ""} ${x.blurb ?? ""} ${(x.keywords as string[] | string | null) ?? ""}`; if (e) e.text += ` ${extra}`; else sp.set(x.drive_id as string, { id: x.drive_id as string, title: x.title as string, channel: (x.channel as string | null) ?? null, tag: (x.module_code as string) ?? "", text: `${x.title} ${x.channel ?? ""} ${x.module_code ?? ""} ${extra}` }); }
   const searchItems = [...sp.values()];
   const desc = (v?.blurb as string | null) ?? `A class video for ${lesson?.title ? `the lesson “${lesson.title}”` : v?.topic ? `“${v.topic}”` : "this module"}${module ? ` in ${module}` : ""}. Watch it, then use the lesson notes, flashcards and practice questions to check what stayed.`;
-  return (<div className="md:grid md:grid-cols-[minmax(0,1fr)_340px] md:gap-6 md:items-start">
+  return (<div data-swipe-page className="md:grid md:grid-cols-[minmax(0,1fr)_340px] md:gap-6 md:items-start bg-paper min-h-dvh">
     <div className="space-y-3 min-w-0">
       <VideoSearch items={searchItems} back={back} />
       <div className="-mx-4 md:mx-0">

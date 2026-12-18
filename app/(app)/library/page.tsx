@@ -16,10 +16,10 @@ export default async function LibraryHome() {
   const list = (courses ?? []).filter((c) => isStaff || mine.has(c.id as string));
   const codes = (mods ?? []).filter((m) => list.some((c) => c.id === m.course_id) && m.code && m.status !== "archived").map((m) => m.code as string);
   const { data: li } = codes.length ? await sb.from("library_items").select("kind,drive_id,title,topic,module_code").in("module_code", codes) : { data: [] };
-  const [{ data: pr }, { data: tt }] = await Promise.all([sb.from("library_progress").select("module_code").eq("user_id", user.id), sb.from("library_totals").select("module_code,total").eq("user_id", user.id)]);
+  const [{ data: pr }, { data: tt }] = await Promise.all([sb.from("library_progress").select("module_code").eq("user_id", user.id).not("item_key", "like", "textbook-%").not("item_key", "like", "slides-bk-%"), sb.from("library_totals").select("module_code,total").eq("user_id", user.id)]);
   const doneBy = new Map<string, number>(); for (const r of pr ?? []) if (r.module_code) doneBy.set(r.module_code as string, (doneBy.get(r.module_code as string) ?? 0) + 1);
   const totBy = new Map((tt ?? []).map((r) => [r.module_code as string, r.total as number]));
-  const countBy = new Map<string, number>(); for (const e of li ?? []) countBy.set(e.module_code as string, (countBy.get(e.module_code as string) ?? 0) + 1);
+  const countBy = new Map<string, number>(); for (const e of li ?? []) if (e.kind !== "textbook") countBy.set(e.module_code as string, (countBy.get(e.module_code as string) ?? 0) + 1);
   // The saved total is exact (it is set when a module's library is opened); until then the number of listed items stands in for it.
   const totalOf = (code: string) => totBy.get(code) ?? countBy.get(code) ?? 0;
   const pct = (code: string) => { const t = totalOf(code); return t ? Math.min(100, Math.round(((doneBy.get(code) ?? 0) / t) * 100)) : 0; };
