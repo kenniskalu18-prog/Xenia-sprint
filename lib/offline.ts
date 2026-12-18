@@ -32,6 +32,16 @@ export async function getMeta(): Promise<OMeta | null> {
 async function setMeta(m: OMeta) { const db = await open(); const t = db.transaction("meta", "readwrite"); t.objectStore("meta").put(m, "meta"); await done(t); db.close(); }
 export async function clearOffline() { const db = await open(); const t = db.transaction([...STORES], "readwrite"); for (const s of STORES) t.objectStore(s).clear(); await done(t); db.close(); }
 
+/** Drop saved rows of lessons that no longer exist online. */
+async function prune(keep: Set<string>) {
+  const db = await open(); const t = db.transaction(["lessons", "sections", "questions", "cards", "diagrams"], "readwrite");
+  for (const st of ["lessons", "sections", "questions", "cards", "diagrams"] as const) {
+    const c = t.objectStore(st).openCursor();
+    c.onsuccess = () => { const cur = c.result; if (!cur) return; const v = cur.value as { id: string; lesson_id?: string }; if (!keep.has(st === "lessons" ? v.id : v.lesson_id ?? "")) cur.delete(); cur.continue(); };
+  }
+  await done(t); db.close();
+}
+
 export const loadQuestions = () => all<OQ>("questions");
 export const loadLessons = () => all<OLesson>("lessons");
 export const loadSections = () => all<OSection>("sections");
@@ -53,7 +63,8 @@ export async function syncOffline(onProgress?: (p: Progress) => void): Promise<O
   const per = 3, batches: string[][] = []; for (let i = 0; i < ids.length; i += per) batches.push(ids.slice(i, i + per));
   const counts = new Map<string, number>(); const images = new Set<string>();
   let bytes = 0;
-  try { await clearOffline(); } catch (e) { throw new Error(`storage: ${e instanceof Error ? e.message : String(e)}`); }
+  // Keep what is already saved: new rows are written over the old ones, and the old copy is only tidied once the whole download has worked.
+  try { await navigator.storage?.persist?.(); } catch { /* ignore */ }
   for (let b = 0; b < batches.length; b++) {
     onProgress?.({ phase: "Downloading lessons and questions", done: b, total: batches.length });
     let data: unknown = null, error: { message: string } | null = null;
@@ -80,6 +91,7 @@ export async function syncOffline(onProgress?: (p: Progress) => void): Promise<O
     lessons: ls.map((l) => ({ id: l.id as string, module_id: l.module_id as string, title: l.title as string, position: l.position as number, nq: counts.get(l.id as string) ?? 0 })),
   };
   await setMeta(meta);
+  try { await prune(new Set(ids)); } catch { /* ignore */ }
   // Pictures: fetching them once lets the service worker keep them for offline use.
   const list = [...images]; let k = 0; let got = 0;
   const worker = async () => { for (;;) { const i = k++; if (i >= list.length) return; try { await fetch(`/media/${list[i]}`); } catch { /* skip */ } got++; if (got % 10 === 0) onProgress?.({ phase: "Saving pictures", done: got, total: list.length }); } };
