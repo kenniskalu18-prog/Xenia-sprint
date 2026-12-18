@@ -10,6 +10,7 @@ import { UsagePing } from "@/components/UsagePing";
 import { ReminderRunner } from "@/components/ReminderRunner";
 import OfflineSync from "@/components/OfflineSync";
 import { AppTour } from "@/components/AppTour";
+import { StreakCelebration } from "@/components/StreakCelebration";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { profile, isStaff } = await requireUser();
@@ -20,6 +21,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <UsagePing />
       <OfflineSync />
       <AppTour userId={profile.id} fresh={Date.now() - new Date((profile as { created_at?: string }).created_at ?? 0).getTime() < 3 * 86400000} />
+      <StreakCelebration />
       <PushPrompt userId={profile.id} />
       <ReminderRunner userId={profile.id} />
       <Nav isStaff={isStaff} />
