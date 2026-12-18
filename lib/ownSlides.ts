@@ -656,7 +656,7 @@ export const OWN_DECKS: OwnDeck[] = [
   "title": "Surface and radiological anatomy of the lower limb",
   "sub": "What you can feel and what you see on the film",
   "sort": 5128
- }
+ },
  {
   "id": "own-ana203-epithelium-features-v3",
   "module": "ANA 203",
