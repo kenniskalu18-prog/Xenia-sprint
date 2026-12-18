@@ -4,9 +4,11 @@ import { Md } from "@/components/ui";
 import { Model3D } from "@/components/Model3D";
 import { sfx } from "@/lib/sfx";
 import { VideoFrame } from "@/components/VideoFrame";
-import { sectionCheckAction, setSectionDoneAction, saveChecksAction, type Checked } from "@/app/(app)/actions";
+import { sectionCheckAction, gradeXAction, setSectionDoneAction, saveChecksAction, type Checked } from "@/app/(app)/actions";
+import { XAnswer, OptText } from "@/components/XQuestion";
+import { isX, xInit, xReady, xAnswerText } from "@/lib/xq";
 
-export type SecQ = { id: string; stem: string; image?: string | null; kind?: string; options: { id: string; text: string }[] };
+export type SecQ = { id: string; stem: string; image?: string | null; kind?: string; qtype?: string; payload?: import("@/lib/xq").XPayload | null; time_limit?: number; options: { id: string; text: string }[] };
 export type Sec = { id: string; position: number; title: string; body: string; source: "slides" | "textbook" | "both"; textbook_ref: string; videos: { id: string; title: string; channel?: string }[]; slides?: { id: string; title: string; note?: string; kind?: "slides" | "textbook"; page?: number; x?: string; n?: string; r?: string }[]; summary: string; checks: string[]; more?: SecQ[]; models?: { key: string; focus?: string[]; caption?: string }[]; status?: string; questions: SecQ[] };
 
 export const SEC_COLORS = ["#1CB0F6", "#CE82FF", "#FF9600", "#FF4B4B", "#00B894", "#FF6FB5", "#4C6EF5", "#8E5BD9", "#F2B100", "#0FA3A3"];
@@ -41,18 +43,23 @@ export function Practice({ qs, extra = [], count = 20 }: { qs: SecQ[]; extra?: S
   const set = useMemo(() => { const sh = (a: SecQ[]) => [...a].sort(() => Math.random() - 0.5); const own = sh(qs).slice(0, count); const ids = new Set(own.map((x) => x.id)); return own.length >= count ? own : [...own, ...sh(extra).filter((x) => !ids.has(x.id))].slice(0, count); }, [qs, extra, count]);
   const [i, setI] = useState(0);
   const [chosen, setChosen] = useState<string | null>(null);
-  const [fb, setFb] = useState<Checked | null>(null);
+  const [fb, setFb] = useState<(Checked & { key?: unknown }) | null>(null);
   const [good, setGood] = useState(0);
   const [busy, setBusy] = useState(false);
   const [again, setAgain] = useState(0);
   const q = set[i];
+  const x = !!q && isX(q);
+  const [val, setVal] = useState<unknown>(null);
+  useEffect(() => { if (q) setVal(isX(q) ? xInit(q) : null); }, [q?.id, again]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!q) return (<div className="rounded-2xl bg-ok-soft border-2 border-ok p-4 text-center space-y-2">
     <div className="text-xl font-black text-ok-dark">{good} of {set.length} correct</div>
     <p className="text-sm font-bold text-ok-dark">Practice questions on this section do not cost hearts or change your XP.</p>
     <button className="btn" onClick={() => { setI(0); setGood(0); setChosen(null); setFb(null); setAgain((a) => a + 1); }}>Try again</button></div>);
+  const ready = x ? xReady(q, val) : !!chosen;
   const check = async () => {
-    if (!chosen || busy) return; setBusy(true);
-    const r = await sectionCheckAction(q.id, chosen); setBusy(false);
+    if (!ready || busy) return; setBusy(true);
+    if (x) { const g = await gradeXAction(q.id, val); setBusy(false); if (!g) { setI(i + 1); return; } setFb({ correct: g.correct, correct_option_id: g.option, explanation: g.explanation, key: g.key }); if (g.correct) { setGood((n) => n + 1); sfx.correct(); } else sfx.wrong(); return; }
+    const r = await sectionCheckAction(q.id, chosen!); setBusy(false);
     if (!r) { setI(i + 1); setChosen(null); return; }
     setFb(r); if (r.correct) { setGood((g) => g + 1); sfx.correct(); } else sfx.wrong();
   };
@@ -60,13 +67,13 @@ export function Practice({ qs, extra = [], count = 20 }: { qs: SecQ[]; extra?: S
     <div className="text-xs font-black uppercase tracking-widest text-muted flex items-center gap-2">Practice {i + 1} of {set.length}{q.kind === "clinical" && <span className="sec-chip !bg-bad-soft !text-bad-dark">Clinical</span>}</div>
     <div className="font-black text-lg leading-snug">{q.stem}</div>
     {q.image && <figure className="qfig"><img src={`/media/${q.image}`} alt="Diagram for this question." loading="lazy" /></figure>}
-    <div className="space-y-2">{q.options.map((o, k) => { const on = chosen === o.id; const right = fb && fb.correct_option_id === o.id; const wrong = fb && on && !fb.correct; return (
+    {x ? <XAnswer q={q} value={val} onChange={setVal} locked={!!fb} result={fb ? { correct: fb.correct, key: fb.key } : null} /> : <div className="space-y-2">{q.options.map((o, k) => { const on = chosen === o.id; const right = fb && fb.correct_option_id === o.id; const wrong = fb && on && !fb.correct; return (
       <label key={o.id} className={`flex items-center gap-3 rounded-2xl border-2 border-b-4 p-3 font-bold ${fb ? "cursor-default" : "cursor-pointer"} ${right ? "opt-ok" : wrong ? "opt-bad" : on ? "border-info bg-info-soft text-info-dark" : "border-line"}`}>
         <input type="radio" className="sr-only" name={`sp-${q.id}`} checked={on} disabled={!!fb} onChange={() => setChosen(o.id)} />
-        <span className="grid place-items-center size-6 rounded-md border-2 text-xs font-black border-line text-muted">{String.fromCharCode(65 + k)}</span><span className="flex-1">{o.text}</span></label>); })}</div>
-    {fb && <div className={`rounded-2xl p-3 text-sm font-bold ${fb.correct ? "fb-ok" : "fb-bad"}`}><b>{fb.correct ? "Correct!" : "Not quite."}</b> {fb.explanation}</div>}
+        <span className="grid place-items-center size-6 rounded-md border-2 text-xs font-black border-line text-muted">{String.fromCharCode(65 + k)}</span><OptText t={o.text} /></label>); })}</div>}
+    {fb && <div className={`rounded-2xl p-3 text-sm font-bold ${fb.correct ? "fb-ok" : "fb-bad"}`}><b>{fb.correct ? "Correct!" : "Not quite."}</b>{!fb.correct && x ? ` Answer: ${xAnswerText(q, fb.key)}.` : ""} {fb.explanation}</div>}
     {fb ? <button className="btn btn-theme w-full" onClick={() => { setI(i + 1); setChosen(null); setFb(null); }}>{i + 1 < set.length ? "Next" : "See result"}</button>
-      : <button className="btn btn-theme w-full" disabled={!chosen || busy} onClick={check}>{busy ? "Checking…" : "Check"}</button>}
+      : <button className="btn btn-theme w-full" disabled={!ready || busy} onClick={check}>{busy ? "Checking" : "Check"}</button>}
   </div>);
 }
 

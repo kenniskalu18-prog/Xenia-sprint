@@ -5,7 +5,7 @@ import { PdfCover } from "@/components/PdfCover";
 import { DiagramDeck, type DiagramGroup } from "@/components/DiagramDeck";
 
 export type LibItem = { key: string; kind: "slides" | "textbook" | "video"; title: string; id: string; topic: string; sort: number; where: string; blurb?: string; channel?: string; fallback?: string; x?: string; n?: string; r?: string; pages?: { label: string; page: number }[] };
-const TABS = [["slides", "Slides"], ["textbook", "Textbooks"], ["video", "Videos"], ["diagrams", "Diagrams"]] as const;
+const TABS = [["slides", "Slides"], ["textbook", "Textbooks"], ["video", "Videos"], ["diagrams", "Cards"]] as const;
 const href = (it: LibItem, code: string, page?: number) => `/view?k=${it.x ? "textbook" : it.kind}${it.x ? `&x=${encodeURIComponent(it.x)}&n=${encodeURIComponent(it.n ?? "")}${it.r ? `&r=${it.r}` : ""}` : ""}&id=${encodeURIComponent(it.id)}${page ? `&p=${page}` : ""}&b=${encodeURIComponent(`/library/${code}`)}`;
 
 const TONES = ["#7C3AED", "#0EA5E9", "#F59E0B", "#10B981", "#EF4444", "#EC4899"];
@@ -110,7 +110,7 @@ export function LibraryView({ items: all, code, diagrams = [] }: { items: LibIte
     <div className={`lib-sticky ${hide ? "away" : ""}`}>
       <div className="lib-tabs" role="tablist">{TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}<span>{counts[k]}</span></button>)}</div>
       <div className="relative">
-        <input ref={inputRef} className="input !pr-12 w-full" type="text" inputMode="search" enterKeyHint="search" autoComplete="off" placeholder={tab === "diagrams" ? "Search diagrams" : tab === "video" ? "Search videos" : tab === "textbook" ? "Search textbooks" : "Search slides"} value={q} onChange={(e) => setQ(e.target.value)} onFocus={() => { focused.current = true; }} onBlur={() => { focused.current = false; }} aria-label="Search the library" />
+        <input ref={inputRef} className="input !pr-12 w-full" type="text" inputMode="search" enterKeyHint="search" autoComplete="off" placeholder={tab === "diagrams" ? "Search cards" : tab === "video" ? "Search videos" : tab === "textbook" ? "Search textbooks" : "Search slides"} value={q} onChange={(e) => setQ(e.target.value)} onFocus={() => { focused.current = true; }} onBlur={() => { focused.current = false; }} aria-label="Search the library" />
         {q && <button type="button" aria-label="Clear search" onClick={() => { setQ(""); inputRef.current?.focus(); }} className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8 rounded-full bg-black/10 flex items-center justify-center text-ink"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" aria-hidden><path d="M5 5l14 14M19 5 5 19" /></svg></button>}
       </div>
     </div>

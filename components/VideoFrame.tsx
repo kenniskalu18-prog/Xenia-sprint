@@ -53,7 +53,9 @@ export function VideoFrame({ id, title, autoplay, flat, back, prev: prevProp, ne
   const nav = prev !== undefined || next !== undefined;
 
   const href = useCallback((to: string) => `/view?k=video&id=${to}&b=${encodeURIComponent(back ?? "/library")}&a=1`, [back]);
-  const go = useCallback((to: string) => { try { sessionStorage.setItem("vf", JSON.stringify({ full, rot })); } catch { /* ignore */ } router.replace(href(to)); }, [full, rot, router, href]);
+  const loaded = useRef(id);
+  // Switch inside the same player, straight from the tap, so the phone lets it play at once. The page then follows to show the new title.
+  const go = useCallback((to: string) => { try { pl.current?.loadVideoById?.(to); loaded.current = to; setState(3); setCur(0); } catch { /* ignore */ } router.replace(href(to)); }, [router, href]);
   const arm = useCallback(() => { clearTimeout(hideT.current); hideT.current = setTimeout(() => setShow(false), 3000); }, []);
   const reveal = useCallback(() => { setShow(true); arm(); }, [arm]);
 
@@ -62,7 +64,7 @@ export function VideoFrame({ id, title, autoplay, flat, back, prev: prevProp, ne
     loadApi().then(() => {
       if (dead || !host.current) return;
       pl.current = new window.YT.Player(host.current, {
-        videoId: id, width: "100%", height: "100%",
+        videoId: loaded.current, width: "100%", height: "100%",
         playerVars: { controls: 0, disablekb: 1, fs: 0, rel: 0, modestbranding: 1, playsinline: 1, iv_load_policy: 3, autoplay: autoplay ? 1 : 0, origin: window.location.origin },
         events: {
           onReady: (e: any) => { if (dead) return; setReady(true); setDur(e.target.getDuration?.() ?? 0); if (autoplay) { try { e.target.playVideo(); } catch { /* ignore */ } } },
@@ -72,7 +74,9 @@ export function VideoFrame({ id, title, autoplay, flat, back, prev: prevProp, ne
     });
     return () => { dead = true; clearTimeout(hideT.current); try { pl.current?.destroy?.(); } catch { /* ignore */ } pl.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
+  }, []);
+  // The address changed some other way (browser back, a link): load that video in the same player and play it.
+  useEffect(() => { if (ready && loaded.current !== id) { try { pl.current?.loadVideoById?.(id); } catch { /* ignore */ } loaded.current = id; setCur(0); } }, [id, ready]);
 
   // Controls hide a few seconds after play starts, and stay while paused.
   useEffect(() => { if (playing) arm(); else { clearTimeout(hideT.current); setShow(true); } }, [playing, arm]);

@@ -113,6 +113,13 @@ export async function sectionCheckAction(questionId: string, optionId: string): 
   const { data } = await sb.rpc("check_answer", { p_question: questionId, p_option: optionId });
   return (data as Checked | null) ?? null;
 }
+export type XGrade = { correct: boolean; key: unknown; explanation: string; option: string };
+/** Check an answer of one of the newer question styles (select all, true/false set, match, type, fill, order, sort). */
+export async function gradeXAction(questionId: string, response: unknown): Promise<XGrade | null> {
+  const sb = await supabaseServer();
+  const { data } = await sb.rpc("grade_x", { p_question: questionId, p_resp: response as never });
+  return (data as XGrade | null) ?? null;
+}
 export async function setSectionDoneAction(sectionId: string, done: boolean) {
   const sb = await supabaseServer();
   const { data: { user } } = await sb.auth.getUser();

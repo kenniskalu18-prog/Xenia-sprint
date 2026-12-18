@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { completeLessonAction, lessonPreviewAction, reportQuestionAction, quizStartAction, quizAnswerAction, quizTimeoutAction, quizFinishAction, type QuizState, type Answered } from "../../(app)/actions";
+import { completeLessonAction, lessonPreviewAction, reportQuestionAction, quizStartAction, quizAnswerAction, quizTimeoutAction, gradeXAction, quizFinishAction, type QuizState, type Answered } from "../../(app)/actions";
 import { UnlockScene } from "@/components/UnlockScene";
 import { sfx } from "@/lib/sfx";
 import { stopSpeaking } from "@/lib/voice";
@@ -13,9 +13,11 @@ import { Sections, type Sec } from "@/components/Sections";
 import { Model3D } from "@/components/Model3D";
 import { BadgeUnlock, type NewBadge } from "@/components/BadgeUnlock";
 import { themeFor } from "@/lib/theme";
+import { XAnswer, OptText } from "@/components/XQuestion";
+import { isX, xInit, xReady, xAnswerText, type XPayload } from "@/lib/xq";
 import { Countdown } from "@/components/HeartsPill";
 
-type Q = { id: string; stem: string; image?: string | null; kind?: string; time_limit?: number; model3d?: { key: string; focus?: string[] } | null; options: { id: string; text: string }[] };
+type Q = { id: string; stem: string; image?: string | null; kind?: string; qtype?: string; payload?: XPayload | null; time_limit?: number; model3d?: { key: string; focus?: string[] } | null; options: { id: string; text: string }[] };
 type Result = { question_id: string; chosen: string | null; is_correct: boolean; correct_option_id: string; explanation: string };
 type Out = { score: number; total: number; xp_awarded: number; results: Result[]; passed?: boolean; boss?: boolean; clinical?: boolean; unlocked?: { id: string; title: string } | null; xp_today?: number; xp_cap?: number; first_trial?: boolean; speed_xp?: number; streak_xp?: number };
 type Props = { lessonId: string; title: string; body: string; objectives: string[]; sourceRef: string | null; isSample: boolean; backHref: string; courseSlug: string | null; questions: Q[]; alreadyDone: boolean; hearts: number; nextIn: number; sections?: Sec[]; sectionsDone?: string[]; lockedBy?: string | null; saved: QuizState | null; lessonNo?: number; lessonTotal?: number; firstTrial?: boolean; ticks?: Record<string, boolean>; cards?: { id: string; front: string; back: string; image?: string | null }[] };
@@ -43,7 +45,8 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
   const [queue, setQueue] = useState<string[]>([]);
   const [opts, setOpts] = useState<Q["options"]>([]);
   const [chosen, setChosen] = useState<string | null>(null);
-  const [fb, setFb] = useState<Answered | null>(null);
+  const [fb, setFb] = useState<(Answered & { key?: unknown }) | null>(null);
+  const [val, setVal] = useState<unknown>(null);
   const [left, setLeft] = useState(15);
   const [toast, setToast] = useState<string | null>(null);
   const [timedOut, setTimedOut] = useState(false);
@@ -64,6 +67,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
   const busy = useRef(false);
   const cur = queue.length ? pool[queue[0]] : undefined;
   const limit = cur?.time_limit ?? 15;
+  useEffect(() => { if (cur) setVal(isX(cur) ? xInit(cur) : null); }, [cur?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const total = state?.total ?? 0;
   const correctN = state?.correct ?? 0;
   const answeredN = state ? Object.keys(state.status).length : 0;
@@ -169,7 +173,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
 
   const bar = (<>
     {toast && <div role="alert" className="fixed inset-x-0 bottom-28 z-50 flex justify-center px-6 pointer-events-none"><div className="rounded-2xl bg-black/60 backdrop-blur-sm text-white text-sm font-black text-center px-5 py-3 max-w-sm">{toast}</div></div>}
-    <header className="sticky top-0 z-10 bg-white">
+    <header className="sticky top-0 z-10 bg-paper border-b-2 border-line" style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}>
       <div className="max-w-2xl mx-auto flex items-center gap-4 px-4 h-16">
         <Link href={backHref} aria-label="Leave lesson" className="text-[#afafaf] hover:text-ink"><Icon name="close" size={28} /></Link>
         <div role="progressbar" aria-label="Lesson progress" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} className="flex-1 h-4 rounded-full bg-line overflow-hidden">
@@ -177,9 +181,12 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
         {lessonNo && lessonTotal ? <span className="lesson-no" aria-label={`Lesson ${lessonNo} of ${lessonTotal}`}>Lesson {lessonNo}<span className="of"> of {lessonTotal}</span></span> : null}
         <span className={`hearts-pill text-lg ${hit ? "shake" : ""}`} aria-label={`${hl} hearts left`}><Icon name="heart" size={28} />{hl}</span>
       </div>
+      {stage === "quiz" && cur && (<div className="max-w-2xl mx-auto flex items-center gap-3 px-4 pb-3 h-8" role="timer" aria-label={fb ? "Answered" : `${left} seconds left`}>
+        <div className="flex-1 h-2.5 rounded-full bg-line overflow-hidden"><div className={`h-full rounded-full ${left <= 5 && !fb ? "bg-bad" : "bar-theme"}`} style={{ width: fb ? "0%" : `${Math.max(0, (left / limit) * 100)}%`, transition: "width .25s linear" }} /></div>
+        <span className={`rounded-full px-2.5 py-0.5 text-sm font-black tabular-nums min-w-[3.4rem] text-center ${left <= 5 && !fb ? "bg-bad-soft text-bad-dark" : "bg-snow text-muted"}`}>{fb ? "Done" : `${left}s`}</span></div>)}
     </header></>);
   const footer = (children: React.ReactNode, tone = "") => (
-    <div className={`fixed bottom-0 inset-x-0 z-20 border-t-2 border-line bg-white ${tone}`}><div className="max-w-2xl mx-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))] flex gap-3 items-center">{children}</div></div>);
+    <div className={`fixed bottom-0 inset-x-0 z-20 border-t-2 border-line bg-paper ${tone}`}><div className="max-w-2xl mx-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))] flex gap-3 items-center">{children}</div></div>);
 
   /* ---------- READ ---------- */
   if (stage === "read") return (<div className="themed" style={themeFor(courseSlug)}>
@@ -206,14 +213,18 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
   /* ---------- QUIZ ---------- */
   if (stage === "quiz" && cur) {
     const q = cur;
+    const x = isX(q);
+    const ready = x ? xReady(q, val) : !!chosen;
     const doCheck = async () => {
-      if (!chosen || checking) return;
+      if (!ready || checking) return;
       setChecking(true); stopSpeaking();
-      const r = await quizAnswerAction(lessonId, q.id, chosen);
+      let pick = chosen; let key: unknown;
+      if (x) { const g = await gradeXAction(q.id, val); if (!g) { setChecking(false); setError("Could not check that answer."); return; } pick = g.option; key = g.key; }
+      const r = await quizAnswerAction(lessonId, q.id, pick!);
       setChecking(false);
       if (r.outOfHearts) { setHl(0); setStage("out"); return; }
       if (!r.data) { setError(r.error ?? "Could not check that answer."); return; }
-      setError(null); setFb(r.data); setState(r.data.state); streakStep(r.data.correct, q);
+      setError(null); setFb({ ...r.data, key }); setState(r.data.state); streakStep(r.data.correct, q);
       if (firstTrial && (r.data.xp ?? 0) > 0) { setPop({ xp: r.data.xp ?? 0, n: run.current.n, fast: false, streak: (r.data.streak_xp ?? 0) > 0 } as never); router.refresh(); }
       if (r.data.correct) sfx.correct(); else { sfx.wrong(); if (r.data.hearts != null) { setHl(r.data.hearts); setNx(r.data.next_in ?? 0); } setHit(true); setTimeout(() => setHit(false), 500); }
     };
@@ -224,32 +235,30 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
       setChecking(false);
       if (r.outOfHearts) { setHl(0); setStage("out"); return; }
       if (!r.data) { setError(r.error ?? "Could not record that."); return; }
-      setError(null); setTimedOut(true); setFb(r.data); setState(r.data.state); streakStep(false, q); sfx.wrong();
+      let key: unknown; if (x) { const g = await gradeXAction(q.id, xInit(q)); key = g?.key; }
+      setError(null); setTimedOut(true); setFb({ ...r.data, key }); setState(r.data.state); streakStep(false, q); sfx.wrong();
       if (r.data.hearts != null) { setHl(r.data.hearts); setNx(r.data.next_in ?? 0); } setHit(true); setTimeout(() => setHit(false), 500);
     };
-    expireRef.current = () => { if (fb || checking) return; if (chosen) doCheck(); else doTimeout(); };
+    expireRef.current = () => { if (fb || checking) return; if (ready) doCheck(); else doTimeout(); };
     const again = state?.status[q.id] === "bad" && !fb;
     const urgent = left <= 5;
     return (<div className="themed" style={themeFor(courseSlug)}>
       {bar}
       {pop && <div style={{ top: "calc(env(safe-area-inset-top, 0px) + 5rem)" }} className="fixed inset-x-0 z-30 flex justify-center pointer-events-none" role="status" aria-live="polite"><div className="xp-pop rounded-2xl border-2 border-gold bg-gold-soft text-gold-deep px-5 py-3 shadow-lg text-center"><div className="text-3xl font-black flex items-center justify-center gap-1"><Icon name="bolt" size={28} />+{pop.xp} XP</div><div className="text-xs font-black uppercase tracking-widest">{(pop as { streak?: boolean }).streak ? `${pop.n} in a row bonus` : "Correct answer"}</div></div></div>}
       <section className="max-w-2xl mx-auto px-4 pb-56 space-y-5 select-none" style={{ WebkitUserSelect: "none", WebkitTouchCallout: "none" }} aria-label="Practice quiz">
-        {!fb && <div className="flex items-center gap-3" role="timer" aria-label={`${left} seconds left`}>
-          <div className="flex-1 h-2.5 rounded-full bg-line overflow-hidden"><div className={`h-full rounded-full ${urgent ? "bg-bad" : "bar-theme"}`} style={{ width: `${Math.max(0, (left / limit) * 100)}%`, transition: "width .25s linear" }} /></div>
-          <span className={`font-black tabular-nums w-10 text-right ${urgent ? "text-bad" : "text-muted"}`}>{left}s</span></div>}
         <div className="flex items-center justify-between gap-3">
           <div className="text-xs font-black uppercase tracking-widest text-muted flex items-center gap-2">{correctN} of {total} correct{firstTrial && streakN >= 2 && <span className="sec-chip !bg-gold-soft !text-gold-deep">{streakN} in a row</span>}{q.kind === "clinical" && <span className="sec-chip !bg-bad-soft !text-bad-dark">Clinical</span>}{again && <span className="sec-chip !bg-gold-soft !text-gold-deep">Try again</span>}</div>
         </div>
         <h2 id={`q-${q.id}`} className="text-2xl leading-snug">{q.stem}</h2>
         {q.model3d && <Model3D key={q.id} modelKey={q.model3d.key} focus={q.model3d.focus} />}
         {q.image && <figure className="qfig"><img key={q.image} src={`/media/${q.image}`} alt="Diagram for this question." loading="eager" decoding="async" /></figure>}
-        <div role="radiogroup" aria-labelledby={`q-${q.id}`} className="space-y-3">
+        {x ? <XAnswer q={q} value={val} onChange={setVal} locked={!!fb} result={fb ? { correct: fb.correct, key: fb.key } : null} /> : <div role="radiogroup" aria-labelledby={`q-${q.id}`} className={opts.length === 2 && opts.every((o) => o.text === "True" || o.text === "False") ? "grid grid-cols-2 gap-3" : "space-y-3"}>
           {opts.map((o, oi) => { const on = chosen === o.id; const isRight = fb && fb.correct_option_id === o.id; const isWrong = fb && on && !fb.correct; return (
             <label key={o.id} className={`flex items-center gap-3 rounded-2xl border-2 border-b-4 p-4 font-bold ${fb ? "cursor-default" : "cursor-pointer active:translate-y-px"} ${isRight ? "opt-ok" : isWrong ? "opt-bad shake" : on ? "border-info bg-info-soft text-info-dark" : "border-line hover:bg-snow"}`}>
               <input type="radio" name={q.id} className="sr-only" checked={on} disabled={!!fb} onChange={() => setChosen(o.id)} />
               <span className={`grid place-items-center size-7 rounded-lg border-2 text-xs font-black ${isRight ? "border-ok bg-ok text-white" : isWrong ? "border-bad bg-bad text-white" : on ? "border-info bg-info text-white" : "border-line text-muted"}`} aria-hidden>{isRight ? "✓" : isWrong ? "✗" : String.fromCharCode(65 + oi)}</span>
-              <span className="flex-1">{o.text}</span></label>); })}
-        </div>
+              <OptText t={o.text} /></label>); })}
+        </div>}
         {error && <Notice kind="bad">{error}</Notice>}
       </section>
       {fb ? (
@@ -258,7 +267,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
             <div className="flex items-start gap-3">
               <span className={`grid place-items-center size-10 rounded-full text-white text-xl font-black shrink-0 ${fb.correct ? "bg-ok" : "bg-bad"}`} aria-hidden>{fb.correct ? "✓" : "✗"}</span>
               <div className="min-w-0"><div className="text-xl font-black">{fb.correct ? "Correct!" : timedOut ? "Time is up" : "Not quite"}</div>
-                {!fb.correct && <div className="text-sm font-black">Right answer: {q.options.find((o) => o.id === fb.correct_option_id)?.text}</div>}
+                {!fb.correct && <div className="text-sm font-black">Right answer: {x ? xAnswerText(q, fb.key) : q.options.find((o) => o.id === fb.correct_option_id)?.text}</div>}
                 {!fb.correct && hl > 0 && <div className="text-xs font-bold mt-0.5">You will see this question again before the end.</div>}
                 {!fb.correct && hl <= 0 && <div className="text-xs font-bold mt-0.5">Out of hearts. Your progress is saved, so you can pick up where you stopped.</div>}
                 {fb.explanation && <p className="text-sm font-bold mt-1 leading-snug">{fb.explanation}</p>}</div>
@@ -266,7 +275,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
             <button className={`btn w-full !min-h-14 !text-base ${fb.correct ? "btn-ok" : "btn-bad"}`} disabled={pending} onClick={next}>{pending ? "Finishing…" : !fb.correct && hl <= 0 ? "Continue" : queue.length > 1 || !fb.correct ? "Continue" : "Finish"}</button>
           </div>
         </div>)
-        : footer(<button className="btn btn-theme flex-1 !min-h-14 !text-base" disabled={!chosen || checking} onClick={doCheck}>{checking ? "Checking…" : "Check"}</button>)}
+        : footer(<button className="btn btn-theme flex-1 !min-h-14 !text-base" disabled={!ready || checking} onClick={doCheck}>{checking ? "Checking" : "Check"}</button>)}
     </div>);
   }
 

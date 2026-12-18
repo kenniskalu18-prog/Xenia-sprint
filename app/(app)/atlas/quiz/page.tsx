@@ -3,7 +3,7 @@ import { requireUser } from "@/lib/session";
 import { PartQuiz } from "./quiz";
 import type { SecQ } from "@/components/Sections";
 
-type SP = { part?: string; t?: string; lv?: string; ty?: string; n?: string };
+type SP = { part?: string; t?: string; lv?: string; ty?: string; n?: string; s?: string };
 const UUID = /^[0-9a-f-]{36}$/i;
 
 export default async function PartQuizPage({ searchParams }: { searchParams: Promise<SP> }) {
@@ -21,10 +21,11 @@ export default async function PartQuizPage({ searchParams }: { searchParams: Pro
     title = (names ?? []).length > 2 ? `${names![0].name} and ${names!.length - 1} more` : (names ?? []).map((x) => x.name).join(" and ") || "Quiz";
   } else {
     const key = (sp.part ?? "").toLowerCase().replace(/[^a-z0-9-]/g, "");
-    const { data } = key ? await sb.from("questions").select("id,stem,image,kind,question_options(id,text,position)").contains("parts", [key]).is("model3d", null).limit(60) : { data: [] };
-    qs = (data ?? []).map((q) => ({ id: q.id, stem: q.stem, image: q.image, kind: q.kind, options: [...(q.question_options ?? [])].sort((a, b) => a.position - b.position) }));
+    const { data } = key ? await sb.from("questions").select("id,stem,image,kind,qtype,payload,time_limit,question_options(id,text,position)").contains("parts", [key]).is("model3d", null).limit(60) : { data: [] };
+    qs = (data ?? []).map((q) => ({ id: q.id, stem: q.stem, image: q.image, kind: q.kind, qtype: q.qtype, payload: q.payload, options: [...(q.question_options ?? [])].sort((a, b) => a.position - b.position) }));
     title = `${key.replace(/-/g, " ") || "Part"} quiz`; count = 10;
   }
   if (qs.length === 0) return (<div className="space-y-4"><Link href="/atlas" className="text-sm font-black text-info">‹ Back to the Atlas</Link><p className="text-muted font-bold">No questions match yet.</p></div>);
-  return <PartQuiz qs={qs} count={count} title={title} />;
+  const secs = [0, 15, 20, 30, 45, 60].includes(Number(sp.s)) ? Number(sp.s) : 0;
+  return <PartQuiz qs={qs} count={count} title={title} timed={secs > 0} limit={secs || 20} />;
 }

@@ -85,7 +85,7 @@ async function VideoWatch({ id, back, sb, autoplay }: { id: string; back: string
     <div className="space-y-3 min-w-0">
       <VideoSearch items={searchItems} back={back} />
       <div className="-mx-4 md:mx-0">
-        <VideoFrame key={id} id={id} title={title} flat back={back} prev={prevId} next={nextId} autoplay={autoplay} />
+        <VideoFrame id={id} title={title} flat back={back} prev={prevId} next={nextId} autoplay={autoplay} />
       </div>
       <h1 className="text-lg font-bold leading-snug">{title}</h1>
       <details className="rounded-xl bg-snow px-3 py-2.5">
