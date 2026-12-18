@@ -16,10 +16,10 @@ export default async function BlitzPlay({ params, searchParams }: { params: Prom
   const o = sp.o === "map" ? "map" : "random";
   const n = Math.max(1, Math.min(100, Number(sp.n) || 20));
   const secs = Math.max(0, Math.min(120, Number(sp.s) || 0));
-  if (sp.resume === "1") return <PartQuiz qs={[]} count={0} title={`Blitz, ${code}`} leave={`/blitz/${encodeURIComponent(code)}`} saveKey={`blitz:${code}`} resume />;
+  if (sp.resume === "1") return <PartQuiz qs={[]} count={0} title={code === "all" ? "Blitz" : `Blitz, ${code}`} leave={code === "all" ? "/blitz" : `/blitz/${encodeURIComponent(code)}`} saveKey={`blitz:${code}`} resume />;
   const { data } = ids.length ? await sb.rpc("blitz_quiz", { p_lessons: ids, p_level: lv, p_type: ty, p_n: n, p_order: o }) : { data: [] };
   const qs = (data as SecQ[] | null) ?? [];
-  const back = `/blitz/${encodeURIComponent(code)}`;
+  const back = code === "all" ? "/blitz" : `/blitz/${encodeURIComponent(code)}`;
   if (qs.length === 0) return (<div className="space-y-4"><Link href={back} className="text-sm font-black text-info">‹ Back to Blitz</Link><p className="text-muted font-bold">No questions match yet.</p></div>);
-  return <PartQuiz qs={qs} count={qs.length} title={`Blitz, ${code}`} timed={secs > 0} limit={secs || 20} leave={back} ordered={o === "map"} saveKey={`blitz:${code}`} />;
+  return <PartQuiz qs={qs} count={qs.length} title={code === "all" ? "Blitz" : `Blitz, ${code}`} timed={secs > 0} limit={secs || 20} leave={back} ordered={o === "map"} saveKey={`blitz:${code}`} />;
 }

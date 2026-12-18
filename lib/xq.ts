@@ -9,7 +9,7 @@ export const isX = (q: { qtype?: string }) => !!q.qtype && q.qtype !== "mcq";
 export const X_PROMPT: Record<string, string> = {
   multi: "Select all that apply",
   tfset: "Mark each statement true or false",
-  match: "Match each item on the left with its pair",
+  match: "Match the pairs",
   type: "Type your answer",
   fill: "Fill in the blanks",
   order: "Put these in the correct order",

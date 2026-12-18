@@ -2,8 +2,9 @@
 import { Icon } from "@/components/Icons";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PdfCover } from "@/components/PdfCover";
-import { DiagramDeck, Flash, type DiagramGroup } from "@/components/DiagramDeck";
-import { Flashcards, type Card } from "@/components/Sections";
+import { DiagramDeck, type DiagramGroup } from "@/components/DiagramDeck";
+import { type Card } from "@/components/Sections";
+import { MixDeck } from "@/components/MixDeck";
 import { libraryFlashAction } from "@/app/(app)/actions";
 
 export type LibItem = { key: string; kind: "slides" | "textbook" | "video"; title: string; id: string; topic: string; sort: number; where: string; blurb?: string; channel?: string; fallback?: string; x?: string; n?: string; r?: string; pages?: { label: string; page: number }[] };
@@ -172,9 +173,8 @@ function CardsTab({ groups, q }: { groups: DiagramGroup[]; q: string }) {
           <span aria-hidden className="set-chev" style={{ rotate: isOpen ? "135deg" : "45deg", transition: "rotate .2s" }} />
         </button>
         {isOpen && <div className="space-y-3">
-          {mode !== "text" && g.cards.length > 0 && <Flash key={`d-${k}`} cards={g.cards} tone={tone} />}
           {busy && !fl && <p className="text-center text-sm font-bold text-muted py-4">Loading cards</p>}
-          {fl && fl.length > 0 && <Flashcards key={`f-${k}-${mode}`} cards={fl} />}
+          {(fl || !g.lessonId) && <MixDeck key={`m-${k}-${mode}`} diagrams={mode === "text" ? [] : g.cards} cards={fl ?? []} tone={tone} />}
         </div>}
       </section>);
     })}

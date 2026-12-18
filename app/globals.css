@@ -924,3 +924,6 @@ html[data-theme="dark"] .atlas-tabs, html[data-theme="black"] .atlas-tabs { back
 /* map bottom: fade the track backdrop itself into the page */
 .learn-bleed .track { padding-bottom: 72px; -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 150px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 150px), transparent); }
 .learn-bleed .track::after { display: none !important; }
+/* the answer sheet runs to the very bottom of the screen, under the home indicator */
+.fb.fixed::after, .fb.shrink-0::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 160px; background: inherit; pointer-events: none; }
+.fb.shrink-0 { position: relative; }

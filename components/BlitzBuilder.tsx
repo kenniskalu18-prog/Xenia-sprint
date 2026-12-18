@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/Icons";
 
-export type BlitzLesson = { id: string; title: string; position: number; kind: "lesson" | "clinical" | "boss"; easy: number; medium: number; hard: number; diagrams: number; clinical: number; total: number };
+export type BlitzLesson = { id: string; title: string; position: number; kind: "lesson" | "clinical" | "boss"; group?: string; groupTitle?: string; easy: number; medium: number; hard: number; diagrams: number; clinical: number; total: number };
 
 const LEVELS = [["mixed", "Mixed"], ["easy", "Easy"], ["medium", "Medium"], ["hard", "Hard"]] as const;
 const TYPES = [["all", "All"], ["diagrams", "Diagrams"], ["clinical", "Clinical"]] as const;
@@ -39,6 +39,9 @@ export function BlitzBuilder({ code, title, lessons }: { code: string; title: st
   const set = (f: (l: BlitzLesson) => boolean) => setSel(new Set(lessons.filter(f).map((l) => l.id)));
   const allOn = lessons.length > 0 && sel.size === lessons.length;
   const step = (d: number) => setN((v) => Math.max(5, Math.min(100, v + d)));
+  const groups = useMemo(() => { const m = new Map<string, { code: string; title: string; items: BlitzLesson[] }>(); for (const l of lessons) { const g = l.group ?? ""; if (!m.has(g)) m.set(g, { code: g, title: l.groupTitle ?? "", items: [] }); m.get(g)!.items.push(l); } return [...m.values()]; }, [lessons]);
+  const grouped = groups.length > 1 || !!groups[0]?.code;
+  const toggleGroup = (items: BlitzLesson[]) => setSel((s) => { const x = new Set(s); const all = items.every((l) => x.has(l.id)); for (const l of items) { if (all) x.delete(l.id); else x.add(l.id); } return x; });
   const go = () => start(() => router.push(`/blitz/${encodeURIComponent(code)}/play?l=${chosen.map((l) => l.id).join(",")}&lv=${level}&ty=${type}&n=${count}&o=${order}&s=${timed ? secs : 0}`));
   const kindLabel = (l: BlitzLesson) => (l.kind === "clinical" ? "Clinical level" : l.kind === "boss" ? "Final boss" : "");
 
@@ -53,18 +56,22 @@ export function BlitzBuilder({ code, title, lessons }: { code: string; title: st
     <section className="bz-card" aria-labelledby="bz-parts">
       <div className="bz-title"><span className="bz-num">1</span><h2 id="bz-parts">Parts of the map</h2></div>
       <div className="bz-chips" role="group" aria-label="Quick picks">
-        <button type="button" className={allOn ? "on" : ""} onClick={() => (allOn ? setSel(new Set()) : set(() => true))}>Whole map</button>
+        <button type="button" className={allOn ? "on" : ""} onClick={() => (allOn ? setSel(new Set()) : set(() => true))}>{grouped ? "Everything" : "Whole map"}</button>
         <button type="button" onClick={() => set((l) => l.kind === "lesson")}>Lessons only</button>
         <button type="button" onClick={() => set((l) => l.kind !== "lesson")}>Clinical and boss</button>
         <button type="button" onClick={() => setSel(new Set())}>Clear</button>
       </div>
-      <div className="bz-list">
-        {lessons.map((l, i) => (<button key={l.id} type="button" aria-pressed={sel.has(l.id)} className={`bz-row ${sel.has(l.id) ? "on" : ""} ${l.kind !== "lesson" ? "special" : ""}`} onClick={() => toggle(l.id)}>
+      {groups.map((g) => (<div key={g.code} className="bz-list">
+        {grouped && <button type="button" className="bz-row special" aria-pressed={g.items.every((l) => sel.has(l.id))} onClick={() => toggleGroup(g.items)}>
+          <span className="bz-tick" aria-hidden>{g.items.every((l) => sel.has(l.id)) ? "✓" : ""}</span>
+          <span className="bz-name"><b>{g.code}</b> {g.title}<em>Select the whole module</em></span>
+          <span className="bz-n">{g.items.reduce((a, l) => a + pick(l), 0)}</span></button>}
+        {g.items.map((l, i) => (<button key={l.id} type="button" aria-pressed={sel.has(l.id)} className={`bz-row ${sel.has(l.id) ? "on" : ""} ${l.kind !== "lesson" ? "special" : ""}`} onClick={() => toggle(l.id)}>
           <span className="bz-tick" aria-hidden>{sel.has(l.id) ? "✓" : ""}</span>
           <span className="bz-idx" aria-hidden>{i + 1}</span>
           <span className="bz-name">{l.title.replace(/^(Clinical Level|Final Boss):\s*/, "")}{kindLabel(l) && <em>{kindLabel(l)}</em>}</span>
           <span className="bz-n">{pick(l)}</span></button>))}
-      </div>
+      </div>))}
     </section>
 
     <section className="bz-card" aria-labelledby="bz-q">
