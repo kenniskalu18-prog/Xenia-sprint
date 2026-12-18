@@ -921,3 +921,6 @@ html[data-theme="dark"] .atlas-tabs, html[data-theme="black"] .atlas-tabs { back
 .book-cover b { font-size: 9.5px; line-height: 1.1; font-weight: 900; letter-spacing: .01em; color: #ffd84a; display: block; }
 .book-cover i { font-style: normal; font-size: 6.5px; line-height: 1.15; font-weight: 800; opacity: .85; display: block; margin-top: 2px; }
 .book-cover s { text-decoration: none; display: block; height: 3px; width: 28px; border-radius: 2px; background: #ffd84a; }
+/* map bottom: fade the track backdrop itself into the page */
+.learn-bleed .track { padding-bottom: 72px; -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 150px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 150px), transparent); }
+.learn-bleed .track::after { display: none !important; }
