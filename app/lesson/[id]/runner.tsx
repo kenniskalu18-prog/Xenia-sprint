@@ -14,7 +14,7 @@ import { Model3D } from "@/components/Model3D";
 import { BadgeUnlock, type NewBadge } from "@/components/BadgeUnlock";
 import { themeFor } from "@/lib/theme";
 import { XAnswer, OptText } from "@/components/XQuestion";
-import { isX, xInit, xReady, xAnswerText, type XPayload } from "@/lib/xq";
+import { isX, keepOrder, xInit, xReady, xAnswerText, type XPayload } from "@/lib/xq";
 import { Countdown } from "@/components/HeartsPill";
 
 type Q = { id: string; stem: string; image?: string | null; kind?: string; qtype?: string; payload?: XPayload | null; time_limit?: number; model3d?: { key: string; focus?: string[] } | null; options: { id: string; text: string }[] };
@@ -125,7 +125,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
     setState(r.state); setOut(null); setFb(null); setChosen(null); setReview(false);
     const qu = buildQueue(r.state);
     if (!qu.length) { finish(); return; }
-    setQueue(qu); setOpts(shuffle(pool[qu[0]].options));
+    setQueue(qu); setOpts(keepOrder(pool[qu[0]].options) ? pool[qu[0]].options : shuffle(pool[qu[0]].options));
     setStage(hl <= 0 ? "out" : "quiz"); window.scrollTo({ top: 0 });
   });
   // Draw the quiz in the background as soon as the checks are ticked, so Start opens at once.
@@ -137,7 +137,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
     setFb(null); setChosen(null); setTimedOut(false); setQueue(rest);
     if (hl <= 0) { setStage("out"); return; }
     if (!rest.length) { finish(); return; }
-    setOpts(shuffle(pool[rest[0]].options));
+    setOpts(keepOrder(pool[rest[0]].options) ? pool[rest[0]].options : shuffle(pool[rest[0]].options));
   };
   const [confirmOver, setConfirmOver] = useState(false);
   const [overMs, setOverMs] = useState(0);

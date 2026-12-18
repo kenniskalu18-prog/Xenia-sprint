@@ -74,3 +74,6 @@ export function xAnswerText(q: XQ, key: unknown): string {
     default: return "";
   }
 }
+
+/** Options that point at each other ("A and B only", "All of the above") must stay in the written order. */
+export const keepOrder = (opts: { text: string }[]) => opts.some((o) => /(all|none|both|neither) of (the )?(above|these|them)|^\s*[a-e]\s*(and|&|,)\s*[a-e]\b/i.test(o.text));

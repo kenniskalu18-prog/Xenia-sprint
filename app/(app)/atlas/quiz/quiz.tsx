@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { sectionCheckAction, gradeXAction } from "../../actions";
 import { XAnswer, OptText } from "@/components/XQuestion";
-import { isX, xInit, xReady, xAnswerText, timeFactor } from "@/lib/xq";
+import { isX, keepOrder, xInit, xReady, xAnswerText, timeFactor } from "@/lib/xq";
 import { Icon } from "@/components/Icons";
 import { Bee } from "@/components/Bee";
 import { sfx } from "@/lib/sfx";
@@ -15,7 +15,7 @@ const shuffle = <T,>(a: T[]): T[] => { const b = [...a]; for (let i = b.length -
 /** Practice quiz for the Atlas and Blitz. Same behaviour as the lesson quiz: timer, progress, Check, feedback sheet. No hearts, no XP. */
 export function PartQuiz({ qs, count, title = "Quiz", timed = true, limit = 20, leave = "/atlas", ordered = false }: { qs: SecQ[]; count: number; title?: string; timed?: boolean; limit?: number; leave?: string; ordered?: boolean }) {
   const [round, setRound] = useState(0);
-  const set = useMemo(() => (ordered ? qs : shuffle(qs)).slice(0, count).map((q) => ({ ...q, options: isX(q) ? q.options : shuffle(q.options) })), [qs, count, round, ordered]); // eslint-disable-line react-hooks/exhaustive-deps
+  const set = useMemo(() => (ordered ? qs : shuffle(qs)).slice(0, count).map((q) => ({ ...q, options: isX(q) || keepOrder(q.options) ? q.options : shuffle(q.options) })), [qs, count, round, ordered]); // eslint-disable-line react-hooks/exhaustive-deps
   const [i, setI] = useState(0);
   const [chosen, setChosen] = useState<string | null>(null);
   const [val, setVal] = useState<unknown>(null);
