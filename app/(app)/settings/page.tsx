@@ -6,6 +6,7 @@ import { signOut } from "../../(auth)/actions";
 import { Icon, type IconName } from "@/components/Icons";
 import { ThemePicker } from "@/components/ThemePicker";
 import { SoundSettings } from "@/components/SoundSettings";
+import { TourButton } from "@/components/AppTour";
 import { ResetAccount } from "@/components/ResetAccount";
 
 export const metadata = { title: "Settings" };
@@ -64,6 +65,7 @@ export default async function Settings() {
 
       <section className="set-group" aria-labelledby="s-support">
         <h2 id="s-support" className="set-h">Support</h2>
+        <div className="set-card"><TourButton /></div>
         <div className="set-card !p-0 overflow-hidden">
           <Row href="/offline" icon="library" title="Offline practice" hint="Blitz, flashcards and notes with data off" />
           <Row href="/help" icon="bulb" title="Help centre" hint="Answers about lessons, XP, hearts and badges" />
