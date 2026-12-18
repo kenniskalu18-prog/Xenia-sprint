@@ -79,7 +79,7 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
   for (const l of lessons ?? []) {
     const cards = (dc ?? []).filter((c) => c.lesson_id === l.id).map((c) => ({ id: c.id as string, title: c.title as string, labeled: c.labeled as string, unlabeled: c.unlabeled as string }));
     const f = fcm.get(l.id as string);
-    if (cards.length || f) diagrams.push({ lesson: l.title as string, sort: l.position as number, cards, lessonId: l.id as string, img: f?.with_img ?? 0, text: f?.no_img ?? 0 });
+    if (cards.length || f) diagrams.push({ lesson: l.title as string, sort: l.position as number, cards, lessonId: l.id as string, img: f?.with_img ?? 0, text: f?.no_img ?? 0, thumb: cards[0]?.labeled ? `/media/${cards[0].labeled}` : fb(l.thumb as string | null) });
   }
   return (<>
     <header><Link href="/library" className="text-sm font-black text-info">← Libraries</Link><h1 className="text-2xl font-black">{mod.code} library</h1><p className="text-sm font-semibold text-muted">{mod.title}</p></header>

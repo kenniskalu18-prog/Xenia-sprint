@@ -167,6 +167,7 @@ function CardsTab({ groups, q }: { groups: DiagramGroup[]; q: string }) {
       const fl = (g.lessonId ? cache[g.lessonId] : undefined)?.filter((c) => (mode === "images" ? !!c.image : mode === "text" ? !c.image : true));
       return (<section key={k} className="space-y-2">
         <button type="button" aria-expanded={isOpen} onClick={() => toggle(g)} className="w-full flex items-center gap-3 rounded-2xl border-2 border-line bg-paper p-3 text-left" style={{ borderLeft: `8px solid ${tone}` }}>
+          <span className="shrink-0 overflow-hidden rounded-xl bg-snow" style={{ width: 56, height: 56 }}>{g.thumb && /* eslint-disable-next-line @next/next/no-img-element */ <img src={g.thumb} alt="" width={56} height={56} loading="lazy" style={{ width: 56, height: 56, objectFit: "cover" }} />}</span>
           <span className="flex-1 min-w-0"><span className="block font-black leading-tight">{g.lesson}</span><span className="block text-xs font-semibold text-muted">{n(g)} card{n(g) === 1 ? "" : "s"}</span></span>
           <span aria-hidden className="set-chev" style={{ rotate: isOpen ? "135deg" : "45deg", transition: "rotate .2s" }} />
         </button>

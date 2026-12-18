@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 
 export type DiagramCard = { id: string; title: string; labeled: string; unlabeled: string };
-export type DiagramGroup = { lesson: string; sort: number; cards: DiagramCard[]; lessonId?: string; img?: number; text?: number };
+export type DiagramGroup = { lesson: string; sort: number; cards: DiagramCard[]; lessonId?: string; img?: number; text?: number; thumb?: string };
 
 const Arrow = ({ dir }: { dir: "l" | "r" }) => (<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={dir === "l" ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"} /></svg>);
 const Eye = ({ on }: { on: boolean }) => (<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" />{!on && <path d="M4 4l16 16" />}</svg>);
