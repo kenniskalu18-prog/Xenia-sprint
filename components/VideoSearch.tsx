@@ -32,10 +32,10 @@ export function VideoSearch({ items, back }: { items: VItem[]; back: string }) {
     }
     return out.sort((a, b) => b.s - a.s).slice(0, 12).map((o) => o.i);
   }, [q, items]);
-  return (<div ref={ref} className={`lib-sticky ${hide ? "away" : ""}`} style={{ marginInline: "-1rem", paddingInline: "1rem" }}>
+  return (<div ref={ref} className={`lib-sticky vs-bar ${hide ? "away" : ""}`} style={{ marginInline: "-1rem", paddingInline: "1rem" }}>
     <div className="relative">
       <svg className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
-      <input className="input !pl-10 !pr-12 w-full" type="text" inputMode="search" enterKeyHint="search" autoComplete="off" placeholder="Search videos" aria-label="Search videos" value={q}
+      <input className="input vs-in !pl-10 !pr-12 w-full" type="text" inputMode="search" enterKeyHint="search" autoComplete="off" placeholder="Search videos" aria-label="Search videos" value={q}
         onChange={(e) => { setQ(e.target.value); setOpen(true); }} onFocus={() => { focused.current = true; setOpen(true); }} onBlur={() => { focused.current = false; }} />
       {q && <button type="button" aria-label="Clear search" onClick={() => { setQ(""); setOpen(false); }} className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8 rounded-full bg-line flex items-center justify-center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" aria-hidden><path d="M5 5l14 14M19 5 5 19" /></svg></button>}
     </div>

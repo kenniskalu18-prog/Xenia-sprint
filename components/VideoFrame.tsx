@@ -43,6 +43,7 @@ export function VideoFrame({ id, title, autoplay, flat, back, prev: prevProp, ne
   const [rot, setRot] = useState(false);
   const [cc, setCc] = useState(false);
   const [rate, setRate] = useState(0);
+  const [poster, setPoster] = useState(true);
   const playing = state === 1 || state === 3;
   const [order, setOrder] = useState<string[] | null>(null);
   useEffect(() => { try { const o = JSON.parse(sessionStorage.getItem("vorder") ?? "null"); if (Array.isArray(o)) setOrder(o); } catch { /* ignore */ } }, []);
@@ -56,8 +57,7 @@ export function VideoFrame({ id, title, autoplay, flat, back, prev: prevProp, ne
   const loaded = useRef(id);
   // Switch inside the same player, straight from the tap, so the phone lets it play at once. The page then follows to show the new title.
   const go = useCallback((to: string) => { try { pl.current?.loadVideoById?.(to); loaded.current = to; setState(3); setCur(0); } catch { /* ignore */ } router.replace(href(to)); }, [router, href]);
-  const arm = useCallback(() => { clearTimeout(hideT.current); hideT.current = setTimeout(() => setShow(false), 3000); }, []);
-  const reveal = useCallback(() => { setShow(true); arm(); }, [arm]);
+  const reveal = useCallback(() => { clearTimeout(hideT.current); setShow(true); }, []);
 
   useEffect(() => {
     let dead = false;
@@ -78,8 +78,11 @@ export function VideoFrame({ id, title, autoplay, flat, back, prev: prevProp, ne
   // The address changed some other way (browser back, a link): load that video in the same player and play it.
   useEffect(() => { if (ready && loaded.current !== id) { try { pl.current?.loadVideoById?.(id); } catch { /* ignore */ } loaded.current = id; setCur(0); } }, [id, ready]);
 
-  // Controls hide a few seconds after play starts, and stay while paused.
-  useEffect(() => { if (playing) arm(); else { clearTimeout(hideT.current); setShow(true); } }, [playing, arm]);
+  // Controls clear away once when play starts, then only the viewer's taps show or hide them. They show whenever the video pauses.
+  const started = useRef(false);
+  useEffect(() => { clearTimeout(hideT.current); if (!playing) { setShow(true); return; } if (!started.current) { started.current = true; hideT.current = setTimeout(() => setShow(false), 1200); } }, [playing]);
+  useEffect(() => { started.current = false; setPoster(true); }, [id]);
+  useEffect(() => { if (state === 1) setPoster(false); }, [state]);
   // Keep the clock in step.
   useEffect(() => {
     if (!ready) return;
@@ -118,14 +121,15 @@ export function VideoFrame({ id, title, autoplay, flat, back, prev: prevProp, ne
 
   const btn = "grid place-items-center rounded-full bg-black/55 text-white active:scale-95 transition-transform";
   const box: React.CSSProperties | undefined = full ? (rot ? { position: "fixed", zIndex: 80, top: 0, left: "100vw", width: "100dvh", height: "100vw", transform: "rotate(90deg)", transformOrigin: "top left", background: "#000" } : { position: "fixed", zIndex: 80, inset: 0, background: "#000" }) : undefined;
-  const shown = show || !playing;
+  const shown = show;
   const pct = dur ? Math.min(100, ((drag ?? cur) / dur) * 100) : 0;
 
   return (<div className="space-y-1.5">
     {full && <div className="sec-vid" />}
     <div className={full ? "" : `sec-vid relative ${flat ? "!rounded-none" : ""}`} style={box} aria-label={title}>
       <div className="absolute inset-0 [&_iframe]:!w-full [&_iframe]:!h-full [&_iframe]:!object-contain pointer-events-none"><div ref={host} /></div>
-      <div className="absolute inset-0 z-10 select-none" onClick={() => { if (show && playing) { clearTimeout(hideT.current); setShow(false); } else reveal(); }}>
+      {poster && (/* eslint-disable-next-line @next/next/no-img-element */ <img src={`https://i.ytimg.com/vi/${id}/hqdefault.jpg`} alt="" className="absolute inset-0 z-[5] w-full h-full object-cover pointer-events-none" />)}
+      <div className="absolute inset-0 z-10 select-none" onClick={() => { clearTimeout(hideT.current); setShow((v) => !v); }}>
         <div className="absolute inset-0 transition-opacity duration-200 pointer-events-none" style={{ opacity: shown ? 1 : 0, background: "linear-gradient(to bottom,rgba(0,0,0,.55),rgba(0,0,0,.15) 35%,rgba(0,0,0,.15) 60%,rgba(0,0,0,.65))" }} />
         <div className="absolute inset-0 transition-opacity duration-200" style={{ opacity: shown ? 1 : 0, pointerEvents: shown ? "none" : "none" }}>
           {/* top row */}
