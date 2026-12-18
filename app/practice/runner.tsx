@@ -91,7 +91,7 @@ export function PracticeFlow({ questions, hearts, progress }: { questions: PQ[];
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-3">
           <div className="text-xs font-black uppercase tracking-widest text-muted whitespace-nowrap">Question {Math.min(asked + 1, ROUND)} of {ROUND}</div>
-          {idx > 0 && Object.keys(log).length > 0 && <button type="button" className="text-sm font-black text-info whitespace-nowrap shrink-0" onClick={() => setView(Math.max(0, idx - 1))}>Previous</button>}</div>
+        </div>
         <div className="flex items-center gap-2 flex-wrap">
           <span className="sec-chip !bg-ok-soft !text-ok-dark">{pr} of {ROUND} correct</span>
           <span className="text-xs font-black uppercase tracking-widest text-muted">Need {NEED} to earn a heart</span></div>
