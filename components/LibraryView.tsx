@@ -143,7 +143,7 @@ export function LibraryView({ items: all, code, diagrams = [] }: { items: LibIte
 
 
 type CardMode = "mixed" | "images" | "text";
-const MODES: [CardMode, string][] = [["mixed", "Mixed"], ["images", "With images"], ["text", "Without images"]];
+const MODES: [CardMode, string][] = [["mixed", "Mixed"], ["images", "Only images"], ["text", "Only text"]];
 /** Cards tab: diagram cards and every flashcard of the module, grouped by lesson, filtered by mixed, with images or without. */
 function CardsTab({ groups, q }: { groups: DiagramGroup[]; q: string }) {
   const [mode, setMode] = useState<CardMode>("mixed");
