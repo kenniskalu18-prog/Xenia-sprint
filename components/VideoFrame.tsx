@@ -44,6 +44,9 @@ export function VideoFrame({ id, title, autoplay, flat, back, prev: prevProp, ne
   const [cc, setCc] = useState(false);
   const [rate, setRate] = useState(0);
   const [poster, setPoster] = useState(true);
+  const [fx, setFx] = useState<{ side: number; n: number } | null>(null);
+  const [fast, setFast] = useState(false);
+  const tap = useRef({ t: 0, side: 0, seeking: false, timer: undefined as ReturnType<typeof setTimeout> | undefined, lp: undefined as ReturnType<typeof setTimeout> | undefined, held: false, fxT: undefined as ReturnType<typeof setTimeout> | undefined, n: 0 });
   const playing = state === 1 || state === 3;
   const [order, setOrder] = useState<string[] | null>(null);
   useEffect(() => { try { const o = JSON.parse(sessionStorage.getItem("vorder") ?? "null"); if (Array.isArray(o)) setOrder(o); } catch { /* ignore */ } }, []);
@@ -119,6 +122,35 @@ export function VideoFrame({ id, title, autoplay, flat, back, prev: prevProp, ne
   const openFull = () => { setRot(window.innerHeight > window.innerWidth); setFull(true); reveal(); };
   const closeFull = () => { setFull(false); setRot(false); reveal(); };
 
+  // Touch on the picture, anywhere that is not a button or the slider: one tap shows or hides the controls,
+  // a double tap on the left or right side jumps 10 seconds, and holding plays at 2x until you let go.
+  const onDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).closest("button,input")) return;
+    const k = tap.current; clearTimeout(k.lp); k.held = false;
+    k.lp = setTimeout(() => { k.held = true; clearTimeout(k.timer); try { pl.current?.setPlaybackRate(2); } catch { /* ignore */ } setFast(true); }, 450);
+  };
+  const onUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    const k = tap.current; clearTimeout(k.lp);
+    if (k.held) { k.held = false; setFast(false); try { pl.current?.setPlaybackRate(RATES[rate]); } catch { /* ignore */ } return; }
+    if ((e.target as HTMLElement).closest("button,input")) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const f = rot ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width;
+    const side = f < 0.35 ? -1 : f > 0.65 ? 1 : 0;
+    const now = Date.now();
+    if (side !== 0 && now - k.t < (k.seeking ? 600 : 300) && side === k.side) {
+      clearTimeout(k.timer); k.t = now; k.seeking = true;
+      k.n = k.seeking && fx && fx.side === side ? fx.n + 1 : 1;
+      seekBy(side * 10); setShow(false); clearTimeout(hideT.current);
+      setFx({ side, n: k.n }); clearTimeout(k.fxT); k.fxT = setTimeout(() => { setFx(null); k.seeking = false; }, 700);
+      return;
+    }
+    k.t = now; k.side = side; k.seeking = false;
+    clearTimeout(k.timer);
+    const flip = () => { clearTimeout(hideT.current); setShow((v) => !v); };
+    if (side === 0) flip(); else k.timer = setTimeout(flip, 300);
+  };
+  const onCancel = () => { const k = tap.current; clearTimeout(k.lp); if (k.held) { k.held = false; setFast(false); try { pl.current?.setPlaybackRate(RATES[rate]); } catch { /* ignore */ } } };
+
   const btn = "grid place-items-center rounded-full bg-black/55 text-white active:scale-95 transition-transform";
   const box: React.CSSProperties | undefined = full ? (rot ? { position: "fixed", zIndex: 80, top: 0, left: "100vw", width: "100dvh", height: "100vw", transform: "rotate(90deg)", transformOrigin: "top left", background: "#000" } : { position: "fixed", zIndex: 80, inset: 0, background: "#000" }) : undefined;
   const shown = show;
@@ -129,11 +161,11 @@ export function VideoFrame({ id, title, autoplay, flat, back, prev: prevProp, ne
     <div className={full ? "" : `sec-vid relative ${flat ? "!rounded-none" : ""}`} style={box} aria-label={title}>
       <div className="absolute inset-0 [&_iframe]:!w-full [&_iframe]:!h-full [&_iframe]:!object-contain pointer-events-none"><div ref={host} /></div>
       {poster && (/* eslint-disable-next-line @next/next/no-img-element */ <img src={`https://i.ytimg.com/vi/${id}/hqdefault.jpg`} alt="" className="absolute inset-0 z-[5] w-full h-full object-cover pointer-events-none" />)}
-      <div className="absolute inset-0 z-10 select-none" onClick={() => { clearTimeout(hideT.current); setShow((v) => !v); }}>
+      <div className="absolute inset-0 z-10 select-none" style={{ touchAction: "manipulation", WebkitTouchCallout: "none", WebkitUserSelect: "none" }} onPointerDown={onDown} onPointerUp={onUp} onPointerCancel={onCancel} onContextMenu={(e) => e.preventDefault()}>
         <div className="absolute inset-0 transition-opacity duration-200 pointer-events-none" style={{ opacity: shown ? 1 : 0, background: "linear-gradient(to bottom,rgba(0,0,0,.55),rgba(0,0,0,.15) 35%,rgba(0,0,0,.15) 60%,rgba(0,0,0,.65))" }} />
-        <div className="absolute inset-0 transition-opacity duration-200" style={{ opacity: shown ? 1 : 0, pointerEvents: shown ? "none" : "none" }}>
+        <div className={`absolute inset-0 transition-opacity duration-200 pointer-events-none ${shown ? "[&_button]:pointer-events-auto [&_input]:pointer-events-auto" : ""}`} style={{ opacity: shown ? 1 : 0 }}>
           {/* top row */}
-          <div className="absolute left-2 right-2 flex items-center justify-between" style={{ pointerEvents: shown ? "auto" : "none", top: full && !rot ? "calc(env(safe-area-inset-top,0px) + 14px)" : "8px", left: full && rot ? "calc(env(safe-area-inset-top,0px) + 12px)" : undefined }} onClick={(e) => e.stopPropagation()}>
+          <div className="absolute left-2 right-2 flex items-center justify-between" style={{ top: full && !rot ? "calc(env(safe-area-inset-top,0px) + 14px)" : "8px", left: full && rot ? "calc(env(safe-area-inset-top,0px) + 12px)" : undefined }}>
             {full ? <button type="button" aria-label="Exit full screen" onClick={closeFull} className={`${btn} w-9 h-9`}><Ic d={P.back} /></button>
               : back ? <button type="button" aria-label="Back" onClick={() => router.push(back)} onPointerEnter={() => router.prefetch(back)} className={`${btn} w-9 h-9`}><Ic d={P.back} /></button> : <span />}
             <div className="flex items-center gap-2">
@@ -143,13 +175,13 @@ export function VideoFrame({ id, title, autoplay, flat, back, prev: prevProp, ne
             </div>
           </div>
           {/* centre row */}
-          <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 flex items-center justify-center gap-8" style={{ pointerEvents: shown ? "auto" : "none" }} onClick={(e) => e.stopPropagation()}>
+          <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 flex items-center justify-center gap-8" >
             {nav && <button type="button" aria-label="Previous video" onClick={doPrev} className={`${btn} w-11 h-11`}><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M6 5h2.5v14H6zM20 5v14L9.5 12z" /></svg></button>}
             <button type="button" aria-label={playing ? "Pause" : "Play"} onClick={toggle} className={`${btn} w-16 h-16`}>{playing ? <svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M6 4h4v16H6zM14 4h4v16h-4z" /></svg> : <svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M7 4v16l13-8z" /></svg>}</button>
             {nav && <button type="button" aria-label="Next video" disabled={!next} onClick={() => next && go(next)} className={`${btn} w-11 h-11 disabled:opacity-35`}><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M15.5 5H18v14h-2.5zM4 5v14l10.5-7z" /></svg></button>}
           </div>
           {/* bottom row */}
-          <div className="absolute left-3 right-2 bottom-1.5 flex items-center gap-2 text-white" style={{ pointerEvents: shown ? "auto" : "none", bottom: full && !rot ? "calc(env(safe-area-inset-bottom,0px) + 6px)" : undefined }} onClick={(e) => e.stopPropagation()}>
+          <div className="absolute left-3 right-2 bottom-1.5 flex items-center gap-2 text-white" style={{ bottom: full && !rot ? "calc(env(safe-area-inset-bottom,0px) + 6px)" : undefined }}>
             <span className="text-xs font-bold tabular-nums w-[5.2rem] shrink-0">{tm(drag ?? cur)} / {tm(dur)}</span>
             <input type="range" min={0} max={Math.max(1, Math.floor(dur))} step={1} value={Math.floor(drag ?? cur)} aria-label="Seek" className="vf-seek flex-1 min-w-0" style={{ ["--p" as string]: `${pct}%` }}
               onChange={(e) => { setDrag(Number(e.target.value)); clearTimeout(hideT.current); }}
@@ -158,6 +190,8 @@ export function VideoFrame({ id, title, autoplay, flat, back, prev: prevProp, ne
             <button type="button" aria-label={full ? "Exit full screen" : "Full screen"} onClick={full ? closeFull : openFull} className={`${btn} w-9 h-9 shrink-0`}><Ic d={full ? P.exit : P.full} /></button>
           </div>
         </div>
+        {fx && <div className="absolute inset-y-0 w-1/3 grid place-items-center pointer-events-none" style={{ [fx.side < 0 ? "left" : "right"]: 0 }}><span className="rounded-full bg-black/60 text-white text-sm font-black px-4 py-2">{fx.side < 0 ? "-" : "+"}{fx.n * 10}s</span></div>}
+        {fast && <div className="absolute top-3 inset-x-0 flex justify-center pointer-events-none"><span className="rounded-full bg-black/60 text-white text-xs font-black px-3 py-1.5">2x</span></div>}
       </div>
     </div>
   </div>);
