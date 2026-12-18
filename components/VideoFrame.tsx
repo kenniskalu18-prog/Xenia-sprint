@@ -139,13 +139,27 @@ export function VideoFrame({ id, title, autoplay, flat, back, prev: prevProp, ne
 
   // Touch on the picture, anywhere that is not a button or the slider: one tap shows or hides the controls,
   // a double tap on the left or right side jumps 10 seconds, and holding plays at 2x until you let go.
+  // Drag the video down to close it and go back to where you came from.
+  const sw0 = useRef<{ x: number; y: number; t: number } | null>(null);
+  const [sw, setSw] = useState(0); const [swDrag, setSwDrag] = useState(false);
+  const canSwipe = back !== undefined && !full;
+  const leave = useCallback(() => { if (back) router.push(back); else router.back(); }, [back, router]);
+  const onMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const s0 = sw0.current; if (!s0 || !canSwipe) return;
+    const dy = e.clientY - s0.y, dx = Math.abs(e.clientX - s0.x);
+    if (Math.abs(dy) > 12 || dx > 12) clearTimeout(tap.current.lp);
+    if (dy > 12 && dy > dx * 1.2) { setSwDrag(true); setSw(dy); }
+  };
   const onDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest("button,input")) return;
+    sw0.current = { x: e.clientX, y: e.clientY, t: Date.now() };
     const k = tap.current; clearTimeout(k.lp); k.held = false;
     k.lp = setTimeout(() => { k.held = true; clearTimeout(k.timer); try { pl.current?.setPlaybackRate(2); } catch { /* ignore */ } setFast(true); }, 450);
   };
   const onUp = (e: React.PointerEvent<HTMLDivElement>) => {
     const k = tap.current; clearTimeout(k.lp);
+    const s0 = sw0.current; sw0.current = null;
+    if (s0 && canSwipe) { const dy = e.clientY - s0.y, dx = Math.abs(e.clientX - s0.x); setSwDrag(false); if (dy > 110 && dy > dx * 1.5) { setSw(window.innerHeight); setTimeout(leave, 160); return; } if (dy > 12) { setSw(0); return; } setSw(0); }
     if (k.held) { k.held = false; setFast(false); try { pl.current?.setPlaybackRate(RATES[rate]); } catch { /* ignore */ } return; }
     if ((e.target as HTMLElement).closest("button,input")) return;
     const r = e.currentTarget.getBoundingClientRect();
@@ -164,19 +178,19 @@ export function VideoFrame({ id, title, autoplay, flat, back, prev: prevProp, ne
     const flip = () => { clearTimeout(hideT.current); setShow((v) => !v); };
     if (side === 0) flip(); else k.timer = setTimeout(flip, 300);
   };
-  const onCancel = () => { const k = tap.current; clearTimeout(k.lp); if (k.held) { k.held = false; setFast(false); try { pl.current?.setPlaybackRate(RATES[rate]); } catch { /* ignore */ } } };
+  const onCancel = () => { sw0.current = null; setSw(0); setSwDrag(false); const k = tap.current; clearTimeout(k.lp); if (k.held) { k.held = false; setFast(false); try { pl.current?.setPlaybackRate(RATES[rate]); } catch { /* ignore */ } } };
 
   const btn = "grid place-items-center rounded-full bg-black/55 text-white active:scale-95 transition-transform";
   const box: React.CSSProperties | undefined = full ? (rot ? { position: "fixed", zIndex: 80, top: 0, left: "100vw", width: "100dvh", height: "100vw", transform: "rotate(90deg)", transformOrigin: "top left", background: "#000" } : { position: "fixed", zIndex: 80, inset: 0, background: "#000" }) : undefined;
   const shown = show;
   const pct = dur ? Math.min(100, ((drag ?? cur) / dur) * 100) : 0;
 
-  return (<div className="space-y-1.5">
+  return (<div className="space-y-1.5" style={sw ? { transform: `translateY(${sw}px)`, opacity: Math.max(0.35, 1 - sw / 500), transition: swDrag ? "none" : "transform .16s ease-out, opacity .16s" } : undefined}>
     {full && <div className="sec-vid" />}
     <div className={full ? "" : `sec-vid relative ${flat ? "!rounded-none" : ""}`} style={box} aria-label={title}>
       <div className="absolute inset-0 [&_iframe]:!w-full [&_iframe]:!h-full [&_iframe]:!object-contain pointer-events-none"><div ref={host} /></div>
       {poster && (/* eslint-disable-next-line @next/next/no-img-element */ <img src={`https://i.ytimg.com/vi/${id}/hqdefault.jpg`} alt="" className="absolute inset-0 z-[5] w-full h-full object-cover pointer-events-none" />)}
-      <div className="absolute inset-0 z-10 select-none" style={{ touchAction: "manipulation", WebkitTouchCallout: "none", WebkitUserSelect: "none" }} onPointerDown={onDown} onPointerUp={onUp} onPointerCancel={onCancel} onContextMenu={(e) => e.preventDefault()}>
+      <div className="absolute inset-0 z-10 select-none" style={{ touchAction: canSwipe ? "none" : "manipulation", WebkitTouchCallout: "none", WebkitUserSelect: "none" }} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onCancel} onContextMenu={(e) => e.preventDefault()}>
         <div className="absolute inset-0 transition-opacity duration-200 pointer-events-none" style={{ opacity: shown ? 1 : 0, background: "linear-gradient(to bottom,rgba(0,0,0,.55),rgba(0,0,0,.15) 35%,rgba(0,0,0,.15) 60%,rgba(0,0,0,.65))" }} />
         <div className={`absolute inset-0 transition-opacity duration-200 pointer-events-none ${shown ? "[&_button]:pointer-events-auto [&_input]:pointer-events-auto" : ""}`} style={{ opacity: shown ? 1 : 0 }}>
           {/* top row */}

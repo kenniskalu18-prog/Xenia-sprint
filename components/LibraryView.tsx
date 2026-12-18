@@ -19,7 +19,7 @@ function BookCover({ it }: { it: LibItem }) {
   return (<span className="lib-thumb book" style={{ width: "100%", height: "100%", background: "#F2F2F5", color: "#9a9aa6", display: "grid", placeItems: "center" }}><Icon name="book" size={30} /></span>);
 }
 function TopicPic({ it }: { it: LibItem }) {
-  const srcs = [it.fallback, it.kind === "video" ? `https://i.ytimg.com/vi/${it.id}/mqdefault.jpg` : `/api/thumb/${it.id}`].filter(Boolean) as string[];
+  const srcs = (it.kind === "video" ? [`https://i.ytimg.com/vi/${it.id}/mqdefault.jpg`, it.fallback] : [it.fallback, `/api/thumb/${it.id}`]).filter(Boolean) as string[];
   const [i, setI] = useState(0);
   // eslint-disable-next-line @next/next/no-img-element
   return <span className="shrink-0 overflow-hidden rounded-xl bg-snow" style={{ width: 56, height: 56 }}>{i < srcs.length && <img src={srcs[i]} alt="" width={56} height={56} loading="lazy" referrerPolicy="no-referrer" onError={() => setI(i + 1)} style={{ width: 56, height: 56, objectFit: "cover" }} />}</span>;
