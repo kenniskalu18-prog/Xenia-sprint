@@ -22,7 +22,10 @@ const P = {
 };
 const Ic = ({ d, s = 20, fill }: { d: string; s?: number; fill?: boolean }) => <svg width={s} height={s} viewBox="0 0 24 24" fill={fill ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>;
 const tm = (n: number) => { n = Math.max(0, Math.floor(n || 0)); const h = Math.floor(n / 3600), m = Math.floor((n % 3600) / 60), s = n % 60; return h ? `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}` : `${m}:${String(s).padStart(2, "0")}`; };
-const RATES = [1, 1.25, 1.5, 2, 0.75];
+const RATES = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+/** Where this learner stopped in a video, kept on the device so the video carries on from there. */
+const savedAt = (v: string) => { try { const n = Number(localStorage.getItem(`vpos:${v}`)); return n > 5 ? n : 0; } catch { return 0; } };
+const keepAt = (v: string, t: number) => { try { if (t > 5) localStorage.setItem(`vpos:${v}`, String(Math.floor(t))); } catch { /* ignore */ } };
 
 /**
  * YouTube player that never leaves the app. The player's own bar is off; the app draws the controls so they behave like a video site:
@@ -43,7 +46,8 @@ export function VideoFrame({ id, title, autoplay, flat, back, prev: prevProp, ne
   const [full, setFull] = useState(false);
   const [rot, setRot] = useState(false);
   const [cc, setCc] = useState(false);
-  const [rate, setRate] = useState(0);
+  const [rate, setRate] = useState(2);
+  const [speedOpen, setSpeedOpen] = useState(false);
   const [poster, setPoster] = useState(true);
   const [fx, setFx] = useState<{ side: number; n: number } | null>(null);
   const [fast, setFast] = useState(false);
@@ -60,7 +64,7 @@ export function VideoFrame({ id, title, autoplay, flat, back, prev: prevProp, ne
   const href = useCallback((to: string) => `/view?k=video&id=${to}&b=${encodeURIComponent(back ?? "/library")}&a=1`, [back]);
   const loaded = useRef(id);
   // Switch inside the same player, straight from the tap, so the phone lets it play at once. The page then follows to show the new title.
-  const go = useCallback((to: string) => { try { pl.current?.loadVideoById?.(to); loaded.current = to; setState(3); setCur(0); } catch { /* ignore */ } router.replace(href(to)); }, [router, href]);
+  const go = useCallback((to: string) => { try { pl.current?.loadVideoById?.({ videoId: to, startSeconds: savedAt(to) }); loaded.current = to; setState(3); setCur(0); } catch { /* ignore */ } router.replace(href(to)); }, [router, href]);
   const reveal = useCallback(() => { clearTimeout(hideT.current); setShow(true); }, []);
 
   useEffect(() => {
@@ -71,7 +75,7 @@ export function VideoFrame({ id, title, autoplay, flat, back, prev: prevProp, ne
         videoId: loaded.current, width: "100%", height: "100%",
         playerVars: { controls: 0, disablekb: 1, fs: 0, rel: 0, modestbranding: 1, playsinline: 1, iv_load_policy: 3, autoplay: autoplay ? 1 : 0, origin: window.location.origin },
         events: {
-          onReady: (e: any) => { if (dead) return; setReady(true); setDur(e.target.getDuration?.() ?? 0); if (autoplay) { try { e.target.playVideo(); } catch { /* ignore */ } } },
+          onReady: (e: any) => { if (dead) return; setReady(true); setDur(e.target.getDuration?.() ?? 0); { const sv = savedAt(loaded.current); const d = e.target.getDuration?.() ?? 0; if (sv && (!d || sv < d - 8)) { try { e.target.seekTo(sv, true); setCur(sv); } catch { /* ignore */ } } } if (autoplay) { try { e.target.playVideo(); } catch { /* ignore */ } } },
           onStateChange: (e: any) => { setState(e.data); if (e.data === 1) { setDur(e.target.getDuration?.() ?? 0); } },
         },
       });
@@ -80,7 +84,7 @@ export function VideoFrame({ id, title, autoplay, flat, back, prev: prevProp, ne
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   // The address changed some other way (browser back, a link): load that video in the same player and play it.
-  useEffect(() => { if (ready && loaded.current !== id) { try { pl.current?.loadVideoById?.(id); } catch { /* ignore */ } loaded.current = id; setCur(0); } }, [id, ready]);
+  useEffect(() => { if (ready && loaded.current !== id) { try { pl.current?.loadVideoById?.({ videoId: id, startSeconds: savedAt(id) }); } catch { /* ignore */ } loaded.current = id; setCur(0); } }, [id, ready]);
 
   // Controls clear away once when play starts, then only the viewer's taps show or hide them. They show whenever the video pauses.
   const started = useRef(false);
@@ -90,9 +94,17 @@ export function VideoFrame({ id, title, autoplay, flat, back, prev: prevProp, ne
   // Keep the clock in step.
   useEffect(() => {
     if (!ready) return;
-    const t = setInterval(() => { try { const p = pl.current; if (p?.getCurrentTime && drag === null) { setCur(p.getCurrentTime()); const d = p.getDuration(); if (d) setDur(d); } } catch { /* ignore */ } }, 400);
+    const t = setInterval(() => { try { const p = pl.current; if (p?.getCurrentTime && drag === null) { const t = p.getCurrentTime(); setCur(t); const d = p.getDuration(); if (d) setDur(d); if (p.getPlayerState?.() === 1) keepAt(loaded.current, d && t > d - 8 ? 0 : t); } } catch { /* ignore */ } }, 400);
     return () => clearInterval(t);
   }, [ready, drag]);
+  // Leaving the app or the page saves the spot at once; a finished video starts over next time.
+  useEffect(() => {
+    const save = () => { try { const p = pl.current; const t = p?.getCurrentTime?.(); const d = p?.getDuration?.(); if (t > 5) { if (d && t > d - 8) localStorage.removeItem(`vpos:${loaded.current}`); else keepAt(loaded.current, t); } } catch { /* ignore */ } };
+    const vis = () => { if (document.visibilityState === "hidden") save(); };
+    document.addEventListener("visibilitychange", vis); window.addEventListener("pagehide", save);
+    return () => { document.removeEventListener("visibilitychange", vis); window.removeEventListener("pagehide", save); save(); };
+  }, []);
+  useEffect(() => { if (state === 0) { try { localStorage.removeItem(`vpos:${loaded.current}`); } catch { /* ignore */ } } }, [state]);
   // Finishing a video ticks it off in the library.
   useEffect(() => { if (state !== 0) return; const m = /^\/library\/([^/?#]+)/.exec(back ?? ""); void setLibraryDoneAction(`video-${id}`, m ? decodeURIComponent(m[1]) : null, true); }, [state, id, back]);
   // Play on to the next video in the library order.
@@ -121,7 +133,7 @@ export function VideoFrame({ id, title, autoplay, flat, back, prev: prevProp, ne
   const seekBy = (d: number) => { const p = pl.current; if (!p) return; const t = Math.max(0, Math.min(dur || 1e9, p.getCurrentTime() + d)); p.seekTo(t, true); setCur(t); reveal(); };
   const doPrev = () => { if (cur > 3 || !prev) { pl.current?.seekTo(0, true); setCur(0); reveal(); } else go(prev); };
   const toggleCc = () => { const p = pl.current; try { if (cc) p.unloadModule("captions"); else p.loadModule("captions"); } catch { /* ignore */ } setCc(!cc); reveal(); };
-  const cycleRate = () => { const n = (rate + 1) % RATES.length; try { pl.current?.setPlaybackRate(RATES[n]); } catch { /* ignore */ } setRate(n); reveal(); };
+  const pickRate = (n: number) => { try { pl.current?.setPlaybackRate(RATES[n]); } catch { /* ignore */ } setRate(n); setSpeedOpen(false); reveal(); };
   const openFull = () => { setRot(window.innerHeight > window.innerWidth); setFull(true); reveal(); };
   const closeFull = () => { setFull(false); setRot(false); reveal(); };
 
@@ -172,7 +184,7 @@ export function VideoFrame({ id, title, autoplay, flat, back, prev: prevProp, ne
             {full ? <button type="button" aria-label="Exit full screen" onClick={closeFull} className={`${btn} w-9 h-9`}><Ic d={P.back} /></button>
               : back ? <button type="button" aria-label="Back" onClick={() => router.push(back)} onPointerEnter={() => router.prefetch(back)} className={`${btn} w-9 h-9`}><Ic d={P.back} /></button> : <span />}
             <div className="flex items-center gap-2">
-              <button type="button" aria-label="Playback speed" onClick={cycleRate} className={`${btn} h-9 min-w-9 px-2 text-xs font-black`}>{RATES[rate]}x</button>
+              <button type="button" aria-label="Playback speed" aria-haspopup="dialog" onClick={() => { setSpeedOpen(true); clearTimeout(hideT.current); }} className={`${btn} h-9 min-w-9 px-2 text-xs font-black`}>{RATES[rate]}x</button>
               <button type="button" aria-label="Captions" aria-pressed={cc} onClick={toggleCc} className={`${btn} w-9 h-9`} style={cc ? { background: "#fff", color: "#000" } : undefined}><Ic d={P.cc} s={18} /></button>
               {full && <button type="button" aria-label="Rotate" onClick={() => { setRot((r) => !r); reveal(); }} className={`${btn} w-9 h-9`}><Ic d={P.rot} /></button>}
             </div>
@@ -193,6 +205,13 @@ export function VideoFrame({ id, title, autoplay, flat, back, prev: prevProp, ne
             <button type="button" aria-label={full ? "Exit full screen" : "Full screen"} onClick={full ? closeFull : openFull} className={`${btn} w-9 h-9 shrink-0`}><Ic d={full ? P.exit : P.full} /></button>
           </div>
         </div>
+        {speedOpen && <>
+          <button type="button" aria-label="Close speed menu" onClick={() => setSpeedOpen(false)} className="absolute inset-0 z-20 bg-black/50 pointer-events-auto" />
+          <div role="dialog" aria-label="Playback speed" className="absolute inset-x-0 bottom-0 z-30 rounded-t-2xl bg-paper text-ink pointer-events-auto" style={{ paddingBottom: "calc(env(safe-area-inset-bottom,0px) + 8px)" }}>
+            <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-line" />
+            <p className="px-4 pt-2 pb-1 text-xs font-black text-muted">Playback speed</p>
+            <div className="grid grid-cols-4 gap-2 p-3 pt-1">{RATES.map((r, n) => <button key={r} type="button" onClick={() => pickRate(n)} className="rounded-xl border-2 py-2 text-sm font-black" style={n === rate ? { borderColor: "var(--color-info)", color: "var(--color-info)" } : { borderColor: "var(--color-line)" }}>{r === 1 ? "1x" : `${r}x`}</button>)}</div>
+          </div></>}
         {fx && <div className="absolute inset-y-0 w-1/3 grid place-items-center pointer-events-none" style={{ [fx.side < 0 ? "left" : "right"]: 0 }}><span className="rounded-full bg-black/60 text-white text-sm font-black px-4 py-2">{fx.side < 0 ? "-" : "+"}{fx.n * 10}s</span></div>}
         {fast && <div className="absolute top-3 inset-x-0 flex justify-center pointer-events-none"><span className="rounded-full bg-black/60 text-white text-xs font-black px-3 py-1.5">2x</span></div>}
       </div>
