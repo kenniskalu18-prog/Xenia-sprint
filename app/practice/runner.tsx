@@ -5,6 +5,7 @@ import { practiceAnswerAction, type PracticeResult } from "../(app)/actions";
 import { sfx } from "@/lib/sfx";
 import { Bee } from "@/components/Bee";
 import { Icon } from "@/components/Icons";
+import { OptText } from "@/components/XQuestion";
 
 export type PQ = { id: string; stem: string; image?: string | null; options: { id: string; text: string }[] };
 const NEED = 7;
@@ -72,13 +73,13 @@ export function PracticeFlow({ questions, hearts, progress }: { questions: PQ[];
     const vq = questions[view]; const e = log[vq.id];
     const back = () => setView(view + 1 >= idx ? null : view + 1);
     return (<div className="themed">{bar}
-      <section className="max-w-2xl mx-auto px-4 pb-56 space-y-5" aria-label="Review earlier question">
+      <section className="max-w-2xl mx-auto px-4 pt-6 pb-56 space-y-5" aria-label="Review earlier question">
         <div className="text-xs font-black uppercase tracking-widest text-muted">Reviewing an earlier question</div>
         <h2 className="text-2xl leading-snug">{vq.stem}</h2>
         {vq.image && <figure className="qfig"><img src={`/media/${vq.image}`} alt="Diagram for this question." /></figure>}
         <div className="space-y-3">{vq.options.map((o, k) => { const right = e?.fb.correct_option_id === o.id; const wrong = e?.chosen === o.id && !e.fb.correct; return (
           <div key={o.id} className={`flex items-center gap-3 rounded-2xl border-2 border-b-4 p-4 font-bold ${right ? "opt-ok" : wrong ? "opt-bad" : "border-line"}`}>
-            <span className={`grid place-items-center size-7 rounded-lg border-2 text-xs font-black ${right ? "border-ok bg-ok text-white" : wrong ? "border-bad bg-bad text-white" : "border-line text-muted"}`}>{right ? "✓" : wrong ? "✗" : String.fromCharCode(65 + k)}</span><span className="flex-1">{o.text}</span></div>); })}</div>
+            <span className={`grid place-items-center size-7 rounded-lg border-2 text-xs font-black ${right ? "border-ok bg-ok text-white" : wrong ? "border-bad bg-bad text-white" : "border-line text-muted"}`}>{right ? "✓" : wrong ? "✗" : String.fromCharCode(65 + k)}</span><OptText t={o.text} /></div>); })}</div>
         {e?.fb.explanation && <div className={`rounded-2xl p-3 text-sm font-bold ${e.fb.correct ? "fb-ok" : "fb-bad"}`}><b>{e.fb.correct ? "Correct!" : "Not quite."}</b> {e.fb.explanation}</div>}
       </section>
       {footer(<>{view > 0 && <button className="btn flex-1 !min-h-14" onClick={() => setView(view - 1)}>Previous</button>}<button className="btn btn-theme flex-1 !min-h-14" onClick={back}>{view + 1 >= idx ? "Back to current question" : "Next"}</button></>)}
@@ -86,10 +87,19 @@ export function PracticeFlow({ questions, hearts, progress }: { questions: PQ[];
   }
 
   return (<div className="themed">{bar}
-    <section className="max-w-2xl mx-auto px-4 pb-56 space-y-5" aria-label="Practice">
-      <div className="flex items-center justify-between gap-3"><div className="text-xs font-black uppercase tracking-widest text-muted">Question {Math.min(asked + 1, ROUND)} of {ROUND} · {pr} correct, need {NEED}</div>
-        {idx > 0 && Object.keys(log).length > 0 && <button type="button" className="text-sm font-black text-info" onClick={() => setView(Math.max(0, idx - 1))}>‹ Previous</button>}</div>
-      {!fb && <div className={`text-sm font-black ${left <= 3 ? "text-bad" : "text-muted"}`} aria-live="off">{left}s left</div>}
+    <section className="max-w-2xl mx-auto px-4 pt-6 pb-56 space-y-5" aria-label="Practice">
+      <div className="space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <div className="text-xs font-black uppercase tracking-widest text-muted whitespace-nowrap">Question {Math.min(asked + 1, ROUND)} of {ROUND}</div>
+          {idx > 0 && Object.keys(log).length > 0 && <button type="button" className="text-sm font-black text-info whitespace-nowrap shrink-0" onClick={() => setView(Math.max(0, idx - 1))}>Previous</button>}</div>
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="sec-chip !bg-ok-soft !text-ok-dark">{pr} of {ROUND} correct</span>
+          <span className="text-xs font-black uppercase tracking-widest text-muted">Need {NEED} to earn a heart</span></div>
+        <div className="flex items-center gap-3" aria-hidden={!!fb}>
+          <div role="progressbar" aria-label="Time left" aria-valuenow={left} aria-valuemin={0} aria-valuemax={SECS} className="flex-1 h-2.5 rounded-full bg-line overflow-hidden">
+            <div className={`h-full rounded-full ${left <= 3 ? "bg-bad" : "bg-info"}`} style={{ width: fb ? "0%" : `${(left / SECS) * 100}%`, transition: "width 1s linear" }} /></div>
+          <span className={`text-sm font-black tabular-nums w-10 text-right ${left <= 3 && !fb ? "text-bad" : "text-muted"}`}>{fb ? "" : `${left}s`}</span></div>
+      </div>
       <h2 className="text-2xl leading-snug">{q.stem}</h2>
       {q.image && <figure className="qfig"><img key={q.image} src={`/media/${q.image}`} alt="Diagram for this question." loading="eager" decoding="async" /></figure>}
       <div role="radiogroup" className="space-y-3">
@@ -97,7 +107,7 @@ export function PracticeFlow({ questions, hearts, progress }: { questions: PQ[];
           <label key={o.id} className={`flex items-center gap-3 rounded-2xl border-2 border-b-4 p-4 font-bold ${fb ? "cursor-default" : "cursor-pointer active:translate-y-px"} ${isRight ? "opt-ok" : isWrong ? "opt-bad shake" : on ? "border-info bg-info-soft text-info-dark" : "border-line"}`}>
             <input type="radio" name={q.id} className="sr-only" checked={on} disabled={!!fb} onChange={() => setChosen(o.id)} />
             <span className={`grid place-items-center size-7 rounded-lg border-2 text-xs font-black ${isRight ? "border-ok bg-ok text-white" : isWrong ? "border-bad bg-bad text-white" : on ? "border-info bg-info text-white" : "border-line text-muted"}`} aria-hidden>{isRight ? "✓" : isWrong ? "✗" : String.fromCharCode(65 + k)}</span>
-            <span className="flex-1">{o.text}</span></label>); })}
+            <OptText t={o.text} /></label>); })}
       </div>
     </section>
     {fb ? <div className={`fb fixed bottom-0 inset-x-0 z-20 ${fb.correct ? "fb-ok" : "fb-bad"}`} role="status"><div className="max-w-2xl mx-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-3">

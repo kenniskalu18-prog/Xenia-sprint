@@ -13,7 +13,7 @@ import { Sections, type Sec } from "@/components/Sections";
 import { Model3D } from "@/components/Model3D";
 import { BadgeUnlock, type NewBadge } from "@/components/BadgeUnlock";
 import { themeFor } from "@/lib/theme";
-import { XAnswer, OptText } from "@/components/XQuestion";
+import { XAnswer, OptText, AnsText } from "@/components/XQuestion";
 import { isX, keepOrder, xInit, xReady, xAnswerText, type XPayload } from "@/lib/xq";
 import { Countdown } from "@/components/HeartsPill";
 
@@ -246,7 +246,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
     return (<div className="themed" style={themeFor(courseSlug)}>
       {bar}
       {pop && <div style={{ top: "calc(env(safe-area-inset-top, 0px) + 5rem)" }} className="fixed inset-x-0 z-30 flex justify-center pointer-events-none" role="status" aria-live="polite"><div className="xp-pop rounded-2xl border-2 border-gold bg-gold-soft text-gold-deep px-5 py-3 shadow-lg text-center"><div className="text-3xl font-black flex items-center justify-center gap-1"><Icon name="bolt" size={28} />+{pop.xp} XP</div><div className="text-xs font-black uppercase tracking-widest">{(pop as { streak?: boolean }).streak ? `${pop.n} in a row bonus` : "Correct answer"}</div></div></div>}
-      <section className="max-w-2xl mx-auto px-4 pb-56 space-y-5 select-none" style={{ WebkitUserSelect: "none", WebkitTouchCallout: "none" }} aria-label="Practice quiz">
+      <section className="max-w-2xl mx-auto px-4 pt-6 pb-56 space-y-5 select-none" style={{ WebkitUserSelect: "none", WebkitTouchCallout: "none" }} aria-label="Practice quiz">
         <div className="flex items-center justify-between gap-3">
           <div className="text-xs font-black uppercase tracking-widest text-muted flex items-center gap-2">{correctN} of {total} correct{firstTrial && streakN >= 3 && <span className="sec-chip !bg-gold-soft !text-gold-deep">{streakN} in a row</span>}{q.kind === "clinical" && <span className="sec-chip !bg-bad-soft !text-bad-dark">Clinical</span>}{again && <span className="sec-chip !bg-gold-soft !text-gold-deep">Try again</span>}</div>
         </div>
@@ -268,7 +268,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
             <div className="flex items-start gap-3">
               <span className={`grid place-items-center size-10 rounded-full text-white text-xl font-black shrink-0 ${fb.correct ? "bg-ok" : "bg-bad"}`} aria-hidden>{fb.correct ? "✓" : "✗"}</span>
               <div className="min-w-0"><div className="text-xl font-black">{fb.correct ? "Correct!" : timedOut ? "Time is up" : "Not quite"}</div>
-                {!fb.correct && <div className="text-sm font-black">Right answer: {x ? xAnswerText(q, fb.key) : q.options.find((o) => o.id === fb.correct_option_id)?.text}</div>}
+                {!fb.correct && <div className="text-sm font-black">Right answer: {x ? xAnswerText(q, fb.key) : <AnsText t={q.options.find((o) => o.id === fb.correct_option_id)?.text} />}</div>}
                 {!fb.correct && hl > 0 && <div className="text-xs font-bold mt-0.5">You will see this question again before the end.</div>}
                 {!fb.correct && hl <= 0 && <div className="text-xs font-bold mt-0.5">Out of hearts. Your progress is saved, so you can pick up where you stopped.</div>}
                 {fb.explanation && <p className="text-sm font-bold mt-1 leading-snug">{fb.explanation}</p>}</div>

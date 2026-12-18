@@ -115,3 +115,9 @@ export function OptText({ t }: { t: string }) {
   if (t.startsWith("img:")) /* eslint-disable-next-line @next/next/no-img-element */ return <img src={`/media/${t.slice(4)}`} alt="Option" className="w-full max-h-40 object-contain rounded-xl bg-white" loading="eager" decoding="async" />;
   return <span className="flex-1">{t}</span>;
 }
+
+/** The right answer in words; a picture option is shown as a small picture. */
+export function AnsText({ t }: { t?: string }) {
+  if (t?.startsWith("img:")) /* eslint-disable-next-line @next/next/no-img-element */ return <img src={`/media/${t.slice(4)}`} alt="Correct diagram" className="mt-1 h-24 w-auto max-w-full object-contain rounded-lg bg-white" />;
+  return <>{t}</>;
+}
