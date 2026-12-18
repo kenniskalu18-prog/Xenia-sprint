@@ -13,7 +13,7 @@ const GENERIC_BOOK = /^vishram singh:/i;
  * and decks that fit no section of the lesson are dropped. Textbook pages are attached only when the topic names this section.
  */
 export function studyFor(code: string | undefined, lessonTitle: string, titles: string[], i: number, stored: Study[], blocked: Set<string>): Study[] {
-  const keep = stored.filter((y) => !blocked.has(y.id) && !DEAD_TITLE.test(y.title) && !GENERIC_BOOK.test(y.title));
+  const keep = stored.filter((y) => !blocked.has(y.id) && !DEAD_TITLE.test(y.title) && !GENERIC_BOOK.test(y.title) && !(y.kind === "textbook" && y.x && !y.r));
   if (stored.some((y) => y.curated)) return keep;
   const bks = code ? BOOKS[code] ?? [] : [];
   const decks = OWN_DECKS.filter((o) => o.module === code && OWN_KEY[o.topic]?.test(lessonTitle));
@@ -25,7 +25,7 @@ export function studyFor(code: string | undefined, lessonTitle: string, titles: 
     .filter((y) => { const { b, bs } = best(y); return bs === 0 ? i === 0 : b === i; });
   const here = keep.filter((y) => y.kind !== "textbook" && !mine.some((m) => m.id === y.id)).filter((y) => { const { b, bs } = best(y); return bs > 0 && b === i; });
   const near = (t: string) => { const w = [...stems(t)]; return w.length > 0 && overlap(t, lessonTitle) / w.length >= 0.5; };
-  const pages = bks.filter((bk) => !blocked.has(bk.id)).flatMap((bk) => Object.entries(BOOK_WORDS).filter(([t]) => OWN_KEY[t]?.test(title) || (near(t) && orphan(OWN_KEY[t] ?? /^$/))).map(([t, w]) => ({ id: bk.id, title: `${t}: ${bk.name}`, kind: "textbook", note: pageText(BOOK_PAGES[bk.id]?.[t]) ? `${pageText(BOOK_PAGES[bk.id]?.[t])} of ${bk.name}` : `Textbook pages from ${bk.name}`, x: w.join(","), n: bk.name, r: BOOK_PAGES[bk.id]?.[t]?.join("-") })));
+  const pages = bks.filter((bk) => !blocked.has(bk.id)).flatMap((bk) => Object.entries(BOOK_WORDS).filter(([t]) => !!BOOK_PAGES[bk.id]?.[t]).filter(([t]) => OWN_KEY[t]?.test(title) || (near(t) && orphan(OWN_KEY[t] ?? /^$/))).map(([t, w]) => ({ id: bk.id, title: `${t}: ${bk.name}`, kind: "textbook", note: pageText(BOOK_PAGES[bk.id]?.[t]) ? `${pageText(BOOK_PAGES[bk.id]?.[t])} of ${bk.name}` : `Textbook pages from ${bk.name}`, x: w.join(","), n: bk.name, r: BOOK_PAGES[bk.id]?.[t]?.join("-") })));
   const books = keep.filter((y) => y.kind === "textbook" && best(y).bs > 0 && best(y).b === i);
   return [...mine, ...here, ...pages, ...books];
 }

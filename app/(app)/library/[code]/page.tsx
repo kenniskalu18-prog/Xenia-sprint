@@ -64,7 +64,7 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
   // Textbook pages on each topic, found by searching the class textbook, shown beside the slides.
   for (const [bi, bk] of (BOOKS[code] ?? []).entries()) for (const [topic, words] of Object.entries(BOOK_WORDS)) {
     const re = OWN_KEY[topic]; const home = re ? [...(lessons ?? [])].find((l) => re.test(l.title as string) && (!/bone/i.test(l.title as string) || /bone|clavicle|scapula|humer/.test(re.source))) : undefined;
-    if (!home) continue;
+    if (!home || !BOOK_PAGES[bk.id]?.[topic]) continue;
     map.set(`slides-bk-${bi}-${topic}`, { key: `slides-bk-${bi}-${topic}`, kind: "slides", title: `${topic}: ${bk.name}`, id: bk.id, topic: home.title as string, sort: (home.position as number) + 0.9 + bi * 0.01, where: "", blurb: pageText(BOOK_PAGES[bk.id]?.[topic]) ? `${pageText(BOOK_PAGES[bk.id]?.[topic])} of ${bk.name}` : `Textbook pages from ${bk.name}`, x: words.join(","), n: bk.name, r: BOOK_PAGES[bk.id]?.[topic]?.join("-") });
   }
   for (const [k, v] of [...map]) if (DEAD_TITLE.test(v.title)) map.delete(k);
