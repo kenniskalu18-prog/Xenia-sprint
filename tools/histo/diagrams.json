@@ -206,5 +206,765 @@
   "labeled": "hl-microvillus",
   "unlabeled": "hu-microvillus",
   "position": 26
+ },
+ {
+  "lesson": 10,
+  "slug": "four-tissues",
+  "title": "The four basic tissues",
+  "labeled": "hl-four-tissues",
+  "unlabeled": "hu-four-tissues",
+  "position": 27
+ },
+ {
+  "lesson": 10,
+  "slug": "hierarchy",
+  "title": "From cell to organism",
+  "labeled": "hl-hierarchy",
+  "unlabeled": "hu-hierarchy",
+  "position": 28
+ },
+ {
+  "lesson": 10,
+  "slug": "section-planes",
+  "title": "How a tube looks when cut in different planes",
+  "labeled": "hl-section-planes",
+  "unlabeled": "hu-section-planes",
+  "position": 29
+ },
+ {
+  "lesson": 10,
+  "slug": "stains",
+  "title": "H and E staining",
+  "labeled": "hl-stains",
+  "unlabeled": "hu-stains",
+  "position": 30
+ },
+ {
+  "lesson": 10,
+  "slug": "germ-layers",
+  "title": "Origin of the basic tissues",
+  "labeled": "hl-germ-layers",
+  "unlabeled": "hu-germ-layers",
+  "position": 31
+ },
+ {
+  "lesson": 20,
+  "slug": "generalised-cell",
+  "title": "A generalised animal cell",
+  "labeled": "hl-generalised-cell",
+  "unlabeled": "hu-generalised-cell",
+  "position": 32
+ },
+ {
+  "lesson": 20,
+  "slug": "cytoplasm-parts",
+  "title": "Parts of the cytoplasm",
+  "labeled": "hl-cytoplasm-parts",
+  "unlabeled": "hu-cytoplasm-parts",
+  "position": 33
+ },
+ {
+  "lesson": 20,
+  "slug": "cell-cycle",
+  "title": "The cell cycle",
+  "labeled": "hl-cell-cycle",
+  "unlabeled": "hu-cell-cycle",
+  "position": 34
+ },
+ {
+  "lesson": 20,
+  "slug": "membranous-vs-not",
+  "title": "Membrane-bound and non-membranous organelles",
+  "labeled": "hl-membranous-vs-not",
+  "unlabeled": "hu-membranous-vs-not",
+  "position": 35
+ },
+ {
+  "lesson": 20,
+  "slug": "cell-size",
+  "title": "Relative sizes in histology",
+  "labeled": "hl-cell-size",
+  "unlabeled": "hu-cell-size",
+  "position": 36
+ },
+ {
+  "lesson": 30,
+  "slug": "three-filaments",
+  "title": "The three cytoskeletal filaments",
+  "labeled": "hl-three-filaments",
+  "unlabeled": "hu-three-filaments",
+  "position": 37
+ },
+ {
+  "lesson": 30,
+  "slug": "microtubule",
+  "title": "Structure of a microtubule",
+  "labeled": "hl-microtubule",
+  "unlabeled": "hu-microtubule",
+  "position": 38
+ },
+ {
+  "lesson": 30,
+  "slug": "centrosome",
+  "title": "Centrosome and centrioles",
+  "labeled": "hl-centrosome",
+  "unlabeled": "hu-centrosome",
+  "position": 39
+ },
+ {
+  "lesson": 30,
+  "slug": "cilium-section",
+  "title": "Cilium: 9 + 2 pattern",
+  "labeled": "hl-cilium-section",
+  "unlabeled": "hu-cilium-section",
+  "position": 40
+ },
+ {
+  "lesson": 30,
+  "slug": "microvillus-core",
+  "title": "Microvillus with its actin core",
+  "labeled": "hl-microvillus-core",
+  "unlabeled": "hu-microvillus-core",
+  "position": 41
+ },
+ {
+  "lesson": 40,
+  "slug": "ribosome-subunits",
+  "title": "A ribosome and its subunits",
+  "labeled": "hl-ribosome-subunits",
+  "unlabeled": "hu-ribosome-subunits",
+  "position": 42
+ },
+ {
+  "lesson": 40,
+  "slug": "rer",
+  "title": "Rough endoplasmic reticulum",
+  "labeled": "hl-rer",
+  "unlabeled": "hu-rer",
+  "position": 43
+ },
+ {
+  "lesson": 40,
+  "slug": "ser",
+  "title": "Smooth endoplasmic reticulum",
+  "labeled": "hl-ser",
+  "unlabeled": "hu-ser",
+  "position": 44
+ },
+ {
+  "lesson": 40,
+  "slug": "golgi-faces",
+  "title": "Golgi apparatus: two faces",
+  "labeled": "hl-golgi-faces",
+  "unlabeled": "hu-golgi-faces",
+  "position": 45
+ },
+ {
+  "lesson": 40,
+  "slug": "secretory-pathway",
+  "title": "The secretory pathway",
+  "labeled": "hl-secretory-pathway",
+  "unlabeled": "hu-secretory-pathway",
+  "position": 46
+ },
+ {
+  "lesson": 50,
+  "slug": "mitochondrion",
+  "title": "Structure of a mitochondrion",
+  "labeled": "hl-mitochondrion",
+  "unlabeled": "hu-mitochondrion",
+  "position": 47
+ },
+ {
+  "lesson": 50,
+  "slug": "atp-flow",
+  "title": "Mitochondria make ATP",
+  "labeled": "hl-atp-flow",
+  "unlabeled": "hu-atp-flow",
+  "position": 48
+ },
+ {
+  "lesson": 50,
+  "slug": "lysosome-fusion",
+  "title": "How a lysosome digests",
+  "labeled": "hl-lysosome-fusion",
+  "unlabeled": "hu-lysosome-fusion",
+  "position": 49
+ },
+ {
+  "lesson": 50,
+  "slug": "autophagy-peroxisome",
+  "title": "Autophagy and peroxisomes",
+  "labeled": "hl-autophagy-peroxisome",
+  "unlabeled": "hu-autophagy-peroxisome",
+  "position": 50
+ },
+ {
+  "lesson": 50,
+  "slug": "organelle-roles",
+  "title": "Organelles and what they do",
+  "labeled": "hl-organelle-roles",
+  "unlabeled": "hu-organelle-roles",
+  "position": 51
+ },
+ {
+  "lesson": 60,
+  "slug": "nuclear-envelope",
+  "title": "The nuclear envelope and pores",
+  "labeled": "hl-nuclear-envelope",
+  "unlabeled": "hu-nuclear-envelope",
+  "position": 52
+ },
+ {
+  "lesson": 60,
+  "slug": "chromatin-types",
+  "title": "Euchromatin and heterochromatin",
+  "labeled": "hl-chromatin-types",
+  "unlabeled": "hu-chromatin-types",
+  "position": 53
+ },
+ {
+  "lesson": 60,
+  "slug": "chromosome",
+  "title": "A chromosome",
+  "labeled": "hl-chromosome",
+  "unlabeled": "hu-chromosome",
+  "position": 54
+ },
+ {
+  "lesson": 60,
+  "slug": "mitosis",
+  "title": "Stages of mitosis",
+  "labeled": "hl-mitosis",
+  "unlabeled": "hu-mitosis",
+  "position": 55
+ },
+ {
+  "lesson": 60,
+  "slug": "dna-packing",
+  "title": "How DNA is packed",
+  "labeled": "hl-dna-packing",
+  "unlabeled": "hu-dna-packing",
+  "position": 56
+ },
+ {
+  "lesson": 70,
+  "slug": "fluid-mosaic",
+  "title": "The plasma membrane: fluid mosaic",
+  "labeled": "hl-fluid-mosaic",
+  "unlabeled": "hu-fluid-mosaic",
+  "position": 57
+ },
+ {
+  "lesson": 70,
+  "slug": "membrane-transport",
+  "title": "Ways across the membrane",
+  "labeled": "hl-membrane-transport",
+  "unlabeled": "hu-membrane-transport",
+  "position": 58
+ },
+ {
+  "lesson": 70,
+  "slug": "endo-exocytosis",
+  "title": "Endocytosis and exocytosis",
+  "labeled": "hl-endo-exocytosis",
+  "unlabeled": "hu-endo-exocytosis",
+  "position": 59
+ },
+ {
+  "lesson": 70,
+  "slug": "inclusions",
+  "title": "Cell inclusions",
+  "labeled": "hl-inclusions",
+  "unlabeled": "hu-inclusions",
+  "position": 60
+ },
+ {
+  "lesson": 70,
+  "slug": "membrane-proteins",
+  "title": "Jobs of membrane proteins",
+  "labeled": "hl-membrane-proteins",
+  "unlabeled": "hu-membrane-proteins",
+  "position": 61
+ },
+ {
+  "lesson": 130,
+  "slug": "ct-components",
+  "title": "Components of connective tissue",
+  "labeled": "hl-ct-components",
+  "unlabeled": "hu-ct-components",
+  "position": 62
+ },
+ {
+  "lesson": 130,
+  "slug": "ct-fibres",
+  "title": "Collagen, reticular and elastic fibres",
+  "labeled": "hl-ct-fibres",
+  "unlabeled": "hu-ct-fibres",
+  "position": 63
+ },
+ {
+  "lesson": 130,
+  "slug": "collagen-synthesis",
+  "title": "How collagen is made",
+  "labeled": "hl-collagen-synthesis",
+  "unlabeled": "hu-collagen-synthesis",
+  "position": 64
+ },
+ {
+  "lesson": 130,
+  "slug": "ct-cells",
+  "title": "Cells of connective tissue",
+  "labeled": "hl-ct-cells",
+  "unlabeled": "hu-ct-cells",
+  "position": 65
+ },
+ {
+  "lesson": 130,
+  "slug": "ct-classification",
+  "title": "Classification of connective tissue",
+  "labeled": "hl-ct-classification",
+  "unlabeled": "hu-ct-classification",
+  "position": 66
+ },
+ {
+  "lesson": 140,
+  "slug": "areolar",
+  "title": "Loose areolar connective tissue",
+  "labeled": "hl-areolar",
+  "unlabeled": "hu-areolar",
+  "position": 67
+ },
+ {
+  "lesson": 140,
+  "slug": "adipose",
+  "title": "White adipose tissue",
+  "labeled": "hl-adipose",
+  "unlabeled": "hu-adipose",
+  "position": 68
+ },
+ {
+  "lesson": 140,
+  "slug": "dense-regular",
+  "title": "Dense regular connective tissue: tendon",
+  "labeled": "hl-dense-regular",
+  "unlabeled": "hu-dense-regular",
+  "position": 69
+ },
+ {
+  "lesson": 140,
+  "slug": "dense-irregular",
+  "title": "Dense irregular connective tissue: dermis",
+  "labeled": "hl-dense-irregular",
+  "unlabeled": "hu-dense-irregular",
+  "position": 70
+ },
+ {
+  "lesson": 140,
+  "slug": "reticular",
+  "title": "Reticular tissue",
+  "labeled": "hl-reticular",
+  "unlabeled": "hu-reticular",
+  "position": 71
+ },
+ {
+  "lesson": 150,
+  "slug": "hyaline",
+  "title": "Hyaline cartilage",
+  "labeled": "hl-hyaline",
+  "unlabeled": "hu-hyaline",
+  "position": 72
+ },
+ {
+  "lesson": 150,
+  "slug": "elastic-cart",
+  "title": "Elastic cartilage",
+  "labeled": "hl-elastic-cart",
+  "unlabeled": "hu-elastic-cart",
+  "position": 73
+ },
+ {
+  "lesson": 150,
+  "slug": "fibrocartilage",
+  "title": "Fibrocartilage",
+  "labeled": "hl-fibrocartilage",
+  "unlabeled": "hu-fibrocartilage",
+  "position": 74
+ },
+ {
+  "lesson": 150,
+  "slug": "perichondrium",
+  "title": "Perichondrium and cartilage growth",
+  "labeled": "hl-perichondrium",
+  "unlabeled": "hu-perichondrium",
+  "position": 75
+ },
+ {
+  "lesson": 150,
+  "slug": "cartilage-compare",
+  "title": "Three kinds of cartilage compared",
+  "labeled": "hl-cartilage-compare",
+  "unlabeled": "hu-cartilage-compare",
+  "position": 76
+ },
+ {
+  "lesson": 160,
+  "slug": "osteon",
+  "title": "An osteon (Haversian system)",
+  "labeled": "hl-osteon",
+  "unlabeled": "hu-osteon",
+  "position": 77
+ },
+ {
+  "lesson": 160,
+  "slug": "compact-spongy",
+  "title": "Compact and spongy bone",
+  "labeled": "hl-compact-spongy",
+  "unlabeled": "hu-compact-spongy",
+  "position": 78
+ },
+ {
+  "lesson": 160,
+  "slug": "bone-cells",
+  "title": "The cells of bone",
+  "labeled": "hl-bone-cells",
+  "unlabeled": "hu-bone-cells",
+  "position": 79
+ },
+ {
+  "lesson": 160,
+  "slug": "ossification",
+  "title": "Endochondral ossification",
+  "labeled": "hl-ossification",
+  "unlabeled": "hu-ossification",
+  "position": 80
+ },
+ {
+  "lesson": 160,
+  "slug": "bone-remodel",
+  "title": "Bone remodelling",
+  "labeled": "hl-bone-remodel",
+  "unlabeled": "hu-bone-remodel",
+  "position": 81
+ },
+ {
+  "lesson": 170,
+  "slug": "blood-smear",
+  "title": "A blood smear",
+  "labeled": "hl-blood-smear",
+  "unlabeled": "hu-blood-smear",
+  "position": 82
+ },
+ {
+  "lesson": 170,
+  "slug": "white-cells",
+  "title": "The five white cells",
+  "labeled": "hl-white-cells",
+  "unlabeled": "hu-white-cells",
+  "position": 83
+ },
+ {
+  "lesson": 170,
+  "slug": "rbc-platelet",
+  "title": "Red cells and platelets",
+  "labeled": "hl-rbc-platelet",
+  "unlabeled": "hu-rbc-platelet",
+  "position": 84
+ },
+ {
+  "lesson": 170,
+  "slug": "haemopoiesis",
+  "title": "Blood cell lineage",
+  "labeled": "hl-haemopoiesis",
+  "unlabeled": "hu-haemopoiesis",
+  "position": 85
+ },
+ {
+  "lesson": 170,
+  "slug": "plasma-cells",
+  "title": "Plasma and formed elements",
+  "labeled": "hl-plasma-cells",
+  "unlabeled": "hu-plasma-cells",
+  "position": 86
+ },
+ {
+  "lesson": 180,
+  "slug": "muscle-ls",
+  "title": "Skeletal muscle in long section",
+  "labeled": "hl-muscle-ls",
+  "unlabeled": "hu-muscle-ls",
+  "position": 87
+ },
+ {
+  "lesson": 180,
+  "slug": "muscle-ts",
+  "title": "Skeletal muscle in cross section",
+  "labeled": "hl-muscle-ts",
+  "unlabeled": "hu-muscle-ts",
+  "position": 88
+ },
+ {
+  "lesson": 180,
+  "slug": "muscle-layers",
+  "title": "Connective tissue wrappings of muscle",
+  "labeled": "hl-muscle-layers",
+  "unlabeled": "hu-muscle-layers",
+  "position": 89
+ },
+ {
+  "lesson": 180,
+  "slug": "fibre-types",
+  "title": "Fibre types in skeletal muscle",
+  "labeled": "hl-fibre-types",
+  "unlabeled": "hu-fibre-types",
+  "position": 90
+ },
+ {
+  "lesson": 180,
+  "slug": "nmj-lm",
+  "title": "Skeletal muscle and its nerve supply",
+  "labeled": "hl-nmj-lm",
+  "unlabeled": "hu-nmj-lm",
+  "position": 91
+ },
+ {
+  "lesson": 190,
+  "slug": "sarcomere",
+  "title": "The sarcomere",
+  "labeled": "hl-sarcomere",
+  "unlabeled": "hu-sarcomere",
+  "position": 92
+ },
+ {
+  "lesson": 190,
+  "slug": "contraction",
+  "title": "Sliding filament contraction",
+  "labeled": "hl-contraction",
+  "unlabeled": "hu-contraction",
+  "position": 93
+ },
+ {
+  "lesson": 190,
+  "slug": "triad",
+  "title": "The triad and T tubule",
+  "labeled": "hl-triad",
+  "unlabeled": "hu-triad",
+  "position": 94
+ },
+ {
+  "lesson": 190,
+  "slug": "myosin-actin",
+  "title": "Thick and thin filaments",
+  "labeled": "hl-myosin-actin",
+  "unlabeled": "hu-myosin-actin",
+  "position": 95
+ },
+ {
+  "lesson": 190,
+  "slug": "myofibril-bundle",
+  "title": "Fibre, myofibril, sarcomere",
+  "labeled": "hl-myofibril-bundle",
+  "unlabeled": "hu-myofibril-bundle",
+  "position": 96
+ },
+ {
+  "lesson": 200,
+  "slug": "cardiac-ls",
+  "title": "Cardiac muscle in long section",
+  "labeled": "hl-cardiac-ls",
+  "unlabeled": "hu-cardiac-ls",
+  "position": 97
+ },
+ {
+  "lesson": 200,
+  "slug": "intercalated-disc",
+  "title": "The intercalated disc",
+  "labeled": "hl-intercalated-disc",
+  "unlabeled": "hu-intercalated-disc",
+  "position": 98
+ },
+ {
+  "lesson": 200,
+  "slug": "cardiac-ts",
+  "title": "Cardiac muscle in cross section",
+  "labeled": "hl-cardiac-ts",
+  "unlabeled": "hu-cardiac-ts",
+  "position": 99
+ },
+ {
+  "lesson": 200,
+  "slug": "purkinje",
+  "title": "Purkinje fibres",
+  "labeled": "hl-purkinje",
+  "unlabeled": "hu-purkinje",
+  "position": 100
+ },
+ {
+  "lesson": 200,
+  "slug": "cardiac-vs-skeletal",
+  "title": "Cardiac and skeletal muscle compared",
+  "labeled": "hl-cardiac-vs-skeletal",
+  "unlabeled": "hu-cardiac-vs-skeletal",
+  "position": 101
+ },
+ {
+  "lesson": 210,
+  "slug": "smooth-ls",
+  "title": "Smooth muscle in long section",
+  "labeled": "hl-smooth-ls",
+  "unlabeled": "hu-smooth-ls",
+  "position": 102
+ },
+ {
+  "lesson": 210,
+  "slug": "smooth-ts",
+  "title": "Smooth muscle in cross section",
+  "labeled": "hl-smooth-ts",
+  "unlabeled": "hu-smooth-ts",
+  "position": 103
+ },
+ {
+  "lesson": 210,
+  "slug": "smooth-contractile",
+  "title": "How smooth muscle contracts",
+  "labeled": "hl-smooth-contractile",
+  "unlabeled": "hu-smooth-contractile",
+  "position": 104
+ },
+ {
+  "lesson": 210,
+  "slug": "smooth-sites",
+  "title": "Where smooth muscle is found",
+  "labeled": "hl-smooth-sites",
+  "unlabeled": "hu-smooth-sites",
+  "position": 105
+ },
+ {
+  "lesson": 210,
+  "slug": "muscle-compare",
+  "title": "Three muscle types side by side",
+  "labeled": "hl-muscle-compare",
+  "unlabeled": "hu-muscle-compare",
+  "position": 106
+ },
+ {
+  "lesson": 220,
+  "slug": "muscle-spindle",
+  "title": "The muscle spindle",
+  "labeled": "hl-muscle-spindle",
+  "unlabeled": "hu-muscle-spindle",
+  "position": 107
+ },
+ {
+  "lesson": 220,
+  "slug": "tendon-organ",
+  "title": "The Golgi tendon organ",
+  "labeled": "hl-tendon-organ",
+  "unlabeled": "hu-tendon-organ",
+  "position": 108
+ },
+ {
+  "lesson": 220,
+  "slug": "motor-unit",
+  "title": "A motor unit",
+  "labeled": "hl-motor-unit",
+  "unlabeled": "hu-motor-unit",
+  "position": 109
+ },
+ {
+  "lesson": 220,
+  "slug": "nmj-em",
+  "title": "The neuromuscular junction",
+  "labeled": "hl-nmj-em",
+  "unlabeled": "hu-nmj-em",
+  "position": 110
+ },
+ {
+  "lesson": 220,
+  "slug": "muscle-disease",
+  "title": "Normal and degenerating muscle",
+  "labeled": "hl-muscle-disease",
+  "unlabeled": "hu-muscle-disease",
+  "position": 111
+ },
+ {
+  "lesson": 230,
+  "slug": "neuron-parts",
+  "title": "A multipolar neuron",
+  "labeled": "hl-neuron-parts",
+  "unlabeled": "hu-neuron-parts",
+  "position": 112
+ },
+ {
+  "lesson": 230,
+  "slug": "neuron-types",
+  "title": "Types of neurons by shape",
+  "labeled": "hl-neuron-types",
+  "unlabeled": "hu-neuron-types",
+  "position": 113
+ },
+ {
+  "lesson": 230,
+  "slug": "neuroglia",
+  "title": "Neuroglial cells",
+  "labeled": "hl-neuroglia",
+  "unlabeled": "hu-neuroglia",
+  "position": 114
+ },
+ {
+  "lesson": 230,
+  "slug": "nissl-cell",
+  "title": "A neuron under the light microscope",
+  "labeled": "hl-nissl-cell",
+  "unlabeled": "hu-nissl-cell",
+  "position": 115
+ },
+ {
+  "lesson": 230,
+  "slug": "grey-white",
+  "title": "Grey matter and white matter",
+  "labeled": "hl-grey-white",
+  "unlabeled": "hu-grey-white",
+  "position": 116
+ },
+ {
+  "lesson": 240,
+  "slug": "nerve-ts",
+  "title": "A peripheral nerve in cross section",
+  "labeled": "hl-nerve-ts",
+  "unlabeled": "hu-nerve-ts",
+  "position": 117
+ },
+ {
+  "lesson": 240,
+  "slug": "myelin",
+  "title": "Myelin formation by a Schwann cell",
+  "labeled": "hl-myelin",
+  "unlabeled": "hu-myelin",
+  "position": 118
+ },
+ {
+  "lesson": 240,
+  "slug": "synapse",
+  "title": "A chemical synapse",
+  "labeled": "hl-synapse",
+  "unlabeled": "hu-synapse",
+  "position": 119
+ },
+ {
+  "lesson": 240,
+  "slug": "ganglion",
+  "title": "A sensory ganglion",
+  "labeled": "hl-ganglion",
+  "unlabeled": "hu-ganglion",
+  "position": 120
+ },
+ {
+  "lesson": 240,
+  "slug": "reflex-arc",
+  "title": "A simple reflex arc",
+  "labeled": "hl-reflex-arc",
+  "unlabeled": "hu-reflex-arc",
+  "position": 121
  }
 ]
