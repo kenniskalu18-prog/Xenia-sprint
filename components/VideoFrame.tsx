@@ -125,7 +125,7 @@ export function VideoFrame({ id, title, autoplay, flat, back, prev: prevProp, ne
         <div className="absolute inset-0 transition-opacity duration-200 pointer-events-none" style={{ opacity: shown ? 1 : 0, background: "linear-gradient(to bottom,rgba(0,0,0,.55),rgba(0,0,0,.15) 35%,rgba(0,0,0,.15) 60%,rgba(0,0,0,.65))" }} />
         <div className="absolute inset-0 transition-opacity duration-200" style={{ opacity: shown ? 1 : 0, pointerEvents: shown ? "none" : "none" }}>
           {/* top row */}
-          <div className="absolute left-2 top-2 right-2 flex items-center justify-between" style={{ pointerEvents: shown ? "auto" : "none" }} onClick={(e) => e.stopPropagation()}>
+          <div className="absolute left-2 right-2 flex items-center justify-between" style={{ pointerEvents: shown ? "auto" : "none", top: full && !rot ? "calc(env(safe-area-inset-top,0px) + 14px)" : "8px", left: full && rot ? "calc(env(safe-area-inset-top,0px) + 12px)" : undefined }} onClick={(e) => e.stopPropagation()}>
             {full ? <button type="button" aria-label="Exit full screen" onClick={closeFull} className={`${btn} w-9 h-9`}><Ic d={P.back} /></button>
               : back ? <button type="button" aria-label="Back" onClick={() => router.push(back)} onPointerEnter={() => router.prefetch(back)} className={`${btn} w-9 h-9`}><Ic d={P.back} /></button> : <span />}
             <div className="flex items-center gap-2">
@@ -141,7 +141,7 @@ export function VideoFrame({ id, title, autoplay, flat, back, prev: prevProp, ne
             {nav && <button type="button" aria-label="Next video" disabled={!next} onClick={() => next && go(next)} className={`${btn} w-11 h-11 disabled:opacity-35`}><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M15.5 5H18v14h-2.5zM4 5v14l10.5-7z" /></svg></button>}
           </div>
           {/* bottom row */}
-          <div className="absolute left-3 right-2 bottom-1.5 flex items-center gap-2 text-white" style={{ pointerEvents: shown ? "auto" : "none" }} onClick={(e) => e.stopPropagation()}>
+          <div className="absolute left-3 right-2 bottom-1.5 flex items-center gap-2 text-white" style={{ pointerEvents: shown ? "auto" : "none", bottom: full && !rot ? "calc(env(safe-area-inset-bottom,0px) + 6px)" : undefined }} onClick={(e) => e.stopPropagation()}>
             <span className="text-xs font-bold tabular-nums w-[5.2rem] shrink-0">{tm(drag ?? cur)} / {tm(dur)}</span>
             <input type="range" min={0} max={Math.max(1, Math.floor(dur))} step={1} value={Math.floor(drag ?? cur)} aria-label="Seek" className="vf-seek flex-1 min-w-0" style={{ ["--p" as string]: `${pct}%` }}
               onChange={(e) => { setDrag(Number(e.target.value)); clearTimeout(hideT.current); }}
