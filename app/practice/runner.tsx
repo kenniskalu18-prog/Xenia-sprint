@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useSheetBg } from "@/lib/useSheetBg";
 import { useEffect, useRef, useState } from "react";
 import { practiceAnswerAction, type PracticeResult } from "../(app)/actions";
 import { sfx } from "@/lib/sfx";
@@ -16,6 +17,7 @@ export function PracticeFlow({ questions, hearts, progress }: { questions: PQ[];
   const [idx, setIdx] = useState(0);
   const [chosen, setChosen] = useState<string | null>(null);
   const [fb, setFb] = useState<PracticeResult | null>(null);
+  useSheetBg(fb ? (fb.correct ? "ok" : "bad") : null);
   const [busy, setBusy] = useState(false);
   const [hl, setHl] = useState(hearts);
   const [pr, setPr] = useState(progress.correct);

@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useSheetBg } from "@/lib/useSheetBg";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { sectionCheckAction, gradeXAction } from "../../actions";
 import { XAnswer, OptText, AnsText } from "@/components/XQuestion";
@@ -27,6 +28,7 @@ export function PartQuiz({ qs, count, title = "Quiz", timed = true, limit = 20, 
   const [chosen, setChosen] = useState<string | null>(null);
   const [val, setVal] = useState<unknown>(null);
   const [fb, setFb] = useState<Fb | null>(null);
+  useSheetBg(fb ? (fb.correct ? "ok" : "bad") : null);
   const [timedOut, setTimedOut] = useState(false);
   const [busy, setBusy] = useState(false);
   const [good, setGood] = useState(0);
