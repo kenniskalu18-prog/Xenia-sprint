@@ -67,7 +67,6 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
             <ProgressBar value={today} max={goal} label="Daily goal progress" />
             <p className="text-xs text-muted">{s?.goal_met ? "Goal done. Nicely paced!" : "Finish a lesson to keep your streak alive."}</p>
           </section>}
-          {!activeMod && <Link href="/blitz" className="mod-tile mod-tile-bz !flex-row items-center gap-3 w-full" aria-label="Blitz: mix topics from any modules"><span className="mod-tile-ic"><Icon name="bolt" size={24} /></span><span className="min-w-0 text-left"><span className="mod-tile-t block">Blitz</span><span className="mod-tile-s block">Mix topics from any modules, or pick just one</span></span></Link>}
           {!activeMod && <LearnPicker courses={pickerCourses} initialSlug={course.slug} initialSem={sem} />}
 
           {activeMod && (<>

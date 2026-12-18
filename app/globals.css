@@ -927,3 +927,11 @@ html[data-theme="dark"] .atlas-tabs, html[data-theme="black"] .atlas-tabs { back
 /* the answer sheet runs to the very bottom of the screen, under the home indicator */
 .fb.fixed::after, .fb.shrink-0::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 160px; background: inherit; pointer-events: none; }
 .fb.shrink-0 { position: relative; }
+
+.blitz-banner{display:flex;align-items:center;gap:14px;width:100%;padding:16px 18px;border-radius:20px;background:linear-gradient(120deg,#ffd900 0%,#ffb800 100%);color:#4a2d00;box-shadow:0 4px 0 #c99100;text-decoration:none}
+.blitz-banner:active{transform:translateY(3px);box-shadow:0 1px 0 #c99100}
+.blitz-ic{display:grid;place-items:center;flex:none;width:52px;height:52px;border-radius:16px;background:rgba(255,255,255,.4);color:#4a2d00}
+.blitz-t{display:block;font-size:20px;font-weight:900;line-height:1.1}
+.blitz-s{display:block;margin-top:2px;font-size:13px;font-weight:700;opacity:.8}
+.blitz-go{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:999px;background:#4a2d00;color:#ffd900}
+.blitz-go svg{transform:rotate(180deg)}
