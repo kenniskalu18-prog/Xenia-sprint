@@ -50,14 +50,23 @@ export async function syncOffline(onProgress?: (p: Progress) => void): Promise<O
   ]);
   if (e1 || e2 || !mods || !ls) throw new Error("Could not read the course list");
   const ids = ls.map((l) => l.id as string);
-  const per = 12, batches: string[][] = []; for (let i = 0; i < ids.length; i += per) batches.push(ids.slice(i, i + per));
+  const per = 3, batches: string[][] = []; for (let i = 0; i < ids.length; i += per) batches.push(ids.slice(i, i + per));
   const counts = new Map<string, number>(); const images = new Set<string>();
   let bytes = 0;
   await clearOffline();
   for (let b = 0; b < batches.length; b++) {
     onProgress?.({ phase: "Downloading lessons and questions", done: b, total: batches.length });
-    const { data, error } = await sb.rpc("offline_pack", { p_lessons: batches[b] });
-    if (error || !data) throw new Error("Download failed");
+    let data: unknown = null, error: { message: string } | null = null;
+    for (let t = 0; t < 4 && !data; t++) {
+      if (t) await new Promise((ok) => setTimeout(ok, 700 * t));
+      const r = await sb.rpc("offline_pack", { p_lessons: batches[b] }); data = r.data; error = r.error;
+      if (!data && batches[b].length > 1 && t >= 1) { // a heavy batch: fetch its lessons one at a time
+        const parts: Record<string, unknown[]> = { lessons: [], sections: [], questions: [], cards: [], diagrams: [] };
+        for (const id of batches[b]) { const x = await sb.rpc("offline_pack", { p_lessons: [id] }); if (x.error || !x.data) { error = x.error ?? { message: "empty" }; parts.lessons = []; break; } const d = x.data as Record<string, unknown[]>; for (const k of Object.keys(parts)) parts[k].push(...(d[k] ?? [])); }
+        if (parts.lessons.length) { data = parts; error = null; }
+      }
+    }
+    if (error || !data) throw new Error(error?.message ?? "Download failed");
     const p = data as { lessons: OLesson[]; sections: OSection[]; questions: (SecQ & { lesson_id: string })[]; cards: OCard[]; diagrams: ODia[] };
     bytes += JSON.stringify(p).length;
     await Promise.all([putAll("lessons", p.lessons), putAll("sections", p.sections), putAll("questions", p.questions as unknown as { id: string }[]), putAll("cards", p.cards), putAll("diagrams", p.diagrams)]);

@@ -55,7 +55,7 @@ export default function OfflineHub() {
 
   const download = useCallback(async () => {
     setErr(""); setProg({ phase: "Starting", done: 0, total: 1 });
-    try { const m = await syncOffline(setProg); setMeta(m); } catch { setErr("The download did not finish. Check your connection and try again."); }
+    try { const m = await syncOffline(setProg); setMeta(m); } catch (e) { setErr(`The download did not finish (${e instanceof Error ? e.message : "unknown"}). Tap Download again; it resumes quickly.`); }
     setProg(null);
   }, []);
 
