@@ -131,7 +131,7 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
                               {done ? <span className="np-tick" aria-hidden><Icon name="check" size={46} /></span>
                                 : <img className="np-img" src={pic} alt="" loading={i < 4 ? "eager" : "lazy"} decoding="async" draggable={false} />}
                               {!locked && !done && (() => { const pc = quizPct.get(l.id) ?? 0; const C = 2 * Math.PI * 47; return (
-                                <svg className="node-ring" viewBox="0 0 100 100" aria-hidden><circle className="rg-bg" cx="50" cy="50" r="47" /><circle className="rg-fg" cx="50" cy="50" r="47" strokeDasharray={C} strokeDashoffset={C * (1 - pc / 100)} /></svg>); })()}
+                                <><svg className="node-ring" viewBox="0 0 100 100" aria-hidden><circle className="rg-bg" cx="50" cy="50" r="47" /><circle className="rg-fg" cx="50" cy="50" r="47" strokeDasharray={C} strokeDashoffset={C * (1 - pc / 100)} /></svg>{pc > 0 && <span className="ring-pct">{pc}%</span>}</>); })()}
                               <span className="np-badge" aria-hidden><Icon name={locked ? "lock" : done ? "check" : clin ? "admin" : boss ? "trophy" : current ? "star" : "book"} size={16} /></span>
                             </>);
                             if (clin) return (<Link href={`/lesson/${l.id}`} aria-label={`${label}. Clinical quiz`} className={`clin-node ${done ? "is-done" : locked ? "is-locked" : "is-open"}`}>

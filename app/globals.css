@@ -576,10 +576,10 @@ html[data-theme="dark"] .atlas-part, html[data-theme="black"] .atlas-part { back
 @keyframes ulpop { 0% { transform: scale(.4) rotate(-12deg); opacity: 0; } 70% { transform: scale(1.08) rotate(3deg); opacity: 1; } 100% { transform: scale(1) rotate(0); } }
 @keyframes ulopen { 0% { transform: translateY(0) rotate(0); } 100% { transform: translateY(-20px) rotate(-38deg); } }
 @media (prefers-reduced-motion: reduce) { .ul-lock, .ul-shackle { animation: none; } .ul-shackle { transform: translateY(-20px) rotate(-38deg); } }
-.node-ring { position: absolute; inset: -11px; width: calc(100% + 22px); height: calc(100% + 22px); pointer-events: none; z-index: 3; transform: rotate(-90deg); }
-.node-ring circle { fill: none; stroke-width: 7; stroke-linecap: round; }
-.node-ring .rg-bg { stroke: var(--color-line); }
-.node-ring .rg-fg { stroke: var(--t); transition: stroke-dashoffset .6s ease; filter: drop-shadow(0 1px 0 rgba(0,0,0,.15)); }
+.node-ring { position: absolute; inset: -17px; width: calc(100% + 34px); height: calc(100% + 34px); pointer-events: none; z-index: 3; transform: rotate(-90deg); }
+.node-ring circle { fill: none; stroke-width: 6; stroke-linecap: round; }
+.node-ring .rg-bg { stroke: color-mix(in srgb, var(--color-ink) 16%, transparent); }
+.node-ring .rg-fg { stroke: var(--color-ok); transition: stroke-dashoffset .6s ease; filter: drop-shadow(0 1px 0 rgba(0,0,0,.15)); }
 .pct-chip { margin-top: 4px; border-radius: 999px; background: var(--color-paper); border: 2px solid var(--t); padding: 0 .55rem; font-size: 11px; font-weight: 900; color: var(--t-d); }
 .pct-chip.started { background: var(--t); color: #fff; }
 html[data-theme="dark"] .pct-chip:not(.started), html[data-theme="black"] .pct-chip:not(.started) { background: transparent; color: rgba(255,255,255,.85); }
@@ -1016,3 +1016,5 @@ html[data-theme="dark"] .bz-row.on, html[data-theme="black"] .bz-row.on { backgr
 @keyframes bz-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
 .bz-float { animation: bz-bob 1.8s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .bz-float { animation: none; } }
+
+.ring-pct { position: absolute; left: -14px; top: -10px; z-index: 5; min-width: 38px; text-align: center; border-radius: 999px; background: var(--color-ok); color: #fff; font-size: 11px; font-weight: 900; padding: 1px 6px; border: 2px solid var(--color-paper); }
