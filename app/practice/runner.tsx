@@ -63,7 +63,7 @@ export function PracticeFlow({ questions, hearts, progress }: { questions: PQ[];
     const r = await practiceAnswerAction(q.id, timeout ? null : chosen);
     setBusy(false);
     if (!r) { setIdx((i) => i + 1); setChosen(null); return; }
-    setTimedOut(timeout); setFb(r); setPr(r.progress); setAsked(r.asked); setHl(r.hearts); setLog((l) => ({ ...l, [q.id]: { chosen: chosen ?? "", fb: r } }));
+    setTimedOut(timeout); setFb(r); setPr(r.progress); setAsked(r.asked); setHl(r.hearts); window.dispatchEvent(new CustomEvent("xs-hearts", { detail: { hearts: r.hearts } })); setLog((l) => ({ ...l, [q.id]: { chosen: chosen ?? "", fb: r } }));
     if (r.correct) sfx.correct(); else sfx.wrong();
     if (r.earned) setTimeout(() => sfx.finish(), 400);
   };

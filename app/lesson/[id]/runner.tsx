@@ -223,22 +223,22 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
       if (x) { const g = await gradeXAction(q.id, val); if (!g) { setChecking(false); setError("Could not check that answer."); return; } pick = g.option; key = g.key; }
       const r = await quizAnswerAction(lessonId, q.id, pick!);
       setChecking(false);
-      if (r.outOfHearts) { setHl(0); setStage("out"); return; }
+      if (r.outOfHearts) { window.dispatchEvent(new CustomEvent("xs-hearts", { detail: { hearts: 0 } })); setHl(0); setStage("out"); return; }
       if (!r.data) { setError(r.error ?? "Could not check that answer."); return; }
       setError(null); setFb({ ...r.data, key }); setState(r.data.state); streakStep(r.data.correct, q);
       if (firstTrial && (r.data.xp ?? 0) > 0) { setPop({ xp: r.data.xp ?? 0, n: run.current.n, fast: false, streak: (r.data.streak_xp ?? 0) > 0 } as never); router.refresh(); }
-      if (r.data.correct) sfx.correct(); else { sfx.wrong(); if (r.data.hearts != null) { setHl(r.data.hearts); setNx(r.data.next_in ?? 0); } setHit(true); setTimeout(() => setHit(false), 500); }
+      if (r.data.correct) sfx.correct(); else { sfx.wrong(); if (r.data.hearts != null) { setHl(r.data.hearts); setNx(r.data.next_in ?? 0); window.dispatchEvent(new CustomEvent("xs-hearts", { detail: { hearts: r.data.hearts, nextIn: r.data.next_in } })); } setHit(true); setTimeout(() => setHit(false), 500); }
     };
     const doTimeout = async () => {
       if (checking) return;
       setChecking(true); stopSpeaking();
       const r = await quizTimeoutAction(lessonId, q.id);
       setChecking(false);
-      if (r.outOfHearts) { setHl(0); setStage("out"); return; }
+      if (r.outOfHearts) { window.dispatchEvent(new CustomEvent("xs-hearts", { detail: { hearts: 0 } })); setHl(0); setStage("out"); return; }
       if (!r.data) { setError(r.error ?? "Could not record that."); return; }
       let key: unknown; if (x) { const g = await gradeXAction(q.id, xInit(q)); key = g?.key; }
       setError(null); setTimedOut(true); setFb({ ...r.data, key }); setState(r.data.state); streakStep(false, q); sfx.wrong();
-      if (r.data.hearts != null) { setHl(r.data.hearts); setNx(r.data.next_in ?? 0); } setHit(true); setTimeout(() => setHit(false), 500);
+      if (r.data.hearts != null) { setHl(r.data.hearts); setNx(r.data.next_in ?? 0); window.dispatchEvent(new CustomEvent("xs-hearts", { detail: { hearts: r.data.hearts, nextIn: r.data.next_in } })); } setHit(true); setTimeout(() => setHit(false), 500);
     };
     expireRef.current = () => { if (fb || checking) return; if (ready) doCheck(); else doTimeout(); };
     const again = state?.status[q.id] === "bad" && !fb;

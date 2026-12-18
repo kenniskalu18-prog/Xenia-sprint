@@ -1,6 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+import { supabaseBrowser } from "@/lib/supabase/client";
 import { createPortal } from "react-dom";
 import { Icon } from "@/components/Icons";
 
@@ -14,8 +16,27 @@ export function Countdown({ secs }: { secs: number }) {
 }
 
 /** Heart count in the top bar. Tap to see lives, the countdown and how they refill. */
-export function HeartsPill({ hearts, nextIn }: { hearts: number; nextIn: number }) {
+export function HeartsPill({ hearts: h0, nextIn: n0 }: { hearts: number; nextIn: number }) {
   const [open, setOpen] = useState(false);
+  const [live, setLive] = useState({ hearts: h0, nextIn: n0 });
+  const path = usePathname();
+  useEffect(() => { setLive({ hearts: h0, nextIn: n0 }); }, [h0, n0]);
+  useEffect(() => {
+    let off = false;
+    const pull = async () => {
+      const { data } = await supabaseBrowser().rpc("my_hearts");
+      const d = data as { hearts: number; next_in: number } | null;
+      if (!off && d) setLive({ hearts: d.hearts, nextIn: d.next_in });
+    };
+    const onEv = (e: Event) => { const d = (e as CustomEvent).detail; if (d && typeof d.hearts === "number") setLive((l) => ({ hearts: d.hearts, nextIn: d.nextIn ?? l.nextIn })); pull(); };
+    const onVis = () => { if (document.visibilityState === "visible") pull(); };
+    pull();
+    window.addEventListener("xs-hearts", onEv);
+    window.addEventListener("focus", pull);
+    document.addEventListener("visibilitychange", onVis);
+    return () => { off = true; window.removeEventListener("xs-hearts", onEv); window.removeEventListener("focus", pull); document.removeEventListener("visibilitychange", onVis); };
+  }, [path]);
+  const hearts = live.hearts, nextIn = live.nextIn;
   return (<>
     <button type="button" className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-black text-sm text-bad" aria-label={`${hearts} hearts. Tap for details`} onClick={() => setOpen(true)}>
       <Icon name="heart" size={22} /><span className="text-ink">{hearts}</span>
