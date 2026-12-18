@@ -61,7 +61,7 @@ export default function OfflineHub() {
 
   // Blitz state
   const [sel, setSel] = useState<Set<string>>(new Set());
-  const [lvl, setLvl] = useState("mixed"); const [type, setType] = useState("all"); const [n, setN] = useState(20); const [secs, setSecs] = useState(0);
+  const [style, setStyle] = useState("all"); const [lvl, setLvl] = useState("mixed"); const [type, setType] = useState("all"); const [n, setN] = useState(20); const [secs, setSecs] = useState(0);
   const [qs, setQs] = useState<OQ[]>([]); const [run, setRun] = useState(0);
   // Cards state
   const [cardSel, setCardSel] = useState<string | null>(null);
@@ -75,6 +75,7 @@ export default function OfflineHub() {
     let pool = all.filter((q) => sel.has(q.lesson_id));
     if (lvl !== "mixed") pool = pool.filter((q) => (lvl === "easy" ? q.d === 1 : lvl === "medium" ? q.d === 2 : q.d >= 3));
     if (type === "diagrams") pool = pool.filter((q) => q.image); else if (type === "clinical") pool = pool.filter((q) => q.kind === "clinical");
+    if (style === "mcq") pool = pool.filter((q) => !q.qtype || q.qtype === "mcq"); else if (style === "type") pool = pool.filter((q) => q.qtype === "type" || q.qtype === "fill"); else if (style === "mcq_type") pool = pool.filter((q) => !q.qtype || ["mcq", "type", "fill"].includes(q.qtype));
     const seen = new Set<string>(); pool = shuffle(pool).filter((q) => (seen.has(q.stem) ? false : (seen.add(q.stem), true)));
     setQs(pool.slice(0, n)); setRun((r) => r + 1); setView("play");
   };
@@ -147,6 +148,8 @@ export default function OfflineHub() {
       <section className="bz-card"><div className="bz-title"><h2>Difficulty and type</h2></div>
         <div className="bz-seg">{["mixed", "easy", "medium", "hard"].map((v) => <button key={v} type="button" className={lvl === v ? "on" : ""} onClick={() => setLvl(v)}>{v[0].toUpperCase() + v.slice(1)}</button>)}</div>
         <div className="bz-seg">{[["all", "All"], ["diagrams", "Diagrams"], ["clinical", "Clinical"]].map(([v, l]) => <button key={v} type="button" className={type === v ? "on" : ""} onClick={() => setType(v)}>{l}</button>)}</div></section>
+      <section className="bz-card"><div className="bz-title"><h2>Question style</h2></div>
+        <div className="bz-styles">{[["all", "Mixed", "Every question style"], ["mcq", "Multiple choice", "Pick the answer"], ["mcq_type", "Choice and typing", "Pick or type the answer"], ["type", "Typing only", "Type every answer"]].map(([v, t, d]) => <button key={v} type="button" className={style === v ? "on" : ""} onClick={() => setStyle(v)}><b>{t}</b><span>{d}</span></button>)}</div></section>
       <div className="bz-go"><p>{sel.size === 0 ? "Pick at least one topic." : `Up to ${Math.min(n, avail)} questions. Practice only.`}</p>
         <button type="button" className="btn btn-theme !min-h-12" disabled={sel.size === 0 || avail === 0} onClick={startBlitz}><Icon name="bolt" size={22} />Start</button></div>
     </>}

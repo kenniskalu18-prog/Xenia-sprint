@@ -3,7 +3,7 @@ import { requireUser } from "@/lib/session";
 import { PartQuiz } from "../../../atlas/quiz/quiz";
 import type { SecQ } from "@/components/Sections";
 
-type SP = { resume?: string; l?: string; lv?: string; ty?: string; n?: string; o?: string; s?: string };
+type SP = { st?: string; resume?: string; l?: string; lv?: string; ty?: string; n?: string; o?: string; s?: string };
 const UUID = /^[0-9a-f-]{36}$/i;
 
 export default async function BlitzPlay({ params, searchParams }: { params: Promise<{ code: string }>; searchParams: Promise<SP> }) {
@@ -13,11 +13,12 @@ export default async function BlitzPlay({ params, searchParams }: { params: Prom
   const ids = (sp.l ?? "").split(",").filter((x) => UUID.test(x)).slice(0, 80);
   const lv = ["mixed", "easy", "medium", "hard"].includes(sp.lv ?? "") ? sp.lv! : "mixed";
   const ty = ["all", "diagrams", "clinical"].includes(sp.ty ?? "") ? sp.ty! : "all";
+  const st = ["all", "mcq", "mcq_type", "type"].includes(sp.st ?? "") ? sp.st! : "all";
   const o = sp.o === "map" ? "map" : "random";
   const n = Math.max(1, Math.min(100, Number(sp.n) || 20));
   const secs = Math.max(0, Math.min(120, Number(sp.s) || 0));
   if (sp.resume === "1") return <PartQuiz qs={[]} count={0} title={code === "all" ? "Blitz" : `Blitz, ${code}`} leave={code === "all" ? "/blitz" : `/blitz/${encodeURIComponent(code)}`} saveKey={`blitz:${code}`} resume />;
-  const { data } = ids.length ? await sb.rpc("blitz_quiz", { p_lessons: ids, p_level: lv, p_type: ty, p_n: n, p_order: o }) : { data: [] };
+  const { data } = ids.length ? await sb.rpc("blitz_quiz", { p_lessons: ids, p_level: lv, p_type: ty, p_n: n, p_order: o, p_style: st }) : { data: [] };
   const qs = (data as SecQ[] | null) ?? [];
   const back = code === "all" ? "/blitz" : `/blitz/${encodeURIComponent(code)}`;
   if (qs.length === 0) return (<div className="space-y-4"><Link href={back} className="text-sm font-black text-info">‹ Back to Blitz</Link><p className="text-muted font-bold">No questions match yet.</p></div>);
