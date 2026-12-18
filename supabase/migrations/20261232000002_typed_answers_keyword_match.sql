@@ -1,0 +1,1 @@
+-- Typed answers: all key words present, a few extra words allowed, negation fails; "plane/axis/movement" are filler. Applied via MCP as typed_answers_keyword_match.
