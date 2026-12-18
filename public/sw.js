@@ -1,6 +1,6 @@
-// Service worker: installable app + friendly offline page. It never caches lessons, answers or scores,
-// so students always see current content. Only the offline page, its styles and the mascot are stored.
-const CACHE = "xenia-offline-v4";
+// Service worker: installable app + offline practice. Pages, scripts, pictures and downloaded books are kept for offline use;
+// scores, XP and the map always go to the network. Lessons and questions for offline practice live in IndexedDB (lib/offline.ts).
+const CACHE = "xenia-offline-v5", PAGES = "xs-pages-v1", MEDIA = "xs-media-v1";
 const FILES = "xs-files-v1", CHUNKS = "xs-chunks-v1";
 async function precache() {
   const c = await caches.open(CACHE);
@@ -12,14 +12,34 @@ async function precache() {
   await Promise.all([...assets].map((a) => c.add(a).catch(() => {})));
 }
 self.addEventListener("install", (e) => e.waitUntil(precache().catch(() => {}).then(() => self.skipWaiting())));
-self.addEventListener("activate", (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE && k !== FILES && k !== CHUNKS).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener("activate", (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => ![CACHE, FILES, CHUNKS, PAGES, MEDIA].includes(k)).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
+const keepPage = (p) => p === "/library" || p.startsWith("/library/") || p.startsWith("/view/");
+async function cacheFirst(r, name) {
+  const c = await caches.open(name); const hit = await c.match(r, { ignoreVary: true });
+  if (hit) return hit;
+  const res = await fetch(r);
+  if (res.ok && res.status === 200) c.put(r, res.clone()).catch(() => {});
+  return res;
+}
 self.addEventListener("fetch", (e) => {
   const r = e.request;
   if (r.method !== "GET") return;
   const u = new URL(r.url);
-  if (r.mode === "navigate") e.respondWith(fetch(r).catch(() => caches.match("/offline")));
-  else if (u.origin === location.origin && (u.pathname.startsWith("/_next/static/") || u.pathname.startsWith("/mascot/"))) {
-    e.respondWith(caches.match(r).then((hit) => hit || fetch(r)));
+  if (r.mode === "navigate") {
+    e.respondWith((async () => {
+      try {
+        const res = await fetch(r);
+        if (res.ok && u.origin === location.origin && keepPage(u.pathname)) { const c = await caches.open(PAGES); c.put(u.pathname + u.search, res.clone()).catch(() => {}); }
+        return res;
+      } catch {
+        const c = await caches.open(PAGES); const hit = await c.match(u.pathname + u.search);
+        return hit || (await caches.match("/offline")) || Response.error();
+      }
+    })());
+  } else if (u.origin === location.origin && (u.pathname.startsWith("/_next/static/") || u.pathname.startsWith("/mascot/") || u.pathname.startsWith("/icons/"))) {
+    e.respondWith(caches.match(r).then((hit) => hit || cacheFirst(r, CACHE)));
+  } else if (u.origin === location.origin && u.pathname.startsWith("/media/")) {
+    e.respondWith(cacheFirst(r, MEDIA).catch(() => Response.error()));
   }
 });
 

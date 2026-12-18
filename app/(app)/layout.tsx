@@ -8,6 +8,7 @@ import { NavProgress } from "@/components/NavProgress";
 import { PushPrompt } from "@/components/PushPrompt";
 import { UsagePing } from "@/components/UsagePing";
 import { ReminderRunner } from "@/components/ReminderRunner";
+import OfflineSync from "@/components/OfflineSync";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { profile, isStaff } = await requireUser();
@@ -16,6 +17,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <div className="md:pl-64">
       <Suspense fallback={null}><NavProgress /></Suspense>
       <UsagePing />
+      <OfflineSync />
       <PushPrompt userId={profile.id} />
       <ReminderRunner userId={profile.id} />
       <Nav isStaff={isStaff} />

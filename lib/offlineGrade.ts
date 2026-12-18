@@ -1,0 +1,14 @@
+// Ports of the server's text helpers (_nz, _nzs, _words, _near_answer) so offline answers are marked the same way.
+export const nz = (t: string) => (t ?? "").toLowerCase().replace(/\b(the|a|an)\b/g, "").replace(/[^a-z0-9]/g, "");
+export const nzs = (t: string) => nz((t ?? "").toLowerCase().replace(/\b(nerve|artery|vein|muscle|ligament|bone|joint|fossa|canal|region)\b/g, ""));
+const STOP = new Set(["the", "an", "of", "and", "in", "to", "is", "are"]);
+const words = (t: string) => (t ?? "").toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 2 && !STOP.has(w));
+const like = (a: string, w: string) => a === w || (a.length >= 6 && w.length >= 6 && a.slice(0, 6) === w.slice(0, 6));
+export function nearAnswer(k: string, r: string): boolean {
+  const kw = words(k), rw = words(r);
+  if (!rw.length || !kw.length) return false;
+  for (const w of rw) if (!kw.some((a) => like(a, w))) return false;
+  const hit = kw.filter((a) => rw.some((b) => like(a, b))).length;
+  if (kw.length === 1) return hit === 1;
+  return hit / kw.length >= 0.6;
+}

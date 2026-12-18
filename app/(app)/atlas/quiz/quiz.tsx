@@ -8,13 +8,14 @@ import { Icon } from "@/components/Icons";
 import { Bee } from "@/components/Bee";
 import { sfx } from "@/lib/sfx";
 import type { SecQ } from "@/components/Sections";
+import { gradeLocal, type OQ } from "@/lib/offline";
 
 type LogRow = { stem: string; mine?: string; right: string; ok: boolean };
 type Fb = { correct: boolean; correct_option_id: string; explanation: string; key?: unknown };
 const shuffle = <T,>(a: T[]): T[] => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 
 /** Practice quiz for the Atlas and Blitz. Same behaviour as the lesson quiz: timer, progress, Check, feedback sheet. No hearts, no XP. */
-export function PartQuiz({ qs, count, title = "Quiz", timed = true, limit = 20, leave = "/atlas", ordered = false, saveKey, resume = false }: { qs: SecQ[]; count: number; title?: string; timed?: boolean; limit?: number; leave?: string; ordered?: boolean; saveKey?: string; resume?: boolean }) {
+export function PartQuiz({ qs, count, title = "Quiz", timed = true, limit = 20, leave = "/atlas", ordered = false, saveKey, resume = false, local }: { local?: Map<string, OQ>; qs: SecQ[]; count: number; title?: string; timed?: boolean; limit?: number; leave?: string; ordered?: boolean; saveKey?: string; resume?: boolean }) {
   type Saved = { set: SecQ[]; i: number; good: number; log: LogRow[]; timed: boolean; limit: number };
   const SK = saveKey ? `xs-pq:${saveKey}` : null;
   const [stored, setStored] = useState<Saved | null>(null);
@@ -55,16 +56,16 @@ export function PartQuiz({ qs, count, title = "Quiz", timed = true, limit = 20, 
   const ready = x ? xReady(q, val) : !!chosen;
   const check = async () => {
     if (!q || !ready || busy || fb) return; setBusy(true);
-    if (x) { const r = await gradeXAction(q.id, val); setBusy(false); if (!r) { setI((n) => n + 1); return; } note({ correct: r.correct, correct_option_id: r.option, explanation: r.explanation, key: r.key }); return; }
-    const r = await sectionCheckAction(q.id, chosen!); setBusy(false);
+    if (x) { const lq = local?.get(q.id); const r = lq ? gradeLocal(lq, val) as { correct: boolean; option: string; explanation: string; key: unknown } : await gradeXAction(q.id, val); setBusy(false); if (!r) { setI((n) => n + 1); return; } note({ correct: r.correct, correct_option_id: r.option, explanation: r.explanation, key: r.key }); return; }
+    const lq = local?.get(q.id); const r = lq ? gradeLocal(lq, chosen) : await sectionCheckAction(q.id, chosen!); setBusy(false);
     if (!r) { setI((n) => n + 1); setChosen(null); return; }
     note(r as Fb);
   };
   const timeout = async () => {
     if (!q || busy || fb) return; setBusy(true);
-    if (x) { const r = await gradeXAction(q.id, xInit(q)); setBusy(false); if (r) note({ correct: false, correct_option_id: r.option, explanation: r.explanation, key: r.key }, true); return; }
+    if (x) { const lq = local?.get(q.id); const r = lq ? gradeLocal(lq, xInit(q)) as { correct: boolean; option: string; explanation: string; key: unknown } : await gradeXAction(q.id, xInit(q)); setBusy(false); if (r) note({ correct: false, correct_option_id: r.option, explanation: r.explanation, key: r.key }, true); return; }
     const wrong = q.options.find((o) => o.id !== chosen)?.id ?? q.options[0].id;
-    const r = await sectionCheckAction(q.id, wrong); setBusy(false);
+    const lq = local?.get(q.id); const r = lq ? gradeLocal(lq, wrong) : await sectionCheckAction(q.id, wrong); setBusy(false);
     if (r) note({ ...(r as Fb), correct: false }, true);
   };
   expire.current = () => { if (ready && !x) check(); else if (ready && x) check(); else timeout(); };

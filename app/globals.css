@@ -973,3 +973,14 @@ html[data-theme="dark"] .bz-row.on, html[data-theme="black"] .bz-row.on { backgr
 .vs-bar { top: 56px; margin-top: -.75rem; padding: 0 1rem 4px; background: var(--page-bg, var(--color-paper)); }
 .vs-in { height: 40px; min-height: 40px; padding-block: 0; border-radius: 999px; border: 0; background: var(--color-snow); font-size: .9rem; font-weight: 700; }
 .vs-in:focus { outline: 2px solid var(--color-line); }
+
+/* ---------- offline practice hub ---------- */
+.oh { display: grid; gap: 14px; }
+.oh-head { display: flex; align-items: center; gap: 12px; padding-top: env(safe-area-inset-top, 0px); }
+.oh-back { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; border: 2px solid var(--color-line); color: var(--color-muted); flex: none; }
+.oh-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--color-muted); flex: none; }
+.oh-tiles { display: grid; gap: 10px; }
+.oh-tile { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; border-radius: 20px; border: 2px solid var(--color-line); border-bottom-width: 4px; background: var(--color-paper); color: var(--color-ink); }
+.oh-tile:active { transform: translateY(2px); border-bottom-width: 2px; }
+.oh-ic { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; background: var(--t, #FFC800); color: #fff; flex: none; }
+.oh > button { justify-self: start; }
