@@ -1,0 +1,210 @@
+[
+ {
+  "lesson": 80,
+  "slug": "polar-cell",
+  "title": "Polarity of an epithelial cell",
+  "labeled": "hl-polar-cell",
+  "unlabeled": "hu-polar-cell",
+  "position": 1
+ },
+ {
+  "lesson": 80,
+  "slug": "basement-membrane",
+  "title": "The basement membrane",
+  "labeled": "hl-basement-membrane",
+  "unlabeled": "hu-basement-membrane",
+  "position": 2
+ },
+ {
+  "lesson": 80,
+  "slug": "layers-compare",
+  "title": "Simple, stratified and pseudostratified epithelium",
+  "labeled": "hl-layers-compare",
+  "unlabeled": "hu-layers-compare",
+  "position": 3
+ },
+ {
+  "lesson": 80,
+  "slug": "cell-shapes",
+  "title": "Squamous, cuboidal and columnar cells",
+  "labeled": "hl-cell-shapes",
+  "unlabeled": "hu-cell-shapes",
+  "position": 4
+ },
+ {
+  "lesson": 80,
+  "slug": "in-situ-invasive",
+  "title": "Carcinoma in situ and invasive carcinoma",
+  "labeled": "hl-in-situ-invasive",
+  "unlabeled": "hu-in-situ-invasive",
+  "position": 5
+ },
+ {
+  "lesson": 90,
+  "slug": "simple-squamous",
+  "title": "Simple squamous epithelium",
+  "labeled": "hl-simple-squamous",
+  "unlabeled": "hu-simple-squamous",
+  "position": 6
+ },
+ {
+  "lesson": 90,
+  "slug": "thyroid-follicle",
+  "title": "Simple cuboidal epithelium: thyroid follicle",
+  "labeled": "hl-thyroid-follicle",
+  "unlabeled": "hu-thyroid-follicle",
+  "position": 7
+ },
+ {
+  "lesson": 90,
+  "slug": "simple-columnar",
+  "title": "Simple columnar epithelium with goblet cells",
+  "labeled": "hl-simple-columnar",
+  "unlabeled": "hu-simple-columnar",
+  "position": 8
+ },
+ {
+  "lesson": 90,
+  "slug": "pseudostratified",
+  "title": "Pseudostratified ciliated columnar epithelium",
+  "labeled": "hl-pseudostratified",
+  "unlabeled": "hu-pseudostratified",
+  "position": 9
+ },
+ {
+  "lesson": 90,
+  "slug": "brush-border",
+  "title": "Simple cuboidal epithelium with a brush border",
+  "labeled": "hl-brush-border",
+  "unlabeled": "hu-brush-border",
+  "position": 10
+ },
+ {
+  "lesson": 100,
+  "slug": "keratinised",
+  "title": "Keratinised stratified squamous epithelium",
+  "labeled": "hl-keratinised",
+  "unlabeled": "hu-keratinised",
+  "position": 11
+ },
+ {
+  "lesson": 100,
+  "slug": "non-keratinised",
+  "title": "Non-keratinised stratified squamous epithelium",
+  "labeled": "hl-non-keratinised",
+  "unlabeled": "hu-non-keratinised",
+  "position": 12
+ },
+ {
+  "lesson": 100,
+  "slug": "urothelium",
+  "title": "Transitional epithelium (empty and full bladder)",
+  "labeled": "hl-urothelium",
+  "unlabeled": "hu-urothelium",
+  "position": 13
+ },
+ {
+  "lesson": 100,
+  "slug": "stratified-cuboidal-duct",
+  "title": "Stratified cuboidal epithelium in a duct",
+  "labeled": "hl-stratified-cuboidal-duct",
+  "unlabeled": "hu-stratified-cuboidal-duct",
+  "position": 14
+ },
+ {
+  "lesson": 100,
+  "slug": "squamocolumnar",
+  "title": "A squamocolumnar junction",
+  "labeled": "hl-squamocolumnar",
+  "unlabeled": "hu-squamocolumnar",
+  "position": 15
+ },
+ {
+  "lesson": 110,
+  "slug": "gland-shapes",
+  "title": "Shapes of exocrine glands",
+  "labeled": "hl-gland-shapes",
+  "unlabeled": "hu-gland-shapes",
+  "position": 16
+ },
+ {
+  "lesson": 110,
+  "slug": "secretion-modes",
+  "title": "Modes of secretion",
+  "labeled": "hl-secretion-modes",
+  "unlabeled": "hu-secretion-modes",
+  "position": 17
+ },
+ {
+  "lesson": 110,
+  "slug": "serous-mucous",
+  "title": "Serous and mucous acini",
+  "labeled": "hl-serous-mucous",
+  "unlabeled": "hu-serous-mucous",
+  "position": 18
+ },
+ {
+  "lesson": 110,
+  "slug": "duct-system",
+  "title": "The duct system of a salivary gland",
+  "labeled": "hl-duct-system",
+  "unlabeled": "hu-duct-system",
+  "position": 19
+ },
+ {
+  "lesson": 110,
+  "slug": "exo-endo",
+  "title": "Exocrine and endocrine glands",
+  "labeled": "hl-exo-endo",
+  "unlabeled": "hu-exo-endo",
+  "position": 20
+ },
+ {
+  "lesson": 120,
+  "slug": "junction-complex",
+  "title": "Cell junctions of an epithelium",
+  "labeled": "hl-junction-complex",
+  "unlabeled": "hu-junction-complex",
+  "position": 21
+ },
+ {
+  "lesson": 120,
+  "slug": "tight-junction",
+  "title": "The tight junction",
+  "labeled": "hl-tight-junction",
+  "unlabeled": "hu-tight-junction",
+  "position": 22
+ },
+ {
+  "lesson": 120,
+  "slug": "desmosome",
+  "title": "The desmosome",
+  "labeled": "hl-desmosome",
+  "unlabeled": "hu-desmosome",
+  "position": 23
+ },
+ {
+  "lesson": 120,
+  "slug": "gap-junction",
+  "title": "The gap junction",
+  "labeled": "hl-gap-junction",
+  "unlabeled": "hu-gap-junction",
+  "position": 24
+ },
+ {
+  "lesson": 120,
+  "slug": "cilium-cross-section",
+  "title": "Cross-section of a motile cilium",
+  "labeled": "hl-cilium-cross-section",
+  "unlabeled": "hu-cilium-cross-section",
+  "position": 25
+ },
+ {
+  "lesson": 120,
+  "slug": "microvillus",
+  "title": "A microvillus",
+  "labeled": "hl-microvillus",
+  "unlabeled": "hu-microvillus",
+  "position": 26
+ }
+]

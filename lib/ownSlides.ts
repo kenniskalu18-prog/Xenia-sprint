@@ -657,10 +657,50 @@ export const OWN_DECKS: OwnDeck[] = [
   "sub": "What you can feel and what you see on the film",
   "sort": 5128
  }
+ {
+  "id": "own-ana203-epithelium-features-v3",
+  "module": "ANA 203",
+  "topic": "Epithelium: features and classification",
+  "title": "Epithelium: features and classification",
+  "sub": "How to recognise and name any epithelium",
+  "sort": 6001
+ },
+ {
+  "id": "own-ana203-simple-epithelia-v3",
+  "module": "ANA 203",
+  "topic": "Simple epithelia",
+  "title": "Simple epithelia",
+  "sub": "One layer of cells: squamous, cuboidal, columnar and pseudostratified",
+  "sort": 6002
+ },
+ {
+  "id": "own-ana203-stratified-epithelia-v3",
+  "module": "ANA 203",
+  "topic": "Stratified epithelia and transitional epithelium",
+  "title": "Stratified and transitional epithelia",
+  "sub": "Built for friction and stretch",
+  "sort": 6003
+ },
+ {
+  "id": "own-ana203-glandular-epithelium-v3",
+  "module": "ANA 203",
+  "topic": "Glandular epithelium",
+  "title": "Glandular epithelium",
+  "sub": "Exocrine, endocrine, serous, mucous and mixed glands",
+  "sort": 6004
+ },
+ {
+  "id": "own-ana203-junctions-surface-v3",
+  "module": "ANA 203",
+  "topic": "Cell junctions and surface specialisations",
+  "title": "Cell junctions and surface specialisations",
+  "sub": "How epithelial cells stick, seal and talk",
+  "sort": 6005
+ },
 ];
 
 /** Which lesson titles each deck topic belongs to (matched by words). */
-export const OWN_KEY: Record<string, RegExp> = { "Clavicle": /clavicle/i, "Scapula": /\bscapula\b/i, "Humerus": /\bhumerus\b/i, "Bones of the forearm and hand": /bones.*(forearm|hand)|(forearm|hand).*bones/i, "Shoulder and pectoral region": /shoulder|pectoral|breast/i, "Introduction": /^(start here|human anatomy|anatomical)/i, "Brachial plexus": /brachial plexus|\bplexus\b/i, "Elbow and cubital fossa": /cubital|elbow/i, "Axilla": /\baxilla\b|axillary (fascia|sheath|nodes)/i, "Forearm, wrist and hand": /wrist|carpal|forearm muscles/i, "Femoral region": /femoral|thigh|adductor/i, "Vessels of the lower limb": /vessel|artery|arteries|vein|lymph/i, "Fundamentals: skin, fascia and bone": /skin, fascia/i, "Fundamentals: joints and muscles": /fundamentals: joints/i, "Fundamentals: nerves, vessels and lymphatics": /fundamentals: nerves/i, "Introduction to the upper limb": /^introduction to the upper limb/i, "Shoulder joints": /^shoulder joints/i, "Scapular anastomosis": /scapular anastomosis/i, "Muscles of the arm and the brachial artery": /muscles of the arm/i, "Anterior forearm muscles": /anterior forearm/i, "Posterior forearm muscles": /posterior forearm/i, "Intrinsic muscles of the hand": /intrinsic muscles/i, "Upper limb nerve injuries": /nerve injuries/i, "Arteries, veins and lymphatics of the upper limb": /veins and lymphatics of the upper limb/i, "Dermatomes, myotomes and cutaneous nerves": /dermatomes, myotomes/i, "Overview of the lower limb": /overview and landmarks/i, "Fascia lata, iliotibial tract and saphenous opening": /fascia lata|iliotibial|saphenous opening/i, "Anastomoses of the lower limb": /anastomos/i, "The hip bone and pelvis": /hip bone and bony pelvis/i, "The ilium": /^the ilium/i, "The ischium": /^the ischium/i, "The pubis": /^the pubis/i, "The femur": /^the femur/i, "The leg bones together": /leg bones together/i, "The tibia": /^the tibia in detail/i, "The fibula": /^the fibula in detail/i, "The patella": /^the patella/i, "Bones of the foot": /bones of the foot/i, "The hip joint": /^the hip joint/i, "Muscles of the anterior thigh": /anterior thigh/i, "The gluteal region: muscles": /gluteal region: muscles/i, "The gluteal region: nerves, vessels and injections": /gluteal region: nerves/i, "Muscles of the posterior thigh": /posterior thigh/i, "The knee joint: bones and cartilage": /knee joint: bones/i, "Menisci and ligaments of the knee": /menisci and ligaments/i, "The popliteal fossa": /popliteal fossa/i, "Nerves of the lower limb": /^nerves of the lower limb/i, "The lumbar plexus": /lumbar plexus/i, "The sacral plexus": /sacral plexus/i, "Anterior and lateral compartments of the leg": /anterior and lateral compartments of the leg/i, "The posterior compartment of the leg": /posterior compartment of the leg/i, "The tibiofibular joints and the ankle joint": /tibiofibular joints and the ankle/i, "The arches of the foot": /arches of the foot/i, "The sole of the foot": /sole of the foot/i, "Dermatomes and cutaneous nerves of the lower limb": /dermatomes and cutaneous nerves of the lower limb/i, "Surface and radiological anatomy of the lower limb": /surface and radiological anatomy of the lower limb/i, "The sciatic nerve and its divisions": /sacral plexus/i, "Femoral and obturator nerves": /lumbar plexus/i, "Foot drop and the fibular nerve": /anterior and lateral compartments of the leg/i, "Varicose veins and DVT": /^veins of the lower limb/i, "Hip fractures and dislocations": /^the hip joint/i, "Ankle ligaments and sprains": /tibiofibular joints and the ankle/i, "Leg compartment syndrome": /posterior compartment of the leg/i, "Gait and the lower limb in walking": /arches of the foot/i, "Knee injuries and examination": /menisci and ligaments/i, "Adductors of the thigh": /adductor canal and medial thigh/i, "Reflexes and muscle testing": /dermatomes and cutaneous nerves of the lower limb/i, "Imaging the lower limb: X-ray, CT and MRI": /surface and radiological anatomy of the lower limb/i };
+export const OWN_KEY: Record<string, RegExp> = { "Epithelium: features and classification": /^epithelial tissue/i, "Simple epithelia": /^simple epithelia/i, "Stratified epithelia and transitional epithelium": /^stratified epithelia/i, "Glandular epithelium": /^glandular epithelium/i, "Cell junctions and surface specialisations": /^cell junctions and surface/i, "Clavicle": /clavicle/i, "Scapula": /\bscapula\b/i, "Humerus": /\bhumerus\b/i, "Bones of the forearm and hand": /bones.*(forearm|hand)|(forearm|hand).*bones/i, "Shoulder and pectoral region": /shoulder|pectoral|breast/i, "Introduction": /^(start here|human anatomy|anatomical)/i, "Brachial plexus": /brachial plexus|\bplexus\b/i, "Elbow and cubital fossa": /cubital|elbow/i, "Axilla": /\baxilla\b|axillary (fascia|sheath|nodes)/i, "Forearm, wrist and hand": /wrist|carpal|forearm muscles/i, "Femoral region": /femoral|thigh|adductor/i, "Vessels of the lower limb": /vessel|artery|arteries|vein|lymph/i, "Fundamentals: skin, fascia and bone": /skin, fascia/i, "Fundamentals: joints and muscles": /fundamentals: joints/i, "Fundamentals: nerves, vessels and lymphatics": /fundamentals: nerves/i, "Introduction to the upper limb": /^introduction to the upper limb/i, "Shoulder joints": /^shoulder joints/i, "Scapular anastomosis": /scapular anastomosis/i, "Muscles of the arm and the brachial artery": /muscles of the arm/i, "Anterior forearm muscles": /anterior forearm/i, "Posterior forearm muscles": /posterior forearm/i, "Intrinsic muscles of the hand": /intrinsic muscles/i, "Upper limb nerve injuries": /nerve injuries/i, "Arteries, veins and lymphatics of the upper limb": /veins and lymphatics of the upper limb/i, "Dermatomes, myotomes and cutaneous nerves": /dermatomes, myotomes/i, "Overview of the lower limb": /overview and landmarks/i, "Fascia lata, iliotibial tract and saphenous opening": /fascia lata|iliotibial|saphenous opening/i, "Anastomoses of the lower limb": /anastomos/i, "The hip bone and pelvis": /hip bone and bony pelvis/i, "The ilium": /^the ilium/i, "The ischium": /^the ischium/i, "The pubis": /^the pubis/i, "The femur": /^the femur/i, "The leg bones together": /leg bones together/i, "The tibia": /^the tibia in detail/i, "The fibula": /^the fibula in detail/i, "The patella": /^the patella/i, "Bones of the foot": /bones of the foot/i, "The hip joint": /^the hip joint/i, "Muscles of the anterior thigh": /anterior thigh/i, "The gluteal region: muscles": /gluteal region: muscles/i, "The gluteal region: nerves, vessels and injections": /gluteal region: nerves/i, "Muscles of the posterior thigh": /posterior thigh/i, "The knee joint: bones and cartilage": /knee joint: bones/i, "Menisci and ligaments of the knee": /menisci and ligaments/i, "The popliteal fossa": /popliteal fossa/i, "Nerves of the lower limb": /^nerves of the lower limb/i, "The lumbar plexus": /lumbar plexus/i, "The sacral plexus": /sacral plexus/i, "Anterior and lateral compartments of the leg": /anterior and lateral compartments of the leg/i, "The posterior compartment of the leg": /posterior compartment of the leg/i, "The tibiofibular joints and the ankle joint": /tibiofibular joints and the ankle/i, "The arches of the foot": /arches of the foot/i, "The sole of the foot": /sole of the foot/i, "Dermatomes and cutaneous nerves of the lower limb": /dermatomes and cutaneous nerves of the lower limb/i, "Surface and radiological anatomy of the lower limb": /surface and radiological anatomy of the lower limb/i, "The sciatic nerve and its divisions": /sacral plexus/i, "Femoral and obturator nerves": /lumbar plexus/i, "Foot drop and the fibular nerve": /anterior and lateral compartments of the leg/i, "Varicose veins and DVT": /^veins of the lower limb/i, "Hip fractures and dislocations": /^the hip joint/i, "Ankle ligaments and sprains": /tibiofibular joints and the ankle/i, "Leg compartment syndrome": /posterior compartment of the leg/i, "Gait and the lower limb in walking": /arches of the foot/i, "Knee injuries and examination": /menisci and ligaments/i, "Adductors of the thigh": /adductor canal and medial thigh/i, "Reflexes and muscle testing": /dermatomes and cutaneous nerves of the lower limb/i, "Imaging the lower limb: X-ray, CT and MRI": /surface and radiological anatomy of the lower limb/i };
 
 /** Pages of a class textbook that cover a topic. The reader finds them by searching the book, so no page numbers are stored. */
 export const BOOKS: Record<string, { id: string; name: string }[]> = {
