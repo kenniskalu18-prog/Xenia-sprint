@@ -3,8 +3,9 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/Icons";
+import { themeFor } from "@/lib/theme";
 
-export type BlitzLesson = { id: string; title: string; position: number; kind: "lesson" | "clinical" | "boss"; group?: string; groupTitle?: string; easy: number; medium: number; hard: number; diagrams: number; clinical: number; total: number };
+export type BlitzLesson = { id: string; title: string; position: number; kind: "lesson" | "clinical" | "boss"; group?: string; groupTitle?: string; slug?: string; easy: number; medium: number; hard: number; diagrams: number; clinical: number; total: number };
 
 const LEVELS = [["mixed", "Mixed"], ["easy", "Easy"], ["medium", "Medium"], ["hard", "Hard"]] as const;
 const TYPES = [["all", "All"], ["diagrams", "Diagrams"], ["clinical", "Clinical"]] as const;
@@ -39,9 +40,11 @@ export function BlitzBuilder({ code, title, lessons }: { code: string; title: st
   const set = (f: (l: BlitzLesson) => boolean) => setSel(new Set(lessons.filter(f).map((l) => l.id)));
   const allOn = lessons.length > 0 && sel.size === lessons.length;
   const step = (d: number) => setN((v) => Math.max(5, Math.min(100, v + d)));
-  const groups = useMemo(() => { const m = new Map<string, { code: string; title: string; items: BlitzLesson[] }>(); for (const l of lessons) { const g = l.group ?? ""; if (!m.has(g)) m.set(g, { code: g, title: l.groupTitle ?? "", items: [] }); m.get(g)!.items.push(l); } return [...m.values()]; }, [lessons]);
+  const groups = useMemo(() => { const m = new Map<string, { code: string; title: string; slug?: string; items: BlitzLesson[] }>(); for (const l of lessons) { const g = l.group ?? ""; if (!m.has(g)) m.set(g, { code: g, title: l.groupTitle ?? "", slug: l.slug, items: [] }); m.get(g)!.items.push(l); } return [...m.values()]; }, [lessons]);
   const grouped = groups.length > 1 || !!groups[0]?.code;
   const toggleGroup = (items: BlitzLesson[]) => setSel((s) => { const x = new Set(s); const all = items.every((l) => x.has(l.id)); for (const l of items) { if (all) x.delete(l.id); else x.add(l.id); } return x; });
+  const [open, setOpen] = useState<Set<string>>(new Set());
+  const flip = (c: string) => setOpen((o) => { const x = new Set(o); if (x.has(c)) x.delete(c); else x.add(c); return x; });
   const go = () => start(() => router.push(`/blitz/${encodeURIComponent(code)}/play?l=${chosen.map((l) => l.id).join(",")}&lv=${level}&ty=${type}&n=${count}&o=${order}&s=${timed ? secs : 0}`));
   const kindLabel = (l: BlitzLesson) => (l.kind === "clinical" ? "Clinical level" : l.kind === "boss" ? "Final boss" : "");
 
@@ -54,46 +57,51 @@ export function BlitzBuilder({ code, title, lessons }: { code: string; title: st
         <button type="button" className="btn !min-h-12" onClick={() => { try { localStorage.removeItem(`xs-pq:blitz:${code}`); } catch { /* ignore */ } setSaved(null); }}>Discard</button></div>
     </section>}
     <section className="bz-card" aria-labelledby="bz-parts">
-      <div className="bz-title"><span className="bz-num">1</span><h2 id="bz-parts">Parts of the map</h2></div>
+      <div className="bz-title"><h2 id="bz-parts">Topics</h2><span className="bz-count">{sel.size} selected</span></div>
       <div className="bz-chips" role="group" aria-label="Quick picks">
         <button type="button" className={allOn ? "on" : ""} onClick={() => (allOn ? setSel(new Set()) : set(() => true))}>{grouped ? "Everything" : "Whole map"}</button>
         <button type="button" onClick={() => set((l) => l.kind === "lesson")}>Lessons only</button>
         <button type="button" onClick={() => set((l) => l.kind !== "lesson")}>Clinical and boss</button>
         <button type="button" onClick={() => setSel(new Set())}>Clear</button>
       </div>
-      {groups.map((g) => (<div key={g.code} className="bz-list">
-        {grouped && <button type="button" className="bz-row special" aria-pressed={g.items.every((l) => sel.has(l.id))} onClick={() => toggleGroup(g.items)}>
-          <span className="bz-tick" aria-hidden>{g.items.every((l) => sel.has(l.id)) ? "✓" : ""}</span>
-          <span className="bz-name"><b>{g.code}</b> {g.title}<em>Select the whole module</em></span>
-          <span className="bz-n">{g.items.reduce((a, l) => a + pick(l), 0)}</span></button>}
-        {g.items.map((l, i) => (<button key={l.id} type="button" aria-pressed={sel.has(l.id)} className={`bz-row ${sel.has(l.id) ? "on" : ""} ${l.kind !== "lesson" ? "special" : ""}`} onClick={() => toggle(l.id)}>
-          <span className="bz-tick" aria-hidden>{sel.has(l.id) ? "✓" : ""}</span>
-          <span className="bz-idx" aria-hidden>{i + 1}</span>
-          <span className="bz-name">{l.title.replace(/^(Clinical Level|Final Boss):\s*/, "")}{kindLabel(l) && <em>{kindLabel(l)}</em>}</span>
-          <span className="bz-n">{pick(l)}</span></button>))}
-      </div>))}
+      <div className="bz-mods">
+      {groups.map((g) => { const isOpen = !grouped || open.has(g.code); const n = g.items.filter((l) => sel.has(l.id)).length; const all = n === g.items.length;
+        return (<div key={g.code} className={`bz-mod ${n ? "has" : ""}`} style={g.slug ? themeFor(g.slug) : undefined}>
+          {grouped && <div className="bz-mh">
+            <button type="button" className={`bz-tick ${all ? "on" : n ? "part" : ""}`} aria-label={`Select all of ${g.code}`} aria-pressed={all} onClick={() => toggleGroup(g.items)}>{all ? "✓" : n ? "–" : ""}</button>
+            <button type="button" className="bz-mt" aria-expanded={isOpen} onClick={() => flip(g.code)}>
+              <span className="bz-name"><b>{g.code}</b><em>{g.title}</em></span>
+              <span className="bz-n">{n ? `${n} of ${g.items.length}` : `${g.items.length} topics`}</span>
+              <span className={`bz-chev ${isOpen ? "up" : ""}`} aria-hidden><Icon name="back" size={16} /></span>
+            </button></div>}
+          {isOpen && <div className="bz-list">{g.items.map((l, i) => (<button key={l.id} type="button" aria-pressed={sel.has(l.id)} className={`bz-row ${sel.has(l.id) ? "on" : ""}`} onClick={() => toggle(l.id)}>
+            <span className={`bz-tick ${sel.has(l.id) ? "on" : ""}`} aria-hidden>{sel.has(l.id) ? "✓" : ""}</span>
+            <span className="bz-name">{l.title.replace(/^(Clinical Level|Final Boss):\s*/, "")}{kindLabel(l) && <em>{kindLabel(l)}</em>}</span>
+            <span className="bz-n">{pick(l)}</span></button>))}</div>}
+        </div>); })}
+      </div>
     </section>
 
     <section className="bz-card" aria-labelledby="bz-q">
-      <div className="bz-title"><span className="bz-num">2</span><h2 id="bz-q">How many questions</h2></div>
+      <div className="bz-title"><h2 id="bz-q">How many questions</h2></div>
       <div className="bz-chips" role="group" aria-label="Number of questions">{COUNTS.map((c) => <button key={c} type="button" className={n === c ? "on" : ""} onClick={() => setN(c)}>{c}</button>)}</div>
       <div className="bz-step" role="group" aria-label="Adjust number of questions"><button type="button" aria-label="Fewer questions" onClick={() => step(-5)}>−</button><b>{count || n}</b><button type="button" aria-label="More questions" onClick={() => step(5)}>+</button></div>
     </section>
 
     <section className="bz-card" aria-labelledby="bz-t">
-      <div className="bz-title"><span className="bz-num">3</span><h2 id="bz-t">Timer</h2></div>
+      <div className="bz-title"><h2 id="bz-t">Timer</h2></div>
       <Seg label="Timer" value={timed ? "on" : "off"} options={[["off", "Not timed"], ["on", "Timed"]] as const} onChange={(v) => setTimed(v === "on")} />
       {timed && <div className="bz-chips" role="group" aria-label="Seconds per question">{SECS.map((s) => <button key={s} type="button" className={secs === s ? "on" : ""} onClick={() => setSecs(s)}>{s}s</button>)}<span className="bz-hint">per question</span></div>}
     </section>
 
     <section className="bz-card" aria-labelledby="bz-d">
-      <div className="bz-title"><span className="bz-num">4</span><h2 id="bz-d">Difficulty and type</h2></div>
+      <div className="bz-title"><h2 id="bz-d">Difficulty and type</h2></div>
       <Seg label="Difficulty" value={level} options={LEVELS} onChange={setLevel} />
       <Seg label="Question type" value={type} options={TYPES} onChange={setType} />
     </section>
 
     <section className="bz-card" aria-labelledby="bz-o">
-      <div className="bz-title"><span className="bz-num">5</span><h2 id="bz-o">Order</h2></div>
+      <div className="bz-title"><h2 id="bz-o">Order</h2></div>
       <Seg label="Order" value={order} options={ORDER} onChange={setOrder} />
       <p className="bz-hint">{order === "map" ? "Questions follow the order of the map, spread evenly across the parts you picked." : "Questions from the parts you picked, shuffled."}</p>
     </section>
