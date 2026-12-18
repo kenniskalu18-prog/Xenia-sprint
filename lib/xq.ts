@@ -45,8 +45,17 @@ export function xInit(q: XQ): unknown {
   }
 }
 
+/** A response left over from the previous question must never reach this question's renderer. */
+export function xSafe(q: XQ, v: unknown): unknown {
+  const init = xInit(q);
+  if (Array.isArray(init)) return Array.isArray(v) && (q.qtype === "multi" || q.qtype === "order" || v.length === init.length) ? v : init;
+  if (typeof init === "string") return typeof v === "string" ? v : init;
+  return v;
+}
+
 /** Whether the learner has given enough of an answer to press Check. */
-export function xReady(q: XQ, v: unknown): boolean {
+export function xReady(q: XQ, raw: unknown): boolean {
+  const v = xSafe(q, raw);
   switch (q.qtype) {
     case "multi": return (v as number[]).length > 0;
     case "tfset": return (v as (boolean | null)[]).every((x) => x !== null);
@@ -62,7 +71,7 @@ export function xReady(q: XQ, v: unknown): boolean {
 /** The right answer written out in words, for the review list. */
 export function xAnswerText(q: XQ, key: unknown): string {
   const p = q.payload ?? {};
-  const k = key as unknown[];
+  const k = Array.isArray(key) ? (key as unknown[]) : [];
   switch (q.qtype) {
     case "multi": return (k as number[]).map((i) => p.items?.[i]).filter(Boolean).join("; ");
     case "tfset": return (k as boolean[]).map((b, i) => `${p.items?.[i]}: ${b ? "True" : "False"}`).join("; ");

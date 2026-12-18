@@ -1,6 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
-import { X_PROMPT, type XQ } from "@/lib/xq";
+import { X_PROMPT, xSafe, type XQ } from "@/lib/xq";
 
 export type XResult = { correct: boolean; key: unknown } | null;
 type Props = { q: XQ; value: unknown; onChange: (v: unknown) => void; locked: boolean; result: XResult };
@@ -107,7 +107,7 @@ function Sort({ q, value, onChange, locked, result }: Props) {
 export function XAnswer(p: Props) {
   const T = { multi: Multi, tfset: TfSet, match: Match, type: TypeIn, fill: Fill, order: Order, sort: Sort }[p.q.qtype ?? ""];
   if (!T) return null;
-  return (<div className="space-y-3"><p className="text-xs font-black uppercase tracking-widest text-muted">{X_PROMPT[p.q.qtype ?? ""]}</p><T {...p} /></div>);
+  return (<div className="space-y-3"><p className="text-xs font-black uppercase tracking-widest text-muted">{X_PROMPT[p.q.qtype ?? ""]}</p><T key={p.q.id} {...p} value={xSafe(p.q, p.value)} /></div>);
 }
 
 /** Text of a pick-one option; an option written as img:<path> is shown as a picture. */
