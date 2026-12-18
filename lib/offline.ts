@@ -48,12 +48,12 @@ export async function syncOffline(onProgress?: (p: Progress) => void): Promise<O
     sb.from("modules").select("id,code,title,position,course:courses(slug,position)").order("position"),
     sb.from("lessons").select("id,module_id,title,position").eq("status", "published").order("position"),
   ]);
-  if (e1 || e2 || !mods || !ls) throw new Error("Could not read the course list");
+  if (e1 || e2 || !mods || !ls) throw new Error(`course list: ${e1?.message ?? e2?.message ?? "empty"}`);
   const ids = ls.map((l) => l.id as string);
   const per = 3, batches: string[][] = []; for (let i = 0; i < ids.length; i += per) batches.push(ids.slice(i, i + per));
   const counts = new Map<string, number>(); const images = new Set<string>();
   let bytes = 0;
-  await clearOffline();
+  try { await clearOffline(); } catch (e) { throw new Error(`storage: ${e instanceof Error ? e.message : String(e)}`); }
   for (let b = 0; b < batches.length; b++) {
     onProgress?.({ phase: "Downloading lessons and questions", done: b, total: batches.length });
     let data: unknown = null, error: { message: string } | null = null;
@@ -69,7 +69,7 @@ export async function syncOffline(onProgress?: (p: Progress) => void): Promise<O
     if (error || !data) throw new Error(error?.message ?? "Download failed");
     const p = data as { lessons: OLesson[]; sections: OSection[]; questions: (SecQ & { lesson_id: string })[]; cards: OCard[]; diagrams: ODia[] };
     bytes += JSON.stringify(p).length;
-    await Promise.all([putAll("lessons", p.lessons), putAll("sections", p.sections), putAll("questions", p.questions as unknown as { id: string }[]), putAll("cards", p.cards), putAll("diagrams", p.diagrams)]);
+    try { await Promise.all([putAll("lessons", p.lessons), putAll("sections", p.sections), putAll("questions", p.questions as unknown as { id: string }[]), putAll("cards", p.cards), putAll("diagrams", p.diagrams)]); } catch (e) { throw new Error(`saving: ${e instanceof Error ? e.message : String(e)}`); }
     for (const q of p.questions) { counts.set(q.lesson_id, (counts.get(q.lesson_id) ?? 0) + 1); if (q.image) images.add(q.image); }
     for (const c of p.cards) { if (c.image) images.add(c.image); if (c.image_back) images.add(c.image_back); }
     for (const d of p.diagrams) { images.add(d.labeled); images.add(d.unlabeled); }
