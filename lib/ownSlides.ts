@@ -862,12 +862,16 @@ export const BOOKS: Record<string, { id: string; name: string }[]> = {
   ],
   "ANA 201b": [
     { id: "1sh9I1BJHdGMv9B0dSc1Fm4hDUpYhj2sq", name: "Clinical Anatomy: Applied Anatomy for Students and Junior Doctors" },
+  ],  "ANA 203": [
+    { id: "1Nf67k7kYD8FsOGJmxbjejynb7LzrdVCa", name: "Inderbir Singh: Histology" },
   ],
 };
 /** Slides that were never openable and are removed everywhere. */
 export const DEAD_TITLE = /^human anatomy:?\s*(an\s+)?introduction/i;
 /** Verified PDF page ranges (first, last) per book id and topic, read from the book's own text. */
 export const BOOK_PAGES: Record<string, Record<string, [number, number]>> = {
+  /* Inderbir Singh, Histology: page numbers are PDF pages, taken from the book's own contents list and checked against the chapter-opening pages. */
+  "1Nf67k7kYD8FsOGJmxbjejynb7LzrdVCa": { "Cell theory and the cytoplasm": [40, 80], "Epithelium: features and classification": [81, 97], "Cell junctions and surface specialisations": [98, 106], "Glandular epithelium": [107, 121], "Connective tissue: cells, fibres and ground substance": [123, 141], "Connective tissue proper and adipose tissue": [142, 155], "Cartilage": [156, 169], "Bone": [170, 203], "Skeletal muscle: light microscopy": [206, 219], "Cardiac muscle": [220, 223], "Smooth muscle": [224, 232], "Nervous tissue: neurons and neuroglia": [266, 281], "Nerves, ganglia and synapses": [282, 295] },
   "1pZVLKcu21pph9qTYd0VSmdprw7TYOpzi": {
     "Introduction to the upper limb": [63, 82], "Clavicle": [87, 95], "Scapula": [96, 106], "Humerus": [107, 119],
     "Bones of the forearm and hand": [120, 138], "Shoulder and pectoral region": [152, 196], "Axilla": [197, 213],
@@ -879,6 +883,19 @@ export const BOOK_PAGES: Record<string, Record<string, [number, number]>> = {
 export const pageText = (r?: [number, number]) => (r ? (r[0] === r[1] ? `You will find this on page ${r[0]}` : `You will find this on pages ${r[0]} to ${r[1]}`) : undefined);
 
 export const BOOK_WORDS: Record<string, string[]> = {
+  "Cell theory and the cytoplasm": ["cytoplasm", "cell"],
+  "Epithelium: features and classification": ["epithelium", "epithelia"],
+  "Cell junctions and surface specialisations": ["basement membrane", "microvilli", "cilia"],
+  "Glandular epithelium": ["glands", "exocrine"],
+  "Connective tissue: cells, fibres and ground substance": ["connective tissue", "collagen"],
+  "Connective tissue proper and adipose tissue": ["adipose", "connective tissue"],
+  "Cartilage": ["cartilage"],
+  "Bone": ["bone", "osteoblast"],
+  "Skeletal muscle: light microscopy": ["skeletal muscle"],
+  "Cardiac muscle": ["cardiac muscle"],
+  "Smooth muscle": ["smooth muscle"],
+  "Nervous tissue: neurons and neuroglia": ["neuron", "neuroglia"],
+  "Nerves, ganglia and synapses": ["peripheral nerves", "ganglia"],
   "Introduction": ["anatomical position", "anatomical planes", "terminology", "median plane"], "Clavicle": ["clavicle", "collar bone"], "Scapula": ["scapula"], "Humerus": ["humerus"],
   "Bones of the forearm and hand": ["radius", "ulna", "bones of the forearm", "metacarpal"], "Shoulder and pectoral region": ["pectoral region", "pectoralis", "rotator cuff", "shoulder"],
   "Brachial plexus": ["brachial plexus"], "Elbow and cubital fossa": ["cubital fossa", "elbow"], "Axilla": ["axilla", "axillary"],
