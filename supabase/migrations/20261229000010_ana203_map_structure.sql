@@ -1,0 +1,5 @@
+-- ANA 203 Histology: map structure (29 rows: 24 lessons, 5 clinical levels, final boss).
+-- Applied through the Supabase connector. Existing cell lessons keep their notes and questions and move to new positions;
+-- new lessons are drafts with objectives only. Each row's prerequisite is the row before it.
+-- Order: introduction, cell (7), epithelium (5), connective tissue (5), muscle (5), nervous tissue (2), a clinical level after each block, final boss at 2000.
+-- See docs/MODULE_PLAYBOOK.md for the remaining steps (notes, sections, questions, flashcards, diagrams, decks, textbook pages).
