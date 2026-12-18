@@ -156,9 +156,9 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
                           const k = Math.floor(i / 3);
                           return k % 2 === 1
                             ? <span className="decor" style={{ left: off > 0 ? 6 : 226, top: 0 }}><Chest tier={(["common", "rare", "epic", "mega"] as const)[(k >> 1) % 4]} open={done} size={84} /></span>
-                            : <span className="decor mascot-decor" style={{ left: off > 0 ? 6 : 230, top: -10 }}><Bee pose={(["study", "celebrate", "encourage", "welcome", "congrats"] as const)[(k >> 1) % 5]} size={80} /></span>;
+                            : null;
                         })()}
-                        {current && <span className="mascot" style={{ left: off > 0 ? 24 : 208, top: -22 }}><Bee pose="welcome" size={96} /><span className="mascot-shadow" /></span>}
+                        {current && <span className="mascot" style={{ left: off > 0 ? -84 : 214, top: 8 }}><Bee pose="welcome" size={84} /><span className="mascot-shadow" /></span>}
                       </li>);
                   })}
                   </ol>
