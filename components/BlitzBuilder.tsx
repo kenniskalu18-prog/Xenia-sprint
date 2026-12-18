@@ -4,12 +4,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/Icons";
 import { themeFor } from "@/lib/theme";
+import { TypePicker, ALL_TYPES } from "@/components/TypePicker";
 
-export type BlitzLesson = { id: string; title: string; position: number; kind: "lesson" | "clinical" | "boss"; group?: string; groupTitle?: string; slug?: string; easy: number; medium: number; hard: number; diagrams: number; clinical: number; total: number; mcq: number; typing: number };
+export type BlitzLesson = { id: string; title: string; position: number; kind: "lesson" | "clinical" | "boss"; group?: string; groupTitle?: string; slug?: string; easy: number; medium: number; hard: number; diagrams: number; clinical: number; total: number; qt?: Record<string, number> };
 
 const LEVELS = [["mixed", "Mixed"], ["easy", "Easy"], ["medium", "Medium"], ["hard", "Hard"]] as const;
 const TYPES = [["all", "All"], ["diagrams", "Diagrams"], ["clinical", "Clinical"]] as const;
-const STYLES = [["all", "Mixed", "Every question style"], ["mcq", "Multiple choice", "Pick the answer"], ["mcq_type", "Choice and typing", "Pick or type the answer"], ["type", "Typing only", "Type every answer"]] as const;
 const ORDER = [["random", "Random"], ["map", "Map order"]] as const;
 const SECS = [15, 20, 30, 45, 60];
 const COUNTS = [10, 20, 30, 50, 100];
@@ -25,7 +25,7 @@ export function BlitzBuilder({ code, title, lessons }: { code: string; title: st
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [level, setLevel] = useState<(typeof LEVELS)[number][0]>("mixed");
   const [type, setType] = useState<(typeof TYPES)[number][0]>("all");
-  const [style, setStyle] = useState<(typeof STYLES)[number][0]>("all");
+  const [styles, setStyles] = useState<Set<string>>(new Set(ALL_TYPES));
   const [order, setOrder] = useState<(typeof ORDER)[number][0]>("random");
   const [timed, setTimed] = useState(false);
   const [secs, setSecs] = useState(30);
@@ -34,11 +34,12 @@ export function BlitzBuilder({ code, title, lessons }: { code: string; title: st
   const [saved, setSaved] = useState<{ i: number; n: number } | null>(null);
   useEffect(() => { try { const r = JSON.parse(localStorage.getItem(`xs-pq:blitz:${code}`) ?? "null"); if (r && Array.isArray(r.set) && r.i < r.set.length) setSaved({ i: r.i, n: r.set.length }); } catch { /* none */ } }, [code]);
   const chosen = useMemo(() => lessons.filter((l) => sel.has(l.id)), [lessons, sel]);
-  const sc = (l: BlitzLesson) => (style === "mcq" ? l.mcq : style === "type" ? l.typing : style === "mcq_type" ? l.mcq + l.typing : l.total);
-  const pick = (l: BlitzLesson) => (style !== "all" ? Math.min(sc(l), levelN(l)) : levelN(l));
+  const sc = (l: BlitzLesson) => (styles.size === ALL_TYPES.length || !l.qt ? l.total : [...styles].reduce((a, k) => a + (l.qt![k] ?? 0), 0));
+  const pick = (l: BlitzLesson) => (styles.size !== ALL_TYPES.length ? Math.min(sc(l), levelN(l)) : levelN(l));
   const levelN = (l: BlitzLesson) => (type === "diagrams" ? l.diagrams : type === "clinical" ? l.clinical : level === "easy" ? l.easy : level === "medium" ? l.medium : level === "hard" ? l.hard : l.total);
+  const typeCounts = useMemo(() => { const c: Record<string, number> = {}; for (const l of chosen) for (const [k, v] of Object.entries(l.qt ?? {})) c[k] = (c[k] ?? 0) + v; return chosen.length && chosen.some((l) => l.qt) ? c : undefined; }, [chosen]);
   const avail = chosen.reduce((a, l) => a + pick(l), 0);
-  const max = Math.min(100, avail);
+  const max = styles.size === 0 ? 0 : Math.min(100, avail);
   const count = Math.min(n, max);
   const toggle = (id: string) => setSel((s) => { const x = new Set(s); if (x.has(id)) x.delete(id); else x.add(id); return x; });
   const set = (f: (l: BlitzLesson) => boolean) => setSel(new Set(lessons.filter(f).map((l) => l.id)));
@@ -49,7 +50,7 @@ export function BlitzBuilder({ code, title, lessons }: { code: string; title: st
   const toggleGroup = (items: BlitzLesson[]) => setSel((s) => { const x = new Set(s); const all = items.every((l) => x.has(l.id)); for (const l of items) { if (all) x.delete(l.id); else x.add(l.id); } return x; });
   const [open, setOpen] = useState<Set<string>>(new Set());
   const flip = (c: string) => setOpen((o) => { const x = new Set(o); if (x.has(c)) x.delete(c); else x.add(c); return x; });
-  const go = () => start(() => router.push(`/blitz/${encodeURIComponent(code)}/play?l=${chosen.map((l) => l.id).join(",")}&lv=${level}&ty=${type}&n=${count}&o=${order}&st=${style}&s=${timed ? secs : 0}`));
+  const go = () => start(() => router.push(`/blitz/${encodeURIComponent(code)}/play?l=${chosen.map((l) => l.id).join(",")}&lv=${level}&ty=${type}&n=${count}&o=${order}&st=${styles.size === ALL_TYPES.length ? "all" : [...styles].join(",")}&s=${timed ? secs : 0}`));
   const kindLabel = (l: BlitzLesson) => (l.kind === "clinical" ? "Clinical level" : l.kind === "boss" ? "Final boss" : "");
 
   return (<div className="bz">
@@ -105,8 +106,8 @@ export function BlitzBuilder({ code, title, lessons }: { code: string; title: st
     </section>
 
     <section className="bz-card" aria-labelledby="bz-st">
-      <div className="bz-title"><h2 id="bz-st">Question style</h2></div>
-      <div className="bz-styles" role="radiogroup" aria-label="Question style">{STYLES.map(([k, t, s]) => <button key={k} type="button" role="radio" aria-checked={style === k} className={style === k ? "on" : ""} onClick={() => setStyle(k)}><b>{t}</b><span>{s}</span></button>)}</div>
+      <div className="bz-title"><h2 id="bz-st">Question types</h2></div>
+      <TypePicker value={styles} onChange={setStyles} counts={typeCounts} />
     </section>
 
     <section className="bz-card" aria-labelledby="bz-o">

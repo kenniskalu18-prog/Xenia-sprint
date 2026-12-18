@@ -990,3 +990,8 @@ html[data-theme="dark"] .bz-row.on, html[data-theme="black"] .bz-row.on { backgr
 .bz-styles button b { font-size: .95rem; font-weight: 900; line-height: 1.2; }
 .bz-styles button span { font-size: .75rem; font-weight: 700; color: var(--color-muted); line-height: 1.25; }
 .bz-styles button.on { border-color: var(--t, #FFC800); background: var(--t-s, var(--color-snow)); }
+.tp-btn { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 12px 14px; border-radius: 16px; border: 2px solid var(--color-line); border-bottom-width: 4px; background: var(--color-paper); color: var(--color-ink); font-weight: 900; text-align: left; }
+.tp-list { margin-top: 8px; border: 2px solid var(--color-line); border-radius: 16px; overflow: hidden; background: var(--color-paper); }
+.tp-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; font-weight: 800; color: var(--color-ink); border-top: 2px solid var(--color-line); }
+.tp-row:first-child { border-top: 0; }
+.tp-row.all { background: var(--color-snow); font-weight: 900; }

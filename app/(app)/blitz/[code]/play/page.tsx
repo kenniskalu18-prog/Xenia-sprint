@@ -13,7 +13,7 @@ export default async function BlitzPlay({ params, searchParams }: { params: Prom
   const ids = (sp.l ?? "").split(",").filter((x) => UUID.test(x)).slice(0, 80);
   const lv = ["mixed", "easy", "medium", "hard"].includes(sp.lv ?? "") ? sp.lv! : "mixed";
   const ty = ["all", "diagrams", "clinical"].includes(sp.ty ?? "") ? sp.ty! : "all";
-  const st = ["all", "mcq", "mcq_type", "type"].includes(sp.st ?? "") ? sp.st! : "all";
+  const okT = ["mcq", "multi", "tfset", "match", "type", "fill", "order", "sort"]; const sts = (sp.st ?? "all").split(",").filter((x) => okT.includes(x)); const st = sp.st && sp.st !== "all" && sts.length ? sts.join(",") : "all";
   const o = sp.o === "map" ? "map" : "random";
   const n = Math.max(1, Math.min(100, Number(sp.n) || 20));
   const secs = Math.max(0, Math.min(120, Number(sp.s) || 0));
