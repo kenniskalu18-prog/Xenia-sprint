@@ -16,7 +16,7 @@ async function withNewBadges<T>(sb: Sb, run: () => Promise<{ data: T | null; err
   revalidatePath("/", "layout");
   return { data, badges };
 }
-export type QuizState = { qids: string[]; status: Record<string, "ok" | "bad">; total: number; correct: number };
+export type QuizState = { qids: string[]; status: Record<string, "ok" | "bad">; total: number; correct: number; setback?: { moved: number; from_pct: number; to_pct: number } | null };
 /** Start a quiz, or pick up the saved one. fresh = discard saved progress and draw a new deck. */
 export async function quizStartAction(lessonId: string, fresh = false): Promise<{ state?: QuizState; error?: string }> {
   const sb = await supabaseServer();

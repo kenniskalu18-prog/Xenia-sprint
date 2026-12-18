@@ -19,7 +19,8 @@ export function FlashBuilder({ mods, lessons, first }: { mods: FlashMod[]; lesso
   const router = useRouter();
   const [pending, start] = useTransition();
   const [msel, setMsel] = useState<Set<string>>(new Set(first ? [first] : []));
-  const [sel, setSel] = useState<Set<string>>(new Set());
+  const locked = !!first;
+  const [sel, setSel] = useState<Set<string>>(() => new Set(first ? lessons.filter((l) => l.module === first).map((l) => l.id) : []));
   const [type, setType] = useState<(typeof TYPES)[number][0]>("mixed");
   const [order, setOrder] = useState<(typeof ORDER)[number][0]>("random");
   const [n, setN] = useState(30);
@@ -36,14 +37,14 @@ export function FlashBuilder({ mods, lessons, first }: { mods: FlashMod[]; lesso
   const clean = (t: string) => t.replace(/^(Clinical Level|Final Boss):\s*/, "");
 
   return (<div className="bz">
-    <section className="bz-card" aria-labelledby="fb-m">
+    {!locked && <section className="bz-card" aria-labelledby="fb-m">
       <div className="bz-title"><span className="bz-num">1</span><h2 id="fb-m">Modules</h2></div>
       <div className="bz-chips" role="group" aria-label="Modules">{mods.map((m) => <button key={m.code} type="button" className={msel.has(m.code) ? "on" : ""} aria-pressed={msel.has(m.code)} onClick={() => toggleMod(m.code)}>{m.code}</button>)}</div>
       <p className="bz-hint">Pick one module, or several to mix them.</p>
-    </section>
+    </section>}
 
     <section className="bz-card" aria-labelledby="fb-p">
-      <div className="bz-title"><span className="bz-num">2</span><h2 id="fb-p">Parts</h2></div>
+      <div className="bz-title"><span className="bz-num">{locked ? 1 : 2}</span><h2 id="fb-p">Parts</h2></div>
       <div className="bz-chips" role="group" aria-label="Quick picks">
         <button type="button" className={all ? "on" : ""} onClick={() => setSel(all ? new Set() : new Set(shown.map((l) => l.id)))}>Everything</button>
         <button type="button" onClick={() => setSel(new Set())}>Clear</button>
@@ -58,18 +59,18 @@ export function FlashBuilder({ mods, lessons, first }: { mods: FlashMod[]; lesso
     </section>
 
     <section className="bz-card" aria-labelledby="fb-t">
-      <div className="bz-title"><span className="bz-num">3</span><h2 id="fb-t">Card type</h2></div>
+      <div className="bz-title"><span className="bz-num">{locked ? 2 : 3}</span><h2 id="fb-t">Card type</h2></div>
       <Seg label="Card type" value={type} options={TYPES} onChange={setType} />
       <p className="bz-hint">{type === "images" ? "Only cards that carry a picture." : type === "text" ? "Only cards with words, no pictures." : "Cards with and without pictures together."}</p>
     </section>
 
     <section className="bz-card" aria-labelledby="fb-n">
-      <div className="bz-title"><span className="bz-num">4</span><h2 id="fb-n">How many cards</h2></div>
+      <div className="bz-title"><span className="bz-num">{locked ? 3 : 4}</span><h2 id="fb-n">How many cards</h2></div>
       <div className="bz-chips" role="group" aria-label="Number of cards">{COUNTS.map((c) => <button key={c} type="button" className={n === c ? "on" : ""} onClick={() => setN(c)}>{c}</button>)}</div>
     </section>
 
     <section className="bz-card" aria-labelledby="fb-o">
-      <div className="bz-title"><span className="bz-num">5</span><h2 id="fb-o">Order</h2></div>
+      <div className="bz-title"><span className="bz-num">{locked ? 4 : 5}</span><h2 id="fb-o">Order</h2></div>
       <Seg label="Order" value={order} options={ORDER} onChange={setOrder} />
       <p className="bz-hint">{order === "map" ? "Cards follow the order of the map, spread evenly over the parts you picked." : "Cards from the parts you picked, shuffled."}</p>
     </section>
