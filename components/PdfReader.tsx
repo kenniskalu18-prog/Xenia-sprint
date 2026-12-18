@@ -161,8 +161,10 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
   useEffect(() => {
     if (mode !== "scroll" || !scroller.current) return;
     const el = scroller.current;
-    const f = () => { const top = el.getBoundingClientRect().top; for (let i = 0; i < vis.length; i++) { const e = document.getElementById(`pg-${vis[i]}`); if (e && e.getBoundingClientRect().bottom - top > 120) { setCur(i); break; } } };
-    el.addEventListener("scroll", f, { passive: true }); return () => el.removeEventListener("scroll", f);
+    // The page may scroll inside the reader (full screen) or with the whole window (inline), so listen to both and measure against what is visible.
+    const f = () => { const top = Math.max(el.getBoundingClientRect().top, 0); for (let i = 0; i < vis.length; i++) { const e = document.getElementById(`pg-${vis[i]}`); if (e && e.getBoundingClientRect().bottom - top > 120) { setCur(i); break; } } };
+    document.addEventListener("scroll", f, { passive: true, capture: true }); window.addEventListener("resize", f); f();
+    return () => { document.removeEventListener("scroll", f, true); window.removeEventListener("resize", f); };
   }, [mode, vis]);
 
   // Show the page pill on every scroll or swipe, anywhere on the screen, and hide it 1.2 s after movement stops.
