@@ -1,6 +1,5 @@
 "use client";
 import Link from "next/link";
-import { useSheetBg } from "@/lib/useSheetBg";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { completeLessonAction, lessonPreviewAction, reportQuestionAction, quizStartAction, quizAnswerAction, quizTimeoutAction, gradeXAction, quizFinishAction, type QuizState, type Answered } from "../../(app)/actions";
@@ -47,7 +46,6 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
   const [opts, setOpts] = useState<Q["options"]>([]);
   const [chosen, setChosen] = useState<string | null>(null);
   const [fb, setFb] = useState<(Answered & { key?: unknown }) | null>(null);
-  useSheetBg(fb ? (fb.correct ? "ok" : "bad") : null);
   const [val, setVal] = useState<unknown>(null);
   const [left, setLeft] = useState(15);
   const [toast, setToast] = useState<string | null>(null);
