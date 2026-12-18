@@ -1,0 +1,88 @@
+"use client";
+import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Icon } from "@/components/Icons";
+
+export type BlitzLesson = { id: string; title: string; position: number; kind: "lesson" | "clinical" | "boss"; easy: number; medium: number; hard: number; diagrams: number; clinical: number; total: number };
+
+const LEVELS = [["mixed", "Mixed"], ["easy", "Easy"], ["medium", "Medium"], ["hard", "Hard"]] as const;
+const TYPES = [["all", "All"], ["diagrams", "Diagrams"], ["clinical", "Clinical"]] as const;
+const ORDER = [["random", "Random"], ["map", "Map order"]] as const;
+const SECS = [15, 20, 30, 45, 60];
+const COUNTS = [10, 20, 30, 50, 100];
+
+function Seg<T extends string | number>({ label, value, options, onChange }: { label: string; value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void }) {
+  return (<div className="bz-seg" role="radiogroup" aria-label={label}>{options.map(([k, l]) => <button key={String(k)} type="button" role="radio" aria-checked={value === k} className={value === k ? "on" : ""} onClick={() => onChange(k)}>{l}</button>)}</div>);
+}
+
+/** Blitz: choose parts of a module's map, how many questions, timer, difficulty, type and order. Practice only. */
+export function BlitzBuilder({ code, title, lessons }: { code: string; title: string; lessons: BlitzLesson[] }) {
+  const router = useRouter();
+  const [sel, setSel] = useState<Set<string>>(new Set());
+  const [level, setLevel] = useState<(typeof LEVELS)[number][0]>("mixed");
+  const [type, setType] = useState<(typeof TYPES)[number][0]>("all");
+  const [order, setOrder] = useState<(typeof ORDER)[number][0]>("random");
+  const [timed, setTimed] = useState(false);
+  const [secs, setSecs] = useState(30);
+  const [n, setN] = useState(20);
+
+  const chosen = useMemo(() => lessons.filter((l) => sel.has(l.id)), [lessons, sel]);
+  const pick = (l: BlitzLesson) => (type === "diagrams" ? l.diagrams : type === "clinical" ? l.clinical : level === "easy" ? l.easy : level === "medium" ? l.medium : level === "hard" ? l.hard : l.total);
+  const avail = chosen.reduce((a, l) => a + pick(l), 0);
+  const max = Math.min(100, avail);
+  const count = Math.min(n, max);
+  const toggle = (id: string) => setSel((s) => { const x = new Set(s); if (x.has(id)) x.delete(id); else x.add(id); return x; });
+  const set = (f: (l: BlitzLesson) => boolean) => setSel(new Set(lessons.filter(f).map((l) => l.id)));
+  const allOn = lessons.length > 0 && sel.size === lessons.length;
+  const step = (d: number) => setN((v) => Math.max(5, Math.min(100, v + d)));
+  const go = () => router.push(`/blitz/${encodeURIComponent(code)}/play?l=${chosen.map((l) => l.id).join(",")}&lv=${level}&ty=${type}&n=${count}&o=${order}&s=${timed ? secs : 0}`);
+  const kindLabel = (l: BlitzLesson) => (l.kind === "clinical" ? "Clinical level" : l.kind === "boss" ? "Final boss" : "");
+
+  return (<div className="bz">
+    <section className="bz-card" aria-labelledby="bz-parts">
+      <div className="bz-title"><span className="bz-num">1</span><h2 id="bz-parts">Parts of the map</h2></div>
+      <div className="bz-chips" role="group" aria-label="Quick picks">
+        <button type="button" className={allOn ? "on" : ""} onClick={() => (allOn ? setSel(new Set()) : set(() => true))}>Whole map</button>
+        <button type="button" onClick={() => set((l) => l.kind === "lesson")}>Lessons only</button>
+        <button type="button" onClick={() => set((l) => l.kind !== "lesson")}>Clinical and boss</button>
+        <button type="button" onClick={() => setSel(new Set())}>Clear</button>
+      </div>
+      <div className="bz-list">
+        {lessons.map((l, i) => (<button key={l.id} type="button" aria-pressed={sel.has(l.id)} className={`bz-row ${sel.has(l.id) ? "on" : ""} ${l.kind !== "lesson" ? "special" : ""}`} onClick={() => toggle(l.id)}>
+          <span className="bz-tick" aria-hidden>{sel.has(l.id) ? "✓" : ""}</span>
+          <span className="bz-idx" aria-hidden>{i + 1}</span>
+          <span className="bz-name">{l.title.replace(/^(Clinical Level|Final Boss):\s*/, "")}{kindLabel(l) && <em>{kindLabel(l)}</em>}</span>
+          <span className="bz-n">{pick(l)}</span></button>))}
+      </div>
+    </section>
+
+    <section className="bz-card" aria-labelledby="bz-q">
+      <div className="bz-title"><span className="bz-num">2</span><h2 id="bz-q">How many questions</h2></div>
+      <div className="bz-chips" role="group" aria-label="Number of questions">{COUNTS.map((c) => <button key={c} type="button" className={n === c ? "on" : ""} onClick={() => setN(c)}>{c}</button>)}</div>
+      <div className="bz-step" role="group" aria-label="Adjust number of questions"><button type="button" aria-label="Fewer questions" onClick={() => step(-5)}>−</button><b>{count || n}</b><button type="button" aria-label="More questions" onClick={() => step(5)}>+</button></div>
+    </section>
+
+    <section className="bz-card" aria-labelledby="bz-t">
+      <div className="bz-title"><span className="bz-num">3</span><h2 id="bz-t">Timer</h2></div>
+      <Seg label="Timer" value={timed ? "on" : "off"} options={[["off", "Not timed"], ["on", "Timed"]] as const} onChange={(v) => setTimed(v === "on")} />
+      {timed && <div className="bz-chips" role="group" aria-label="Seconds per question">{SECS.map((s) => <button key={s} type="button" className={secs === s ? "on" : ""} onClick={() => setSecs(s)}>{s}s</button>)}<span className="bz-hint">per question</span></div>}
+    </section>
+
+    <section className="bz-card" aria-labelledby="bz-d">
+      <div className="bz-title"><span className="bz-num">4</span><h2 id="bz-d">Difficulty and type</h2></div>
+      <Seg label="Difficulty" value={level} options={LEVELS} onChange={setLevel} />
+      <Seg label="Question type" value={type} options={TYPES} onChange={setType} />
+    </section>
+
+    <section className="bz-card" aria-labelledby="bz-o">
+      <div className="bz-title"><span className="bz-num">5</span><h2 id="bz-o">Order</h2></div>
+      <Seg label="Order" value={order} options={ORDER} onChange={setOrder} />
+      <p className="bz-hint">{order === "map" ? "Questions follow the order of the map, spread evenly across the parts you picked." : "Questions from the parts you picked, shuffled."}</p>
+    </section>
+
+    <div className="bz-go">
+      <p>{sel.size === 0 ? "Pick at least one part of the map." : max === 0 ? "No questions match these choices yet." : count < n ? `Only ${max} questions match.` : `${count} questions from ${sel.size} part${sel.size > 1 ? "s" : ""}${timed ? `, ${secs}s each` : ", not timed"}. Practice only.`}</p>
+      <button type="button" className="btn btn-theme !min-h-12" disabled={sel.size === 0 || max === 0} onClick={go} aria-label={`Start Blitz for ${title}`}><Icon name="bolt" size={22} />Start</button>
+    </div>
+  </div>);
+}

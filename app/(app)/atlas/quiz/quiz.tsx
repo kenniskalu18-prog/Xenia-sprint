@@ -8,13 +8,13 @@ import { sfx } from "@/lib/sfx";
 import type { SecQ } from "@/components/Sections";
 
 type Fb = { correct: boolean; correct_option_id: string; explanation: string };
-const LIMIT = 20;
 const shuffle = <T,>(a: T[]): T[] => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 
 /** Practice quiz for the Atlas. Same layout and behaviour as the lesson quiz: timer, progress, Check, feedback sheet. No hearts, no XP. */
-export function PartQuiz({ qs, count, title = "Quiz" }: { qs: SecQ[]; count: number; title?: string }) {
+export function PartQuiz({ qs, count, title = "Quiz", timed = true, limit = 20, leave = "/atlas", ordered = false }: { qs: SecQ[]; count: number; title?: string; timed?: boolean; limit?: number; leave?: string; ordered?: boolean }) {
+  const LIMIT = limit;
   const [round, setRound] = useState(0);
-  const set = useMemo(() => shuffle(qs).slice(0, count).map((q) => ({ ...q, options: shuffle(q.options) })), [qs, count, round]); // eslint-disable-line react-hooks/exhaustive-deps
+  const set = useMemo(() => (ordered ? qs : shuffle(qs)).slice(0, count).map((q) => ({ ...q, options: shuffle(q.options) })), [qs, count, round, ordered]); // eslint-disable-line react-hooks/exhaustive-deps
   const [i, setI] = useState(0);
   const [chosen, setChosen] = useState<string | null>(null);
   const [fb, setFb] = useState<Fb | null>(null);
@@ -28,11 +28,11 @@ export function PartQuiz({ qs, count, title = "Quiz" }: { qs: SecQ[]; count: num
   const expire = useRef<() => void>(() => {});
 
   useEffect(() => {
-    if (!q || fb) return;
+    if (!q || fb || !timed) return;
     const end = Date.now() + LIMIT * 1000; setLeft(LIMIT); let fired = false;
     const t = setInterval(() => { const r = Math.max(0, Math.ceil((end - Date.now()) / 1000)); setLeft(r); if (r <= 0 && !fired) { fired = true; clearInterval(t); expire.current(); } }, 200);
     return () => clearInterval(t);
-  }, [q?.id, fb]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [q?.id, fb, timed]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const note = (r: Fb, why?: boolean) => {
     setFb(r); setTimedOut(!!why);
@@ -60,7 +60,7 @@ export function PartQuiz({ qs, count, title = "Quiz" }: { qs: SecQ[]; count: num
   const top = (
     <header className="sticky top-0 z-10 bg-paper">
       <div className="max-w-2xl mx-auto flex items-center gap-4 px-4 h-16">
-        <Link href="/atlas" aria-label="Leave quiz" className="text-muted hover:text-ink"><Icon name="close" size={28} /></Link>
+        <Link href={leave} aria-label="Leave quiz" className="text-muted hover:text-ink"><Icon name="close" size={28} /></Link>
         <div role="progressbar" aria-label="Quiz progress" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} className="flex-1 h-4 rounded-full bg-line overflow-hidden">
           <div className="h-full rounded-full bar-theme transition-all duration-300 relative" style={{ width: `${pct}%` }}><span className="absolute inset-x-2 top-1 h-1 rounded-full bg-white/40" /></div></div>
         <span className="text-xs font-black uppercase tracking-widest text-muted tabular-nums">{Math.min(i + 1, set.length)}/{set.length}</span>
@@ -80,13 +80,13 @@ export function PartQuiz({ qs, count, title = "Quiz" }: { qs: SecQ[]; count: num
       <p className="text-xs font-bold text-muted">{title}. Practice only: no hearts lost and no XP.</p>
       {miss.length > 0 && <div className="space-y-2 text-left"><h2 className="text-lg">To revise</h2>{miss.map((m, k) => <div key={k} className="rounded-2xl border-2 border-line bg-snow p-3"><p className="font-black text-sm">{m.stem}</p><p className="text-sm font-bold text-ok-dark mt-1">{m.right}</p></div>)}</div>}
     </div>
-    {foot(<><button type="button" className="btn flex-1 !min-h-14" onClick={again}>Try again</button><Link href="/atlas" className="btn btn-theme flex-1 !min-h-14 !text-base">Done</Link></>)}
+    {foot(<><button type="button" className="btn flex-1 !min-h-14" onClick={again}>Try again</button><Link href={leave} className="btn btn-theme flex-1 !min-h-14 !text-base">Done</Link></>)}
   </div>);
 
   return (<div className="themed safe-top fixed inset-0 z-40 overflow-y-auto bg-paper">
     {top}
     <section className="max-w-2xl mx-auto px-4 pb-56 space-y-5 select-none" aria-label="Practice quiz">
-      {!fb && <div className="flex items-center gap-3" role="timer" aria-label={`${left} seconds left`}>
+      {!fb && timed && <div className="flex items-center gap-3" role="timer" aria-label={`${left} seconds left`}>
         <div className="flex-1 h-2.5 rounded-full bg-line overflow-hidden"><div className={`h-full rounded-full ${urgent ? "bg-bad" : "bar-theme"}`} style={{ width: `${(left / LIMIT) * 100}%`, transition: "width .25s linear" }} /></div>
         <span className={`font-black tabular-nums w-10 text-right ${urgent ? "text-bad" : "text-muted"}`}>{left}s</span></div>}
       <div className="text-xs font-black uppercase tracking-widest text-muted flex items-center gap-2">{good} of {set.length} correct{q.kind === "clinical" && <span className="sec-chip !bg-bad-soft !text-bad-dark">Clinical</span>}</div>
