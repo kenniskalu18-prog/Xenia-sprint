@@ -21,7 +21,7 @@ export default async function View({ searchParams }: { searchParams: Promise<{ a
   const { data: hp } = k === "video" ? { data: [] } : await sb.from("library_hidden_pages").select("page").eq("drive_id", id);
   const hidden = (hp ?? []).map((x) => x.page as number);
   const label = k === "video" ? "Video" : k === "textbook" ? "Textbook" : "Slides";
-  if (k === "video") return <VideoWatch id={id} back={back} sb={sb} autoplay={a === "1"} />;
+  if (k === "video") return <VideoWatch id={id} back={back} sb={sb} autoplay={a !== "0"} />;
   return (<div className="space-y-3">
     <div className="flex items-center gap-3 pb-1"><BackButton fallback={back} /><h1 className="text-2xl font-black leading-none">{label}</h1></div>
     {k === "video"
