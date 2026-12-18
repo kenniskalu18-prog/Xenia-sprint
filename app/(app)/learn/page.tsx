@@ -82,10 +82,6 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
                       <h2 className="mod-hero-title">{activeMod.title}</h2>
                       <div className="mod-hero-prog" role="progressbar" aria-label="Module progress" aria-valuenow={mdone} aria-valuemin={0} aria-valuemax={mtot}><span style={{ width: `${mtot ? (mdone / mtot) * 100 : 0}%` }} /></div>
                       <div className="mod-hero-count">{mdone} of {mtot} lessons</div>
-                      <div className="mod-hero-btns">
-                        <Link href={`/library/${encodeURIComponent(activeMod.code)}`} className="mod-hero-btn"><Icon name="library" size={18} />Library</Link>
-                        <Link href={`/blitz/${encodeURIComponent(activeMod.code)}`} className="mod-hero-btn blitz"><Icon name="bolt" size={18} />Blitz</Link>
-                      </div>
                     </div>
                     <div className="mod-hero-art" aria-hidden>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -93,6 +89,11 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
                     </div>
                   </header>);
               })()}
+              <nav className="mod-dock" aria-label={`Practise ${activeMod.code}`}>
+                <Link href={`/library/${encodeURIComponent(activeMod.code)}`} className="mod-tile"><span className="mod-tile-ic"><Icon name="library" size={24} /></span><span className="mod-tile-t">Library</span><span className="mod-tile-s">Slides and videos</span></Link>
+                <Link href={`/flashcards?m=${encodeURIComponent(activeMod.code)}`} className="mod-tile"><span className="mod-tile-ic"><Icon name="cards" size={24} /></span><span className="mod-tile-t">Flashcards</span><span className="mod-tile-s">Build a deck</span></Link>
+                <Link href={`/blitz/${encodeURIComponent(activeMod.code)}`} className="mod-tile"><span className="mod-tile-ic"><Icon name="bolt" size={24} /></span><span className="mod-tile-t">Blitz</span><span className="mod-tile-s">Quick quiz</span></Link>
+              </nav>
               <div className="track">
                 <div className="track-inner" style={{ height: activeMod.lessons.length * ROW + 30 }}>
                   {activeMod.lessons.length > 0 && (() => {

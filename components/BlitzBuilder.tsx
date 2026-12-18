@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/Icons";
 
@@ -18,6 +18,7 @@ function Seg<T extends string | number>({ label, value, options, onChange }: { l
 /** Blitz: choose parts of a module's map, how many questions, timer, difficulty, type and order. Practice only. */
 export function BlitzBuilder({ code, title, lessons }: { code: string; title: string; lessons: BlitzLesson[] }) {
   const router = useRouter();
+  const [pending, start] = useTransition();
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [level, setLevel] = useState<(typeof LEVELS)[number][0]>("mixed");
   const [type, setType] = useState<(typeof TYPES)[number][0]>("all");
@@ -35,7 +36,7 @@ export function BlitzBuilder({ code, title, lessons }: { code: string; title: st
   const set = (f: (l: BlitzLesson) => boolean) => setSel(new Set(lessons.filter(f).map((l) => l.id)));
   const allOn = lessons.length > 0 && sel.size === lessons.length;
   const step = (d: number) => setN((v) => Math.max(5, Math.min(100, v + d)));
-  const go = () => router.push(`/blitz/${encodeURIComponent(code)}/play?l=${chosen.map((l) => l.id).join(",")}&lv=${level}&ty=${type}&n=${count}&o=${order}&s=${timed ? secs : 0}`);
+  const go = () => start(() => router.push(`/blitz/${encodeURIComponent(code)}/play?l=${chosen.map((l) => l.id).join(",")}&lv=${level}&ty=${type}&n=${count}&o=${order}&s=${timed ? secs : 0}`));
   const kindLabel = (l: BlitzLesson) => (l.kind === "clinical" ? "Clinical level" : l.kind === "boss" ? "Final boss" : "");
 
   return (<div className="bz">
@@ -82,7 +83,7 @@ export function BlitzBuilder({ code, title, lessons }: { code: string; title: st
 
     <div className="bz-go">
       <p>{sel.size === 0 ? "Pick at least one part of the map." : max === 0 ? "No questions match these choices yet." : count < n ? `Only ${max} questions match.` : `${count} questions from ${sel.size} part${sel.size > 1 ? "s" : ""}${timed ? `, ${secs}s each` : ", not timed"}. Practice only.`}</p>
-      <button type="button" className="btn btn-theme !min-h-12" disabled={sel.size === 0 || max === 0} onClick={go} aria-label={`Start Blitz for ${title}`}><Icon name="bolt" size={22} />Start</button>
+      <button type="button" className="btn btn-theme !min-h-12" disabled={sel.size === 0 || max === 0 || pending} onClick={go} aria-label={`Start Blitz for ${title}`}><Icon name="bolt" size={22} />{pending ? "Starting" : "Start"}</button>
     </div>
   </div>);
 }

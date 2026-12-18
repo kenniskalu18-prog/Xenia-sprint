@@ -73,7 +73,7 @@ export function Practice({ qs, extra = [], count = 20 }: { qs: SecQ[]; extra?: S
 /** Notes as drop-down sections with ticks, videos, optional practice, then summary and self-check. */
 export type Card = { id: string; front: string; back: string; image?: string | null; image_back?: string | null; section_id?: string | null };
 
-function Flashcards({ cards }: { cards: Card[] }) {
+export function Flashcards({ cards }: { cards: Card[] }) {
   const [order, setOrder] = useState<number[]>(() => cards.map((_, i) => i));
   const [i, setI] = useState(0);
   const [flip, setFlip] = useState(false);

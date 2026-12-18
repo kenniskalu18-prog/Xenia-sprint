@@ -836,10 +836,6 @@ html:has(header.sticky) .safe-strip { background: var(--color-paper); }
 .safe-top { padding-top: env(safe-area-inset-top, 0px); }
 
 /* Module hero buttons: Library and Blitz */
-.mod-hero-btns { display: flex; flex-wrap: nowrap; gap: 6px; }
-.mod-hero-btns .mod-hero-btn { padding: 0 11px; gap: 5px; white-space: nowrap; }
-.mod-hero-btn.blitz { background: rgba(0,0,0,.26); color: #fff; box-shadow: inset 0 0 0 2px rgba(255,255,255,.55); }
-.mod-hero-btn.blitz svg { color: var(--color-gold); fill: currentColor; }
 
 /* Blitz quiz builder */
 .bz-hero { display: flex; align-items: center; gap: 14px; padding: 18px; border-radius: 22px; color: #fff; background: linear-gradient(135deg, var(--t) 0%, var(--t-d) 100%); }
@@ -880,3 +876,12 @@ html:has(header.sticky) .safe-strip { background: var(--color-paper); }
 .bz-go .btn { flex: none; gap: .4rem; padding-inline: 1.4rem; }
 html[data-theme="dark"] .bz-seg button.on, html[data-theme="black"] .bz-seg button.on { background: var(--surface); }
 html[data-theme="dark"] .bz-row.on, html[data-theme="black"] .bz-row.on, html[data-theme="dark"] .bz-chips button.on, html[data-theme="black"] .bz-chips button.on { background: color-mix(in srgb, var(--t) 22%, var(--surface)); color: var(--color-ink); }
+
+/* Practice dock under the module header: Library, Flashcards, Blitz */
+.mod-dock { position: relative; z-index: 2; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: -34px 14px 6px; padding: 10px; border-radius: 22px; background: var(--color-paper); border: 2px solid var(--color-line); box-shadow: 0 6px 18px rgba(0,0,0,.1); }
+.mod-tile { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 4px 9px; border-radius: 16px; text-align: center; color: var(--color-ink); background: var(--color-snow); transition: transform .12s; }
+.mod-tile:active { transform: scale(.96); }
+.mod-tile-ic { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 4px; border-radius: 14px; background: var(--t); color: #fff; }
+.mod-tile-ic svg { fill: currentColor; }
+.mod-tile-t { font-size: .95rem; font-weight: 900; line-height: 1.1; }
+.mod-tile-s { font-size: .68rem; font-weight: 800; color: var(--color-muted); line-height: 1.2; }
