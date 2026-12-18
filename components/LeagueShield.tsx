@@ -6,7 +6,7 @@ const SHIELD = "M50 7 L86 19 V54 C86 74 70 86 50 94 C30 86 14 74 14 54 V19 Z";
 /** Chunky 3D league badge (thick lip, bevelled face, bee emblem). Greyed out when not reached. */
 export function LeagueShield({ league, size = 72, locked = false }: { league: League; size?: number; locked?: boolean }) {
   const id = `lg-${league.key}${locked ? "-x" : ""}-${size}`;
-  const idx = ["bronze", "silver", "gold", "platinum", "diamond"].indexOf(league.key);
+  const idx = ["bronze", "silver", "gold", "sapphire", "ruby", "emerald", "amethyst", "pearl", "obsidian", "diamond"].indexOf(league.key);
   const d = idx >= 3 ? HEX : SHIELD;
   const [hi, mid, lo] = locked ? ["#E9E9EE", "#CFCFD7", "#A9A9B4"] : [league.c1, league.c2, league.c3];
   const ink = locked ? "#8B8B97" : league.c3;

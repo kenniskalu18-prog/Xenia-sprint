@@ -4,6 +4,7 @@ import { requireUser, getStats, getIdleDays } from "@/lib/session";
 import { AvatarEditor } from "@/components/AvatarEditor";
 import { Icon, type IconName } from "@/components/Icons";
 import { LeagueCard } from "@/components/LeagueCard";
+import { StreakFreezeCard } from "@/components/StreakFreezeCard";
 
 export const metadata = { title: "Profile" };
 export default async function Profile() {
@@ -31,6 +32,7 @@ export default async function Profile() {
         {tiles.map((t) => (<div key={t.label} className="card flex items-center gap-3"><span className={t.color}><Icon name={t.icon} size={32} /></span>
           <div><div className="text-xl font-black leading-none">{t.value}</div><div className="text-xs font-extrabold uppercase tracking-wide text-muted mt-1">{t.label}</div></div></div>))}
       </section>
+      <StreakFreezeCard />
       <LeagueCard xp={s?.total_xp ?? 0} idle={await getIdleDays()} />
       <ClassFolds inClass={!!profile.cohort_id} owns={owns} />
       <details className="card xpdrop">

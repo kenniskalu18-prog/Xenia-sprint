@@ -1,7 +1,25 @@
 // Service worker: installable app + offline practice. Pages, scripts, pictures and downloaded books are kept for offline use;
 // scores, XP and the map always go to the network. Lessons and questions for offline practice live in IndexedDB (lib/offline.ts).
-const CACHE = "xenia-offline-v6", PAGES = "xs-pages-v1", MEDIA = "xs-media-v1";
+const CACHE = "xenia-offline-v7", PAGES = "xs-pages-v1", MEDIA = "xs-media-v1";
 const FILES = "xs-files-v1", CHUNKS = "xs-chunks-v1";
+// Scripts, styles and fonts live in a cache that survives version bumps: saved pages keep pointing at the hashed files they were built with.
+const ASSETS = "xs-assets-v1";
+// Saves the styles, scripts and pictures a page uses, so a saved page never opens bare offline.
+async function warmAssets(html) {
+  const a = await caches.open(ASSETS), m = await caches.open(MEDIA), st = new Set(), md = new Set();
+  for (const x of html.matchAll(/\/_next\/static\/[^"'\\\s)]+\.(?:css|js|woff2)/g)) st.add(x[0]);
+  for (const x of html.matchAll(/\/(?:mascot|icons)\/[^"'\\\s)]+\.(?:png|webp|jpg|svg)/g)) st.add(x[0]);
+  for (const x of html.matchAll(/\/media\/[A-Za-z0-9_-]+/g)) md.add(x[0]);
+  await Promise.all([...st].map(async (u) => { if (!(await a.match(u))) await a.add(u).catch(() => {}); }));
+  await Promise.all([...md].slice(0, 80).map(async (u) => { if (!(await m.match(u))) await m.add(u).catch(() => {}); }));
+  const ks = await a.keys(); if (ks.length > 700) for (const k of ks.slice(0, ks.length - 600)) await a.delete(k);
+}
+async function warmPage(path) {
+  const res = await fetch(path, { cache: "reload", credentials: "same-origin" });
+  if (!res.ok || res.redirected) return;
+  const c = await caches.open(PAGES); await c.put(path, res.clone());
+  await warmAssets(await res.text());
+}
 async function precache() {
   const c = await caches.open(CACHE);
   const res = await fetch("/offline", { cache: "reload" });
@@ -9,11 +27,12 @@ async function precache() {
   await c.put("/offline", res);
   const assets = new Set(["/mascot/encourage.webp"]);
   for (const m of html.matchAll(/\/_next\/static\/[^"'\\\s)]+\.(?:css|js|woff2)/g)) assets.add(m[0]);
-  await Promise.all([...assets].map((a) => c.add(a).catch(() => {})));
+  const ac = await caches.open(ASSETS);
+  await Promise.all([...assets].map((a) => ac.add(a).catch(() => {})));
 }
-self.addEventListener("message", (e) => { if (e.data === "refresh") e.waitUntil(precache().catch(() => {})); });
+self.addEventListener("message", (e) => { if (e.data === "refresh") e.waitUntil(precache().then(() => warmPage("/library")).catch(() => {})); });
 self.addEventListener("install", (e) => e.waitUntil(precache().catch(() => {}).then(() => self.skipWaiting())));
-self.addEventListener("activate", (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => ![CACHE, FILES, CHUNKS, PAGES, MEDIA].includes(k)).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener("activate", (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => ![CACHE, FILES, CHUNKS, PAGES, MEDIA, ASSETS].includes(k)).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
 const keepPage = (p) => p === "/library" || p.startsWith("/library/") || p.startsWith("/view/");
 async function cacheFirst(r, name) {
   const c = await caches.open(name); const hit = await c.match(r, { ignoreVary: true });
@@ -30,7 +49,11 @@ self.addEventListener("fetch", (e) => {
     e.respondWith((async () => {
       try {
         const res = await fetch(r);
-        if (res.ok && u.origin === location.origin && keepPage(u.pathname)) { const c = await caches.open(PAGES); c.put(u.pathname + u.search, res.clone()).catch(() => {}); }
+        if (res.ok && u.origin === location.origin && keepPage(u.pathname)) {
+          const c = await caches.open(PAGES); c.put(u.pathname + u.search, res.clone()).catch(() => {});
+          const copy = res.clone(); let done; e.waitUntil(new Promise((ok) => { done = ok; }));
+          copy.text().then(warmAssets).catch(() => {}).finally(() => done());
+        }
         return res;
       } catch {
         const c = await caches.open(PAGES); const hit = await c.match(u.pathname + u.search);
@@ -38,7 +61,7 @@ self.addEventListener("fetch", (e) => {
       }
     })());
   } else if (u.origin === location.origin && (u.pathname.startsWith("/_next/static/") || u.pathname.startsWith("/mascot/") || u.pathname.startsWith("/icons/"))) {
-    e.respondWith(caches.match(r).then((hit) => hit || cacheFirst(r, CACHE)));
+    e.respondWith(caches.match(r, { ignoreVary: true }).then((hit) => hit || cacheFirst(r, ASSETS)));
   } else if (u.origin === location.origin && u.pathname.startsWith("/media/")) {
     e.respondWith(cacheFirst(r, MEDIA).catch(() => Response.error()));
   }

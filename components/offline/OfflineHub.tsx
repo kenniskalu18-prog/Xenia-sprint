@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { mixStyles } from "@/lib/mixStyles";
 import Link from "next/link";
 import { Icon, type IconName } from "@/components/Icons";
 import { Md } from "@/components/ui";
@@ -75,7 +76,7 @@ export default function OfflineHub() {
     if (type === "diagrams") pool = pool.filter((q) => q.image); else if (type === "clinical") pool = pool.filter((q) => q.kind === "clinical");
     if (styles.size !== ALL_TYPES.length) pool = pool.filter((q) => styles.has(q.qtype ?? "mcq"));
     const seen = new Set<string>(); pool = shuffle(pool).filter((q) => (seen.has(q.stem) ? false : (seen.add(q.stem), true)));
-    setQs(pool.slice(0, n)); setRun((r) => r + 1); setView("play");
+    setQs(mixStyles(pool, n)); setRun((r) => r + 1); setView("play");
   };
   const avail = useMemo(() => {
     if (!meta) return 0; return meta.lessons.filter((l) => sel.has(l.id)).reduce((a, l) => a + l.nq, 0);
