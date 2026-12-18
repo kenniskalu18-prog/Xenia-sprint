@@ -1,21 +1,22 @@
 "use client";
 import { useEffect } from "react";
-import { getMeta, syncOffline } from "@/lib/offline";
+import { getMeta, startSync } from "@/lib/offline";
 
-/** Keeps the offline copy fresh: downloads on first visit and refreshes once a day while the learner is online on Wi-Fi or unmetered data. */
+/** Keeps the offline copy fresh from anywhere in the app. The download runs in one app-wide job, so leaving a page does not stop it, and a download that was cut short resumes the next time the app opens. */
 export default function OfflineSync() {
   useEffect(() => {
     const t = setTimeout(async () => {
       try {
-        const have = await getMeta();
         if (!navigator.onLine || localStorage.getItem("xs-offline-auto") === "off") return;
+        const have = await getMeta();
+        const pending = localStorage.getItem("xs-offline-pending") === "1";
         const c = (navigator as unknown as { connection?: { saveData?: boolean; type?: string } }).connection;
-        if (c?.saveData || c?.type === "cellular") { if (have) return; }
-        const at = Number(localStorage.getItem("xs-offline-at") ?? 0);
-        if (have && Date.now() - at < 24 * 3600 * 1000) return;
-        syncOffline().catch(() => {});
+        if (!pending && (c?.saveData || c?.type === "cellular") && have) return;
+        const chk = Number(localStorage.getItem("xs-offline-chk") ?? 0);
+        if (have && !pending && Date.now() - chk < 3 * 3600 * 1000) return;
+        void startSync();
       } catch { /* ignore */ }
-    }, 8000);
+    }, 4000);
     return () => clearTimeout(t);
   }, []);
   return null;

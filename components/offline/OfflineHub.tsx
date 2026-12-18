@@ -7,7 +7,7 @@ import { MixDeck } from "@/components/MixDeck";
 import { PartQuiz } from "@/app/(app)/atlas/quiz/quiz";
 import { TypePicker, ALL_TYPES } from "@/components/TypePicker";
 import { themeFor } from "@/lib/theme";
-import { getMeta, syncOffline, clearOffline, loadQuestions, loadLessons, loadSections, loadCards, loadDiagrams, type OMeta, type OQ, type OLesson, type OSection, type OCard, type ODia, type Progress } from "@/lib/offline";
+import { getMeta, startSync, jobState, subscribeJob, loadQuestions, loadLessons, loadSections, loadCards, loadDiagrams, type OMeta, type OQ, type OLesson, type OSection, type OCard, type ODia } from "@/lib/offline";
 
 type View = "home" | "blitz" | "play" | "cards" | "deck" | "notes" | "read";
 const kindOf = (t: string) => (/^Clinical Level/i.test(t) ? "clinical" : /^Final Boss/i.test(t) ? "boss" : "lesson");
@@ -41,8 +41,8 @@ function Topics({ meta, sel, onPick, multi, need }: { meta: OMeta; sel: Set<stri
     </div>); })}</div>);
 }
 
-const Tile = ({ icon, title, sub, onClick }: { icon: IconName; title: string; sub: string; onClick: () => void }) => (
-  <button type="button" onClick={onClick} className="oh-tile"><span className="oh-ic"><Icon name={icon} size={26} /></span><span className="flex-1 min-w-0 text-left"><span className="block font-black text-lg leading-tight">{title}</span><span className="block text-sm font-semibold text-muted">{sub}</span></span><span className="text-muted" style={{ rotate: "180deg", display: "grid" }} aria-hidden><Icon name="back" size={18} /></span></button>);
+const Tile = ({ icon, title, sub, onClick, tone }: { icon: IconName; title: string; sub: string; onClick: () => void; tone: string }) => (
+  <button type="button" onClick={onClick} className="oh-tile"><span className="oh-ic" style={{ background: tone }}><Icon name={icon} size={26} /></span><span className="flex-1 min-w-0 text-left"><span className="block font-black text-lg leading-tight">{title}</span><span className="block text-sm font-semibold text-muted">{sub}</span></span><span className="text-muted" style={{ rotate: "180deg", display: "grid" }} aria-hidden><Icon name="back" size={18} /></span></button>);
 
 const shuffle = <T,>(a: T[]): T[] => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 
@@ -50,15 +50,12 @@ export default function OfflineHub() {
   const online = useOnline();
   const [meta, setMeta] = useState<OMeta | null | undefined>(undefined);
   const [view, setView] = useState<View>("home");
-  const [prog, setProg] = useState<Progress | null>(null);
-  const [err, setErr] = useState("");
-  useEffect(() => { getMeta().then(setMeta); }, []);
-
-  const download = useCallback(async () => {
-    setErr(""); setProg({ phase: "Starting", done: 0, total: 1 });
-    try { const m = await syncOffline(setProg); setMeta(m); } catch (e) { setErr(`The download did not finish (${e instanceof Error ? e.message : "unknown"}). Tap Download again. [build 4]`); }
-    setProg(null);
-  }, []);
+  const [job, setJob] = useState(jobState());
+  useEffect(() => { setJob(jobState()); return subscribeJob(setJob); }, []);
+  const prog = job.running ? job.prog ?? { phase: "Checking for updates", done: 0, total: 1 } : null;
+  const err = job.err;
+  useEffect(() => { getMeta().then(setMeta); }, [job.running, job.last]);
+  const download = useCallback(() => { void startSync(); }, []);
 
   // Blitz state
   const [sel, setSel] = useState<Set<string>>(new Set());
@@ -123,18 +120,15 @@ export default function OfflineHub() {
 
     {meta && view === "home" && <>
       <div className="oh-tiles">
-        <Tile icon="bolt" title="Blitz" sub={`${totalQ.toLocaleString()} questions to practise`} onClick={() => setView("blitz")} />
-        <Tile icon="cards" title="Flashcards and diagrams" sub="Flip through any topic" onClick={() => setView("cards")} />
-        <Tile icon="book" title="Notes" sub="Read every lesson" onClick={() => setView("notes")} />
-        <Link href="/library" className="oh-tile"><span className="oh-ic"><Icon name="library" size={26} /></span><span className="flex-1 min-w-0 text-left"><span className="block font-black text-lg leading-tight">Slides and textbooks</span><span className="block text-sm font-semibold text-muted">Anything you opened or saved for offline</span></span><span className="text-muted" style={{ rotate: "180deg", display: "grid" }} aria-hidden><Icon name="back" size={18} /></span></Link>
+        <Tile icon="bolt" title="Blitz" sub={`${totalQ.toLocaleString()} questions to practise`} tone="var(--color-gold-dark)" onClick={() => setView("blitz")} />
+        <Tile icon="cards" title="Flashcards and diagrams" sub="Flip through any topic" tone="var(--color-info)" onClick={() => setView("cards")} />
+        <Tile icon="book" title="Notes" sub="Read every lesson" tone="var(--color-ok)" onClick={() => setView("notes")} />
+        <Link href="/library" className="oh-tile"><span className="oh-ic" style={{ background: "#8b5cf6" }}><Icon name="library" size={26} /></span><span className="flex-1 min-w-0 text-left"><span className="block font-black text-lg leading-tight">Slides and textbooks</span><span className="block text-sm font-semibold text-muted">Anything you opened or saved for offline</span></span><span className="text-muted" style={{ rotate: "180deg", display: "grid" }} aria-hidden><Icon name="back" size={18} /></span></Link>
       </div>
       <section className="bz-card">
         <div className="bz-title"><h2>Saved on this device</h2></div>
-        <p className="bz-hint">Updated {when}. Quizzes that earn XP and the map need a connection.</p>
-        <div className="flex gap-2">
-          <button type="button" className="btn flex-1 !min-h-12" disabled={!online || !!prog} onClick={download}>{online ? "Update now" : "Update when online"}</button>
-          <button type="button" className="btn !min-h-12" disabled={!!prog} onClick={async () => { await clearOffline(); try { localStorage.removeItem("xs-offline-at"); } catch { /* ignore */ } setMeta(null); }}>Remove</button>
-        </div>
+        <p className="bz-hint">{job.last === "uptodate" ? "Everything is up to date." : job.last === "updated" ? "Updated just now." : `Last updated ${when}.`} Quizzes that earn XP and the map need a connection.</p>
+        <button type="button" className="btn btn-theme w-full !min-h-12" disabled={!online || !!prog} onClick={download}>{prog ? "Updating" : online ? "Check for updates" : "Update when online"}</button>
       </section>
     </>}
 

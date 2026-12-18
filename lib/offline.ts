@@ -50,23 +50,48 @@ export const loadDiagrams = () => all<ODia>("diagrams");
 
 export type Progress = { phase: string; done: number; total: number };
 
-/** Download every published lesson's notes, questions, flashcards and diagrams, then warm the image cache. */
-export async function syncOffline(onProgress?: (p: Progress) => void): Promise<OMeta> {
+async function getKV<T>(key: string): Promise<T | null> {
+  try { const db = await open(); const r = await new Promise<T | null>((ok, no) => { const q = db.transaction("meta").objectStore("meta").get(key); q.onsuccess = () => ok((q.result as T) ?? null); q.onerror = () => no(q.error); }); db.close(); return r; } catch { return null; }
+}
+async function setKV(key: string, v: unknown) { const db = await open(); const t = db.transaction("meta", "readwrite"); t.objectStore("meta").put(v, key); await done(t); db.close(); }
+/** Replace everything saved for these lessons, so rows deleted online disappear here too. */
+async function replaceLessons(ids: string[], p: { lessons: OLesson[]; sections: OSection[]; questions: unknown[]; cards: OCard[]; diagrams: ODia[] }) {
+  const db = await open(); const t = db.transaction(["lessons", "sections", "questions", "cards", "diagrams"], "readwrite"); const set = new Set(ids);
+  for (const st of ["sections", "questions", "cards", "diagrams"] as const) {
+    const c = t.objectStore(st).openCursor();
+    c.onsuccess = () => { const cur = c.result; if (!cur) return; if (set.has((cur.value as { lesson_id: string }).lesson_id)) cur.delete(); cur.continue(); };
+  }
+  for (const id of ids) t.objectStore("lessons").delete(id);
+  const put = (st: S, rows: unknown[]) => { const o = t.objectStore(st); for (const r of rows) o.put(r); };
+  put("lessons", p.lessons); put("sections", p.sections); put("questions", p.questions); put("cards", p.cards); put("diagrams", p.diagrams);
+  await done(t); db.close();
+}
+
+export type SyncResult = "updated" | "uptodate";
+
+/** Check what changed online and download only that. A download that was cut short carries on from where it stopped. */
+export async function syncOffline(onProgress?: (p: Progress) => void): Promise<SyncResult> {
   const sb = supabaseBrowser();
-  onProgress?.({ phase: "Reading the course list", done: 0, total: 1 });
-  const [{ data: mods, error: e1 }, { data: ls, error: e2 }] = await Promise.all([
+  onProgress?.({ phase: "Checking for updates", done: 0, total: 1 });
+  const [{ data: mods, error: e1 }, { data: ls, error: e2 }, man] = await Promise.all([
     sb.from("modules").select("id,code,title,position,course:courses(slug,position)").order("position"),
     sb.from("lessons").select("id,module_id,title,position").eq("status", "published").order("position"),
+    sb.rpc("offline_manifest"),
   ]);
   if (e1 || e2 || !mods || !ls) throw new Error(`course list: ${e1?.message ?? e2?.message ?? "empty"}`);
+  const remote = (man.data ?? {}) as Record<string, string>;
+  const have = (await getKV<Record<string, string>>("hashes")) ?? {};
+  const existing = await getMeta();
   const ids = ls.map((l) => l.id as string);
-  const per = 3, batches: string[][] = []; for (let i = 0; i < ids.length; i += per) batches.push(ids.slice(i, i + per));
-  const counts = new Map<string, number>(); const images = new Set<string>();
-  let bytes = 0;
-  // Keep what is already saved: new rows are written over the old ones, and the old copy is only tidied once the whole download has worked.
+  const todo = ids.filter((id) => !remote[id] || have[id] !== remote[id]); 
+  const gone = Object.keys(have).filter((id) => !remote[id] && !ids.includes(id));
+  if (existing && todo.length === 0 && gone.length === 0) { try { localStorage.setItem("xs-offline-chk", String(Date.now())); localStorage.removeItem("xs-offline-pending"); } catch { /* ignore */ } return "uptodate"; }
+  try { localStorage.setItem("xs-offline-pending", "1"); } catch { /* ignore */ }
   try { await navigator.storage?.persist?.(); } catch { /* ignore */ }
+  const per = 3, batches: string[][] = []; for (let i = 0; i < todo.length; i += per) batches.push(todo.slice(i, i + per));
+  const images = new Set<string>(); let bytes = existing?.bytes ?? 0;
   for (let b = 0; b < batches.length; b++) {
-    onProgress?.({ phase: "Downloading lessons and questions", done: b, total: batches.length });
+    onProgress?.({ phase: existing ? "Downloading what is new" : "Downloading lessons and questions", done: b, total: batches.length });
     let data: unknown = null, error: { message: string } | null = null;
     for (let t = 0; t < 4 && !data; t++) {
       if (t) await new Promise((ok) => setTimeout(ok, 700 * t));
@@ -80,11 +105,16 @@ export async function syncOffline(onProgress?: (p: Progress) => void): Promise<O
     if (error || !data) throw new Error(error?.message ?? "Download failed");
     const p = data as { lessons: OLesson[]; sections: OSection[]; questions: (SecQ & { lesson_id: string })[]; cards: OCard[]; diagrams: ODia[] };
     bytes += JSON.stringify(p).length;
-    try { await Promise.all([putAll("lessons", p.lessons), putAll("sections", p.sections), putAll("questions", p.questions as unknown as { id: string }[]), putAll("cards", p.cards), putAll("diagrams", p.diagrams)]); } catch (e) { throw new Error(`saving: ${e instanceof Error ? e.message : String(e)}`); }
-    for (const q of p.questions) { counts.set(q.lesson_id, (counts.get(q.lesson_id) ?? 0) + 1); if (q.image) images.add(q.image); }
+    try { await replaceLessons(batches[b], p); } catch (e) { throw new Error(`saving: ${e instanceof Error ? e.message : String(e)}`); }
+    for (const id of batches[b]) have[id] = remote[id];
+    await setKV("hashes", have); // saved batch by batch, so an interrupted download keeps what it got
+    for (const q of p.questions) if (q.image) images.add(q.image);
     for (const c of p.cards) { if (c.image) images.add(c.image); if (c.image_back) images.add(c.image_back); }
     for (const d of p.diagrams) { images.add(d.labeled); images.add(d.unlabeled); }
   }
+  for (const id of gone) delete have[id];
+  await setKV("hashes", have);
+  const counts = new Map<string, number>(); for (const q of await loadQuestions()) counts.set(q.lesson_id, (counts.get(q.lesson_id) ?? 0) + 1);
   const meta: OMeta = {
     at: Date.now(), bytes,
     mods: mods.map((m) => ({ id: m.id as string, code: m.code as string, title: m.title as string, position: m.position as number, slug: ((m.course as unknown as { slug?: string } | null)?.slug) ?? "" })),
@@ -97,8 +127,24 @@ export async function syncOffline(onProgress?: (p: Progress) => void): Promise<O
   const worker = async () => { for (;;) { const i = k++; if (i >= list.length) return; try { await fetch(`/media/${list[i]}`); } catch { /* skip */ } got++; if (got % 10 === 0) onProgress?.({ phase: "Saving pictures", done: got, total: list.length }); } };
   await Promise.all([worker(), worker(), worker(), worker()]);
   onProgress?.({ phase: "Done", done: 1, total: 1 });
-  try { localStorage.setItem("xs-offline-at", String(meta.at)); } catch { /* ignore */ }
-  return meta;
+  try { localStorage.setItem("xs-offline-at", String(meta.at)); localStorage.setItem("xs-offline-chk", String(Date.now())); localStorage.removeItem("xs-offline-pending"); } catch { /* ignore */ }
+  return "updated";
+}
+
+/** One download job for the whole app. It lives outside any page, so it keeps going while the learner moves around. */
+export type Job = { running: boolean; prog: Progress | null; err: string; last: SyncResult | null };
+let job: Job = { running: false, prog: null, err: "", last: null };
+const subs = new Set<(j: Job) => void>();
+const emit = () => subs.forEach((f) => f(job));
+export const jobState = () => job;
+export function subscribeJob(f: (j: Job) => void) { subs.add(f); return () => { subs.delete(f); }; }
+export function startSync(): Promise<void> {
+  if (job.running) return Promise.resolve();
+  job = { running: true, prog: { phase: "Checking for updates", done: 0, total: 1 }, err: "", last: null }; emit();
+  return syncOffline((p) => { job = { ...job, prog: p }; emit(); })
+    .then((r) => { job = { running: false, prog: null, err: "", last: r }; })
+    .catch((e) => { job = { running: false, prog: null, err: `The download stopped (${e instanceof Error ? e.message : "unknown"}). It will carry on from here next time.`, last: null }; })
+    .finally(emit);
 }
 
 /** Same checks as the server's check_answer and grade_x, run against the saved answers. */

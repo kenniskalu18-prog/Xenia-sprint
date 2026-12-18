@@ -52,7 +52,11 @@ export function LibraryView({ items: all, code, diagrams = [], done: doneProp = 
   const items = useMemo(() => all.filter((i) => !miss.has(i.key)), [all, miss]);
   const [tab, setTab] = useState<"slides" | "textbook" | "video" | "diagrams">("slides");
   useEffect(() => { void saveLibraryTotalAction(code, items.length); }, [code, items.length]);
-  const pctOf = (list: LibItem[]) => list.length ? Math.round((list.filter((i) => done.has(i.key)).length / list.length) * 100) : 0;
+  // How much of each video has been watched on this device: it fills as the video plays and ticks itself at the end.
+  const [frac, setFrac] = useState<Record<string, number>>({});
+  useEffect(() => { const read = () => { const m: Record<string, number> = {}; for (const i of all) if (i.kind === "video") { try { const v = Number(localStorage.getItem(`vfrac:${i.id}`)); if (v > 0) m[i.key] = Math.min(1, v); } catch { /* ignore */ } } setFrac(m); }; read(); window.addEventListener("focus", read); document.addEventListener("visibilitychange", read); return () => { window.removeEventListener("focus", read); document.removeEventListener("visibilitychange", read); }; }, [all]);
+  const share = (i: LibItem) => done.has(i.key) ? 1 : i.kind === "video" ? (frac[i.key] ?? 0) : 0;
+  const pctOf = (list: LibItem[]) => list.length ? Math.round((list.reduce((a, i) => a + share(i), 0) / list.length) * 100) : 0;
   const [q, setQ] = useState("");
   const [hide, setHide] = useState(false);
   const last = useRef(0); const timer = useRef<ReturnType<typeof setTimeout> | null>(null); const focused = useRef(false); const inputRef = useRef<HTMLInputElement>(null);
@@ -144,7 +148,9 @@ export function LibraryView({ items: all, code, diagrams = [], done: doneProp = 
               {(i.blurb || i.channel) && <span className="block text-xs font-semibold text-muted leading-snug mt-0.5 line-clamp-2">{i.blurb ?? i.channel}</span>}
               <span className="block text-xs font-black text-info mt-1">Open →</span></span>
           </a>
-          <button type="button" aria-pressed={done.has(i.key)} aria-label={done.has(i.key) ? `Mark ${i.kind === "video" ? "unwatched" : "unread"}: ${i.title}` : `Mark ${i.kind === "video" ? "watched" : "read"}: ${i.title}`} onClick={() => flip(i.key)} className="shrink-0 h-9 w-9 rounded-full grid place-items-center border-2 transition-colors" style={done.has(i.key) ? { background: "var(--color-ok)", borderColor: "var(--color-ok)", color: "#fff" } : { background: "transparent", borderColor: "var(--color-line)", color: "var(--color-muted)" }}><Icon name="check" size={18} /></button>
+          {(() => { const f = share(i); const isDone = done.has(i.key); const part = !isDone && f > 0.01; return (<button type="button" aria-pressed={isDone} aria-label={isDone ? `Mark ${i.kind === "video" ? "unwatched" : "unread"}: ${i.title}` : `Mark ${i.kind === "video" ? "watched" : "read"}: ${i.title}${part ? `, ${Math.round(f * 100)} percent watched` : ""}`} onClick={() => flip(i.key)} className="shrink-0 h-10 w-10 rounded-full grid place-items-center relative transition-colors" style={isDone ? { background: "var(--color-ok)", color: "#fff" } : { background: part ? `conic-gradient(var(--color-ok) ${Math.round(f * 360)}deg, var(--color-line) 0)` : "var(--color-line)", color: "var(--color-muted)" }}>
+            {!isDone && <span className="absolute inset-[3px] rounded-full bg-paper grid place-items-center">{part ? <span className="text-[10px] font-black text-ink tabular-nums">{Math.round(f * 100)}</span> : <Icon name="check" size={18} />}</span>}
+            {isDone && <Icon name="check" size={20} />}</button>); })()}
           </div>
           {i.pages && i.pages.length > 0 && <details className="mt-2"><summary className="text-xs font-black cursor-pointer text-muted">Pages to study ({i.pages.length})</summary>
             <ul className="mt-1 text-xs divide-y divide-line">{i.pages.map((p) => <li key={p.label + p.page}><a className="flex justify-between gap-3 py-1.5 font-bold" href={href(i, code, p.page)}><span>{p.label}</span><span className="text-info whitespace-nowrap">p. {p.page}</span></a></li>)}</ul></details>}

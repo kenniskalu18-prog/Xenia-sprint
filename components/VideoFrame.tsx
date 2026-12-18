@@ -25,7 +25,7 @@ const tm = (n: number) => { n = Math.max(0, Math.floor(n || 0)); const h = Math.
 const RATES = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 /** Where this learner stopped in a video, kept on the device so the video carries on from there. */
 const savedAt = (v: string) => { try { const n = Number(localStorage.getItem(`vpos:${v}`)); return n > 5 ? n : 0; } catch { return 0; } };
-const keepAt = (v: string, t: number) => { try { if (t > 5) localStorage.setItem(`vpos:${v}`, String(Math.floor(t))); } catch { /* ignore */ } };
+const keepAt = (v: string, t: number, d?: number) => { try { if (t > 5) { localStorage.setItem(`vpos:${v}`, String(Math.floor(t))); if (d && d > 0) localStorage.setItem(`vfrac:${v}`, String(Math.min(1, t / d).toFixed(3))); } } catch { /* ignore */ } };
 
 /**
  * YouTube player that never leaves the app. The player's own bar is off; the app draws the controls so they behave like a video site:
@@ -94,19 +94,19 @@ export function VideoFrame({ id, title, autoplay, flat, back, prev: prevProp, ne
   // Keep the clock in step.
   useEffect(() => {
     if (!ready) return;
-    const t = setInterval(() => { try { const p = pl.current; if (p?.getCurrentTime && drag === null) { const t = p.getCurrentTime(); setCur(t); const d = p.getDuration(); if (d) setDur(d); if (p.getPlayerState?.() === 1) keepAt(loaded.current, d && t > d - 8 ? 0 : t); } } catch { /* ignore */ } }, 400);
+    const t = setInterval(() => { try { const p = pl.current; if (p?.getCurrentTime && drag === null) { const t = p.getCurrentTime(); setCur(t); const d = p.getDuration(); if (d) setDur(d); if (p.getPlayerState?.() === 1) { if (d && t > d - 8) localStorage.setItem(`vfrac:${loaded.current}`, "1"); keepAt(loaded.current, d && t > d - 8 ? 0 : t, d); } } } catch { /* ignore */ } }, 400);
     return () => clearInterval(t);
   }, [ready, drag]);
   // Leaving the app or the page saves the spot at once; a finished video starts over next time.
   useEffect(() => {
-    const save = () => { try { const p = pl.current; const t = p?.getCurrentTime?.(); const d = p?.getDuration?.(); if (t > 5) { if (d && t > d - 8) localStorage.removeItem(`vpos:${loaded.current}`); else keepAt(loaded.current, t); } } catch { /* ignore */ } };
+    const save = () => { try { const p = pl.current; const t = p?.getCurrentTime?.(); const d = p?.getDuration?.(); if (t > 5) { if (d && t > d - 8) { localStorage.removeItem(`vpos:${loaded.current}`); localStorage.setItem(`vfrac:${loaded.current}`, "1"); } else keepAt(loaded.current, t, d); } } catch { /* ignore */ } };
     const vis = () => { if (document.visibilityState === "hidden") save(); };
     document.addEventListener("visibilitychange", vis); window.addEventListener("pagehide", save);
     return () => { document.removeEventListener("visibilitychange", vis); window.removeEventListener("pagehide", save); save(); };
   }, []);
   useEffect(() => { if (state === 0) { try { localStorage.removeItem(`vpos:${loaded.current}`); } catch { /* ignore */ } } }, [state]);
   // Finishing a video ticks it off in the library.
-  useEffect(() => { if (state !== 0) return; const m = /^\/library\/([^/?#]+)/.exec(back ?? ""); void setLibraryDoneAction(`video-${id}`, m ? decodeURIComponent(m[1]) : null, true); }, [state, id, back]);
+  useEffect(() => { if (state !== 0) return; try { localStorage.setItem(`vfrac:${id}`, "1"); } catch { /* ignore */ } const m = /^\/library\/([^/?#]+)/.exec(back ?? ""); void setLibraryDoneAction(`video-${id}`, m ? decodeURIComponent(m[1]) : null, true); }, [state, id, back]);
   // Play on to the next video in the library order.
   useEffect(() => { if (state === 0 && next) go(next); }, [state, next, go]);
   // Coming back from next or previous in full screen keeps full screen.
