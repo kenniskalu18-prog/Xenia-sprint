@@ -9,7 +9,7 @@ import { libraryFlashAction, setLibraryDoneAction, saveLibraryTotalAction } from
 
 export type LibItem = { key: string; kind: "slides" | "textbook" | "video"; title: string; id: string; topic: string; sort: number; where: string; blurb?: string; channel?: string; fallback?: string; x?: string; n?: string; r?: string; pages?: { label: string; page: number }[] };
 const TABS = [["slides", "Slides"], ["textbook", "Textbooks"], ["video", "Videos"], ["diagrams", "Cards"]] as const;
-const href = (it: LibItem, code: string, page?: number) => `/view?k=${it.x ? "textbook" : it.kind}${it.x ? `&x=${encodeURIComponent(it.x)}&n=${encodeURIComponent(it.n ?? "")}${it.r ? `&r=${it.r}` : ""}` : ""}&id=${encodeURIComponent(it.id)}${page ? `&p=${page}` : ""}&b=${encodeURIComponent(`/library/${code}`)}`;
+const href = (it: LibItem, code: string, page?: number) => /^https:\/\//.test(it.id) ? it.id : `/view?k=${it.x ? "textbook" : it.kind}${it.x ? `&x=${encodeURIComponent(it.x)}&n=${encodeURIComponent(it.n ?? "")}${it.r ? `&r=${it.r}` : ""}` : ""}&id=${encodeURIComponent(it.id)}${page ? `&p=${page}` : ""}&b=${encodeURIComponent(`/library/${code}`)}`;
 
 const TONES = ["#7C3AED", "#0EA5E9", "#F59E0B", "#10B981", "#EF4444", "#EC4899"];
 const COVERS = [["#0F766E", "#14B8A6"], ["#1E3A8A", "#3B82F6"], ["#B91C1C", "#F87171"], ["#166534", "#4ADE80"], ["#6D28D9", "#A78BFA"], ["#C2410C", "#FB923C"]];
@@ -27,6 +27,7 @@ function TopicPic({ it }: { it: LibItem }) {
 const CLIN = "1sh9I1BJHdGMv9B0dSc1Fm4hDUpYhj2sq";
 function TextbookThumb({ it }: { it: LibItem }) {
   const [own, setOwn] = useState(true);
+  if (/^https:\/\//.test(it.id)) return (<span className="lib-thumb book" style={{ overflow: "hidden" }}><span className="book-cover"><span><b>Open textbook</b><i>Free to read</i></span><s /></span></span>);
   if (it.id === CLIN) return (<span className="lib-thumb book" style={{ overflow: "hidden" }}><span className="book-cover"><span><b>Clinical Anatomy</b><i>Applied anatomy for students and junior doctors</i></span><s /></span></span>);
   return (<span className="lib-thumb book" style={{ overflow: "hidden" }}>{own /* eslint-disable-next-line @next/next/no-img-element */ ? <img src={`/covers/${it.id}.jpg`} alt="" loading="lazy" onError={() => setOwn(false)} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <PdfCover id={it.id} fallback={<BookCover it={it} />} />}</span>);
 }
@@ -147,7 +148,7 @@ export function LibraryView({ items: all, code, diagrams = [], done: doneProp = 
       {open && <div className="grid gap-2 sm:grid-cols-2">{g.list.map((i, ii) => (
         <div key={i.key} className="lib-card !block">
           <div className="flex items-center gap-2">
-          <a href={href(i, code)} className="flex gap-3 items-center flex-1 min-w-0">
+          <a href={href(i, code)} {...(/^https:\/\//.test(i.id) ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="flex gap-3 items-center flex-1 min-w-0">
             {accordion && <span className="h-7 w-7 shrink-0 rounded-full text-white text-xs font-black flex items-center justify-center" style={{ background: tone }}>{ii + 1}</span>}
             <Thumb it={i} />
             <span className="min-w-0 flex-1"><span className="block font-black leading-snug text-sm">{i.title}</span>
