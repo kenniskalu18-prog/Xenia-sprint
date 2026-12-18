@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { completeLessonAction, lessonPreviewAction, reportQuestionAction, quizStartAction, quizAnswerAction, quizTimeoutAction, gradeXAction, quizFinishAction, type QuizState, type Answered } from "../../(app)/actions";
 import { UnlockScene } from "@/components/UnlockScene";
 import { sfx } from "@/lib/sfx";
+import { supabaseBrowser } from "@/lib/supabase/client";
 import { stopSpeaking } from "@/lib/voice";
 import { Bee } from "@/components/Bee";
 import { Icon } from "@/components/Icons";
@@ -42,6 +43,20 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
   const pool = useMemo(() => Object.fromEntries(questions.map((x) => [x.id, x])) as Record<string, Q>, [questions]);
   const hasQuiz = questions.length > 0;
   const [state, setState] = useState<QuizState | null>(saved);
+  /* The page can come from a cached copy when the student returns (back button, app switch, offline page cache),
+     so always ask the server for the real saved progress. That way the button says Continue with the right percentage. */
+  useEffect(() => {
+    if (stage !== "read") return;
+    let off = false;
+    const sync = async () => {
+      const { data, error } = await supabaseBrowser().rpc("quiz_state", { p_lesson: lessonId });
+      if (!off && !error) setState((data as QuizState | null) ?? null);
+    };
+    sync();
+    const vis = () => { if (document.visibilityState === "visible") sync(); };
+    window.addEventListener("pageshow", sync); document.addEventListener("visibilitychange", vis);
+    return () => { off = true; window.removeEventListener("pageshow", sync); document.removeEventListener("visibilitychange", vis); };
+  }, [stage, lessonId]);
   const [queue, setQueue] = useState<string[]>([]);
   const [opts, setOpts] = useState<Q["options"]>([]);
   const [chosen, setChosen] = useState<string | null>(null);
