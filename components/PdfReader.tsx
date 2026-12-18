@@ -248,7 +248,7 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
     {full && <IB dark={dark} label="Rotate" d={D.rotate} onClick={() => { if (rot) { setRot(false); return; } if (window.innerWidth > window.innerHeight) return; setMode("page"); setRot(true); }} on={rot} />}
     <IB dark={dark} label="Contents" d={D.list} onClick={() => setShowToc(true)} disabled={!doc} />
   </>);
-  const ui = (<div ref={wrap} className={full ? "fixed z-[70] bg-neutral-900 flex flex-col" : "flex flex-col"} style={full ? (rot ? { top: 0, left: "100vw", width: "100dvh", height: "100vw", transform: "rotate(90deg)", transformOrigin: "top left" } : { top: 0, left: 0, width: "100vw", height: "100dvh", overflow: "hidden" }) : { height: "calc(100dvh - 12rem)", minHeight: 420 }}>
+  const ui = (<div ref={wrap} className={full ? "fixed z-[70] bg-neutral-900 flex flex-col" : "flex flex-col"} style={full ? (rot ? { top: 0, left: "100vw", width: "100dvh", height: "100vw", transform: "rotate(90deg)", transformOrigin: "top left" } : { top: 0, left: 0, width: "100vw", height: "100dvh", overflow: "hidden", paddingTop: "env(safe-area-inset-top, 0px)" }) : { height: "calc(100dvh - 12rem)", minHeight: 420 }}>
     {!full && extract && range && <div className="pb-2 text-xs font-bold text-muted">{range.length === 1 ? `Page ${range[0]}` : `Pages ${range[0]} to ${range[range.length - 1]}`} of {extract.name}</div>}
     {!full && <div className="flex items-center gap-1.5 pb-2 overflow-x-auto">{tools(false)}<span className="flex-1" /><IB label="Full screen" d={D.full} onClick={toggleFull} /></div>}
     <div className="relative flex-1 min-h-0">

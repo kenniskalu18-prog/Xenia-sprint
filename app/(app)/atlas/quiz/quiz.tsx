@@ -69,7 +69,7 @@ export function PartQuiz({ qs, count, title = "Quiz" }: { qs: SecQ[]; count: num
   const foot = (c: React.ReactNode) => (
     <div className="fixed bottom-0 inset-x-0 z-20 border-t-2 border-line bg-paper"><div className="max-w-2xl mx-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))] flex gap-3 items-center">{c}</div></div>);
 
-  if (done) return (<div className="themed fixed inset-0 z-40 overflow-y-auto bg-paper">
+  if (done) return (<div className="themed safe-top fixed inset-0 z-40 overflow-y-auto bg-paper">
     {top}
     <div className="max-w-2xl mx-auto px-4 pb-36 space-y-5 text-center">
       <Bee pose={good === set.length ? "congrats" : good / set.length >= 0.5 ? "celebrate" : "encourage"} size={150} />
@@ -83,7 +83,7 @@ export function PartQuiz({ qs, count, title = "Quiz" }: { qs: SecQ[]; count: num
     {foot(<><button type="button" className="btn flex-1 !min-h-14" onClick={again}>Try again</button><Link href="/atlas" className="btn btn-theme flex-1 !min-h-14 !text-base">Done</Link></>)}
   </div>);
 
-  return (<div className="themed fixed inset-0 z-40 overflow-y-auto bg-paper">
+  return (<div className="themed safe-top fixed inset-0 z-40 overflow-y-auto bg-paper">
     {top}
     <section className="max-w-2xl mx-auto px-4 pb-56 space-y-5 select-none" aria-label="Practice quiz">
       {!fb && <div className="flex items-center gap-3" role="timer" aria-label={`${left} seconds left`}>

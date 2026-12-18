@@ -1,6 +1,6 @@
 // Service worker: installable app + friendly offline page. It never caches lessons, answers or scores,
 // so students always see current content. Only the offline page, its styles and the mascot are stored.
-const CACHE = "xenia-offline-v3";
+const CACHE = "xenia-offline-v4";
 const FILES = "xs-files-v1", CHUNKS = "xs-chunks-v1";
 async function precache() {
   const c = await caches.open(CACHE);

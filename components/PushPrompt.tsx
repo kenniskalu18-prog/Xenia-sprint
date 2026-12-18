@@ -31,7 +31,7 @@ export function PushPrompt({ userId }: { userId: string }) {
     } catch { setShow(false); } finally { setBusy(false); }
   }
   if (!show) return null;
-  return (<div role="dialog" aria-label="Turn on reminders" className="fixed inset-x-0 top-0 z-50 flex justify-center px-3 pt-3 push-drop">
+  return (<div role="dialog" aria-label="Turn on reminders" className="safe-top fixed inset-x-0 top-0 z-50 flex justify-center px-3 pt-3 push-drop">
     <div className="w-full max-w-md rounded-3xl bg-white border-2 border-line shadow-xl p-4 flex gap-3 items-center">
       <Bee pose="welcome" size={64} />
       <div className="min-w-0 flex-1">
