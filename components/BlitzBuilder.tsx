@@ -1,5 +1,6 @@
 "use client";
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/Icons";
 
@@ -27,6 +28,8 @@ export function BlitzBuilder({ code, title, lessons }: { code: string; title: st
   const [secs, setSecs] = useState(30);
   const [n, setN] = useState(20);
 
+  const [saved, setSaved] = useState<{ i: number; n: number } | null>(null);
+  useEffect(() => { try { const r = JSON.parse(localStorage.getItem(`xs-pq:blitz:${code}`) ?? "null"); if (r && Array.isArray(r.set) && r.i < r.set.length) setSaved({ i: r.i, n: r.set.length }); } catch { /* none */ } }, [code]);
   const chosen = useMemo(() => lessons.filter((l) => sel.has(l.id)), [lessons, sel]);
   const pick = (l: BlitzLesson) => (type === "diagrams" ? l.diagrams : type === "clinical" ? l.clinical : level === "easy" ? l.easy : level === "medium" ? l.medium : level === "hard" ? l.hard : l.total);
   const avail = chosen.reduce((a, l) => a + pick(l), 0);
@@ -40,6 +43,13 @@ export function BlitzBuilder({ code, title, lessons }: { code: string; title: st
   const kindLabel = (l: BlitzLesson) => (l.kind === "clinical" ? "Clinical level" : l.kind === "boss" ? "Final boss" : "");
 
   return (<div className="bz">
+    {saved && <section className="bz-card" aria-label="Unfinished Blitz">
+      <div className="bz-title"><h2>Continue your Blitz</h2></div>
+      <div className="h-3 rounded-full bg-line overflow-hidden"><div className="h-full rounded-full bar-theme" style={{ width: `${Math.round((saved.i / saved.n) * 100)}%` }} /></div>
+      <p className="bz-hint">{saved.i} of {saved.n} answered ({Math.round((saved.i / saved.n) * 100)}%). Your place is saved.</p>
+      <div className="flex gap-2"><Link href={`/blitz/${encodeURIComponent(code)}/play?resume=1`} className="btn btn-theme flex-1 !min-h-12">Continue Blitz</Link>
+        <button type="button" className="btn !min-h-12" onClick={() => { try { localStorage.removeItem(`xs-pq:blitz:${code}`); } catch { /* ignore */ } setSaved(null); }}>Discard</button></div>
+    </section>}
     <section className="bz-card" aria-labelledby="bz-parts">
       <div className="bz-title"><span className="bz-num">1</span><h2 id="bz-parts">Parts of the map</h2></div>
       <div className="bz-chips" role="group" aria-label="Quick picks">

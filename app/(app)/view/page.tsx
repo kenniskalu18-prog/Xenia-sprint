@@ -23,7 +23,7 @@ export default async function View({ searchParams }: { searchParams: Promise<{ a
   const label = k === "video" ? "Video" : k === "textbook" ? "Textbook" : "Slides";
   if (k === "video") return <VideoWatch id={id} back={back} sb={sb} autoplay={a === "1"} />;
   return (<div className="space-y-3">
-    <div className="flex items-center gap-3"><BackButton fallback={back} /><h1 className="text-xl font-black">{label}{page ? ` · page ${page}` : ""}</h1></div>
+    <div className="flex items-center gap-3 pb-1"><BackButton fallback={back} /><h1 className="text-2xl font-black leading-none">{label}</h1></div>
     {k === "video"
       ? <VideoFrame id={id} title="Video" />
       : <PdfReader id={id} extract={extract} start={page ? Number(page) : undefined} hidden={hidden} label={label} fallback={

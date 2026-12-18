@@ -878,7 +878,7 @@ html[data-theme="dark"] .bz-seg button.on, html[data-theme="black"] .bz-seg butt
 html[data-theme="dark"] .bz-row.on, html[data-theme="black"] .bz-row.on, html[data-theme="dark"] .bz-chips button.on, html[data-theme="black"] .bz-chips button.on { background: color-mix(in srgb, var(--t) 22%, var(--surface)); color: var(--color-ink); }
 
 /* Practice dock under the module header: Library, Flashcards, Blitz */
-.mod-dock { position: relative; z-index: 2; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: -34px 14px 6px; padding: 10px; border-radius: 22px; background: var(--color-paper); border: 2px solid var(--color-line); box-shadow: 0 6px 18px rgba(0,0,0,.1); }
+.mod-dock { position: relative; z-index: 2; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: -6px 14px 14px; padding: 10px; border-radius: 22px; background: var(--color-paper); border: 2px solid var(--color-line); box-shadow: 0 6px 18px rgba(0,0,0,.1); }
 .mod-tile { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 4px 9px; border-radius: 16px; text-align: center; color: var(--color-ink); background: var(--color-snow); transition: transform .12s; }
 .mod-tile:active { transform: scale(.96); }
 .mod-tile-ic { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 4px; border-radius: 14px; background: var(--t); color: #fff; }
@@ -888,3 +888,36 @@ html[data-theme="dark"] .bz-row.on, html[data-theme="black"] .bz-row.on, html[da
 .mod-tile-bz .mod-tile-ic { background: linear-gradient(135deg,#ffd900,#ffb800); box-shadow: 0 3px 0 #c99100; color: #7a4b00; }
 .mod-tile-t { font-size: .95rem; font-weight: 900; line-height: 1.1; }
 .mod-tile-s { font-size: .68rem; font-weight: 800; color: var(--color-muted); line-height: 1.2; }
+
+
+/* Page background token, used by fades so they blend in light, dark and black */
+:root { --page-bg: #fff; }
+html[data-theme="dark"] { --page-bg: #12141D; }
+html[data-theme="black"] { --page-bg: #000; }
+.mod-hero { padding-bottom: 46px; background: linear-gradient(180deg, var(--t) 0%, var(--t) 58%, color-mix(in srgb, var(--t) 45%, var(--page-bg)) 86%, var(--page-bg) 100%); }
+.learn-bleed .track { position: relative; }
+.learn-bleed .track::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 56px; background: linear-gradient(180deg, var(--page-bg), transparent); pointer-events: none; z-index: 1; }
+.learn-bleed .track::after { background: linear-gradient(180deg, transparent, var(--page-bg) 92%); }
+html[data-theme="dark"] .learn-bleed .track::after, html[data-theme="black"] .learn-bleed .track::after { display: block; }
+html[data-theme="dark"] .learn-bleed .track, html[data-theme="black"] .learn-bleed .track { box-shadow: none; }
+
+/* Dark and black: controls that were light-only */
+html[data-theme="dark"] .seg, html[data-theme="black"] .seg { background: var(--color-snow); box-shadow: inset 0 2px 6px rgba(0,0,0,.4); }
+html[data-theme="dark"] .seg a, html[data-theme="black"] .seg a, html[data-theme="dark"] .seg button, html[data-theme="black"] .seg button { color: var(--color-muted); }
+html[data-theme="dark"] .seg a.on, html[data-theme="black"] .seg a.on, html[data-theme="dark"] .seg button.on, html[data-theme="black"] .seg button.on { color: var(--t-hi, #FFC800); }
+html[data-theme="dark"] .seg4 button.on, html[data-theme="black"] .seg4 button.on { background: var(--surface); color: var(--t-hi, #FFC800); }
+html[data-theme="dark"] :is(.lb-rank, .bcard-tag, .atlas-ghost, .lesson-no), html[data-theme="black"] :is(.lb-rank, .bcard-tag, .atlas-ghost, .lesson-no) { background: var(--color-snow); color: var(--color-muted); }
+html[data-theme="dark"] .lb-row, html[data-theme="black"] .lb-row { box-shadow: 0 0 0 1.5px var(--color-line); }
+html[data-theme="dark"] .bcard, html[data-theme="black"] .bcard { box-shadow: 0 0 0 1.5px var(--color-line); }
+html[data-theme="dark"] .set-row:active, html[data-theme="black"] .set-row:active { background: var(--color-snow); }
+html[data-theme="dark"] .mod-go, html[data-theme="black"] .mod-go { background: var(--surface); color: var(--color-ink); }
+html[data-theme="dark"] .fig img, html[data-theme="black"] .fig img { background: #fff; }
+html[data-theme="dark"] .mod-dock, html[data-theme="black"] .mod-dock { box-shadow: 0 6px 18px rgba(0,0,0,.45); }
+html[data-theme="dark"] .mod-tile, html[data-theme="black"] .mod-tile { background: var(--color-snow); }
+html[data-theme="dark"] .atlas-tabs, html[data-theme="black"] .atlas-tabs { background: var(--color-snow); }
+
+/* Generated textbook cover (no scanned art) */
+.book-cover { display: flex; flex-direction: column; justify-content: space-between; width: 100%; height: 100%; padding: 8px 7px 7px; background: linear-gradient(160deg, #1d2b64, #3a1c71 70%, #5b2fc0); color: #fff; text-align: left; }
+.book-cover b { font-size: 9.5px; line-height: 1.1; font-weight: 900; letter-spacing: .01em; color: #ffd84a; display: block; }
+.book-cover i { font-style: normal; font-size: 6.5px; line-height: 1.15; font-weight: 800; opacity: .85; display: block; margin-top: 2px; }
+.book-cover s { text-decoration: none; display: block; height: 3px; width: 28px; border-radius: 2px; background: #ffd84a; }

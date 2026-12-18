@@ -9,13 +9,19 @@ import { Bee } from "@/components/Bee";
 import { sfx } from "@/lib/sfx";
 import type { SecQ } from "@/components/Sections";
 
+type LogRow = { stem: string; mine?: string; right: string; ok: boolean };
 type Fb = { correct: boolean; correct_option_id: string; explanation: string; key?: unknown };
 const shuffle = <T,>(a: T[]): T[] => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 
 /** Practice quiz for the Atlas and Blitz. Same behaviour as the lesson quiz: timer, progress, Check, feedback sheet. No hearts, no XP. */
-export function PartQuiz({ qs, count, title = "Quiz", timed = true, limit = 20, leave = "/atlas", ordered = false }: { qs: SecQ[]; count: number; title?: string; timed?: boolean; limit?: number; leave?: string; ordered?: boolean }) {
+export function PartQuiz({ qs, count, title = "Quiz", timed = true, limit = 20, leave = "/atlas", ordered = false, saveKey, resume = false }: { qs: SecQ[]; count: number; title?: string; timed?: boolean; limit?: number; leave?: string; ordered?: boolean; saveKey?: string; resume?: boolean }) {
+  type Saved = { set: SecQ[]; i: number; good: number; log: LogRow[]; timed: boolean; limit: number };
+  const SK = saveKey ? `xs-pq:${saveKey}` : null;
+  const [stored, setStored] = useState<Saved | null>(null);
+  const [booted, setBooted] = useState(!resume);
+  const timedE = stored ? stored.timed : timed, limitE = stored ? stored.limit : limit;
   const [round, setRound] = useState(0);
-  const set = useMemo(() => (ordered ? qs : shuffle(qs)).slice(0, count).map((q) => ({ ...q, options: isX(q) || keepOrder(q.options) ? q.options : shuffle(q.options) })), [qs, count, round, ordered]); // eslint-disable-line react-hooks/exhaustive-deps
+  const set = useMemo(() => stored ? stored.set : (ordered ? qs : shuffle(qs)).slice(0, count).map((q) => ({ ...q, options: isX(q) || keepOrder(q.options) ? q.options : shuffle(q.options) })), [qs, count, round, ordered, stored]); // eslint-disable-line react-hooks/exhaustive-deps
   const [i, setI] = useState(0);
   const [chosen, setChosen] = useState<string | null>(null);
   const [val, setVal] = useState<unknown>(null);
@@ -23,26 +29,28 @@ export function PartQuiz({ qs, count, title = "Quiz", timed = true, limit = 20, 
   const [timedOut, setTimedOut] = useState(false);
   const [busy, setBusy] = useState(false);
   const [good, setGood] = useState(0);
-  const [miss, setMiss] = useState<{ stem: string; right: string }[]>([]);
+  const [log, setLog] = useState<LogRow[]>([]);
   const q = set[i];
   const done = i >= set.length;
-  const LIMIT = q ? Math.max(8, Math.round(limit * timeFactor(q))) : limit;
+  const LIMIT = q ? Math.max(8, Math.round(limitE * timeFactor(q))) : limitE;
   const [left, setLeft] = useState(LIMIT);
   const expire = useRef<() => void>(() => {});
   const x = !!q && isX(q);
+  useEffect(() => { if (!resume || !SK) return; try { const r = JSON.parse(localStorage.getItem(SK) ?? "null") as Saved | null; if (r && Array.isArray(r.set)) { setStored(r); setI(r.i); setGood(r.good); setLog(r.log); } } catch { /* none */ } setBooted(true); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!SK || !booted || set.length === 0) return; try { if (i >= set.length) localStorage.removeItem(SK); else localStorage.setItem(SK, JSON.stringify({ set, i: fb ? i + 1 : i, good, log, timed: timedE, limit: limitE })); } catch { /* full */ } }, [i, good, log.length, set, booted, !!fb]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { if (q) setVal(isX(q) ? xInit(q) : null); }, [q?.id, round]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (!q || fb || !timed) return;
+    if (!q || fb || !timedE) return;
     const end = Date.now() + LIMIT * 1000; setLeft(LIMIT); let fired = false;
     const t = setInterval(() => { const r = Math.max(0, Math.ceil((end - Date.now()) / 1000)); setLeft(r); if (r <= 0 && !fired) { fired = true; clearInterval(t); expire.current(); } }, 200);
     return () => clearInterval(t);
-  }, [q?.id, fb, timed]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [q?.id, fb, timedE]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const note = (r: Fb, why?: boolean) => {
     setFb(r); setTimedOut(!!why);
     if (r.correct) { setGood((g) => g + 1); sfx.correct(); }
-    else { sfx.wrong(); setMiss((m) => [...m, { stem: q.stem, right: x ? xAnswerText(q, r.key) : q.options.find((o) => o.id === r.correct_option_id)?.text ?? "" }]); }
+    else { sfx.wrong();  }
   };
   const ready = x ? xReady(q, val) : !!chosen;
   const check = async () => {
@@ -61,7 +69,7 @@ export function PartQuiz({ qs, count, title = "Quiz", timed = true, limit = 20, 
   };
   expire.current = () => { if (ready && !x) check(); else if (ready && x) check(); else timeout(); };
   const next = () => { setFb(null); setChosen(null); setTimedOut(false); setI((n) => n + 1); };
-  const again = () => { setRound((r) => r + 1); setI(0); setGood(0); setMiss([]); setFb(null); setChosen(null); };
+  const again = () => { setRound((r) => r + 1); setI(0); setGood(0); setLog([]); setFb(null); setChosen(null); };
 
   const pct = set.length ? Math.round(((done ? set.length : i) / set.length) * 100) : 0;
   const urgent = left <= 5;
@@ -74,13 +82,15 @@ export function PartQuiz({ qs, count, title = "Quiz", timed = true, limit = 20, 
           <div className="h-full rounded-full bar-theme transition-all duration-300 relative" style={{ width: `${pct}%` }}><span className="absolute inset-x-2 top-1 h-1 rounded-full bg-white/40" /></div></div>
         <span className="text-xs font-black uppercase tracking-widest text-muted tabular-nums min-w-[3.2rem] text-right">{Math.min(i + 1, set.length)}/{set.length}</span>
       </div>
-      {timed && !done && (<div className="max-w-2xl mx-auto flex items-center gap-3 px-4 pb-3 h-8" role="timer" aria-label={fb ? "Answered" : `${left} seconds left`}>
+      {timedE && !done && (<div className="max-w-2xl mx-auto flex items-center gap-3 px-4 pb-3 h-8" role="timer" aria-label={fb ? "Answered" : `${left} seconds left`}>
         <div className="flex-1 h-2.5 rounded-full bg-line overflow-hidden"><div className={`h-full rounded-full ${urgent && !fb ? "bg-bad" : "bar-theme"}`} style={{ width: fb ? "0%" : `${(left / LIMIT) * 100}%`, transition: "width .25s linear" }} /></div>
         <span className={`rounded-full px-2.5 py-0.5 text-sm font-black tabular-nums min-w-[3.4rem] text-center ${urgent && !fb ? "bg-bad-soft text-bad-dark" : "bg-snow text-muted"}`}>{fb ? "Done" : `${left}s`}</span></div>)}
     </header>);
   const foot = (c: React.ReactNode) => (
     <div className="shrink-0 border-t-2 border-line bg-paper"><div className="max-w-2xl mx-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))] flex gap-3 items-center">{c}</div></div>);
 
+  if (!booted) return null;
+  if (resume && set.length === 0) return shell(<div className="flex-1 grid place-items-center p-6 text-center space-y-3"><div><p className="font-black text-lg">No saved Blitz found</p><Link href={leave} className="btn btn-theme mt-4 inline-flex">Back to Blitz</Link></div></div>);
   if (done) return shell(<>
     {top}
     <div className="flex-1 overflow-y-auto"><div className="max-w-2xl mx-auto px-4 py-5 space-y-5 text-center">
@@ -90,7 +100,7 @@ export function PartQuiz({ qs, count, title = "Quiz", timed = true, limit = 20, 
         <div className="rounded-2xl border-2 border-ok bg-ok-soft p-3"><div className="text-[11px] font-black uppercase tracking-widest text-ok-dark">Correct</div><div className="text-2xl font-black text-ok-dark">{good}/{set.length}</div></div>
         <div className="rounded-2xl border-2 border-info bg-info-soft p-3"><div className="text-[11px] font-black uppercase tracking-widest text-info-dark">Accuracy</div><div className="text-2xl font-black text-info-dark">{set.length ? Math.round((good / set.length) * 100) : 0}%</div></div></div>
       <p className="text-xs font-bold text-muted">{title}. Practice only: no hearts lost and no XP.</p>
-      {miss.length > 0 && <div className="space-y-2 text-left"><h2 className="text-lg">To revise</h2>{miss.map((m, k) => <div key={k} className="rounded-2xl border-2 border-line bg-snow p-3"><p className="font-black text-sm">{m.stem}</p><p className="text-sm font-bold text-ok-dark mt-1">{m.right}</p></div>)}</div>}
+      {log.length > 0 && <div className="space-y-2 text-left"><h2 className="text-lg">Review</h2>{log.map((m, k) => <div key={k} className={`rounded-2xl border-2 p-3 ${m.ok ? "border-ok bg-ok-soft" : "border-bad bg-bad-soft"}`}><p className="font-black text-sm">{k + 1}. {m.stem}</p>{!m.ok && m.mine && <p className="text-sm font-bold text-bad-dark mt-1">Your answer: {m.mine}</p>}<p className="text-sm font-bold text-ok-dark mt-1">{m.ok ? "Correct: " : "Right answer: "}{m.right}</p></div>)}</div>}
     </div></div>
     {foot(<><button type="button" className="btn flex-1 !min-h-14" onClick={again}>Try again</button><Link href={leave} className="btn btn-theme flex-1 !min-h-14 !text-base">Done</Link></>)}
   </>);

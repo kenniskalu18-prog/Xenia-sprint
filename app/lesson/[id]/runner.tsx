@@ -173,7 +173,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
 
   const bar = (<>
     {toast && <div role="alert" className="fixed inset-x-0 bottom-28 z-50 flex justify-center px-6 pointer-events-none"><div className="rounded-2xl bg-black/60 backdrop-blur-sm text-white text-sm font-black text-center px-5 py-3 max-w-sm">{toast}</div></div>}
-    <header className="sticky top-0 z-10 bg-paper border-b-2 border-line" style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}>
+    <header className="sticky top-0 z-10 bg-paper border-b-2 border-line" >
       <div className="max-w-2xl mx-auto flex items-center gap-4 px-4 h-16">
         <Link href={backHref} aria-label="Leave lesson" className="text-[#afafaf] hover:text-ink"><Icon name="close" size={28} /></Link>
         <div role="progressbar" aria-label="Lesson progress" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} className="flex-1 h-4 rounded-full bg-line overflow-hidden">

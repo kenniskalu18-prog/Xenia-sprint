@@ -286,3 +286,12 @@ export async function videoCommentDeleteAction(id: string): Promise<{ ok?: boole
   const { error } = await sb.from("video_comments").delete().eq("id", id).eq("user_id", user.id);
   return error ? { error: "Could not delete." } : { ok: true };
 }
+
+export type LibCard = { id: string; front: string; back: string; image?: string | null; image_back?: string | null; section_id?: string | null };
+/** Every flashcard of one lesson, for the library Cards tab. */
+export async function libraryFlashAction(lessonId: string): Promise<LibCard[]> {
+  if (!/^[0-9a-f-]{36}$/i.test(lessonId)) return [];
+  const sb = await supabaseServer();
+  const { data } = await sb.from("flashcards").select("id,front,back,image,image_back,section_id").eq("lesson_id", lessonId).order("position").limit(400);
+  return (data as LibCard[] | null) ?? [];
+}

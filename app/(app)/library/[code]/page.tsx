@@ -73,10 +73,13 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
   for (const [k, v] of [...map]) if (v.kind !== "video" && !v.id.startsWith("own-") && blocked.has(v.id)) map.delete(k);
   const items = [...map.values()].map((i) => i.kind === "textbook" ? { ...i, topic: "Textbooks", pages: i.pages?.sort((a, b) => a.page - b.page) } : i);
   const { data: dc } = await sb.from("diagram_cards").select("id,lesson_id,position,title,labeled,unlabeled").in("lesson_id", ids).order("position");
+  const { data: fc } = await sb.rpc("flash_counts", { p_modules: [code] });
+  const fcm = new Map(((fc as { lesson_id: string; with_img: number; no_img: number }[] | null) ?? []).map((r) => [r.lesson_id, r]));
   const diagrams: DiagramGroup[] = [];
   for (const l of lessons ?? []) {
     const cards = (dc ?? []).filter((c) => c.lesson_id === l.id).map((c) => ({ id: c.id as string, title: c.title as string, labeled: c.labeled as string, unlabeled: c.unlabeled as string }));
-    if (cards.length) diagrams.push({ lesson: l.title as string, sort: l.position as number, cards });
+    const f = fcm.get(l.id as string);
+    if (cards.length || f) diagrams.push({ lesson: l.title as string, sort: l.position as number, cards, lessonId: l.id as string, img: f?.with_img ?? 0, text: f?.no_img ?? 0 });
   }
   return (<>
     <header><Link href="/library" className="text-sm font-black text-info">← Libraries</Link><h1 className="text-2xl font-black">{mod.code} library</h1><p className="text-sm font-semibold text-muted">{mod.title}</p></header>

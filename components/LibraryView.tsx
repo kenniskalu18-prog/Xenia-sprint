@@ -2,7 +2,9 @@
 import { Icon } from "@/components/Icons";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PdfCover } from "@/components/PdfCover";
-import { DiagramDeck, type DiagramGroup } from "@/components/DiagramDeck";
+import { DiagramDeck, Flash, type DiagramGroup } from "@/components/DiagramDeck";
+import { Flashcards, type Card } from "@/components/Sections";
+import { libraryFlashAction } from "@/app/(app)/actions";
 
 export type LibItem = { key: string; kind: "slides" | "textbook" | "video"; title: string; id: string; topic: string; sort: number; where: string; blurb?: string; channel?: string; fallback?: string; x?: string; n?: string; r?: string; pages?: { label: string; page: number }[] };
 const TABS = [["slides", "Slides"], ["textbook", "Textbooks"], ["video", "Videos"], ["diagrams", "Cards"]] as const;
@@ -21,8 +23,10 @@ function TopicPic({ it }: { it: LibItem }) {
   // eslint-disable-next-line @next/next/no-img-element
   return <span className="shrink-0 overflow-hidden rounded-xl bg-snow" style={{ width: 56, height: 56 }}>{i < srcs.length && <img src={srcs[i]} alt="" width={56} height={56} loading="lazy" referrerPolicy="no-referrer" onError={() => setI(i + 1)} style={{ width: 56, height: 56, objectFit: "cover" }} />}</span>;
 }
+const CLIN = "1sh9I1BJHdGMv9B0dSc1Fm4hDUpYhj2sq";
 function TextbookThumb({ it }: { it: LibItem }) {
   const [own, setOwn] = useState(true);
+  if (it.id === CLIN) return (<span className="lib-thumb book" style={{ overflow: "hidden" }}><span className="book-cover"><span><b>Clinical Anatomy</b><i>Applied anatomy for students and junior doctors</i></span><s /></span></span>);
   return (<span className="lib-thumb book" style={{ overflow: "hidden" }}>{own /* eslint-disable-next-line @next/next/no-img-element */ ? <img src={`/covers/${it.id}.jpg`} alt="" loading="lazy" onError={() => setOwn(false)} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <PdfCover id={it.id} fallback={<BookCover it={it} />} />}</span>);
 }
 function Thumb({ it }: { it: LibItem }) {
@@ -55,7 +59,7 @@ export function LibraryView({ items: all, code, diagrams = [] }: { items: LibIte
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => { window.removeEventListener("scroll", onScroll); if (timer.current) clearTimeout(timer.current); };
   }, []);
-  const counts = useMemo(() => ({ slides: items.filter((i) => i.kind === "slides").length, textbook: items.filter((i) => i.kind === "textbook").length, video: items.filter((i) => i.kind === "video").length, diagrams: diagrams.reduce((n, g) => n + g.cards.length, 0) }), [items, diagrams]);
+  const counts = useMemo(() => ({ slides: items.filter((i) => i.kind === "slides").length, textbook: items.filter((i) => i.kind === "textbook").length, video: items.filter((i) => i.kind === "video").length, diagrams: diagrams.reduce((n, g) => n + g.cards.length + (g.img ?? 0) + (g.text ?? 0), 0) }), [items, diagrams]);
   const shown = useMemo(() => {
     const words = q.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
     const starts = (text: string, w: string) => text.split(/[^a-z0-9]+/).some((t) => t.startsWith(w));
@@ -114,7 +118,7 @@ export function LibraryView({ items: all, code, diagrams = [] }: { items: LibIte
         {q && <button type="button" aria-label="Clear search" onClick={() => { setQ(""); inputRef.current?.focus(); }} className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8 rounded-full bg-black/10 flex items-center justify-center text-ink"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" aria-hidden><path d="M5 5l14 14M19 5 5 19" /></svg></button>}
       </div>
     </div>
-    {tab === "diagrams" ? <DiagramDeck groups={diagrams} tones={TONES} q={q} /> : <>
+    {tab === "diagrams" ? <CardsTab groups={diagrams} q={q} /> : <>
     {groups.length === 0 && <p className="text-center text-muted font-bold py-8">Nothing matches. Try another word.</p>}
     {groups.map((g, gi) => { const tone = TONES[gi % TONES.length]; const open = !accordion || openTopic === g.head; return (<section key={g.head} className="space-y-2">
       {accordion ? <button type="button" aria-expanded={open} onClick={() => setOpenTopic(open ? null : g.head)} className="w-full flex items-center gap-3 rounded-2xl border-2 border-line bg-white p-3 text-left" style={{ borderLeft: `8px solid ${tone}` }}>
@@ -135,4 +139,43 @@ export function LibraryView({ items: all, code, diagrams = [] }: { items: LibIte
             <ul className="mt-1 text-xs divide-y divide-line">{i.pages.map((p) => <li key={p.label + p.page}><a className="flex justify-between gap-3 py-1.5 font-bold" href={href(i, code, p.page)}><span>{p.label}</span><span className="text-info whitespace-nowrap">p. {p.page}</span></a></li>)}</ul></details>}
         </div>))}</div>}</section>); })}
   </>}</div>);
+}
+
+
+type CardMode = "mixed" | "images" | "text";
+const MODES: [CardMode, string][] = [["mixed", "Mixed"], ["images", "With images"], ["text", "Without images"]];
+/** Cards tab: diagram cards and every flashcard of the module, grouped by lesson, filtered by mixed, with images or without. */
+function CardsTab({ groups, q }: { groups: DiagramGroup[]; q: string }) {
+  const [mode, setMode] = useState<CardMode>("mixed");
+  const [open, setOpen] = useState<string | null>(null);
+  const [cache, setCache] = useState<Record<string, Card[]>>({});
+  const [busy, setBusy] = useState(false);
+  const words = q.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  const n = (g: DiagramGroup) => (mode === "text" ? 0 : g.cards.length) + (mode === "text" ? g.text ?? 0 : mode === "images" ? g.img ?? 0 : (g.img ?? 0) + (g.text ?? 0));
+  const list = groups.filter((g) => n(g) > 0 && (!words.length || words.every((w) => g.lesson.toLowerCase().includes(w))));
+  const toggle = async (g: DiagramGroup) => {
+    const k = g.lessonId ?? g.lesson;
+    if (open === k) { setOpen(null); return; }
+    setOpen(k);
+    if (g.lessonId && !cache[g.lessonId]) { setBusy(true); const c = await libraryFlashAction(g.lessonId); setCache((m) => ({ ...m, [g.lessonId!]: c as Card[] })); setBusy(false); }
+  };
+  return (<div className="space-y-3">
+    <div className="seg" role="radiogroup" aria-label="Card type">{MODES.map(([k, l]) => <button key={k} type="button" role="radio" aria-checked={mode === k} className={mode === k ? "on" : ""} onClick={() => setMode(k)}>{l}</button>)}</div>
+    {list.length === 0 && <p className="text-center text-muted font-bold py-8">No cards match. Try another word or card type.</p>}
+    {list.map((g, gi) => {
+      const k = g.lessonId ?? g.lesson; const isOpen = open === k; const tone = TONES[gi % TONES.length];
+      const fl = (g.lessonId ? cache[g.lessonId] : undefined)?.filter((c) => (mode === "images" ? !!c.image : mode === "text" ? !c.image : true));
+      return (<section key={k} className="space-y-2">
+        <button type="button" aria-expanded={isOpen} onClick={() => toggle(g)} className="w-full flex items-center gap-3 rounded-2xl border-2 border-line bg-paper p-3 text-left" style={{ borderLeft: `8px solid ${tone}` }}>
+          <span className="flex-1 min-w-0"><span className="block font-black leading-tight">{g.lesson}</span><span className="block text-xs font-semibold text-muted">{n(g)} card{n(g) === 1 ? "" : "s"}</span></span>
+          <span aria-hidden className="set-chev" style={{ rotate: isOpen ? "135deg" : "45deg", transition: "rotate .2s" }} />
+        </button>
+        {isOpen && <div className="space-y-3">
+          {mode !== "text" && g.cards.length > 0 && <Flash key={`d-${k}`} cards={g.cards} tone={tone} />}
+          {busy && !fl && <p className="text-center text-sm font-bold text-muted py-4">Loading cards</p>}
+          {fl && fl.length > 0 && <Flashcards key={`f-${k}-${mode}`} cards={fl} />}
+        </div>}
+      </section>);
+    })}
+  </div>);
 }
