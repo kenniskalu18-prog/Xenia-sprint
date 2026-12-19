@@ -17,7 +17,7 @@ export function PrivacyToggle({ initial }: { initial: boolean }) {
   return (
     <div>
       <label className="flex items-center justify-between gap-4 font-bold">
-        <span>Show me on class leaderboards<span className="block text-xs text-muted font-semibold">{on ? "Classmates can see your name and XP." : "You are hidden. Classmates cannot see you."}</span></span>
+        <span>Show me on leaderboards<span className="block text-xs text-muted font-semibold">{on ? "Other learners can see your name and XP on the general and class boards." : "You are hidden from every leaderboard."}</span></span>
         <input type="checkbox" checked={on} disabled={pending} onChange={(e) => flip(e.target.checked)} className="size-7 accent-[#d9a600] shrink-0" />
       </label>
       {err && <p className="mt-2 text-sm font-bold text-bad" role="alert">{err}</p>}

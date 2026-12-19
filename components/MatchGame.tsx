@@ -79,16 +79,17 @@ export function MatchGame() {
     {top}
     <div className="rounded-3xl p-6 text-center grid gap-3" style={{ background: "color-mix(in srgb, var(--color-bad) 18%, var(--color-paper))", border: "2px solid color-mix(in srgb, var(--color-bad) 40%, var(--color-line))" }}>
       <h1 className="text-3xl">Match Madness</h1>
-      <p className="font-bold text-muted">Match each question with its answer before time runs out. Earn up to {(st?.levels ?? 9) * (st?.xp_per ?? 20)} XP and move up the leaderboard!</p>
+      <p className="font-bold text-muted">Match each question with its answer before time runs out. Win up to +{(st?.levels ?? 9) * (st?.xp_per ?? 20)} XP and move up the leaderboard!</p>
     </div>
     <div className="grid grid-cols-2 gap-3">
       <div className="rounded-2xl border-2 border-line p-4 text-center"><div className="text-xs font-black uppercase text-muted">Level</div><div className="text-2xl font-black">1 of {st?.levels ?? 9}</div></div>
-      <div className="rounded-2xl border-2 border-line p-4 text-center"><div className="text-xs font-black uppercase text-muted">Earn</div><div className="text-2xl font-black">{st?.xp_per ?? 20} XP</div></div>
+      <div className="rounded-2xl border-2 border-line p-4 text-center"><div className="text-xs font-black uppercase text-muted">Earn</div><div className="text-2xl font-black">+{st?.xp_per ?? 20} XP</div></div>
     </div>
     <p className="text-sm font-semibold text-muted text-center">Coins come from the treasure chests on your learning map. {st ? `${st.left} of 3 rounds left today.` : ""}</p>
     {err && <p role="alert" className="text-center font-bold text-bad">{err}</p>}
     <button className="btn btn-theme w-full" disabled={busy || !st || st.left < 1} onClick={start}>
       <span className="inline-flex items-center gap-2">Start for <Gold size={22} />{st?.cost ?? 15}</span></button>
+    <p className="text-center font-black text-sm" style={{ color: "var(--color-ok)" }}>Prize: up to +{(st?.levels ?? 9) * (st?.xp_per ?? 20)} XP ({st?.xp_per ?? 20} per level)</p>
   </div>);
 
   if (phase === "done") return (<div className="max-w-xl mx-auto space-y-5">
