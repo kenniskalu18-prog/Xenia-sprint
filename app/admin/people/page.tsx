@@ -8,9 +8,9 @@ export default async function People() {
   const { sb, user, isAdmin, roles } = await requireUser();
   if (!isAdmin) return <div className="card">Administrators only.</div>;
   const isSuper = roles.includes("super_admin");
-  const [{ data: people }, { data: roleRows }, { data: invites }, { data: cohorts }] = await Promise.all([
-    sb.from("profiles").select("id,display_name,avatar,status,cohort_id,created_at").order("created_at", { ascending: false }).limit(200),
-    sb.from("user_roles").select("user_id,role"), sb.from("invite_codes").select("*").order("created_at", { ascending: false }), sb.from("cohorts").select("id,name")]);
+  const [{ data: people }, { data: roleRows }, { data: invites }, { data: cohorts }, { data: members }] = await Promise.all([
+    sb.from("profiles").select("id,display_name,avatar,status,cohort_id,school,created_at").order("created_at", { ascending: false }).limit(200),
+    sb.from("user_roles").select("user_id,role"), sb.from("invite_codes").select("*").order("created_at", { ascending: false }), sb.from("cohorts").select("id,name"), sb.from("class_members").select("user_id,cohort_id")]);
   const cohortName = new Map((cohorts ?? []).map((c) => [c.id as string, c.name as string]));
   return (<>
     <h1 className="text-2xl font-black">People &amp; invites</h1>
@@ -24,5 +24,5 @@ export default async function People() {
         {!invites?.length && <li className="py-2 text-muted">No invite codes yet.</li>}</ul></section>
     <section className="space-y-3"><h2 className="font-black">Users ({people?.length ?? 0})</h2>
       <p className="text-xs text-muted font-semibold">Tap a person to manage them. Admin and super-admin roles can only be granted by a super admin.</p>
-      <PeopleManager isSuper={isSuper} people={(people ?? []).map((p) => ({ id: p.id, name: p.display_name as string, avatar: (p as { avatar?: string | null }).avatar ?? null, status: p.status as string, cohort: cohortName.get(p.cohort_id as string) ?? null, roles: (roleRows ?? []).filter((r) => r.user_id === p.id).map((r) => r.role as string), me: p.id === user.id }))} /></section></>);
+      <PeopleManager isSuper={isSuper} people={(people ?? []).map((p) => ({ id: p.id, name: p.display_name as string, avatar: (p as { avatar?: string | null }).avatar ?? null, status: p.status as string, cohort: cohortName.get(p.cohort_id as string) ?? null, roles: (roleRows ?? []).filter((r) => r.user_id === p.id).map((r) => r.role as string), me: p.id === user.id, school: ((p as { school?: string | null }).school ?? null), classes: Array.from(new Set([...(members ?? []).filter((m) => m.user_id === p.id).map((m) => cohortName.get(m.cohort_id as string)), cohortName.get(p.cohort_id as string)].filter(Boolean) as string[])) }))} /></section></>);
 }

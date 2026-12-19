@@ -107,10 +107,13 @@ export async function saveSettings(_: R, fd: FormData): Promise<R> {
 }
 export async function createAnnouncement(_: R, fd: FormData): Promise<R> {
   const { sb, user } = await ctx();
-  return res((await sb.from("announcements").insert({ title: s(fd, "title"), body: s(fd, "body"), published: fd.get("published") === "on", created_by: user.id })).error, "Announcement saved.");
+  const ins = await sb.from("announcements").insert({ title: s(fd, "title"), body: s(fd, "body"), published: false, created_by: user.id }).select("id").single();
+  if (ins.error) return res(ins.error);
+  if (fd.get("published") === "on") { const p = await sb.rpc("announcement_publish", { p_id: ins.data.id, p_publish: true }); return res(p.error, "Sent to everyone."); }
+  return res(null, "Saved as a draft.");
 }
 export async function toggleAnnouncement(fd: FormData) {
-  const { sb } = await ctx(); await sb.from("announcements").update({ published: s(fd, "published") === "true" }).eq("id", s(fd, "id")); done();
+  const { sb } = await ctx(); await sb.rpc("announcement_publish", { p_id: s(fd, "id"), p_publish: s(fd, "published") === "true" }); done();
 }
 export async function resolveReport(fd: FormData) {
   const { sb } = await ctx(); await sb.from("reports").update({ resolved: true }).eq("id", s(fd, "id")); done();

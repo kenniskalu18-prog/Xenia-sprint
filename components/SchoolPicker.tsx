@@ -12,13 +12,14 @@ export function SchoolBadge({ label, size = 36 }: { label: string; size?: number
 
 /** School chooser: a button that opens a searchable bottom sheet, plus an "Other" box and a leaderboard switch. Controlled by the parent. */
 export function SchoolPicker({ school, other, show, onSchool, onOther, onShow }: { school: string; other: string; show?: boolean; onSchool: (v: string) => void; onOther: (v: string) => void; onShow?: (v: boolean) => void }) {
-  const [open, setOpen] = useState(false); const [q, setQ] = useState("");
+  const [open, setOpen] = useState(false); const [q, setQ] = useState(""); const [adding, setAdding] = useState(false); const [custom, setCustom] = useState("");
   const list = useMemo(() => { const t = q.trim().toLowerCase(); return t ? SCHOOLS.filter((s) => s.toLowerCase().includes(t)) : SCHOOLS; }, [q]);
-  const pick = (s: string) => { onSchool(s); setOpen(false); setQ(""); };
+  const pick = (s: string) => { onSchool(s); setOpen(false); setQ(""); setAdding(false); };
+  const addOwn = () => { const t = custom.trim(); if (t.length < 3) return; onSchool("Other"); onOther(t); setOpen(false); setQ(""); setAdding(false); setCustom(""); };
   return (<div className="space-y-3">
     <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label="Choose a school" className="flex w-full items-center gap-3 rounded-2xl border-2 border-b-4 border-line bg-paper px-3 min-h-14 text-left">
-      {school ? <SchoolBadge label={school} /> : <span className="grid size-9 place-items-center rounded-full bg-snow text-muted"><Icon name="atlas" size={20} /></span>}
-      <span className={`min-w-0 flex-1 truncate font-black ${school ? "text-ink" : "text-muted"}`}>{school || "Choose your school"}</span>
+      {school ? <SchoolBadge label={school === "Other" ? other || "Other" : school} /> : <span className="grid size-9 place-items-center rounded-full bg-snow text-muted"><Icon name="atlas" size={20} /></span>}
+      <span className={`min-w-0 flex-1 truncate font-black ${school ? "text-ink" : "text-muted"}`}>{school === "Other" ? other || "Other" : school || "Choose your school"}</span>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="text-muted" aria-hidden><path d="m6 9 6 6 6-6" /></svg>
     </button>
     {school === "Other" && <input value={other} onChange={(e) => onOther(e.target.value)} maxLength={80} className="input w-full" placeholder="Type your school" aria-label="Your school name" />}
@@ -35,13 +36,18 @@ export function SchoolPicker({ school, other, show, onSchool, onOther, onShow }:
             </div>
           </div>
           <ul className="min-h-0 flex-1 overflow-y-auto px-2 pb-4 overscroll-contain" style={{ WebkitOverflowScrolling: "touch", touchAction: "pan-y" }}>
-            {list.map((s) => (<li key={s}><button type="button" onClick={() => pick(s)} className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left active:bg-snow" style={school === s ? { background: "color-mix(in srgb, var(--color-info) 14%, var(--color-paper))" } : undefined}>
+            {list.filter((s) => s !== "Other").map((s) => (<li key={s}><button type="button" onClick={() => pick(s)} className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left active:bg-snow" style={school === s ? { background: "color-mix(in srgb, var(--color-info) 14%, var(--color-paper))" } : undefined}>
               {s === "Other" ? <span className="grid size-9 place-items-center rounded-full bg-snow text-muted"><Icon name="plus" size={18} /></span> : <SchoolBadge label={s} />}
               <span className="min-w-0 flex-1 font-bold text-ink">{s === "Other" ? "My school is not listed" : s}</span>
               {school === s && <span className="text-info"><Icon name="check" size={20} /></span>}
             </button></li>))}
-            {list.length === 0 && <li className="px-4 py-8 text-center font-bold text-muted">No match. Pick "Other" to type yours.<button type="button" onClick={() => pick("Other")} className="btn btn-theme mt-3 w-full">Other</button></li>}
+            {list.length === 0 && <li className="px-4 py-8 text-center font-bold text-muted">No school matches that search.</li>}
           </ul>
+          <div className="shrink-0 border-t border-line px-4 pt-3" style={{ paddingBottom: "calc(12px + env(safe-area-inset-bottom, 0px))" }}>
+            {adding ? (<div className="space-y-2"><input autoFocus value={custom} onChange={(e) => setCustom(e.target.value)} maxLength={80} placeholder="Type the full name of your school" aria-label="Your school name" className="input w-full" />
+              <div className="flex gap-2"><button type="button" onClick={() => setAdding(false)} className="btn flex-1">Back</button><button type="button" disabled={custom.trim().length < 3} onClick={addOwn} className="btn btn-info flex-1">Add my school</button></div></div>)
+              : (<button type="button" onClick={() => { setAdding(true); setCustom(q.trim()); }} className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-line min-h-12 font-black text-info"><Icon name="plus" size={18} />Can&apos;t find your school? Add it</button>)}
+          </div>
         </div>
       </div>, document.body)}
   </div>);

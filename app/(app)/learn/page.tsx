@@ -81,7 +81,6 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
     <div className="themed lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8 items-start" style={themeFor(course?.slug)}>
       <div className="max-w-xl mx-auto w-full space-y-4">
         {welcome && <Notice kind="ok">Welcome aboard, {profile.display_name}! Tap the glowing circle to start your first lesson.</Notice>}
-        <Suspense fallback={null}><Announcements /></Suspense>
 
         {!course && (
           <div className="text-center space-y-4 py-10"><Bee pose="welcome" size={150} />
