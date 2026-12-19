@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getStats, getHearts, requireUser } from "@/lib/session";
 import { Avatar } from "@/components/Avatar";
 import { Icon } from "@/components/Icons";
-import { Gem, Gold } from "@/components/Currency";
+import { ShopBadge } from "@/components/ShopBadge";
 import { HeartsPill } from "@/components/HeartsPill";
 import { Bell } from "@/components/Bell";
 import { TopCourse } from "@/components/TopCourse";
@@ -19,7 +19,7 @@ export async function TopBar() {
         <TopCourse />
         <Link href="/streak" className={`${pill} text-orange-500`} title="Day streak" aria-label={`${s?.current_streak ?? 0} day streak. Open your streak`}><Icon name="fire" size={22} /><span className="text-ink">{s?.current_streak ?? 0}</span></Link>
         <span className="relative inline-flex"><HeartsPill hearts={h.hearts} nextIn={h.next_in} />
-          <Link href="/shop" aria-label="Shop: buy diamonds and coins" className="absolute -right-3 -top-2.5 flex items-center"><Gem size={17} /><span className="-ml-2 mt-1"><Gold size={15} /></span></Link></span>
+          <ShopBadge /></span>
         <Bell count={count ?? 0} />
       </div>
     </header>
