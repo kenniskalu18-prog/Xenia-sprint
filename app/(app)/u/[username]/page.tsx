@@ -9,6 +9,7 @@ import { Mascot, type CharName } from "@/components/Mascot";
 import { LeagueShield } from "@/components/LeagueShield";
 import { QrCard } from "@/components/QrCard";
 import { WeekChart } from "@/components/WeekChart";
+import { PromoRotator } from "@/components/PromoRotator";
 import { PersonMenu } from "@/components/PersonMenu";
 import { LEAGUES } from "@/lib/league";
 
@@ -17,6 +18,9 @@ type P = { id: string; name: string; avatar: string | null; username: string; jo
   streak?: number; best?: number; tier?: number; xp?: number; week?: number[]; my_week?: number[]; learning?: { code: string; title: string } | null; courses?: string[]; badges?: { code: string; name: string }[] };
 const PROMO: { c: CharName; t: string; b: string; href: string; tone: string }[] = [
   { c: "blitz", t: "Climb the league", b: "Earn XP this week", href: "/compete", tone: "--color-info" },
+  { c: "neura", t: "Pick up a lesson", b: "Your next one is waiting", href: "/learn", tone: "--color-ok" },
+  { c: "heartley", t: "Find classmates", b: "Follow people you know", href: "/friends", tone: "--color-gold" },
+  { c: "femo", t: "Play Match Madness", b: "Spend coins, earn XP", href: "/match", tone: "--color-bad" },
 ];
 
 export default async function Person({ params }: { params: Promise<{ username: string }> }) {
@@ -48,10 +52,7 @@ export default async function Person({ params }: { params: Promise<{ username: s
       <div className="flex gap-8">{stat(c.courses?.length ?? 0, "Courses")}{stat(c.following, "Following")}{stat(c.followers, "Followers")}</div>
       <div className="flex gap-3 items-stretch"><div className="flex-1">{c.i_blocked ? <span className="btn w-full !cursor-default">Blocked</span> : <FollowButton id={c.id} initial={c.i_follow} wide />}</div><QrCard username={c.username} name={c.name} avatar={c.avatar} trigger="qr" /></div>
     </div>
-    <ul aria-label="Suggestions">{PROMO.map((p) => (
-      <li key={p.t} className="w-full"><Link href={p.href} className="flex items-center gap-3 rounded-3xl p-4 h-full" style={{ background: `color-mix(in srgb, var(${p.tone}) 18%, var(--color-paper))`, border: `2px solid color-mix(in srgb, var(${p.tone}) 40%, transparent)` }}>
-        <span className="min-w-0 flex-1"><span className="block font-black text-[17px] leading-tight">{p.t}</span><span className="block text-sm font-semibold text-muted mt-1">{p.b}</span><span className="mt-2 inline-block rounded-xl bg-paper px-3 py-1.5 text-xs font-black tracking-wide" style={{ color: `var(${p.tone})` }}>CHECK IT OUT</span></span>
-        <Mascot name={p.c} size={72} /></Link></li>))}</ul>
+    <PromoRotator items={PROMO} />
     <section aria-label="Weekly progress" className="space-y-2"><h2 className="text-sm font-black uppercase tracking-wide text-muted">Weekly progress</h2>
       <WeekChart them={week} mine={mine} todayIdx={today} />
       <div className="flex items-center justify-between font-black"><span className="inline-flex items-center gap-2"><i className="size-3 rounded-full" style={{ background: "var(--color-info)" }} />{first}</span><span className="text-muted">{weekXp} XP</span></div>

@@ -50,9 +50,9 @@ export function AvatarFill({ avatar, name }: { avatar?: string | null; name: str
   const isChar = (CHAR_NAMES as string[]).includes(pose);
   const isBee = AVATAR_POSES.includes(pose as BeePose);
   if (url) return /* eslint-disable-next-line @next/next/no-img-element */ <img src={url} alt="" className="size-full object-cover" />;
-  return (<div className="size-full grid place-items-end justify-center overflow-hidden" style={{ background: isChar ? CHAR_BG[pose] : isBee ? BACKDROP[pose] : "linear-gradient(135deg,#FFF6CF,#FFE680)" }}>
-    {isChar ? <div style={{ height: "88%", marginBottom: "4%" }}><Mascot name={pose as CharName} size={250} label="" still /></div>
-      : isBee ? <Bee pose={pose as BeePose} size={250} label="" still />
-      : <span className="font-black text-gold-deep self-center" style={{ fontSize: 110 }}>{name.slice(0, 1).toUpperCase()}</span>}
+  return (<div className="size-full relative overflow-hidden" style={{ background: isChar ? CHAR_BG[pose] : isBee ? BACKDROP[pose] : "linear-gradient(135deg,#FFF6CF,#FFE680)" }}>
+    {isChar ? <div className="absolute inset-x-0 bottom-0 grid place-items-end justify-center" style={{ height: "108%", bottom: "-6%" }}><div className="fill-char"><Mascot name={pose as CharName} size={330} label="" /></div></div>
+      : isBee ? <div className="absolute inset-x-0 bottom-0 grid place-items-end justify-center" style={{ height: "108%", bottom: "-6%" }}><div className="fill-char"><Bee pose={pose as BeePose} size={340} label="" /></div></div>
+      : <span className="absolute inset-0 grid place-items-center font-black text-gold-deep" style={{ fontSize: 140 }}>{name.slice(0, 1).toUpperCase()}</span>}
   </div>);
 }
