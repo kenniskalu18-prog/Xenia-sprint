@@ -31,7 +31,7 @@ export function LeagueBoard() {
     <div><h1 className="text-3xl">{L.name} League</h1>
       <div className="mt-1 text-sm font-black text-bad inline-flex items-center gap-1.5"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>{left(me.ends_at)}</div></div>
     <div className="flex gap-3 overflow-x-auto pb-2 -mx-1 px-1" role="list" aria-label="Leagues">
-      {LEAGUES.map((l, i) => <div key={l.key} role="listitem" className={`shrink-0 grid justify-items-center gap-0.5 ${i === me.tier ? "" : "opacity-90"}`}><LeagueShield league={l} size={i === me.tier ? 70 : 54} locked={i > me.tier} /><span className={`text-[11px] font-black ${i === me.tier ? "text-ink" : "text-muted"}`}>{l.name}</span></div>)}
+      {LEAGUES.map((l, i) => <div key={l.key} role="listitem" className="shrink-0 grid justify-items-center gap-0.5"><span className="relative"><LeagueShield league={l} size={i === me.tier ? 70 : 54} locked={i > me.tier} />{i > me.tier && <span className="absolute inset-0 grid place-items-center text-[#6b7280]" aria-label="Locked"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M7 10V8a5 5 0 0 1 10 0v2h1a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zm2 0h6V8a3 3 0 0 0-6 0z" /></svg></span>}</span>{i <= me.tier && <span className={`text-[11px] font-black ${i === me.tier ? "text-ink" : "text-muted"}`}>{l.name}</span>}</div>)}
     </div>
     {status && <p className="text-sm font-bold text-muted">{status} <span className="whitespace-nowrap">Target {leagueTarget(me.tier)} XP.</span></p>}
     <ol className="-mx-1" aria-label="League standings">

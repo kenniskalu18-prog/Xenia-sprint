@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
 
 export type SwMod = { id: string; code: string; title: string; n: number; d: number; cover: string };
@@ -8,9 +9,10 @@ export type SwCourse = { slug: string; title: string; mods: SwMod[] };
 
 /** The module you are on, as a picture button in the top bar. Tap it for a grid of your modules with progress. */
 export function CourseSwitch({ code, cover, courses, activeMod }: { code: string; cover: string; courses: SwCourse[]; activeMod: string }) {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [sel, setSel] = useState<string>(() => courses.find((c) => c.mods.some((m) => m.id === activeMod))?.slug ?? courses[0]?.slug ?? "");
-  const pick = (id: string, slug: string) => { document.cookie = `xs_mod=${id}; path=/; max-age=31536000; samesite=lax`; document.cookie = `xs_learn=${slug}.1; path=/; max-age=31536000; samesite=lax`; setOpen(false); };
+  const pick = (id: string, slug: string) => { document.cookie = `xs_mod=${id}; path=/; max-age=31536000; samesite=lax`; document.cookie = `xs_learn=${slug}.1; path=/; max-age=31536000; samesite=lax`; setOpen(false); setTimeout(() => router.refresh(), 150); };
   const all = courses.flatMap((c) => c.mods), tn = all.reduce((s, m) => s + m.n, 0), td = all.reduce((s, m) => s + m.d, 0);
   const pc = (d: number, n: number) => (n ? Math.round((d / n) * 100) : 0);
   return (<>

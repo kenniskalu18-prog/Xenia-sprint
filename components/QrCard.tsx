@@ -24,8 +24,11 @@ export function QrCard({ username, name, avatar, trigger = "qr" }: { username: s
     {open && createPortal(<div className="hearts-sheet" role="dialog" aria-modal="true" aria-label="Your QR code" onClick={() => setOpen(false)}>
       <div onClick={(e) => e.stopPropagation()} className="text-center space-y-3">
         <div className="mx-auto w-[320px] max-w-full overflow-hidden rounded-3xl text-left shadow-xl" style={{ color: "#111", backgroundColor: "#ffffff" }}>
-          <div className="grid place-items-center" style={{ background: "linear-gradient(160deg,#FFF2A8,#FFC800)", height: 240 }}>
-            <div className="size-[170px] rounded-full overflow-hidden grid place-items-center" style={{ backgroundColor: "#FFF6CF" }}>
+          <div className="relative grid place-items-center overflow-hidden" style={{ background: "linear-gradient(160deg,#2b2f6b,#6d3fd0 55%,#1fa6e0)", height: 240 }}>
+            <div aria-hidden className="absolute inset-[-40%] flex flex-col justify-center gap-5 select-none" style={{ transform: "rotate(-18deg)" }}>
+              {Array.from({ length: 9 }, (_, r) => <div key={r} className="whitespace-nowrap font-black text-[22px] tracking-wide" style={{ color: "rgba(255,255,255,.09)", marginLeft: r % 2 ? -60 : 0 }}>{Array.from({ length: 8 }, () => "xenia sprint").join("   ")}</div>)}
+            </div>
+            <div className="relative size-[170px] rounded-full overflow-hidden grid place-items-center" style={{ backgroundColor: "#ffffff22" }}>
               {avatarUrl(avatar) ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={avatarUrl(avatar) as string} alt="" className="size-full object-cover" /> : <div className="scale-[1.9]"><Avatar avatar={avatar ?? null} name={name} size={80} /></div>}
             </div>
           </div>
@@ -34,7 +37,7 @@ export function QrCard({ username, name, avatar, trigger = "qr" }: { username: s
               <div className="min-w-0 flex-1"><div className="font-black text-2xl leading-tight truncate" style={{ color: "#111" }}>{name}</div><div className="text-sm font-bold truncate" style={{ color: "#6b7280" }}>@{username}</div></div>
               <div className="size-[92px] shrink-0 [&>svg]:size-full" dangerouslySetInnerHTML={{ __html: svg }} />
             </div>
-            <div className="flex justify-end"><Wordmark height={26} /></div>
+            <div className="flex justify-start"><Wordmark height={26} /></div>
           </div>
         </div>
         <div className="flex gap-2"><button className="btn flex-1" onClick={share} aria-label="Share"><Icon name="share" size={22} /></button><button className="btn flex-1" onClick={() => setOpen(false)} aria-label="Close"><Icon name="close" size={22} /></button></div>

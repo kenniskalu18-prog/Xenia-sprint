@@ -32,7 +32,7 @@ export function Leaderboard({ totalXp, idle = 0, courses, modules, initial }: { 
     const r = (data ?? []) as LbRow[]; cache.current.set(k, r); return r;
   };
   const pick = async (next: Sel) => {
-    setSel(next); history.replaceState(null, "", `/compete?${new URLSearchParams(Object.entries({ scope: next.scope, ...(next.course ? { course: next.course } : {}), ...(next.module ? { module: next.module } : {}) }))}`);
+    setSel(next); history.replaceState(null, "", `/compete/class?${new URLSearchParams(Object.entries({ scope: next.scope, ...(next.course ? { course: next.course } : {}), ...(next.module ? { module: next.module } : {}) }))}`);
     const hit = cache.current.get(key(next));
     if (hit) { setRows(hit); return; }
     setBusy(true); const r = await load(next); setRows(r); setBusy(false);
