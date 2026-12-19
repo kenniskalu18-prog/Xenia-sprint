@@ -23,3 +23,16 @@ export function hasKeywords(k: string, r: string): boolean {
   if (!kw.every((a) => rw.some((b) => like(a, b)))) return false;
   return rw.filter((b) => !kw.some((a) => like(a, b))).length <= 3;
 }
+
+const UNITS = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+const TENS = ["twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
+const SPECIAL = ["zero", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
+/** Number words become digits, so "seven" and "7" are the same answer. */
+export function numNorm(t: string): string {
+  let s = (t ?? "").toLowerCase();
+  TENS.forEach((tn, i) => UNITS.forEach((u, j) => { s = s.replace(new RegExp(`\\b${tn}[ -]${u}\\b`, "g"), String((i + 2) * 10 + j + 1)); }));
+  TENS.forEach((tn, i) => { s = s.replace(new RegExp(`\\b${tn}\\b`, "g"), String((i + 2) * 10)); });
+  SPECIAL.forEach((w, i) => { s = s.replace(new RegExp(`\\b${w}\\b`, "g"), String(i === 0 ? 0 : i + 9)); });
+  UNITS.forEach((w, i) => { s = s.replace(new RegExp(`\\b${w}\\b`, "g"), String(i + 1)); });
+  return s;
+}
