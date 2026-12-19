@@ -140,18 +140,23 @@ function CommentSheet({ k, who, onClose, onCount }: { k: string; who: string; on
     </div></div>, document.body);
 }
 
-function FeedList({ items }: { items: F[] }) {
+function FeedList({ items, sug = [] }: { items: F[]; sug?: P[] }) {
   const [open, setOpen] = useState<string | null>(null);
   const [cn, setCn] = useState<Record<string, number>>({});
   const [slot, setSlot] = useState(slotNow);
   useEffect(() => { const t = setInterval(() => setSlot(slotNow()), 60000); return () => clearInterval(t); }, []);
   const seen = new Set<string>(); const people = items.filter((f) => !seen.has(f.username) && !!seen.add(f.username)).slice(0, 12);
-  const rows: (F | { tip: number } | { promo: number })[] = []; items.forEach((f, i) => { rows.push(f); if ((i + 1) % 3 === 0) rows.push({ tip: Math.floor(i / 3) }); if ((i + 1) % 4 === 2) rows.push({ promo: Math.floor(i / 4) }); });
+  const rows: (F | { tip: number } | { promo: number } | { sug: number })[] = []; items.forEach((f, i) => { rows.push(f); if (sug.length && (i + 1) % 5 === 3) rows.push({ sug: Math.floor(i / 5) }); if ((i + 1) % 3 === 0) rows.push({ tip: Math.floor(i / 3) }); if ((i + 1) % 4 === 2) rows.push({ promo: Math.floor(i / 4) }); });
   if (items.length && items.length < 3) { rows.push({ tip: 0 }); rows.push({ promo: 0 }); }
   return (<div>
     {people.length > 0 && <ul className="flex gap-4 overflow-x-auto pb-3 -mx-1 px-1" aria-label="Friends with news">{people.map((p) => <li key={p.username} className="shrink-0 w-16 text-center">
       <Link href={`/u/${p.username}`} className="grid justify-items-center gap-1"><Avatar avatar={p.avatar} name={p.name} size={56} plain /><span className="text-[11px] font-black truncate w-full">{p.name.split(" ")[0]}</span></Link></li>)}</ul>}
     <ul className="divide-y divide-line">{rows.map((r, i) => {
+      if ("sug" in r) { const start = (r.sug * 3) % Math.max(1, sug.length); const pick = [0, 1, 2].map((k) => sug[(start + k) % sug.length]).filter((p, k, a) => p && a.indexOf(p) === k);
+        return (<li key={`sg${i}`} className="py-4"><div className="rounded-3xl border-2 border-line p-3 space-y-2"><h3 className="font-black px-1">People you may know</h3>
+          <ul className="flex gap-3 overflow-x-auto pb-1 snap-x">{pick.map((p) => <li key={p.id} className="snap-start shrink-0 w-[140px] rounded-2xl border-2 border-line p-3 text-center space-y-2">
+            <Link href={`/u/${p.username}`} className="grid justify-items-center gap-1"><Avatar avatar={p.avatar} name={p.name} size={56} /><span className="font-black truncate w-full text-sm">{p.name}</span></Link>
+            <FollowButton id={p.id} initial={!!p.i_follow} small /></li>)}</ul></div></li>); }
       if ("promo" in r) return <Promo key={`pm${i}-${slot}`} n={r.promo} slot={slot} />;
       if ("tip" in r) { const ti = (r.tip + slot * 3 + Math.floor(Date.now() / 86400000)) % TIPS.length; const t = TIPS[ti]; const k = `t:${ti}`;
         return (<li key={`tip${i}`} className="py-4 flex gap-3"><div className="shrink-0 w-11 grid place-items-center"><Mascot name={t.c} size={48} /></div>
@@ -189,6 +194,7 @@ export function FriendsClient({ me, suggestions, feed, following, followers }: {
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name" aria-label="Search by name or username" className="flex-1 bg-transparent font-black text-base !outline-none focus:!outline-none focus-visible:!outline-none" style={{ outline: "none", boxShadow: "none" }} /></label>
       <QrCard username={me.username} name={me.name} avatar={me.avatar} trigger="row" />
     </div>
+    <Link href="/friends/streaks" className="flex items-center gap-3 rounded-2xl border-2 border-line px-4 py-3 font-black"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden><path d="M12 2c1 3.500 5 5.500 5 10a5 5 0 0 1-10 0c0-2 1-3.200 2-4.200C9 10 10 11 11 11c0-3-.800-5.500 1-9z" fill="#FF9600" /><path d="M12 13c1.500 1.200 2.500 2 2.500 3.500a2.500 2.500 0 0 1-5 0C9.500 15 11 14.500 12 13z" fill="#FFC800" /></svg><span className="flex-1">Friend Streaks<span className="block text-xs font-bold text-muted">Invite friends and keep streaks together</span></span><span className="text-muted" aria-hidden>›</span></Link>
     {res && <section aria-label="Search results"><ul className="divide-y divide-line">{res.map((p) => <Row key={p.id} p={p} />)}</ul>{!res.length && <p className="text-sm font-bold text-muted">No one found.</p>}</section>}
     {!res && <>
       {suggestions.filter((p) => !gone.includes(p.id)).length > 0 && <section className="space-y-2" aria-label="Friend suggestions"><h2 className="text-lg">Friend suggestions</h2>
@@ -196,7 +202,7 @@ export function FriendsClient({ me, suggestions, feed, following, followers }: {
           <Link href={`/u/${p.username}`} className="grid justify-items-center gap-1"><Avatar avatar={p.avatar} name={p.name} size={64} /><span className="font-black truncate w-full">{p.name}</span><span className="text-xs font-bold text-muted leading-tight min-h-[2.2em] line-clamp-2">{p.why ?? `@${p.username}`}</span></Link>
           <FollowButton id={p.id} initial={!!p.i_follow} small onChange={(on) => { if (on) setTimeout(() => setGone((g) => [...g, p.id]), 700); }} /></li>)}</ul></section>}
       <div className="flex gap-2" role="tablist">{(["feed", "following", "followers"] as const).map((k) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`px-4 py-2 rounded-full border-2 font-black text-sm capitalize ${tab === k ? "border-gold bg-gold-soft text-gold-deep" : "border-line text-muted"}`}>{k}{k === "following" ? ` ${following.length}` : k === "followers" ? ` ${followers.length}` : ""}</button>)}</div>
-      {tab === "feed" && <FeedList items={feed} />}
+      {tab === "feed" && <FeedList items={feed} sug={suggestions.filter((p) => !gone.includes(p.id))} />}
       {tab === "feed" && !feed.length && <div className="text-center space-y-3 py-6"><Bee pose="welcome" size={150} />
         <h3 className="text-xl">Your feed is quiet</h3>
         <p className="text-sm font-semibold text-muted max-w-xs mx-auto">When people you follow finish lessons, keep streaks or win badges, it shows up here. Follow a few classmates to get it going.</p>
