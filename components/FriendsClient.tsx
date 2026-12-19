@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Avatar } from "@/components/Avatar";
+import { StatusAvatar } from "@/components/StatusBadge";
 import { FollowButton } from "@/components/FollowButton";
 import { QrCard } from "@/components/QrCard";
 import { Icon } from "@/components/Icons";
@@ -30,17 +31,41 @@ const TIPS: { c: CharName; who: string; say: string }[] = [
   { c: "heartley", who: "Heartley", say: "Cheer on a classmate. A like takes one tap and means more than you think." },
   { c: "cranio", who: "Cranio", say: "Sleep is revision too. Review once more tomorrow and it will stay." },
 ];
+const PROMOS: { tag: string; text: string; cta: string; href: string; c: CharName; tone: string }[] = [
+  { tag: "STATUS", text: "Show your mood next to your name on the league board. Pick a character or an icon.", cta: "SET YOUR STATUS", href: "/compete", c: "blitz", tone: "--color-info" },
+  { tag: "LEAGUE", text: "See where you stand this week. A few lessons could move you into the promotion zone.", cta: "OPEN THE LEAGUE", href: "/compete", c: "heartley", tone: "--color-ok" },
+  { tag: "STUDY", text: "Not sure what to do next? Your next lesson is waiting on the map.", cta: "JUMP BACK IN", href: "/learn", c: "neura", tone: "--color-gold" },
+  { tag: "FRIENDS", text: "Studying is easier with company. Find classmates and follow them to fill this feed.", cta: "FIND CLASSMATES", href: "/friends", c: "femo", tone: "--color-ok" },
+  { tag: "PROFILE", text: "Add a profile picture so your classmates can recognise you on the board.", cta: "EDIT PROFILE", href: "/profile", c: "mito", tone: "--color-info" },
+];
+function Promo({ n }: { n: number }) {
+  const p = PROMOS[n % PROMOS.length];
+  return (<li className="py-4"><div className="rounded-3xl p-4 flex flex-col gap-3" style={{ background: `color-mix(in srgb, var(${p.tone}) 14%, var(--color-paper))`, border: `2px solid color-mix(in srgb, var(${p.tone}) 35%, transparent)` }}>
+    <div className="flex items-center gap-4"><div className="shrink-0 w-24 grid place-items-center"><Mascot name={p.c} size={84} /></div>
+      <div className="min-w-0"><span className="inline-block rounded-lg px-2 py-0.5 text-[11px] font-black tracking-wider" style={{ background: `color-mix(in srgb, var(${p.tone}) 22%, transparent)`, color: `var(${p.tone})` }}>{p.tag}</span>
+        <p className="mt-1.5 text-[15px] font-bold leading-snug">{p.text}</p></div></div>
+    <Link href={p.href} className="btn w-full !min-h-12 !text-sm !font-black tracking-wide text-center">{p.cta}</Link></div></li>);
+}
 const when = (s: string) => { const m = Math.max(1, Math.round((Date.now() - new Date(s).getTime()) / 60000)); return m < 60 ? `${m} min` : m < 1440 ? `${Math.round(m / 60)} h` : `${Math.round(m / 1440)} d`; };
 const Heart = ({ on }: { on: boolean }) => <svg width="22" height="22" viewBox="0 0 24 24" fill={on ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" aria-hidden><path d="M12 21s-8.5-5.2-8.5-11A4.7 4.7 0 0 1 12 7.4 4.7 4.7 0 0 1 20.5 10c0 5.8-8.5 11-8.5 11z" /></svg>;
 const Bubble = () => <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round" aria-hidden><path d="M4 5h16v11H9l-5 4z" /></svg>;
 
-function Likers({ k, n }: { k: string; n: number }) {
-  const [list, setList] = useState<{ name: string; avatar: string | null; username: string }[] | null>(null);
+type Lk = { id: string; name: string; avatar: string | null; username: string; status?: string | null; is_me?: boolean; i_follow?: boolean };
+function Likers({ k, n, onClose }: { k: string; n: number; onClose: () => void }) {
+  const [list, setList] = useState<Lk[] | null>(null);
   useEffect(() => { supabaseBrowser().rpc("feed_likers", { p_key: k }).then((r) => setList((r.data as never) ?? [])); }, [k, n]);
-  return (<div className="mt-3 rounded-2xl bg-snow p-3 space-y-2"><div className="text-xs font-black uppercase tracking-wide text-muted">Liked by</div>
-    {list === null && <div className="skel h-8" />}
-    {list?.map((p) => <Link key={p.username} href={`/u/${p.username}`} className="flex items-center gap-2.5"><Avatar avatar={p.avatar} name={p.name} size={32} plain /><span className="font-black text-sm">{p.name}</span></Link>)}
-  </div>);
+  useEffect(() => { const f = (e: KeyboardEvent) => e.key === "Escape" && onClose(); window.addEventListener("keydown", f); const o = document.body.style.overflow; document.body.style.overflow = "hidden"; return () => { window.removeEventListener("keydown", f); document.body.style.overflow = o; }; }, [onClose]);
+  return createPortal(<div className="fixed inset-0 z-[95] flex flex-col justify-end" role="dialog" aria-modal="true" aria-label="Reactions" style={{ background: "rgba(0,0,0,.55)" }} onClick={onClose}>
+    <div onClick={(e) => e.stopPropagation()} className="mx-auto w-full max-w-2xl bg-paper rounded-t-3xl flex flex-col" style={{ maxHeight: "70dvh", paddingBottom: "max(.75rem, env(safe-area-inset-bottom))" }}>
+      <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-line" />
+      <div className="flex items-center justify-between px-4 pt-3 pb-2"><h2 className="text-base font-black">Reactions</h2><button type="button" aria-label="Close" onClick={onClose} className="text-muted"><Icon name="close" size={22} /></button></div>
+      <ul className="overflow-y-auto px-4 pb-2 divide-y divide-line">
+        {list === null && <li className="py-3"><div className="skel h-10" /></li>}
+        {list?.map((p) => <li key={p.id} className="flex items-center gap-3 py-2.5">
+          <Link href={`/u/${p.username}`} className="flex items-center gap-3 min-w-0 flex-1"><StatusAvatar avatar={p.avatar} name={p.name} status={p.status} size={44} /><span className="min-w-0"><span className="block font-black truncate">{p.name}{p.is_me ? " (you)" : ""}</span><span className="block text-xs font-bold text-muted truncate">@{p.username}</span></span></Link>
+          {!p.is_me && <FollowButton id={p.id} initial={!!p.i_follow} small />}</li>)}
+        {list?.length === 0 && <li className="py-6 text-center text-sm font-bold text-muted">No reactions yet.</li>}
+      </ul></div></div>, document.body);
 }
 
 function Actions({ k, f, onComments, tip }: { k: string; f: Partial<F>; onComments?: () => void; tip?: boolean }) {
@@ -61,7 +86,7 @@ function Actions({ k, f, onComments, tip }: { k: string; f: Partial<F>; onCommen
         <span className="text-xs font-black text-muted">{st.n}</span></button>}
       {st.n > 0 && tip && <span className="text-xs font-black text-muted">{st.n}</span>}
     </div>
-    {showL && <Likers k={k} n={st.n} />}
+    {showL && <Likers k={k} n={st.n} onClose={() => setShowL(false)} />}
   </div>);
 }
 
@@ -88,12 +113,13 @@ function FeedList({ items }: { items: F[] }) {
   const [open, setOpen] = useState<string | null>(null);
   const [cn, setCn] = useState<Record<string, number>>({});
   const seen = new Set<string>(); const people = items.filter((f) => !seen.has(f.username) && !!seen.add(f.username)).slice(0, 12);
-  const rows: (F | { tip: number })[] = []; items.forEach((f, i) => { rows.push(f); if ((i + 1) % 3 === 0) rows.push({ tip: Math.floor(i / 3) }); });
-  if (items.length && items.length < 3) rows.push({ tip: 0 });
+  const rows: (F | { tip: number } | { promo: number })[] = []; items.forEach((f, i) => { rows.push(f); if ((i + 1) % 3 === 0) rows.push({ tip: Math.floor(i / 3) }); if ((i + 1) % 4 === 2) rows.push({ promo: Math.floor(i / 4) }); });
+  if (items.length && items.length < 3) { rows.push({ tip: 0 }); rows.push({ promo: 0 }); }
   return (<div>
     {people.length > 0 && <ul className="flex gap-4 overflow-x-auto pb-3 -mx-1 px-1" aria-label="Friends with news">{people.map((p) => <li key={p.username} className="shrink-0 w-16 text-center">
       <Link href={`/u/${p.username}`} className="grid justify-items-center gap-1"><Avatar avatar={p.avatar} name={p.name} size={56} plain /><span className="text-[11px] font-black truncate w-full">{p.name.split(" ")[0]}</span></Link></li>)}</ul>}
     <ul className="divide-y divide-line">{rows.map((r, i) => {
+      if ("promo" in r) return <Promo key={`pm${i}`} n={r.promo} />;
       if ("tip" in r) { const t = TIPS[r.tip % TIPS.length]; const k = `t:${r.tip % TIPS.length}`;
         return (<li key={`tip${i}`} className="py-4 flex gap-3"><div className="shrink-0 w-11 grid place-items-center"><Mascot name={t.c} size={48} /></div>
           <div className="min-w-0 flex-1"><div className="font-black">{t.who}</div><p className="mt-1 rounded-2xl rounded-tl-md bg-snow px-3.5 py-2.5 text-[15px] font-semibold">{t.say}</p><Actions k={k} f={{}} tip /></div></li>); }
