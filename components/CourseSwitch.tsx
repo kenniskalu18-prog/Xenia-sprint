@@ -8,7 +8,7 @@ export type SwMod = { id: string; code: string; title: string; n: number; d: num
 export type SwCourse = { slug: string; title: string; mods: SwMod[] };
 
 /** The module you are on, as a picture button in the top bar. Tap it for a grid of your modules with progress. */
-export function CourseSwitch({ code, cover, courses, activeMod }: { code: string; cover: string; courses: SwCourse[]; activeMod: string }) {
+export function CourseSwitch({ code, cover, courses, activeMod, pct }: { code: string; cover: string; courses: SwCourse[]; activeMod: string; pct: number }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [sel, setSel] = useState<string>(() => courses.find((c) => c.mods.some((m) => m.id === activeMod))?.slug ?? courses[0]?.slug ?? "");
@@ -18,8 +18,8 @@ export function CourseSwitch({ code, cover, courses, activeMod }: { code: string
   return (<>
     <button type="button" className="course-btn" aria-haspopup="dialog" aria-expanded={open} aria-label={`Studying ${code}. Change module`} onClick={() => setOpen(true)}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={cover} alt="" width={34} height={34} draggable={false} />
-      <span className="course-btn-code">{code}</span>
+      <span className="cb-tile"><img src={cover} alt="" draggable={false} /></span>
+      <span className="cb-pct">{pct}%</span>
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M6 9l6 6 6-6" /></svg>
     </button>
     {open && createPortal(<div className="hearts-sheet" role="dialog" aria-modal="true" aria-label="Choose what to study" onClick={() => setOpen(false)}>

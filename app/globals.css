@@ -1138,7 +1138,7 @@ input, textarea, [contenteditable="true"], [contenteditable="true"] * { -webkit-
 .course-btn img { width: 26px; height: 26px; border-radius: 7px; object-fit: cover; background: var(--color-snow); }
 .course-btn:active { opacity: .7; }
 .topbar-flat { background: var(--page-bg); }
-@media (max-width: 430px) { .course-btn-code { display: none; } }
+
 .sec-div .jump-here { position: absolute; left: 50%; top: 52px; translate: -50% 0; padding: 5px 14px; border-radius: 12px; border: 2px solid currentColor; border-bottom-width: 4px; background: var(--color-paper); font-size: 12px; font-weight: 900; letter-spacing: .08em; white-space: nowrap; }
 .sec-div .jump-here:active { transform: translateY(2px); border-bottom-width: 2px; }
 
@@ -1274,7 +1274,7 @@ html[data-pdf-orig] .pdf-keep { display: none; }
 :root { --hero-bg: linear-gradient(135deg, #A9D3FF 0%, #6FA8FF 100%); }
 html[data-theme="dark"] { --hero-bg: linear-gradient(135deg, #25356B 0%, #172049 100%); }
 html[data-theme="black"] { --hero-bg: linear-gradient(135deg, #141B3B 0%, #0A0D20 100%); }
-:has(> img[src*="/media/mod-ana"]) { background: var(--hero-bg) !important; }
+:has(> img[src*="/media/mod-ana"]):not(.lib-cont-item) { background: var(--hero-bg) !important; }
 img[src*="/media/mod-ana"] { object-fit: contain !important; object-position: center; padding: 6%; box-sizing: border-box; filter: none !important; mix-blend-mode: normal; }
 
 html[data-theme="dark"] .atlas-box { background: linear-gradient(160deg, #1D2447 0%, #0F1328 100%); }
@@ -1295,13 +1295,21 @@ html[data-theme="black"] .atlas-box { background: linear-gradient(160deg, #0F122
 .atlas-ghost { color: var(--color-ink); background: var(--color-snow); }
 
 /* module backdrops: faint repeating watermark */
-:has(> img[src$="/media/mod-ana201a"]) { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cg fill='white' fill-opacity='.2' font-family='Arial Black,Arial,sans-serif' font-weight='900' font-size='38' transform='rotate(-24 150 150)'%3E%3Ctext x='-20' y='90'%3EUPPER LIMB%3C/text%3E%3Ctext x='-90' y='170'%3EUPPER LIMB%3C/text%3E%3Ctext x='-20' y='250'%3EUPPER LIMB%3C/text%3E%3Ctext x='-90' y='330'%3EUPPER LIMB%3C/text%3E%3C/g%3E%3C/svg%3E") center/auto 100%, var(--hero-bg) !important; }
-:has(> img[src$="/media/mod-ana201b"]) { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cg fill='white' fill-opacity='.2' font-family='Arial Black,Arial,sans-serif' font-weight='900' font-size='38' transform='rotate(-24 150 150)'%3E%3Ctext x='-20' y='90'%3ELOWER LIMB%3C/text%3E%3Ctext x='-90' y='170'%3ELOWER LIMB%3C/text%3E%3Ctext x='-20' y='250'%3ELOWER LIMB%3C/text%3E%3Ctext x='-90' y='330'%3ELOWER LIMB%3C/text%3E%3C/g%3E%3C/svg%3E") center/auto 100%, var(--hero-bg) !important; }
-:has(> img[src$="/media/mod-ana203"]) { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cg fill='white' fill-opacity='.2' font-family='Arial Black,Arial,sans-serif' font-weight='900' font-size='38' transform='rotate(-24 150 150)'%3E%3Ctext x='-20' y='90'%3EHISTOLOGY%3C/text%3E%3Ctext x='-90' y='170'%3EHISTOLOGY%3C/text%3E%3Ctext x='-20' y='250'%3EHISTOLOGY%3C/text%3E%3Ctext x='-90' y='330'%3EHISTOLOGY%3C/text%3E%3C/g%3E%3C/svg%3E") center/auto 100%, var(--hero-bg) !important; }
-:has(> img[src$="/media/mod-ana205"]) { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cg fill='white' fill-opacity='.2' font-family='Arial Black,Arial,sans-serif' font-weight='900' font-size='38' transform='rotate(-24 150 150)'%3E%3Ctext x='-20' y='90'%3EEMBRYOLOGY%3C/text%3E%3Ctext x='-90' y='170'%3EEMBRYOLOGY%3C/text%3E%3Ctext x='-20' y='250'%3EEMBRYOLOGY%3C/text%3E%3Ctext x='-90' y='330'%3EEMBRYOLOGY%3C/text%3E%3C/g%3E%3C/svg%3E") center/auto 100%, var(--hero-bg) !important; }
+:has(> img[src$="/media/mod-ana201a"]):not(.cb-tile):not(.lib-cont-item) { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cg fill='white' fill-opacity='.2' font-family='Arial Black,Arial,sans-serif' font-weight='900' font-size='38' transform='rotate(-24 150 150)'%3E%3Ctext x='-20' y='90'%3EUPPER LIMB%3C/text%3E%3Ctext x='-90' y='170'%3EUPPER LIMB%3C/text%3E%3Ctext x='-20' y='250'%3EUPPER LIMB%3C/text%3E%3Ctext x='-90' y='330'%3EUPPER LIMB%3C/text%3E%3C/g%3E%3C/svg%3E") center/auto 100%, var(--hero-bg) !important; }
+:has(> img[src$="/media/mod-ana201b"]):not(.cb-tile):not(.lib-cont-item) { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cg fill='white' fill-opacity='.2' font-family='Arial Black,Arial,sans-serif' font-weight='900' font-size='38' transform='rotate(-24 150 150)'%3E%3Ctext x='-20' y='90'%3ELOWER LIMB%3C/text%3E%3Ctext x='-90' y='170'%3ELOWER LIMB%3C/text%3E%3Ctext x='-20' y='250'%3ELOWER LIMB%3C/text%3E%3Ctext x='-90' y='330'%3ELOWER LIMB%3C/text%3E%3C/g%3E%3C/svg%3E") center/auto 100%, var(--hero-bg) !important; }
+:has(> img[src$="/media/mod-ana203"]):not(.cb-tile):not(.lib-cont-item) { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cg fill='white' fill-opacity='.2' font-family='Arial Black,Arial,sans-serif' font-weight='900' font-size='38' transform='rotate(-24 150 150)'%3E%3Ctext x='-20' y='90'%3EHISTOLOGY%3C/text%3E%3Ctext x='-90' y='170'%3EHISTOLOGY%3C/text%3E%3Ctext x='-20' y='250'%3EHISTOLOGY%3C/text%3E%3Ctext x='-90' y='330'%3EHISTOLOGY%3C/text%3E%3C/g%3E%3C/svg%3E") center/auto 100%, var(--hero-bg) !important; }
+:has(> img[src$="/media/mod-ana205"]):not(.cb-tile):not(.lib-cont-item) { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cg fill='white' fill-opacity='.2' font-family='Arial Black,Arial,sans-serif' font-weight='900' font-size='38' transform='rotate(-24 150 150)'%3E%3Ctext x='-20' y='90'%3EEMBRYOLOGY%3C/text%3E%3Ctext x='-90' y='170'%3EEMBRYOLOGY%3C/text%3E%3Ctext x='-20' y='250'%3EEMBRYOLOGY%3C/text%3E%3Ctext x='-90' y='330'%3EEMBRYOLOGY%3C/text%3E%3C/g%3E%3C/svg%3E") center/auto 100%, var(--hero-bg) !important; }
 
 .promo-fade { animation: promofade .45s ease both; }
 @keyframes promofade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .fill-char { transform-origin: 50% 100%; animation: fillbreathe 3.2s ease-in-out infinite; }
 @keyframes fillbreathe { 0%,100% { transform: scale(1) rotate(0); } 50% { transform: scale(1.04) rotate(-1deg); } }
 @media (prefers-reduced-motion: reduce) { .promo-fade, .fill-char { animation: none; } }
+
+/* top bar: module picture as a rounded, slightly raised tile with the progress beside it */
+.course-btn { gap: 8px; }
+.course-btn .cb-tile { display: grid; place-items: center; width: 46px; height: 38px; border-radius: 12px; overflow: hidden; border: 2px solid var(--color-line); border-bottom-width: 4px; background: var(--color-snow); }
+.course-btn .cb-tile img { width: 100%; height: 100%; border-radius: 0; object-fit: contain; padding: 3px; box-sizing: border-box; background: none; }
+.course-btn .cb-pct { font-size: 15px; font-weight: 900; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.lib-cont-item { background: var(--color-paper) !important; }
+.lib-cont-item .lib-modimg { background: var(--color-snow); border-radius: 14px; padding: 4px; box-sizing: border-box; object-fit: contain !important; }
