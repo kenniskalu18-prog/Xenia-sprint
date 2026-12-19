@@ -102,7 +102,7 @@ export default function OfflineHub() {
   return (<div className="themed oh">
     <header className="oh-head">
       {online ? <Link href="/home" aria-label="Back to the app" className="oh-back"><Icon name="back" size={20} /></Link> : <span className="oh-dot" aria-hidden />}
-      <div className="flex-1 min-w-0"><h1 className="text-2xl font-black leading-tight">Offline practice</h1><p className="text-sm font-semibold text-muted">{online ? "You are online. Everything below also works with data off." : "No connection. Everything below works from this device."}</p></div>
+      <div className="flex-1 min-w-0"><h1 className="text-2xl font-black leading-tight">Offline mode</h1><p className="text-sm font-semibold text-muted">{online ? "You are online. Everything below also works with data off." : "No connection. Everything below works from this device."}</p></div>
     </header>
 
     {meta === undefined && <p className="text-muted font-bold">Loading</p>}
@@ -124,7 +124,6 @@ export default function OfflineHub() {
         <Tile icon="bolt" title="Blitz" sub={`${totalQ.toLocaleString()} questions to practise`} tone="var(--color-gold-dark)" onClick={() => setView("blitz")} />
         <Tile icon="cards" title="Flashcards and diagrams" sub="Flip through any topic" tone="var(--color-info)" onClick={() => setView("cards")} />
         <Tile icon="book" title="Notes" sub="Read every lesson" tone="var(--color-ok)" onClick={() => setView("notes")} />
-        <Link href="/library" className="oh-tile"><span className="oh-ic" style={{ background: "#8b5cf6" }}><Icon name="library" size={26} /></span><span className="flex-1 min-w-0 text-left"><span className="block font-black text-lg leading-tight">Slides and textbooks</span><span className="block text-sm font-semibold text-muted">Anything you opened or saved for offline</span></span><span className="text-muted" style={{ rotate: "180deg", display: "grid" }} aria-hidden><Icon name="back" size={18} /></span></Link>
       </div>
       <section className="bz-card">
         <div className="bz-title"><h2>Saved on this device</h2></div>
