@@ -210,11 +210,14 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
   // A CSS-rotated box scrolls along the wrong axes under a finger, so when the reader is turned sideways the drag is mapped by hand: screen right = down the pages, screen down = back along a zoomed page.
   const drag = useRef<{ x: number; y: number; t: number; vx: number; vy: number } | null>(null); const fling = useRef(0);
   const turned = rot && full && mode === "scroll";
+  // When the reader is turned sideways by CSS, the fingers are on screen coordinates but the page lives in the turned box's own: x runs down the screen, y runs leftwards.
+  const toL = (x: number, y: number): [number, number] => (rot && full ? [y, window.innerWidth - x] : [x, y]);
+  const rectL = (r: DOMRect) => (rot && full ? { left: r.top, top: window.innerWidth - r.right } : { left: r.left, top: r.top });
   const dist = (t: React.TouchList) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
   const onTS = (e: React.TouchEvent) => {
     if (e.touches.length === 2 && content.current && scroller.current) {
-      const mx = (e.touches[0].clientX + e.touches[1].clientX) / 2, my = (e.touches[0].clientY + e.touches[1].clientY) / 2;
-      const r = content.current.getBoundingClientRect();
+      const [mx, my] = toL((e.touches[0].clientX + e.touches[1].clientX) / 2, (e.touches[0].clientY + e.touches[1].clientY) / 2);
+      const r = rectL(content.current.getBoundingClientRect());
       pinch.current = { d: dist(e.touches), z: zoom, fx: mx - r.left, fy: my - r.top, mx, my, s: 1 };
       content.current.style.transformOrigin = `${pinch.current.fx}px ${pinch.current.fy}px`; content.current.style.willChange = "transform"; sx.current = null;
     } else if (!pinch.current) {
@@ -248,7 +251,7 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
       c.style.transform = ""; c.style.willChange = "";
       const z = Math.round(p.z * p.s * 100) / 100;
       if (Math.abs(p.s - 1) > 0.02) {
-        const ratio = z / p.z; const r = sc.getBoundingClientRect();
+        const ratio = z / p.z; const r = rectL(sc.getBoundingClientRect());
         const wantL = (sc.scrollLeft + (p.mx - r.left)) * ratio - (p.mx - r.left), wantT = (sc.scrollTop + (p.my - r.top)) * ratio - (p.my - r.top);
         setZoom(z); requestAnimationFrame(() => requestAnimationFrame(() => { sc.scrollLeft = wantL; sc.scrollTop = wantT; }));
       }
