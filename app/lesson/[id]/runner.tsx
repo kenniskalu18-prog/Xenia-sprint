@@ -2,7 +2,7 @@
 import { cheerFor } from "@/lib/cheer";
 import { FlagButton } from "@/components/FlagButton";
 import { FbMascot, Mascot, CHAR_NAMES } from "@/components/Mascot";
-import { ShareQuestion, ExplainAnswer, RowCelebration } from "@/components/AnswerExtras";
+import { ShareQuestion, ExplainAnswer, RowCelebration, QuizRules } from "@/components/AnswerExtras";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
@@ -81,6 +81,8 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
   const [pop, setPop] = useState<{ xp: number; n: number; fast: boolean } | null>(null);
   const router = useRouter();
   const [streakN, setStreakN] = useState(0);
+  const [rules, setRules] = useState(false);
+  useEffect(() => { if (stage !== "quiz") return; const f = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ""; }; window.addEventListener("beforeunload", f); return () => window.removeEventListener("beforeunload", f); }, [stage]);
   const [cele, setCele] = useState<{ n: number; xp: number } | null>(null);
   const streakStep = (ok: boolean, q: { time_limit?: number }) => {
     const r = run.current;
@@ -270,11 +272,11 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
       {error && <Notice kind="bad">{/foreign key|violates|constraint/i.test(error) ? "Something went wrong saving your quiz. Please press Continue again." : error}</Notice>}
     </div>
     {footer(lockedBy ? <div className="w-full text-center space-y-2"><div className="font-black flex items-center justify-center gap-2"><Icon name="lock" size={20} />Quiz locked</div><p className="text-sm text-muted font-semibold">You can read these notes now. Finish “{lockedBy}” first to unlock this quiz.</p><Link href={backHref} className="btn w-full !min-h-12">Back to the map</Link></div>
-      : hasQuiz && hl <= 0 ? <div className="w-full text-center"><div className="font-black text-bad flex items-center justify-center gap-2"><Icon name="heart" size={22} />Out of hearts</div><p className="text-sm text-muted font-semibold">{answeredN > 0 ? `Your quiz is saved at ${pct}%. ` : ""}{state?.setback && state.setback.moved > 0 ? `You were sent back ${state.setback.moved} question${state.setback.moved === 1 ? "" : "s"} (from ${state.setback.from_pct}%) because your hearts ran out. ` : ""}You can keep reading. A heart is back in about {Math.max(1, Math.ceil(nx / 60))} min.</p><Link href="/practice" className="btn btn-theme w-full !min-h-12 mt-2">Practice to earn a heart</Link></div>
+      : hasQuiz && hl <= 0 ? <div className="w-full text-center"><div className="font-black text-bad flex items-center justify-center gap-2"><Icon name="heart" size={22} />Out of hearts</div><p className="text-sm text-muted font-semibold">{answeredN > 0 ? `Your quiz is saved at ${pct}%. ` : ""}You can keep reading. A heart is back in about {Math.max(1, Math.ceil(nx / 60))} min.</p><Link href="/practice" className="btn btn-theme w-full !min-h-12 mt-2">Practice to earn a heart</Link></div>
       : hasQuiz ? <div className="w-full space-y-1.5">
-        {state?.setback && state.setback.moved > 0 && <p className="rounded-xl border-2 border-bad bg-bad-soft text-bad-dark px-3 py-2 text-sm font-bold text-left" role="status">You were sent back {state.setback.moved} question{state.setback.moved === 1 ? "" : "s"} because your hearts ran out. Your quiz went from {state.setback.from_pct}% to {state.setback.to_pct}%.</p>}
+        {rules && <QuizRules onClose={() => setRules(false)} onGo={() => { setRules(false); begin(false); }} />}
         {checksLeft > 0 && <button type="button" className="btn w-full !min-h-14 !text-base" onClick={() => document.getElementById("check-yourself")?.scrollIntoView({ behavior: "smooth", block: "start" })}>Tick “Check yourself” first · {checksLeft} left</button>}
-        {checksLeft === 0 && <button className="btn btn-theme w-full !min-h-14 !text-base relative overflow-hidden" disabled={pending} onClick={() => begin(false)}>
+        {checksLeft === 0 && <button className="btn btn-theme w-full !min-h-14 !text-base relative overflow-hidden" disabled={pending} onClick={() => (answeredN > 0 ? begin(false) : setRules(true))}>
           {answeredN > 0 && <span className="absolute inset-y-0 left-0 bg-black/20 transition-all" style={{ width: `${pct}%` }} aria-hidden />}
           <span className="relative">{pending ? "Loading…" : answeredN > 0 ? `Continue quiz · ${pct}% complete` : alreadyDone ? "Retake quiz" : "Start quiz"}</span></button>}
         {answeredN > 0 && <button type="button" className="w-full rounded-xl border-2 border-bad/40 py-2 text-sm font-black text-bad-dark" onClick={startOver}>Restart quiz</button>}{overModal}</div>

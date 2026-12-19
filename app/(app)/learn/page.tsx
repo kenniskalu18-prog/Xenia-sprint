@@ -185,9 +185,8 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
                           if (clin || boss || !unitOpen || (loc !== 1 && loc !== 3) || i >= activeMod.lessons.length - 1) return null;
                           const ch = CHAR_NAMES.filter((n) => n !== "blitz")[(secOfAll[i] * 2 + (loc === 3 ? 1 : 0) + activeMod.code.length) % (CHAR_NAMES.length - 1)];
                           const onLeft = (secOfAll[i] * 2 + (loc === 3 ? 1 : 0)) % 2 === 0;
-                          return <span className="decor" style={{ left: onLeft ? -76 : 138, top: 80 }}><BonusChar id={`${activeMod.id}-${i}`} lessonId={l.id} char={ch} side={onLeft ? "l" : "r"} /></span>;
+                          return <span className="decor" style={{ left: onLeft ? -62 : 122, top: loc === 1 ? 64 : 96 }}><BonusChar id={`${activeMod.id}-${i}`} lessonId={l.id} char={ch} side={onLeft ? "l" : "r"} /></span>;
                         })()}
-                        {current && <span className="mascot" style={{ left: off > 0 ? -84 : 214, top: 8 }}><Mascot name="blitz" size={104} motion="bob" label="Blitz" still={false} /><span className="mascot-shadow" /></span>}
                       </li>);
                   })}
                   </ol>

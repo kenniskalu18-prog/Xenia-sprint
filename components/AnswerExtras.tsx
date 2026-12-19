@@ -1,9 +1,10 @@
 "use client";
 import { BRANDS } from "@/lib/brandIcons";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "@/components/Icons";
 import { Bee } from "@/components/Bee";
+import { Mascot, type CharName } from "@/components/Mascot";
 import { Wordmark } from "@/components/Brand";
 import { Md } from "@/components/ui";
 
@@ -85,14 +86,33 @@ export function ExplainAnswer({ stem, answer, explanation, image, onContinue }: 
   </>);
 }
 
+const CELE: (CharName | "bee")[] = ["bee", "femo", "neura", "heartley", "stetho", "mito", "cranio", "lungo", "beaker"];
 /** Brief full-screen celebration after a run of correct answers: the mascot jumps and the streak and XP show. */
 export function RowCelebration({ n, xp, onDone }: { n: number; xp: number; onDone: () => void }) {
-  useEffect(() => { const t = setTimeout(onDone, 2600); return () => clearTimeout(t); }, [onDone]);
+  const cb = useRef(onDone); cb.current = onDone;   // the parent re-renders every second; a fixed timer keeps this from restarting
+  useEffect(() => { const t = setTimeout(() => cb.current(), 1900); return () => clearTimeout(t); }, []);
+  const ch = useMemo(() => CELE[Math.floor(Math.random() * CELE.length)], []);
   return createPortal(<div className="fixed inset-0 z-[90] grid place-items-center bg-paper cursor-pointer" role="status" aria-live="polite" onClick={onDone}>
     <div className="text-center space-y-4 px-6">
-      <div className="row-jump inline-block"><Bee pose="celebrate" size={190} /></div>
+      <div className="row-jump inline-block">{ch === "bee" ? <Bee pose="celebrate" size={190} /> : <Mascot name={ch} size={190} motion="hop" />}</div>
       <div className="text-5xl font-black text-gold-deep leading-none">{n} in a row</div>
       {xp > 0 && <div className="inline-flex items-center gap-1 rounded-2xl border-2 border-gold bg-gold-soft text-gold-deep px-4 py-2 text-2xl font-black"><Icon name="bolt" size={26} />+{xp} XP</div>}
-      <p className="text-sm font-bold text-muted">Keep going.</p>
+    </div></div>, document.body);
+}
+
+const RULE_CHARS: CharName[] = ["neura", "femo", "stetho", "heartley", "cranio", "mito", "lungo", "beaker", "capsule", "helix", "optic", "scopey"];
+/** Before a quiz starts, a mascot (a different one each time) explains the rules once, so nobody is surprised later. */
+export function QuizRules({ onGo, onClose }: { onGo: () => void; onClose: () => void }) {
+  const ch = useMemo(() => RULE_CHARS[Math.floor(Math.random() * RULE_CHARS.length)], []);
+  return createPortal(<div className="fixed inset-0 z-[90] flex flex-col justify-end" role="dialog" aria-modal="true" aria-label="Quiz rules" style={{ background: "rgba(0,0,0,.55)" }} onClick={onClose}>
+    <div onClick={(e) => e.stopPropagation()} className="mx-auto w-full max-w-md rounded-t-3xl bg-paper px-5 pt-5 space-y-3" style={{ paddingBottom: "max(1.25rem, env(safe-area-inset-bottom))" }}>
+      <div className="flex items-center gap-3"><Mascot name={ch} size={88} motion="bob" /><h2 className="text-xl font-black">Before you start</h2></div>
+      <ul className="space-y-2 text-[15px] font-bold">
+        <li className="flex gap-2"><span aria-hidden>1.</span>Try not to make too many mistakes. If your hearts run out, you are sent back 10 questions.</li>
+        <li className="flex gap-2"><span aria-hidden>2.</span>If you leave the quiz or close the page, you are sent back 10 questions.</li>
+        <li className="flex gap-2"><span aria-hidden>3.</span>The better you do, the harder the next questions get.</li>
+      </ul>
+      <button type="button" className="btn btn-theme w-full !min-h-14 !text-base" onClick={onGo}>I am ready</button>
+      <button type="button" className="w-full py-2 font-black text-muted" onClick={onClose}>Not yet</button>
     </div></div>, document.body);
 }

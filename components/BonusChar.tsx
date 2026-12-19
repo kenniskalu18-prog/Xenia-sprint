@@ -57,17 +57,20 @@ function Round({ lessonId, char, onClose, onStars }: { lessonId: string; char: C
     else { setBad(id); setPickL(null); mistRef.current += 1; setMist(mistRef.current); setTimeout(() => setBad(null), 450); }
   };
   const cell = "w-full rounded-2xl border-2 border-b-4 px-3 py-3 text-sm font-black leading-snug text-center min-h-[64px] grid place-items-center";
-  return createPortal(<div className="fixed inset-0 z-[95] flex flex-col justify-end" role="dialog" aria-modal="true" aria-label="Bonus round" style={{ background: "rgba(0,0,0,.55)" }} onClick={phase === "play" ? undefined : onClose}>
-    <div onClick={(e) => e.stopPropagation()} className="mx-auto w-full max-w-md rounded-t-3xl bg-paper px-5 pt-5 space-y-4 max-h-[92dvh] overflow-y-auto" style={{ paddingBottom: "max(1.25rem, env(safe-area-inset-bottom))" }}>
-      {phase === "intro" && <div className="grid justify-items-center gap-3 text-center">
-        <Mascot name={char} size={110} motion="bob" />
-        <h2 className="text-2xl">Bonus round</h2>
-        <p className="font-semibold text-muted">Match five pairs. Fewer mistakes, more stars.</p>
-        <div className="flex gap-6 font-black"><span className="grid justify-items-center gap-1"><span className="flex gap-0.5"><Star on size={20} /><Star on size={20} /><Star on size={20} /></span>+10 XP</span><span className="grid justify-items-center gap-1"><span className="flex gap-0.5"><Star on size={20} /><Star on size={20} /><Star on={false} size={20} /></span>+6 XP</span><span className="grid justify-items-center gap-1"><span className="flex gap-0.5"><Star on size={20} /><Star on={false} size={20} /><Star on={false} size={20} /></span>+3 XP</span></div>
-        {err && <p className="font-bold text-bad" role="alert">{err}</p>}
-        <button type="button" className="btn btn-ok w-full" disabled={busy || (coins !== null && coins < 15)} onClick={start}><span className="inline-flex items-center gap-2">Play for <Gold size={22} />15</span></button>
-        <p className="text-xs font-bold text-muted">You have {coins ?? "..."} coins</p>
-        <button type="button" className="py-2 font-black text-muted" onClick={onClose}>Not now</button>
+  return createPortal(<div className="fixed inset-0 z-[95] flex flex-col bg-paper" role="dialog" aria-modal="true" aria-label="Bonus round" style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}>
+    <div className="mx-auto w-full max-w-md flex-1 flex flex-col px-5 pt-3 overflow-y-auto" style={{ paddingBottom: "max(1.25rem, env(safe-area-inset-bottom))" }}>
+      <button type="button" aria-label="Close" onClick={onClose} className="self-start grid size-10 place-items-center text-muted"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+      {phase === "intro" && <div className="flex-1 flex flex-col items-center text-center">
+        <div className="flex items-end gap-3 mt-2" aria-hidden><span style={{ transform: "translateY(10px) rotate(-8deg)" }}><Star on={false} size={54} /></span><span><Star on={false} size={64} /></span><span style={{ transform: "translateY(10px) rotate(8deg)" }}><Star on={false} size={54} /></span></div>
+        <div className="bonus-glow mt-6"><Mascot name={char} size={190} motion="bob" /></div>
+        <h2 className="mt-6 text-2xl max-w-xs">Match all the pairs to collect stars!</h2>
+        <div className="mt-5 grid grid-cols-2 rounded-2xl border-2 border-line overflow-hidden w-full max-w-sm">
+          <div className="py-3 border-r-2 border-line"><div className="text-xs font-black uppercase text-muted">Pairs</div><div className="text-xl font-black text-info">5</div></div>
+          <div className="py-3"><div className="text-xs font-black uppercase text-muted">Earn up to</div><div className="text-xl font-black text-gold-deep">10 XP</div></div></div>
+        {err && <p className="mt-3 font-bold text-bad" role="alert">{err}</p>}
+        <div className="flex-1" />
+        <button type="button" className="btn btn-ok w-full max-w-sm !min-h-14 mt-6" disabled={busy || (coins !== null && coins < 15)} onClick={start}><span className="inline-flex items-center gap-2 text-base">PLAY FOR <Gold size={22} />15</span></button>
+        <p className="mt-2 text-xs font-bold text-muted">You have {coins ?? "..."} coins</p>
       </div>}
       {phase === "play" && <div className="space-y-3">
         <div className="flex items-center justify-between font-black"><span>Match each pair</span><span className="inline-flex items-center gap-1 text-muted">{mist} {mist === 1 ? "mistake" : "mistakes"}</span></div>
