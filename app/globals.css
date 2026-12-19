@@ -1252,3 +1252,7 @@ html[data-theme="black"]:not([data-pdf-orig]) .pdf-pg { background: #000 !import
 .node-arcs .arc-b { transform-origin: 70px 70px; animation: arcspin 5s linear infinite reverse; }
 @keyframes arcspin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .node-arcs .arc-a, .node-arcs .arc-b { animation: none; } }
+
+/* Handwritten study notes keep their own colours in dark mode, only dimmed: inverting made the photos and diagrams look wrong. */
+html[data-theme="dark"]:not([data-pdf-orig]) .pdf-own .pdf-pg, html[data-theme="black"]:not([data-pdf-orig]) .pdf-own .pdf-pg { background: #fffdf5 !important; border-radius: 12px; box-shadow: 0 0 0 1px rgba(255,255,255,.08) !important; }
+html[data-theme="dark"]:not([data-pdf-orig]) .pdf-own .pdf-pg canvas, html[data-theme="black"]:not([data-pdf-orig]) .pdf-own .pdf-pg canvas { filter: brightness(.78) contrast(1.04) saturate(.95); }

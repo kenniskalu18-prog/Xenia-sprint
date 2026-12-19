@@ -43,7 +43,7 @@ export function LeagueBoard() {
         {dem > 0 && r.rank === n - dem + 1 && r.rank > promo + 1 && <div className="my-3 flex items-center justify-center gap-2 font-black uppercase tracking-wide text-bad"><Arrow up={false} />Demotion zone<Arrow up={false} /></div>}
         <div id={r.is_me ? "lb-me" : undefined} className="flex items-center gap-3 px-3 py-2.5 rounded-2xl" style={r.is_me ? { background: "color-mix(in srgb, var(--color-info) 16%, transparent)", boxShadow: "inset 0 0 0 2px color-mix(in srgb, var(--color-info) 45%, transparent)" } : undefined}>
           <span className="w-9 grid place-items-center shrink-0">{r.rank <= 3 ? <Medal rank={r.rank} /> : <span className={`font-black ${r.rank <= promo ? "text-ok" : "text-muted"}`}>{r.rank}</span>}</span>
-          {r.is_me ? <button type="button" onClick={() => setPick(true)} aria-label="Set your status" className="rounded-full active:scale-95 transition-transform"><StatusAvatar avatar={r.avatar} name={r.name} status={r.status} size={48} /></button> : <StatusAvatar avatar={r.avatar} name={r.name} status={r.status} size={48} />}
+          {r.is_me ? <button type="button" onClick={() => setPick(true)} aria-label="Set your status" className="rounded-full active:scale-95 transition-transform"><StatusAvatar avatar={r.avatar} name={r.name} status={r.status} size={48} mine /></button> : <StatusAvatar avatar={r.avatar} name={r.name} status={r.status} size={48} />}
           <span className="flex-1 min-w-0 truncate font-black">{r.name}{r.is_me ? " (you)" : ""}</span>
           <span className="font-black tabular-nums text-muted">{r.xp} XP</span>
         </div></li>))}

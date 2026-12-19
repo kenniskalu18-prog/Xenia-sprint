@@ -33,8 +33,17 @@ export function StatusChip({ status, size }: { status?: string | null; size: num
   const d = Math.round(size * 0.46);
   return <span className="absolute grid place-items-center rounded-full overflow-hidden" aria-hidden style={{ width: d, height: d, right: -d * 0.12, bottom: -d * 0.12, background: "var(--color-paper)", border: "2px solid var(--color-line)", padding: d * 0.1 }}><StatusArt status={status} size={d * 0.8} /></span>;
 }
-export function StatusAvatar({ avatar, name, status, size }: { avatar?: string | null; name: string; status?: string | null; size: number }) {
-  return <span className="relative inline-block shrink-0" style={{ width: size, height: size }}><Avatar avatar={avatar} name={name} size={size} plain /><StatusChip status={status} size={size} /></span>;
+export function StatusAvatar({ avatar, name, status, size, mine }: { avatar?: string | null; name: string; status?: string | null; size: number; mine?: boolean }) {
+  const d = Math.round(size * 0.46);
+  return <span className="relative inline-block shrink-0" style={{ width: size, height: size }}><Avatar avatar={avatar} name={name} size={size} plain />
+    {status ? <StatusChip status={status} size={size} /> : mine ? <span className="absolute grid place-items-center rounded-full text-muted font-black" aria-hidden style={{ width: d, height: d, right: -d * 0.12, bottom: -d * 0.12, border: "2px dashed var(--color-muted)", background: "var(--color-paper)", fontSize: d * 0.62, lineHeight: 1 }}>+</span> : null}</span>;
+}
+
+/** Your own picture with the status badge: tap to add or change it. Nothing shows for other people until they set one. */
+export function MyBadge({ avatar, name, initial, size = 120 }: { avatar: string | null; name: string; initial: string | null; size?: number }) {
+  const [st, setSt] = useState<string | null>(initial); const [open, setOpen] = useState(false);
+  return (<><button type="button" onClick={() => setOpen(true)} aria-label="Set your status" className="rounded-full active:scale-95 transition-transform"><StatusAvatar avatar={avatar} name={name} status={st} size={size} mine /></button>
+    {open && <StatusSheet avatar={avatar} name={name} current={st} onClose={() => setOpen(false)} onSaved={setSt} />}</>);
 }
 
 /** Bottom sheet to choose or clear your status. */
