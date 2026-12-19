@@ -10,10 +10,11 @@ import { startGameMusic, stopGameMusic } from "@/lib/ambient";
 import { prefOn, setPref } from "@/lib/prefs";
 import { Gem, Gold } from "@/components/Currency";
 import { Icon } from "@/components/Icons";
+import { FlagButton } from "@/components/FlagButton";
 
 type P = { id: string; name: string; avatar: string | null; score: number | null; host: boolean; answered: boolean; out: boolean; lives: number; team: string | null };
 type T = { team: string; members: number; total: number; avg: number };
-type Q = { index: number; total: number; stem: string; image?: string | null; options: { id: string; text: string }[]; left: number; win: number; correct: string | null; mine: string | null; tf: boolean; tfTruth: boolean | null; seat: string | null; last: boolean; got: number | null; did: boolean; spot: { name: string; avatar: string | null; ms: number } | null; acc: number | null };
+type Q = { id?: string; index: number; total: number; stem: string; image?: string | null; options: { id: string; text: string }[]; left: number; win: number; correct: string | null; mine: string | null; tf: boolean; tfTruth: boolean | null; seat: string | null; last: boolean; got: number | null; did: boolean; spot: { name: string; avatar: string | null; ms: number } | null; acc: number | null };
 type Aw = { id: string; name: string; avatar: string | null; score: number; team: string | null; answered: number; correct: number; avgms: number };
 type Who = { id: string; name: string; avatar: string | null; tag: string };
 type S = { ok: boolean; why?: string; code: string; status: string; phase: "lobby" | "countdown" | "q" | "reveal" | "done"; host: boolean; max: number; module: string | null; startsIn: number; players: P[]; question: Q | null; me: string; game: string; teams: T[] | null; hidden: boolean; format?: string; prize: { xp: number; gold: number; gems: number; win: boolean; streak: number; rank: number; correct: number; answered: number } | null; mine: { out: boolean; lives: number; streak: number; doubled: boolean; team: string | null } };
@@ -150,6 +151,7 @@ export function LobbyRoom({ code }: { code: string }) {
     {s.game === "double_down" && !m.doubled && canAnswer && <button type="button" onClick={() => setDbl((v) => !v)} aria-pressed={dbl} className="w-full rounded-2xl border-2 min-h-11 font-black" style={{ borderColor: dbl ? "var(--color-gold)" : "var(--color-line)", color: dbl ? "var(--color-gold-deep, var(--color-ink))" : "var(--color-muted)", background: "var(--color-paper)" }}>{dbl ? "Doubling this question" : "Double this question (once only)"}</button>}
     {s.phase === "q" && q.did && <p className="text-center font-black text-muted">Locked in. Waiting for the others...</p>}
     {s.phase === "reveal" && q.spot && (<div className="flex items-center gap-3 rounded-2xl border-2 px-3 py-2" style={{ borderColor: "var(--color-gold)", background: "color-mix(in srgb, var(--color-gold) 12%, var(--color-paper))" }}><Avatar avatar={q.spot.avatar} name={q.spot.name} size={40} /><div className="min-w-0 flex-1"><div className="text-[11px] font-black uppercase tracking-wide text-gold-deep">Fastest correct</div><div className="truncate font-black">{q.spot.name}</div></div><div className="text-right"><div className="font-black tabular-nums">{(q.spot.ms / 1000).toFixed(1)} s</div>{q.acc !== null && <div className="text-xs font-bold text-muted">{q.acc}% got it</div>}</div></div>)}
+    {s.phase === "reveal" && q.id && <div className="flex justify-center text-muted"><FlagButton questionId={q.id} /></div>}
     {s.phase === "reveal" && q.did && q.got !== null && <p className="text-center font-black">{q.got > 0 ? `+${q.got}` : q.got < 0 ? `${q.got}` : "No points"}</p>}
     {s.hidden && <p className="text-center text-sm font-bold text-muted">Scores stay hidden until the end.</p>}
     <h3 className="pt-2 text-sm font-black uppercase tracking-wide text-muted">Scores</h3>{roster}</div>);

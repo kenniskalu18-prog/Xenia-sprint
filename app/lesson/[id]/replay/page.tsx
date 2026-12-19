@@ -14,7 +14,7 @@ export default async function ReplayPage({ params, searchParams }: { params: Pro
   ]);
   if (!lesson) notFound();
   if (!done) return (<div className="p-6 space-y-3"><Link href="/learn" className="text-sm font-black text-info">‹ Back</Link><p className="font-bold text-muted">Finish this lesson first.</p></div>);
-  const n = mode === "legendary" ? 12 : 10;
+  const n = mode === "legendary" ? 20 : 10;
   // Legendary prefers hard questions and tops up from the rest of the lesson when there are too few.
   let { data } = mode === "legendary" ? await sb.rpc("blitz_quiz", { p_lessons: [id], p_level: "hard", p_type: "all", p_n: n, p_order: "random", p_style: "all" }) : { data: [] as SecQ[] };
   let qs = (data as SecQ[] | null) ?? [];
@@ -23,6 +23,8 @@ export default async function ReplayPage({ params, searchParams }: { params: Pro
     const have = new Set(qs.map((q) => q.id));
     qs = [...qs, ...(((more as SecQ[] | null) ?? []).filter((q) => !have.has(q.id)))].slice(0, n);
   }
-  if (qs.length < 5) return (<div className="p-6 space-y-3"><Link href="/learn" className="text-sm font-black text-info">‹ Back</Link><p className="font-bold text-muted">Not enough questions for this lesson yet.</p></div>);
-  return <Replay id={id} mode={mode} qs={qs} title={lesson.title} />;
+  if (qs.length < (mode === "legendary" ? 10 : 5)) return (<div className="p-6 space-y-3"><Link href="/learn" className="text-sm font-black text-info">‹ Back</Link><p className="font-bold text-muted">Not enough questions for this lesson yet.</p></div>);
+  let gold = 0, gems = 0;
+  if (mode === "legendary") { const { data: w } = await sb.from("wallet").select("gold,gems").eq("user_id", user.id).maybeSingle(); gold = w?.gold ?? 0; gems = w?.gems ?? 0; }
+  return <Replay id={id} mode={mode} qs={qs} title={lesson.title} gold={gold} gems={gems} />;
 }

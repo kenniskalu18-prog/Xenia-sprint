@@ -377,3 +377,27 @@ export async function jumpAction(targetLessonId: string, good: number, total: nu
   revalidatePath("/learn");
   return { xp: 0, passed: !!(data as { passed?: boolean }).passed };
 }
+
+/** Legendary costs 2 coins a question. Returns the coins left, or ok:false when there are not enough. */
+export async function legendaryChargeAction(): Promise<{ ok: boolean; gold: number }> {
+  const sb = await supabaseServer();
+  const { data, error } = await sb.rpc("legendary_charge", { p_cost: 2 });
+  if (error || !data) return { ok: false, gold: 0 };
+  return data as { ok: boolean; gold: number };
+}
+/** Buy coins with diamonds so a Legendary run can go on. */
+export async function legendaryRefillAction(pack: "small" | "full"): Promise<{ ok: boolean; gold?: number; gems?: number; why?: string }> {
+  const sb = await supabaseServer();
+  const { data, error } = await sb.rpc("legendary_refill", { p_pack: pack });
+  if (error || !data) return { ok: false, why: "Could not refill. Try again." };
+  revalidatePath("/shop");
+  return data as { ok: boolean; gold?: number; gems?: number; why?: string };
+}
+/** A Legendary run that ends early still earns some XP for how far it got. */
+export async function legendaryPartialAction(lessonId: string, answered: number, total: number): Promise<{ xp: number; passed: boolean } | null> {
+  const sb = await supabaseServer();
+  const { data, error } = await sb.rpc("legendary_partial", { p_lesson: lessonId, p_answered: answered, p_total: total });
+  if (error || !data) return null;
+  revalidatePath("/learn");
+  return { xp: (data as { xp: number }).xp, passed: false };
+}

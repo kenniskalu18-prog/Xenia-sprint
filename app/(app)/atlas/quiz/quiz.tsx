@@ -3,13 +3,15 @@ import { StudySound } from "@/components/StudySound";
 import { FbMascot } from "@/components/Mascot";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { sectionCheckAction, gradeXAction } from "../../actions";
+import { sectionCheckAction, gradeXAction, legendaryChargeAction, legendaryRefillAction } from "../../actions";
+import { Gem, Gold } from "@/components/Currency";
 import { XAnswer, OptText, AnsText } from "@/components/XQuestion";
 import { isX, keepOrder, xInit, xReady, xAnswerText, timeFactor } from "@/lib/xq";
 import { Icon } from "@/components/Icons";
 import { Bee } from "@/components/Bee";
 import { sfx } from "@/lib/sfx";
 import { ShareQuestion, ExplainAnswer } from "@/components/AnswerExtras";
+import { FlagButton } from "@/components/FlagButton";
 import type { SecQ } from "@/components/Sections";
 import { gradeLocal, type OQ } from "@/lib/offline";
 
@@ -18,7 +20,7 @@ type Fb = { correct: boolean; correct_option_id: string; explanation: string; ke
 const shuffle = <T,>(a: T[]): T[] => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 
 /** Practice quiz for the Atlas and Blitz. Same behaviour as the lesson quiz: timer, progress, Check, feedback sheet. No hearts, no XP. */
-export function PartQuiz({ qs, count, title = "Quiz", timed = true, limit = 20, leave = "/atlas", ordered = false, saveKey, resume = false, local, onDone, practiceNote }: { onDone?: (good: number, total: number) => Promise<{ xp: number; passed: boolean } | null>; practiceNote?: string; local?: Map<string, OQ>; qs: SecQ[]; count: number; title?: string; timed?: boolean; limit?: number; leave?: string; ordered?: boolean; saveKey?: string; resume?: boolean }) {
+export function PartQuiz({ qs, count, title = "Quiz", timed = true, limit = 20, leave = "/atlas", ordered = false, saveKey, resume = false, local, onDone, practiceNote, coinRun }: { coinRun?: { cost: number; gold: number; gems: number; maxMiss: number }; onDone?: (good: number, total: number, answered: number) => Promise<{ xp: number; passed: boolean } | null>; practiceNote?: string; local?: Map<string, OQ>; qs: SecQ[]; count: number; title?: string; timed?: boolean; limit?: number; leave?: string; ordered?: boolean; saveKey?: string; resume?: boolean }) {
   type Saved = { set: SecQ[]; i: number; good: number; log: LogRow[]; timed: boolean; limit: number };
   const SK = saveKey ? `xs-pq:${saveKey}` : null;
   const [stored, setStored] = useState<Saved | null>(null);
@@ -37,7 +39,12 @@ export function PartQuiz({ qs, count, title = "Quiz", timed = true, limit = 20, 
   const q = set[i];
   const done = i >= set.length;
   const [award, setAward] = useState<{ xp: number; passed: boolean } | null>(null);
-  useEffect(() => { if (!done || !onDone || set.length === 0) return; let live = true; onDone(good, set.length).then((r) => { if (live) setAward(r); }).catch(() => {}); return () => { live = false; }; }, [done, round]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Coin runs (Legendary): every answer costs coins; at zero the run pauses until the learner refills with diamonds or gives up.
+  const [gold, setGold] = useState(coinRun?.gold ?? 0), [gems, setGems] = useState(coinRun?.gems ?? 0);
+  const [broke, setBroke] = useState(!!coinRun && coinRun.gold < coinRun.cost);
+  const [wrong, setWrong] = useState(0), [refillMsg, setRefillMsg] = useState<string | null>(null), [refilling, setRefilling] = useState(false);
+  const stopAt = useRef<number | null>(null);
+  useEffect(() => { if (!done || !onDone || set.length === 0) return; let live = true; onDone(good, set.length, stopAt.current ?? set.length).then((r) => { if (live) setAward(r); }).catch(() => {}); return () => { live = false; }; }, [done, round]); // eslint-disable-line react-hooks/exhaustive-deps
   const LIMIT = q ? Math.max(8, Math.round(limitE * timeFactor(q))) : limitE;
   const [left, setLeft] = useState(LIMIT);
   const expire = useRef<() => void>(() => {});
@@ -47,16 +54,17 @@ export function PartQuiz({ qs, count, title = "Quiz", timed = true, limit = 20, 
 
   useEffect(() => { if (q) setVal(isX(q) ? xInit(q) : null); }, [q?.id, round]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (!q || fb || !timedE) return;
+    if (!q || fb || !timedE || broke) return;
     const end = Date.now() + LIMIT * 1000; setLeft(LIMIT); let fired = false;
     const t = setInterval(() => { const r = Math.max(0, Math.ceil((end - Date.now()) / 1000)); setLeft(r); if (r <= 0 && !fired) { fired = true; clearInterval(t); expire.current(); } }, 200);
     return () => clearInterval(t);
-  }, [q?.id, fb, timedE]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [q?.id, fb, timedE, broke]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const note = (r: Fb, why?: boolean) => {
     setFb(r); setTimedOut(!!why);
     if (r.correct) { setGood((g) => g + 1); sfx.correct(); }
-    else { sfx.wrong();  }
+    else { sfx.wrong(); setWrong((w) => w + 1); }
+    if (coinRun) void legendaryChargeAction().then((c) => setGold(c.gold));
   };
   const ready = x ? xReady(q, val) : !!chosen;
   const check = async () => {
@@ -74,8 +82,19 @@ export function PartQuiz({ qs, count, title = "Quiz", timed = true, limit = 20, 
     if (r) note({ ...(r as Fb), correct: false }, true);
   };
   expire.current = () => { if (ready && !x) check(); else if (ready && x) check(); else timeout(); };
-  const next = () => { setFb(null); setChosen(null); setTimedOut(false); setI((n) => n + 1); };
-  const again = () => { setAward(null); setRound((r) => r + 1); setI(0); setGood(0); setLog([]); setFb(null); setChosen(null); };
+  const next = () => {
+    setFb(null); setChosen(null); setTimedOut(false);
+    if (coinRun && wrong > coinRun.maxMiss) { stopAt.current = i + 1; setI(set.length); return; }
+    setI((n) => n + 1);
+    if (coinRun && gold < coinRun.cost && i + 1 < set.length) setBroke(true);
+  };
+  const giveUp = () => { stopAt.current = i; setBroke(false); setI(set.length); };
+  const refill = async (pack: "small" | "full") => {
+    setRefilling(true); setRefillMsg(null); const r = await legendaryRefillAction(pack); setRefilling(false);
+    if (r.ok) { setGold(r.gold ?? 0); setGems(r.gems ?? 0); setBroke(false); sfx.correct(); }
+    else { if (typeof r.gems === "number") setGems(r.gems); setRefillMsg(r.why === "not enough diamonds" ? "You do not have enough diamonds for that." : (r.why ?? "Could not refill. Try again.")); }
+  };
+  const again = () => { stopAt.current = null; setWrong(0); if (coinRun && gold < coinRun.cost) setBroke(true); setAward(null); setRound((r) => r + 1); setI(0); setGood(0); setLog([]); setFb(null); setChosen(null); };
 
   const pct = set.length ? Math.round(((done ? set.length : i) / set.length) * 100) : 0;
   const urgent = left <= 5;
@@ -86,6 +105,7 @@ export function PartQuiz({ qs, count, title = "Quiz", timed = true, limit = 20, 
         <Link href={leave} aria-label="Leave quiz" className="grid place-items-center size-10 -ml-2 rounded-full text-muted hover:text-ink"><Icon name="close" size={26} /></Link>
         <div role="progressbar" aria-label="Quiz progress" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} className="flex-1 h-4 rounded-full bg-line overflow-hidden">
           <div className="h-full rounded-full bar-theme transition-all duration-300 relative" style={{ width: `${pct}%` }}><span className="absolute inset-x-2 top-1 h-1 rounded-full" style={{ background: "rgba(255,255,255,.35)" }} /></div></div>
+        {coinRun && <span className="inline-flex items-center gap-1 rounded-full bg-snow px-2.5 py-1 text-sm font-black tabular-nums" aria-label={`${gold} coins`}><Gold size={18} />{gold}</span>}
         <StudySound />
         <span className="text-xs font-black uppercase tracking-widest text-muted tabular-nums min-w-[3.2rem] text-right">{Math.min(i + 1, set.length)}/{set.length}</span>
       </div>
@@ -102,11 +122,11 @@ export function PartQuiz({ qs, count, title = "Quiz", timed = true, limit = 20, 
     {top}
     <div className="flex-1 overflow-y-auto"><div className="max-w-2xl mx-auto px-4 py-5 space-y-5 text-center">
       <Bee pose={good === set.length ? "congrats" : good / set.length >= 0.5 ? "celebrate" : "encourage"} size={150} />
-      <h1 className="text-3xl">{good === set.length ? "Perfect score!" : good / set.length >= 0.5 ? "Nice work!" : "Keep going!"}</h1>
+      <h1 className="text-3xl">{coinRun && award && !award.passed ? "Nice try!" : good === set.length ? "Perfect score!" : good / set.length >= 0.5 ? "Nice work!" : "Keep going!"}</h1>
       <div className="grid grid-cols-2 gap-3 max-w-sm mx-auto">
         <div className="rounded-2xl border-2 border-ok bg-ok-soft p-3"><div className="text-[11px] font-black uppercase tracking-widest text-ok-dark">Correct</div><div className="text-2xl font-black text-ok-dark">{good}/{set.length}</div></div>
         <div className="rounded-2xl border-2 border-info bg-info-soft p-3"><div className="text-[11px] font-black uppercase tracking-widest text-info-dark">Accuracy</div><div className="text-2xl font-black text-info-dark">{set.length ? Math.round((good / set.length) * 100) : 0}%</div></div></div>
-      {award && award.xp > 0 && <div className="rounded-2xl border-2 border-gold bg-paper p-3 max-w-sm mx-auto font-black">+{award.xp} XP</div>}
+      {award && award.xp > 0 && <div className="rounded-2xl border-2 border-gold bg-paper p-3 max-w-sm mx-auto font-black">{coinRun && !award.passed ? `You earned ${award.xp} XP` : `+${award.xp} XP`}</div>}
       <p className="text-xs font-bold text-muted">{practiceNote ?? `${title}. Practice only: no hearts lost and no XP.`}</p>
       {log.length > 0 && <div className="space-y-2 text-left"><h2 className="text-lg">Review</h2>{log.map((m, k) => <div key={k} className={`rounded-2xl border-2 p-3 ${m.ok ? "border-ok bg-ok-soft" : "border-bad bg-bad-soft"}`}><p className="font-black text-sm">{k + 1}. {m.stem}</p>{!m.ok && m.mine && <p className="text-sm font-bold text-bad-dark mt-1">Your answer: {m.mine}</p>}<p className="text-sm font-bold text-ok-dark mt-1">{m.ok ? "Correct: " : "Right answer: "}{m.right}</p></div>)}</div>}
     </div></div>
@@ -115,6 +135,15 @@ export function PartQuiz({ qs, count, title = "Quiz", timed = true, limit = 20, 
 
   return shell(<>
     {top}
+    {broke && coinRun && (<div className="absolute inset-0 z-50 flex items-end bg-black/60" role="dialog" aria-modal="true" aria-label="Recharge coins">
+      <div className="w-full bg-paper rounded-t-3xl border-t-2 border-line p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-4 max-w-2xl mx-auto">
+        <div className="flex items-center gap-3"><Bee pose="encourage" size={72} label="" /><div><h2 className="text-2xl leading-tight">Don&apos;t lose your progress</h2><p className="font-bold text-muted">Recharge to keep going!</p></div></div>
+        <div className="flex items-center justify-between rounded-2xl bg-snow px-4 py-2 text-sm font-black"><span className="inline-flex items-center gap-1.5"><Gold size={20} />{gold} coins</span><span className="inline-flex items-center gap-1.5"><Gem size={20} />{gems} diamonds</span></div>
+        <button type="button" disabled={refilling} onClick={() => refill("full")} className="btn btn-theme w-full !min-h-14 !text-base flex items-center justify-between px-4"><span className="inline-flex items-center gap-2"><Gold size={22} />Refill 40 coins</span><span className="inline-flex items-center gap-1"><Gem size={20} />450</span></button>
+        <button type="button" disabled={refilling} onClick={() => refill("small")} className="btn w-full !min-h-14 !text-base flex items-center justify-between px-4"><span className="inline-flex items-center gap-2"><Gold size={22} />Top up 20 coins</span><span className="inline-flex items-center gap-1"><Gem size={20} />300</span></button>
+        {refillMsg && <p className="text-sm font-black text-bad-dark text-center" role="alert">{refillMsg} <Link href="/shop" className="underline text-info">Get diamonds</Link></p>}
+        <button type="button" onClick={giveUp} className="w-full min-h-12 font-black text-bad-dark">Lose my progress</button>
+      </div></div>)}
     <div className="flex-1 overflow-y-auto"><section className="max-w-2xl mx-auto px-4 py-5 space-y-5 select-none" aria-label="Practice quiz">
       <div className="text-xs font-black uppercase tracking-widest text-muted flex items-center gap-2">{good} of {set.length} correct{q.kind === "clinical" && <span className="sec-chip !bg-bad-soft !text-bad-dark">Clinical</span>}</div>
       <h2 id={`q-${q.id}`} className="text-2xl leading-snug">{q.stem}</h2>
@@ -135,7 +164,7 @@ export function PartQuiz({ qs, count, title = "Quiz", timed = true, limit = 20, 
           <span className={`grid place-items-center size-10 rounded-full text-white text-xl font-black shrink-0 ${fb.correct ? "bg-ok" : "bg-bad"}`} aria-hidden>{fb.correct ? "✓" : "✗"}</span>
           <div className="min-w-0"><div className="text-xl font-black">{fb.correct ? "Correct!" : timedOut ? "Time is up" : "Not quite"}</div>
             {!fb.correct && <div className="text-sm font-black">Right answer: {x ? xAnswerText(q, fb.key) : <AnsText t={q.options.find((o) => o.id === fb.correct_option_id)?.text} />}</div>}
-            {fb.explanation && !fb.correct && <p className="text-sm font-bold mt-1 leading-snug">{fb.explanation}</p>}</div><span className="ml-auto"><ShareQuestion stem={q.stem} answer={(x ? xAnswerText(q, fb.key) : (q.options.find((o) => o.id === fb.correct_option_id)?.text ?? ""))} /></span></div>
+            {fb.explanation && !fb.correct && <p className="text-sm font-bold mt-1 leading-snug">{fb.explanation}</p>}</div><span className="ml-auto flex items-center"><ShareQuestion stem={q.stem} answer={(x ? xAnswerText(q, fb.key) : (q.options.find((o) => o.id === fb.correct_option_id)?.text ?? ""))} /><FlagButton questionId={q.id} /></span></div>
         {fb.correct && fb.explanation && <ExplainAnswer stem={q.stem} answer={(x ? xAnswerText(q, fb.key) : (q.options.find((o) => o.id === fb.correct_option_id)?.text ?? ""))} explanation={fb.explanation} image={(q as { image?: string | null }).image} onContinue={next} />}
         <button type="button" className={`btn w-full !min-h-14 !text-base ${fb.correct ? "btn-ok" : "btn-bad"}`} onClick={next}>{i + 1 < set.length ? "Continue" : "Finish"}</button>
       </div></div>)
