@@ -63,6 +63,31 @@ function Pg({ doc, n, width, eager, center, asp }: { doc: any; n: number; width:
 }
 
 
+/**
+ * The real size of the screen the reader can use. Some Android browsers keep reporting the old (portrait) window size for a moment, or for good,
+ * after the phone is turned. This takes the largest of the window and the visual viewport, swaps width and height when the screen says it is
+ * sideways but the numbers say upright, and keeps checking for a few seconds after every change.
+ */
+function useScreen() {
+  const read = () => {
+    if (typeof window === "undefined") return { w: 360, h: 640 };
+    const vv = window.visualViewport;
+    let w = Math.round(Math.max(window.innerWidth, vv?.width ?? 0)), h = Math.round(Math.max(window.innerHeight, vv?.height ?? 0));
+    const t = window.screen?.orientation?.type ?? "";
+    if (t.startsWith("landscape") && w < h) [w, h] = [h, w]; else if (t.startsWith("portrait") && w > h) [w, h] = [h, w];
+    return { w, h };
+  };
+  const [vp, setVp] = useState(read);
+  useEffect(() => {
+    let timers: ReturnType<typeof setTimeout>[] = [];
+    const set = () => { const n = read(); setVp((o) => (o.w === n.w && o.h === n.h ? o : n)); };
+    const burst = () => { timers.forEach(clearTimeout); timers = [0, 60, 150, 300, 600, 1000, 1600, 2500, 4000].map((ms) => setTimeout(set, ms)); };
+    set(); burst();
+    window.addEventListener("resize", burst); window.addEventListener("orientationchange", burst); window.visualViewport?.addEventListener("resize", burst); window.screen?.orientation?.addEventListener?.("change", burst);
+    return () => { timers.forEach(clearTimeout); window.removeEventListener("resize", burst); window.removeEventListener("orientationchange", burst); window.visualViewport?.removeEventListener("resize", burst); window.screen?.orientation?.removeEventListener?.("change", burst); };
+  }, []);
+  return vp;
+}
 const Ic = ({ d, ...r }: { d: string } & React.SVGProps<SVGSVGElement>) => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden {...r}><path d={d} /></svg>;
 const IB = ({ label, onClick, disabled, on, d, dark }: { label: string; onClick: () => void; disabled?: boolean; on?: boolean; d: string; dark?: boolean }) => (
   <button type="button" aria-label={label} title={label} onClick={(e) => { e.stopPropagation(); onClick(); }} disabled={disabled}
@@ -131,6 +156,7 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
   useEffect(() => { const f = () => { setTick((t) => t + 1); setTimeout(() => setTick((t) => t + 1), 250); setTimeout(() => setTick((t) => t + 1), 700); }; window.addEventListener("resize", f); window.addEventListener("orientationchange", f); return () => { window.removeEventListener("resize", f); window.removeEventListener("orientationchange", f); }; }, []);
   const [asp, setAsp] = useState(1.5);
   const [rot, setRot] = useState(false);
+  const vp = useScreen();
   // A phone already held sideways needs no turning: drop the forced rotation so the page is never cut off.
   useEffect(() => { const f = () => { if (window.innerWidth > window.innerHeight) setRot(false); }; window.addEventListener("resize", f); window.addEventListener("orientationchange", f); return () => { window.removeEventListener("resize", f); window.removeEventListener("orientationchange", f); }; }, []);
   const [show, setShow] = useState(true);
@@ -172,6 +198,9 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
     f(); const ro = new ResizeObserver(f); ro.observe(el); const t = setTimeout(f, 80);
     return () => { ro.disconnect(); clearTimeout(t); };
   }, [full, doc, rot]);
+
+  // A new screen size (turning the phone) must never leave the pages scrolled sideways, cut off at the left.
+  useEffect(() => { const sc = scroller.current; if (sc && zoom <= 1.02) { const t = [0, 120, 400].map((ms) => setTimeout(() => { if (scroller.current) scroller.current.scrollLeft = 0; }, ms)); return () => t.forEach(clearTimeout); } }, [vp.w, vp.h, full, rot]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const go = useCallback((i: number) => { const k = Math.max(0, Math.min(vis.length - 1, i)); setCur(k); if (mode === "scroll") { const el = document.getElementById(`pg-${vis[k]}`); const sc = scroller.current; if (el && sc) sc.scrollTo({ top: Math.max(0, el.offsetTop - (full ? 0 : 8)) }); } else scroller.current?.scrollTo({ top: 0, left: 0 }); }, [vis, mode, full]);
   // The page number shows briefly whenever the page changes, then goes away.
@@ -305,7 +334,7 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
   if (missing) return <div className="rounded-2xl border-2 border-line bg-snow p-6 text-center space-y-2"><p className="font-black text-lg">These pages are not in {extract?.name ?? "this book"}</p><p className="text-sm text-muted">The book has no section on this topic.</p></div>;
   const pad = full ? 0 : 16;
   // Full screen: trust the real window size, so a turn to landscape never leaves a half-width page.
-  const bw = full && typeof window !== "undefined" ? (rot ? window.innerHeight : window.innerWidth) : box.w, bh = full && typeof window !== "undefined" ? (rot ? window.innerWidth : window.innerHeight) : box.h;
+  const bw = full ? (rot ? vp.h : vp.w) : box.w, bh = full ? (rot ? vp.w : vp.h) : box.h;
   const aw = Math.max(200, bw - pad), ah = Math.max(200, bh - pad);
   const landscape = aw > ah * 1.15 && asp < 0.85;   // a wide screen: fill its width and scroll down, rather than shrinking a tall page into a strip
   const width = Math.round((mode === "page" && !landscape ? Math.min(aw, ah * asp) : aw) * zoom);
@@ -320,7 +349,7 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
     {themed && <IB dark={dark} label={dk ? "Show original page colours" : "Dark pages"} d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" onClick={() => { const v = !dk; setDk(v); try { localStorage.setItem("xs-pdfdark", v ? "1" : "0"); } catch {} document.documentElement.toggleAttribute("data-pdf-orig", !v); }} on={dk} />}
     <IB dark={dark} label="Contents" d={D.list} onClick={() => setShowToc(true)} disabled={!doc} />
   </>);
-  const ui = (<div ref={wrap} className={full ? "fixed z-[70] flex flex-col reader-full" : "flex flex-col"} style={full ? (rot ? { top: 0, left: "100vw", width: "100dvh", height: "100vw", transform: "rotate(90deg)", transformOrigin: "top left" } : { inset: 0, overflow: "hidden", paddingTop: "env(safe-area-inset-top, 0px)" }) : { height: "calc(100dvh - 12rem)", minHeight: 420 }}>
+  const ui = (<div ref={wrap} className={full ? "fixed z-[70] flex flex-col reader-full" : "flex flex-col"} style={full ? (rot ? { top: 0, left: "100vw", width: "100dvh", height: "100vw", transform: "rotate(90deg)", transformOrigin: "top left" } : { top: 0, left: 0, width: vp.w, height: vp.h, overflow: "hidden", paddingTop: "env(safe-area-inset-top, 0px)" }) : { height: "calc(100dvh - 12rem)", minHeight: 420 }}>
     {!full && <div className="flex items-center gap-1.5 pb-2.5 overflow-x-auto">{tools(false)}<span className="flex-1" />{extract && range && <span className="shrink-0 rounded-full bg-snow border-2 border-line px-3 py-1 text-xs font-black text-muted">{range.length === 1 ? `Page ${range[0]}` : `Pages ${range[0]} to ${range[range.length - 1]}`}</span>}<IB label="Full screen" d={D.full} onClick={toggleFull} /></div>}
     <div className="relative flex-1 min-h-0">
       <div ref={scroller} data-scroller="1" className={`absolute inset-0 overflow-auto bg-line ${id.startsWith("own-") ? "pdf-own" : ""} ${full ? "" : "rounded-2xl"}`} style={{ touchAction: turned ? "none" : "pan-x pan-y", padding: full ? 0 : 8, paddingTop: full ? 0 : 8, paddingBottom: full ? "env(safe-area-inset-bottom)" : 8 }} onTouchStart={onTS} onTouchMove={onTM} onTouchEnd={onTE} onClick={() => { if (full) { if (show) setShow(false); else peek(); } }} aria-label={label}>
