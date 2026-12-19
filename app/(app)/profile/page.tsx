@@ -33,7 +33,7 @@ export default async function Profile() {
     <div className="max-w-xl mx-auto space-y-5 relative">
       <Link href="/settings" aria-label="Settings" className="gear-btn"><Icon name="gear" size={24} /></Link>
       <section className="text-center space-y-1">
-        <AvatarEditor uid={user.id} avatar={profile.avatar} name={profile.display_name} picker={false} />
+        <AvatarEditor uid={user.id} avatar={profile.avatar} name={profile.display_name} />
         <h1 className="text-2xl pt-2">{profile.display_name}</h1>
         {username && <UsernameEditor initial={username} />}
         <p className="text-sm text-muted">Joined {new Date(profile.created_at).toLocaleDateString("en-GB", { month: "long", year: "numeric" })}</p>

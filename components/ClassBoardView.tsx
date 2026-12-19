@@ -26,11 +26,12 @@ export function ClassBoardView() {
   if (!classes) return <div className="skel h-40" />;
   const n = rows?.length ?? 0;
   return (<div className="space-y-4">
-    <ul className="space-y-2" aria-label="Your classes">{classes.map((c) => {
+    {classes.length > 1 && <ul className="space-y-2" aria-label="Your classes">{classes.map((c) => {
       const on = c.id === sel; return (<li key={c.id}><button type="button" onClick={() => choose(c.id)} aria-pressed={on} className="w-full flex items-center gap-3 rounded-2xl border-2 px-3 py-2.5 text-left"
         style={on ? { borderColor: "color-mix(in srgb, var(--color-info) 55%, transparent)", background: "color-mix(in srgb, var(--color-info) 10%, transparent)" } : { borderColor: "var(--color-line)" }}>
         <ClassLogo avatar={null} name={c.name} size={40} /><span className="min-w-0 flex-1"><span className="block font-black truncate">{c.name}</span><span className="block text-xs font-bold text-muted">{c.members} member{c.members === 1 ? "" : "s"}</span></span>
-        {on && <span className="rounded-full px-2.5 py-1 text-[11px] font-black text-white" style={{ background: "var(--color-info)" }}>VIEWING</span>}</button></li>); })}</ul>
+        {on && <span className="rounded-full px-2.5 py-1 text-[11px] font-black text-white" style={{ background: "var(--color-info)" }}>VIEWING</span>}</button></li>); })}</ul>}
+    {classes.length === 1 && <h2 className="text-2xl">{classes[0].name}</h2>}
     {sel && <ol className="-mx-1" aria-label="Class standings">
       {!rows && <li><div className="skel h-48" /></li>}
       {rows?.slice(0, cap).map((r) => (<li key={r.rank}>

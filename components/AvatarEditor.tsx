@@ -2,7 +2,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/client";
-import { Avatar, AVATAR_POSES } from "@/components/Avatar";
+import { Avatar, AVATAR_POSES, splitAv } from "@/components/Avatar";
 import { Bee } from "@/components/Bee";
 import { Mascot, CHAR_NAMES } from "@/components/Mascot";
 import { Icon } from "@/components/Icons";
@@ -26,10 +26,12 @@ export function AvatarEditor({ uid, avatar, name, picker = true }: { uid: string
 
   async function save(value: string, prev: string) {
     const sb = supabaseBrowser();
-    const { error } = await sb.from("profiles").update({ avatar: value }).eq("id", uid);
+    const { frame } = splitAv(prev); const full = frame ? `${value}|${frame}` : value;
+    const { error } = await sb.from("profiles").update({ avatar: full }).eq("id", uid);
     if (error) throw error;
-    setCur(value);
-    if (/^[0-9a-f-]{36}\//.test(prev) && prev !== value) await sb.storage.from("avatars").remove([prev]);
+    setCur(full);
+    const pb = splitAv(prev).base;
+    if (/^[0-9a-f-]{36}\//.test(pb) && pb !== value) await sb.storage.from("avatars").remove([pb]);
     router.refresh();
   }
   async function upload(f: File) {
@@ -66,13 +68,13 @@ export function AvatarEditor({ uid, avatar, name, picker = true }: { uid: string
           {menu === "menu" ? (<>
             <button type="button" className="btn w-full !min-h-14" onClick={() => { setMenu(null); file.current?.click(); }}>Upload photo</button>
             {picker && <button type="button" className="btn w-full !min-h-14" onClick={() => setMenu("chars")}>Choose a character</button>}
-            {cur && <button type="button" className="btn w-full !min-h-14 text-bad" onClick={() => { setMenu(null); void pickBee(""); }}>Remove photo</button>}
+            {splitAv(cur).base && <button type="button" className="btn w-full !min-h-14 text-bad" onClick={() => { setMenu(null); void pickBee(""); }}>Remove photo</button>}
             <button type="button" className="w-full py-3 font-black text-muted" onClick={() => setMenu(null)}>Cancel</button></>)
           : (<><div className="font-black text-center">Choose a character</div>
             <div className="grid grid-cols-4 gap-2 max-h-[55vh] overflow-y-auto">
               {[...AVATAR_POSES, ...CHAR_NAMES].map((p) => (
-                <button key={p} type="button" disabled={busy} onClick={() => { setMenu(null); void pickBee(p); }} aria-label={`Use ${p}`} aria-pressed={cur === `bee-${p}`}
-                  className={`aspect-square w-full rounded-2xl border-2 grid place-items-center overflow-hidden ${cur === `bee-${p}` ? "border-gold bg-gold-soft" : "border-line"}`}>{(CHAR_NAMES as string[]).includes(p) ? <Mascot name={p as never} size={60} label="" still /> : <Bee pose={p as never} size={72} label="" still />}</button>))}
+                <button key={p} type="button" disabled={busy} onClick={() => { setMenu(null); void pickBee(p); }} aria-label={`Use ${p}`} aria-pressed={splitAv(cur).base === `bee-${p}`}
+                  className={`aspect-square w-full rounded-2xl border-2 grid place-items-center overflow-hidden ${splitAv(cur).base === `bee-${p}` ? "border-gold bg-gold-soft" : "border-line"}`}>{(CHAR_NAMES as string[]).includes(p) ? <Mascot name={p as never} size={60} label="" still /> : <Bee pose={p as never} size={72} label="" still />}</button>))}
             </div>
             <button type="button" className="w-full py-3 font-black text-muted" onClick={() => setMenu("menu")}>Back</button></>)}
         </div></div>}

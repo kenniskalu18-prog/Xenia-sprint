@@ -1321,3 +1321,9 @@ html[data-theme="black"] .atlas-box iframe { background: #0A0A0A; }
 
 /* library Continue card: only the picture tile is purple, the card stays white */
 .lib-cont-item img.lib-modimg[src*="/media/mod-ana"] { background: var(--hero-bg) !important; }
+
+/* bought profile frames */
+.avatar-ring.frame-gold { background: linear-gradient(135deg, #FFF1A8, #FFC800 45%, #B98300); box-shadow: 0 0 0 1px #B98300, 0 4px 12px -3px rgba(255,200,0,.6); animation: none; }
+.avatar-ring.frame-aurora { background: conic-gradient(from 0deg, #2DD4BF, #38BDF8, #A78BFA, #F472B6, #2DD4BF); box-shadow: 0 4px 14px -3px rgba(167,139,250,.6); }
+.avatar-ring.frame-flame { background: conic-gradient(from 0deg, #FFD23F, #FF8A1F, #EF4444, #FF8A1F, #FFD23F); box-shadow: 0 4px 14px -3px rgba(239,68,68,.55); }
+.avatar-ring.frame-ocean { background: conic-gradient(from 0deg, #0EA5E9, #6366F1, #22D3EE, #0EA5E9); box-shadow: 0 4px 14px -3px rgba(14,165,233,.55); }

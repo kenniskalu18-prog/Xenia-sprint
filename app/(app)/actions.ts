@@ -98,6 +98,15 @@ export async function updateProfileAction(fd: FormData) {
   }).eq("id", user.id);
   revalidatePath("/", "layout");
 }
+export async function setGeneralVisibilityAction(visible: boolean): Promise<boolean> {
+  const sb = await supabaseServer();
+  const { data: { user } } = await sb.auth.getUser();
+  if (!user) return false;
+  const { error } = await sb.from("profiles").update({ show_on_general: !!visible }).eq("id", user.id);
+  if (error) return false;
+  revalidatePath("/", "layout");
+  return true;
+}
 export async function setLeaderboardVisibilityAction(visible: boolean): Promise<boolean> {
   const sb = await supabaseServer();
   const { data: { user } } = await sb.auth.getUser();

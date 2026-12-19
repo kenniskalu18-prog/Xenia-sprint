@@ -21,20 +21,24 @@ const CHAR_BG: Record<string, string> = {
   optic: "radial-gradient(circle at 30% 20%, #CFE6FF, #1CB0F6 80%)", capsule: "radial-gradient(circle at 30% 20%, #E3D4FF, #7A3CE0 80%)", germina: "radial-gradient(circle at 30% 20%, #E8FFB0, #86D420 80%)", stetho: "radial-gradient(circle at 30% 20%, #F0F3F8, #8FA0B8 80%)",
 };
 const URL_RE = /^[0-9a-f-]{36}\/[0-9]{10,16}\.jpg$/;
-export function avatarUrl(a: string | null | undefined) {
+/** The avatar value may carry a bought frame after a "|", like "bee-neura|aurora". */
+export const splitAv = (a: string | null | undefined) => { const [base = "", frame = ""] = (a ?? "").split("|"); return { base, frame }; };
+export function avatarUrl(a0: string | null | undefined) {
+  const a = splitAv(a0).base;
   return a && URL_RE.test(a) ? `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/avatars/${a}` : null;
 }
 /** Round profile picture with a spinning gold ring: an uploaded photo, a Xenia Bee pose on a colourful backdrop, or the first letter. */
 export function Avatar({ avatar, name, size = 40, live = false, crown = false, plain = false }: { avatar?: string | null; name: string; size?: number; live?: boolean; crown?: boolean; plain?: boolean }) {
   const url = avatarUrl(avatar);
-  const pose = (avatar ?? "").startsWith("bee-") ? ((avatar as string).slice(4) as BeePose) : null;
+  const { base, frame } = splitAv(avatar);
+  const pose = base.startsWith("bee-") ? (base.slice(4) as BeePose) : null;
   const ring = plain ? 0 : Math.max(2, Math.round(size * 0.065));
   const isChar = !url && !!pose && (CHAR_NAMES as string[]).includes(pose as string);
   const isBee = !url && !!pose && AVATAR_POSES.includes(pose);
   return (
     <span className="avatar relative inline-block shrink-0" style={{ width: size, height: size }}>
       {crown && <span className="absolute left-1/2 -translate-x-1/2 -top-[38%] text-[0px]" aria-hidden><svg width={size * 0.5} height={size * 0.38} viewBox="0 0 24 18"><path d="M2 16 1 4l6 5 5-8 5 8 6-5-1 12z" fill="#FFC800" stroke="#D9A600" strokeWidth="1.4" strokeLinejoin="round" /></svg></span>}
-      {!plain && <span className={`avatar-ring absolute inset-0 rounded-full ${live ? "is-live" : ""}`} />}
+      {!plain && <span className={`avatar-ring absolute inset-0 rounded-full ${live ? "is-live" : ""} ${frame ? "frame-" + frame : ""}`} />}
       <span className="absolute rounded-full overflow-hidden grid place-items-center bg-white" style={{ inset: ring, background: isChar ? CHAR_BG[pose as string] : isBee ? BACKDROP[pose as string] : initialBg(name) }}>
         {url ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={url} alt="" width={size} height={size} className="size-full object-cover" />
           : isChar ? <span className="absolute left-1/2" style={{ top: size * 0.1, marginLeft: -(size * 0.85) / 2 }}><Mascot name={pose as CharName} size={size * 0.85} label="" still /></span>
@@ -48,7 +52,7 @@ export function Avatar({ avatar, name, size = 40, live = false, crown = false, p
 /** A profile picture that fills a whole square: the uploaded photo, or a character on its colour. */
 export function AvatarFill({ avatar, name }: { avatar?: string | null; name: string }) {
   const url = avatarUrl(avatar);
-  const pose = (avatar ?? "").startsWith("bee-") ? (avatar as string).slice(4) : "";
+  const pose = splitAv(avatar).base.startsWith("bee-") ? splitAv(avatar).base.slice(4) : "";
   const isChar = (CHAR_NAMES as string[]).includes(pose);
   const isBee = AVATAR_POSES.includes(pose as BeePose);
   if (url) return /* eslint-disable-next-line @next/next/no-img-element */ <img src={url} alt="" className="size-full object-cover" />;
