@@ -1271,9 +1271,9 @@ html[data-theme="black"] [data-scroller] { background: #000; }
 html[data-pdf-orig] .pdf-keep { display: none; }
 
 /* Anatomy module covers: a cut-out picture on a plain theme backdrop (no glow). */
-:root { --hero-bg: linear-gradient(135deg, #A9D3FF 0%, #6FA8FF 100%); }
-html[data-theme="dark"] { --hero-bg: linear-gradient(135deg, #25356B 0%, #172049 100%); }
-html[data-theme="black"] { --hero-bg: linear-gradient(135deg, #141B3B 0%, #0A0D20 100%); }
+:root { --hero-bg: linear-gradient(135deg, #D6CBFA 0%, #A796EE 100%); }
+html[data-theme="dark"] { --hero-bg: linear-gradient(135deg, #43357F 0%, #271D52 100%); }
+html[data-theme="black"] { --hero-bg: linear-gradient(135deg, #251C47 0%, #0F0B20 100%); }
 :has(> img[src*="/media/mod-ana"]):not(.lib-cont-item) { background: var(--hero-bg) !important; }
 img[src*="/media/mod-ana"] { object-fit: contain !important; object-position: center; padding: 6%; box-sizing: border-box; filter: none !important; mix-blend-mode: normal; }
 
