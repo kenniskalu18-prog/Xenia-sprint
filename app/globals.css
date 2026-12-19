@@ -759,8 +759,8 @@ html[data-theme="dark"] .node-pic.node-clin-locked, html[data-theme="black"] .no
 .fc-sec .fc-hint{position:static;margin-top:auto;padding-top:6px}
 .fc-sec .fc-face img{max-height:170px}
 /* library */
-.lib-sticky{position:sticky;top:calc(56px + env(safe-area-inset-top, 0px));z-index:15;background:var(--color-paper);padding:8px 0;display:grid;gap:8px;transition:transform .12s ease-out}
-.lib-sticky.away{transform:translateY(-140%)}
+.lib-sticky{position:sticky;top:env(safe-area-inset-top, 0px);z-index:15;background:var(--color-paper);padding:8px 0;display:grid;gap:8px;transition:transform .12s ease-out}
+.lib-sticky.away{transform:translateY(-160%)}
 .lib-mod{flex:none;width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,#8E5CF0,#5B2FC0)}
 .lib-tabs{display:flex;gap:4px;padding:4px;width:100%;max-width:100%;box-sizing:border-box;border-radius:16px;background:var(--color-snow)}
 .lib-tabs button{flex:1 1 0;min-width:0;min-height:50px;padding:0 2px;border-radius:12px;font-weight:900;font-size:.8rem;line-height:1.1;color:var(--color-muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;white-space:nowrap}
