@@ -2,6 +2,7 @@
 import { Icon } from "@/components/Icons";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PdfCover } from "@/components/PdfCover";
+import { openPdf } from "@/lib/pdf";
 import { DiagramDeck, type DiagramGroup } from "@/components/DiagramDeck";
 import { type Card } from "@/components/Sections";
 import { MixDeck } from "@/components/MixDeck";
@@ -24,11 +25,51 @@ function TopicPic({ it }: { it: LibItem }) {
   // eslint-disable-next-line @next/next/no-img-element
   return <span className="shrink-0 overflow-hidden rounded-xl bg-snow" style={{ width: 56, height: 56 }}>{i < srcs.length && <img src={srcs[i]} alt="" width={56} height={56} loading="lazy" referrerPolicy="no-referrer" onError={() => setI(i + 1)} style={{ width: 56, height: 56, objectFit: "cover" }} />}</span>;
 }
-function TopicCover({ it }: { it: LibItem }) {
-  const srcs = (it.kind === "video" ? [`https://i.ytimg.com/vi/${it.id}/mqdefault.jpg`, it.fallback] : [it.fallback, `/api/thumb/${it.id}`]).filter(Boolean) as string[];
-  const [i, setI] = useState(0);
+/** Real picture of a slide file: the first of its opening pages that has real content (a title page is mostly white), drawn once and kept on the device. */
+function SlideCover({ id, onFail }: { id: string; onFail: () => void }) {
+  const [src, setSrc] = useState<string | null>(() => { try { return typeof window === "undefined" ? null : localStorage.getItem(`cov2:${id}`); } catch { return null; } });
+  const box = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (src || !box.current) return;
+    let dead = false;
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      io.disconnect();
+      (async () => {
+        try {
+          const doc = await openPdf(id); let best: { url: string; v: number } | null = null;
+          for (let n = 1; n <= Math.min(5, doc.numPages); n++) {
+            const p = await doc.getPage(n); const base = p.getViewport({ scale: 1 }); const vp = p.getViewport({ scale: 360 / base.width });
+            const c = document.createElement("canvas"); c.width = vp.width; c.height = vp.height; const cx = c.getContext("2d")!;
+            await p.render({ canvas: c, canvasContext: cx, viewport: vp }).promise;
+            const d = cx.getImageData(0, 0, c.width, c.height).data; let m = 0, m2 = 0, k = 0;
+            for (let i = 0; i < d.length; i += 64) { const g = (d[i] + d[i + 1] + d[i + 2]) / 3, sat = Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]); const v = sat + (g < 235 ? 40 : 0); m += v; m2 += v * v; k++; }
+            const mean = m / k, vari = m2 / k - mean * mean;
+            const url = c.toDataURL("image/jpeg", 0.75);
+            if (!best || vari > best.v) best = { url, v: vari };
+            if (vari > 900) break;
+          }
+          doc.destroy();
+          if (!best) throw new Error("none");
+          try { localStorage.setItem(`cov2:${id}`, best.url); } catch { /* ignore */ }
+          if (!dead) setSrc(best.url);
+        } catch { if (!dead) onFail(); }
+      })();
+    }, { rootMargin: "300px" });
+    io.observe(box.current);
+    return () => { dead = true; io.disconnect(); };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, src]);
   // eslint-disable-next-line @next/next/no-img-element
-  return i < srcs.length ? <img src={srcs[i]} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setI(i + 1)} /> : <span className="lib-tile-ph" aria-hidden />;
+  return <span ref={box} className="contents">{src ? <img src={src} alt="" /> : <span className="lib-tile-ph" aria-hidden />}</span>;
+}
+function TopicCover({ it }: { it: LibItem }) {
+  const [bad, setBad] = useState(0);
+  if (it.kind === "video") { const yt = `https://i.ytimg.com/vi/${it.id}/mqdefault.jpg`; // eslint-disable-next-line @next/next/no-img-element
+    return bad ? <span className="lib-tile-ph" aria-hidden /> : <img src={yt} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBad(1)} />; }
+  if (bad) { // eslint-disable-next-line @next/next/no-img-element
+    return bad === 1 ? <img src={`/api/thumb/${it.id}`} alt="" loading="lazy" onError={() => setBad(2)} /> : <span className="lib-tile-ph" aria-hidden />; }
+  return <SlideCover id={it.id} onFail={() => setBad(1)} />;
 }
 function Ring({ pct }: { pct: number }) {
   return <span className="lib-ring" style={{ ["--p" as string]: pct }} role="img" aria-label={`${pct} percent done`}><span>{pct}%</span></span>;
@@ -43,9 +84,9 @@ function TextbookThumb({ it }: { it: LibItem }) {
 function Thumb({ it }: { it: LibItem }) {
   if (it.kind === "textbook") return <TextbookThumb it={it} />;
   const first = it.kind === "video" ? `https://i.ytimg.com/vi/${it.id}/mqdefault.jpg` : `https://drive.google.com/thumbnail?id=${it.id}&sz=w400`;
-  const srcs = [first, ...(it.fallback ? [it.fallback] : [])];
+  const srcs = [first];
   const [i, setI] = useState(0);
-  if (it.kind === "slides") return (<span className="lib-thumb slides" style={{ overflow: "hidden" }}><PdfCover id={it.id} fallback={<span className="lib-thumb-ph" style={{ width: "100%", height: "100%", display: "block", background: it.fallback ? `center/cover url(${it.fallback})` : undefined }} />} /></span>);
+  if (it.kind === "slides") return (<span className="lib-thumb slides" style={{ overflow: "hidden" }}><PdfCover id={it.id} fallback={<span className="lib-thumb-ph" style={{ width: "100%", height: "100%", display: "block" }} />} /></span>);
   return (<span className={`lib-thumb ${it.kind}`}>
     {i < srcs.length && /* eslint-disable-next-line @next/next/no-img-element */ <img src={srcs[i]} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setI(i + 1)} />}
   </span>);
