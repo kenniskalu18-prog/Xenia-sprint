@@ -193,7 +193,7 @@ export function LibraryView({ items: all, code, title = "", diagrams = [], done:
   return (<div className="space-y-4">
     <header className="lib-top">
       <div className="min-w-0 flex-1"><Link href="/library" className="text-sm font-black text-info">← Libraries</Link><h1 className="text-2xl font-black truncate">{code} library</h1>{title && <p className="text-sm font-semibold text-muted truncate">{title}</p>}</div>
-      <ProgressRing pct={modPct} done={modDone} total={allList.length} />
+      <ProgressRing pct={modPct} done={modDone} total={allList.length} code={code} />
       <Link href={`/blitz/${encodeURIComponent(code)}`} className="lib-blitz" aria-label={`Blitz: ${code} only`}><Icon name="bolt" size={22} /></Link>
     </header>
     <div className={`lib-sticky ${hide ? "away" : ""}`}>

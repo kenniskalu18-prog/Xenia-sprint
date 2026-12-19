@@ -6,7 +6,8 @@ type Mod = { id: string; code: string; title: string };
 const DAY = 86400000;
 const bar = (p: number, color = "var(--color-ok)") => <span className="block h-2.5 rounded-full bg-line overflow-hidden"><span className="block h-full rounded-full" style={{ width: `${p}%`, background: color }} /></span>;
 
-export default async function LibraryProgress() {
+export default async function LibraryProgress({ searchParams }: { searchParams: Promise<{ m?: string }> }) {
+  const only = ((await searchParams).m ?? "").trim();
   const { sb, user, isStaff } = await requireUser();
   const [{ data: courses }, { data: mods }, { data: enr }] = await Promise.all([
     sb.from("courses").select("id").order("position"),
@@ -16,6 +17,8 @@ export default async function LibraryProgress() {
   const mine = new Set((enr ?? []).map((e) => e.course_id as string));
   const okCourse = new Set((courses ?? []).filter((c) => isStaff || mine.has(c.id as string)).map((c) => c.id as string));
   const list: Mod[] = (mods ?? []).filter((m) => okCourse.has(m.course_id as string) && m.code && m.status !== "archived").map((m) => ({ id: m.id as string, code: m.code as string, title: m.title as string }));
+  const scoped = only && list.some((m) => m.code === only);
+  if (scoped) { const keep = list.filter((m) => m.code === only); list.length = 0; list.push(...keep); }
   const codes = list.map((m) => m.code);
   const since = new Date(Date.now() - 90 * DAY).toISOString();
   const [{ data: li }, { data: pr }, { data: tt }, { data: al }] = await Promise.all([
@@ -61,10 +64,10 @@ export default async function LibraryProgress() {
   const why = (r: (typeof rows)[number]) => r.a !== null && r.a < 65 ? `Your answers here are ${r.a}% correct and ${r.p}% of the library is done.` : r.p < 20 ? `Only ${r.p}% of the library is done. Start with the first topic.` : r.a === null ? `${r.p}% of the library is done. Answer some questions to see how you are doing.` : `${r.p}% of the library is done and your answers are ${r.a}% correct. Keep going.`;
 
   return (<div className="space-y-5">
-    <div><Link href="/library" className="text-sm font-black text-info">← Library</Link><h1 className="text-2xl font-black mt-1">Your progress</h1></div>
+    <div><Link href={scoped ? `/library/${encodeURIComponent(only)}` : "/library"} className="text-sm font-black text-info">← {scoped ? only : "Library"}</Link><h1 className="text-2xl font-black mt-1">{scoped ? `${only} progress` : "Your progress"}</h1></div>
     <section className="card flex items-center gap-4" aria-label={`Overall ${overall} percent`}>
       <span className="lib-hring lib-hring-lg" style={{ ["--p" as string]: overall }}><span>{overall}%</span></span>
-      <div className="min-w-0 flex-1"><div className="font-black text-lg">{allD} of {allT} done</div><div className="text-sm font-semibold text-muted">Slides and videos across your modules. {activeDays} active day{activeDays === 1 ? "" : "s"} in the last 2 weeks.</div></div>
+      <div className="min-w-0 flex-1"><div className="font-black text-lg">{allD} of {allT} done</div><div className="text-sm font-semibold text-muted">{scoped ? `Slides and videos in ${only}. Each slide deck and each video counts as one item.` : "Slides and videos across your modules. Each slide deck and each video counts as one item."} {activeDays} active day{activeDays === 1 ? "" : "s"} in the last 2 weeks.</div></div>
     </section>
 
     <section className="card space-y-3"><h2 className="font-black">By type</h2>

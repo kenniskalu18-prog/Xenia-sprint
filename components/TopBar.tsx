@@ -11,7 +11,7 @@ export async function TopBar() {
   const { count } = await sb.from("notifications").select("id", { count: "exact", head: true }).eq("read", false);
   const pill = "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-black text-sm";
   return (
-    <header className="sticky top-0 z-20 bg-white/95 backdrop-blur border-b-2 border-line">
+    <header className="sticky top-0 z-20 bg-paper border-b-2 border-line">
       <div className="max-w-5xl mx-auto flex items-center gap-2 pl-4 pr-6 h-14">
         <Link href="/profile" aria-label="Your profile" className="shrink-0"><Avatar avatar={profile.avatar} name={profile.display_name} size={38} /></Link>
         <div className="ml-auto flex items-center gap-2">

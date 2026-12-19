@@ -20,9 +20,9 @@ import { LearnPicker, type PCourse } from "@/components/LearnPicker";
 
 export const metadata = { title: "Learn" };
 const OFFSETS = [0, 62, 92, 62, 0, -62, -92, -62];
-const ROW = 150;
+const ROW = 184;
 const NODE_ICONS = ["book", "flask", "heart", "bulb", "target", "flag"] as const;
-const GAP = 70;
+const GAP = 92;
 const PALETTE = [
   { t: "#58CC02", d: "#46A302", h: "#9BE04F" }, { t: "#1CB0F6", d: "#1899D6", h: "#7FD3FB" }, { t: "#A560FF", d: "#8549BA", h: "#C9A0FF" },
   { t: "#FF9600", d: "#CC7800", h: "#FFC26B" }, { t: "#FF4B91", d: "#D33B76", h: "#FF9BC1" }, { t: "#00C2A8", d: "#009C88", h: "#6FE3D3" },
