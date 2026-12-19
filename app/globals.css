@@ -1128,3 +1128,5 @@ input, textarea, [contenteditable="true"], [contenteditable="true"] * { -webkit-
 .botbar .tab { padding: 8px 0; margin: 4px 3px; border-radius: 16px; border: 2px solid transparent; }
 .botbar .tab.is-active { border-color: #1CB0F6; background: rgba(28,176,246,.12); }
 .botbar .tab-pip { display: none; }
+.node-pop-go + .node-pop-go { margin-top: 10px; }
+.node-pop-leg { background: var(--color-gold); color: #3a2a00; }

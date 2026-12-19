@@ -15,7 +15,7 @@ type Fb = { correct: boolean; correct_option_id: string; explanation: string; ke
 const shuffle = <T,>(a: T[]): T[] => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 
 /** Practice quiz for the Atlas and Blitz. Same behaviour as the lesson quiz: timer, progress, Check, feedback sheet. No hearts, no XP. */
-export function PartQuiz({ qs, count, title = "Quiz", timed = true, limit = 20, leave = "/atlas", ordered = false, saveKey, resume = false, local }: { local?: Map<string, OQ>; qs: SecQ[]; count: number; title?: string; timed?: boolean; limit?: number; leave?: string; ordered?: boolean; saveKey?: string; resume?: boolean }) {
+export function PartQuiz({ qs, count, title = "Quiz", timed = true, limit = 20, leave = "/atlas", ordered = false, saveKey, resume = false, local, onDone, practiceNote }: { onDone?: (good: number, total: number) => Promise<{ xp: number; passed: boolean } | null>; practiceNote?: string; local?: Map<string, OQ>; qs: SecQ[]; count: number; title?: string; timed?: boolean; limit?: number; leave?: string; ordered?: boolean; saveKey?: string; resume?: boolean }) {
   type Saved = { set: SecQ[]; i: number; good: number; log: LogRow[]; timed: boolean; limit: number };
   const SK = saveKey ? `xs-pq:${saveKey}` : null;
   const [stored, setStored] = useState<Saved | null>(null);
@@ -33,6 +33,8 @@ export function PartQuiz({ qs, count, title = "Quiz", timed = true, limit = 20, 
   const [log, setLog] = useState<LogRow[]>([]);
   const q = set[i];
   const done = i >= set.length;
+  const [award, setAward] = useState<{ xp: number; passed: boolean } | null>(null);
+  useEffect(() => { if (!done || !onDone || set.length === 0) return; let live = true; onDone(good, set.length).then((r) => { if (live) setAward(r); }).catch(() => {}); return () => { live = false; }; }, [done, round]); // eslint-disable-line react-hooks/exhaustive-deps
   const LIMIT = q ? Math.max(8, Math.round(limitE * timeFactor(q))) : limitE;
   const [left, setLeft] = useState(LIMIT);
   const expire = useRef<() => void>(() => {});
@@ -70,7 +72,7 @@ export function PartQuiz({ qs, count, title = "Quiz", timed = true, limit = 20, 
   };
   expire.current = () => { if (ready && !x) check(); else if (ready && x) check(); else timeout(); };
   const next = () => { setFb(null); setChosen(null); setTimedOut(false); setI((n) => n + 1); };
-  const again = () => { setRound((r) => r + 1); setI(0); setGood(0); setLog([]); setFb(null); setChosen(null); };
+  const again = () => { setAward(null); setRound((r) => r + 1); setI(0); setGood(0); setLog([]); setFb(null); setChosen(null); };
 
   const pct = set.length ? Math.round(((done ? set.length : i) / set.length) * 100) : 0;
   const urgent = left <= 5;
@@ -100,7 +102,8 @@ export function PartQuiz({ qs, count, title = "Quiz", timed = true, limit = 20, 
       <div className="grid grid-cols-2 gap-3 max-w-sm mx-auto">
         <div className="rounded-2xl border-2 border-ok bg-ok-soft p-3"><div className="text-[11px] font-black uppercase tracking-widest text-ok-dark">Correct</div><div className="text-2xl font-black text-ok-dark">{good}/{set.length}</div></div>
         <div className="rounded-2xl border-2 border-info bg-info-soft p-3"><div className="text-[11px] font-black uppercase tracking-widest text-info-dark">Accuracy</div><div className="text-2xl font-black text-info-dark">{set.length ? Math.round((good / set.length) * 100) : 0}%</div></div></div>
-      <p className="text-xs font-bold text-muted">{title}. Practice only: no hearts lost and no XP.</p>
+      {award && award.xp > 0 && <div className="rounded-2xl border-2 border-gold bg-paper p-3 max-w-sm mx-auto font-black">+{award.xp} XP</div>}
+      <p className="text-xs font-bold text-muted">{practiceNote ?? `${title}. Practice only: no hearts lost and no XP.`}</p>
       {log.length > 0 && <div className="space-y-2 text-left"><h2 className="text-lg">Review</h2>{log.map((m, k) => <div key={k} className={`rounded-2xl border-2 p-3 ${m.ok ? "border-ok bg-ok-soft" : "border-bad bg-bad-soft"}`}><p className="font-black text-sm">{k + 1}. {m.stem}</p>{!m.ok && m.mine && <p className="text-sm font-bold text-bad-dark mt-1">Your answer: {m.mine}</p>}<p className="text-sm font-bold text-ok-dark mt-1">{m.ok ? "Correct: " : "Right answer: "}{m.right}</p></div>)}</div>}
     </div></div>
     {foot(<><button type="button" className="btn flex-1 !min-h-14" onClick={again}>Try again</button><Link href={leave} className="btn btn-theme flex-1 !min-h-14 !text-base">Done</Link></>)}

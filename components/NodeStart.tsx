@@ -12,14 +12,18 @@ export function NodeStart({ href, className, label, title, no, total, xp, state,
     const off = (e: Event) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
     document.addEventListener("pointerdown", off); return () => document.removeEventListener("pointerdown", off);
   }, [open]);
-  const cta = state === "locked" ? "READ THE NOTES" : state === "done" ? "REVIEW" : `START +${xp} XP`;
+  const cta = state === "locked" ? "READ THE NOTES" : `START +${xp} XP`;
+  const lessonId = href.split("/").pop();
   return (<div ref={ref} className="node-wrap">
     <button type="button" aria-label={label} aria-expanded={open} className={className} onClick={() => { setOpen((v) => !v); if (!open) sfx.pop(); }}>{children}</button>
     {open && <div className={`node-pop ${state}`} style={{ translate: `calc(-50% - ${off}px) 0` }} role="dialog" aria-label={title}>
       <span className="node-pop-tip" style={{ marginLeft: off }} aria-hidden />
       <div className="node-pop-t">{title}</div>
       <div className="node-pop-s">{state === "locked" ? "Pass the lesson before it to unlock the quiz" : `Lesson ${no} of ${total}`}</div>
-      <Link href={href} className="node-pop-go" onClick={() => sfx.tap()}>{cta}</Link>
+      {state === "done" ? <>
+        <Link href={`/lesson/${lessonId}/replay?m=review`} className="node-pop-go" onClick={() => sfx.tap()}>REVIEW +5 XP</Link>
+        <Link href={`/lesson/${lessonId}/replay?m=legendary`} className="node-pop-go node-pop-leg" onClick={() => sfx.tap()}>LEGENDARY +40 XP</Link>
+      </> : <Link href={href} className="node-pop-go" onClick={() => sfx.tap()}>{cta}</Link>}
     </div>}
   </div>);
 }

@@ -1,0 +1,2 @@
+-- Applied via MCP: legendary_done table and replay_award(lesson, mode, good, total).
+-- Legendary: pass with at most 2 mistakes, +40 XP once per lesson. Review: at least half right, +5 XP once a day.

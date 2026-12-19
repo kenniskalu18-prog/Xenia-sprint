@@ -324,3 +324,12 @@ export async function sendFeedbackAction(_: unknown, fd: FormData): Promise<{ ok
   const { error } = await sb.from("app_feedback").insert({ message: message.slice(0, 2000) });
   return error ? { error: "Could not send. Try again." } : { ok: true };
 }
+
+/** Review (+5 XP, once a day) and Legendary (+40 XP, once ever) replays of a finished lesson. The server checks the lesson is done and the score. */
+export async function replayAwardAction(lessonId: string, mode: "review" | "legendary", good: number, total: number): Promise<{ xp: number; passed: boolean } | null> {
+  const sb = await supabaseServer();
+  const { data, error } = await sb.rpc("replay_award", { p_lesson: lessonId, p_mode: mode, p_good: good, p_total: total });
+  if (error || !data) return null;
+  revalidatePath("/learn");
+  return data as { xp: number; passed: boolean };
+}
