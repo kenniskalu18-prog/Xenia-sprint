@@ -112,7 +112,7 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
                   {(() => {
                     const ls = activeMod.lessons; const { starts } = sectionsOf(ls.map((x) => x.title));
                     return starts.map((st, k) => { const first = ls.slice(st).find((x) => !x.title.startsWith("Clinical Level")) ?? ls[st]; const c = PALETTE[k % PALETTE.length];
-                      return <div key={k} id={`sec-${k}`} className="sec-div" style={{ top: st * ROW + k * GAP + 6, color: c.d }}><span className="sec-line" style={{ background: c.t }} /><span className="sec-name">{first.title}</span><span className="sec-line" style={{ background: c.t }} /></div>; });
+                      return <div key={k} id={`sec-${k}`} className="sec-div" style={{ top: st * ROW + k * GAP + 6, color: c.d }}><span className="sec-line" style={{ background: c.t }} /><span className="sec-name">{first.title}</span><span className="sec-line" style={{ background: c.t }} />{k > 0 && !doneIds.has(first.id) && !!first.prerequisite_lesson_id && !doneIds.has(first.prerequisite_lesson_id) && <Link href={`/jump/${first.id}`} className="jump-here" aria-label={`Jump to ${first.title}. A strict test.`}>JUMP HERE?</Link>}</div>; });
                   })()}
                   {activeMod.lessons.length > 0 && (() => {
                     const ls = activeMod.lessons; const { secOf } = sectionsOf(ls.map((x) => x.title));

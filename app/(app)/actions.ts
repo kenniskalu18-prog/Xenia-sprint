@@ -333,3 +333,12 @@ export async function replayAwardAction(lessonId: string, mode: "review" | "lege
   revalidatePath("/learn");
   return data as { xp: number; passed: boolean };
 }
+
+/** Unit jump: a strict test (at least 90%) marks every earlier lesson of the module as done, with no XP. */
+export async function jumpAction(targetLessonId: string, good: number, total: number): Promise<{ xp: number; passed: boolean } | null> {
+  const sb = await supabaseServer();
+  const { data, error } = await sb.rpc("jump_to_lesson", { p_target: targetLessonId, p_good: good, p_total: total });
+  if (error || !data) return null;
+  revalidatePath("/learn");
+  return { xp: 0, passed: !!(data as { passed?: boolean }).passed };
+}

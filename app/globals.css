@@ -1134,3 +1134,5 @@ input, textarea, [contenteditable="true"], [contenteditable="true"] * { -webkit-
 .course-btn img { width: 34px; height: 34px; border-radius: 10px; object-fit: cover; background: var(--color-snow); }
 .course-btn:active { transform: translateY(2px); border-bottom-width: 2px; }
 @media (max-width: 430px) { .course-btn-code { display: none; } }
+.sec-div .jump-here { position: absolute; left: 50%; top: 34px; translate: -50% 0; padding: 5px 14px; border-radius: 12px; border: 2px solid currentColor; border-bottom-width: 4px; background: var(--color-paper); font-size: 12px; font-weight: 900; letter-spacing: .08em; white-space: nowrap; }
+.sec-div .jump-here:active { transform: translateY(2px); border-bottom-width: 2px; }
