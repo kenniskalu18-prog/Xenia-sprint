@@ -1,7 +1,7 @@
 "use client";
 import { cheerFor } from "@/lib/cheer";
 import { FlagButton } from "@/components/FlagButton";
-import { FbMascot } from "@/components/Mascot";
+import { FbMascot, Mascot, CHAR_NAMES } from "@/components/Mascot";
 import { ShareQuestion, ExplainAnswer, RowCelebration } from "@/components/AnswerExtras";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -91,7 +91,10 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
   const violateRef = useRef<(why: string, msg: string) => void>(() => {});
   const busy = useRef(false);
   const cur = queue.length ? pool[queue[0]] : undefined;
-  const limit = cur?.time_limit ?? 15;
+  const [squeeze, setSqueeze] = useState(0); /* each Keep learning tap takes 3s off the next question, until a question is answered */
+  const exitRef = useRef(false);
+  const limit = Math.max(5, (cur?.time_limit ?? 15) - 3 * squeeze);
+  useEffect(() => { if (fb) setSqueeze(0); }, [fb]);
   useEffect(() => { if (cur) setVal(isX(cur) ? xInit(cur) : null); }, [cur?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const total = state?.total ?? 0;
   const correctN = state?.correct ?? 0;
@@ -103,8 +106,8 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
   const qid = stage === "quiz" && !fb ? cur?.id : undefined;
   useEffect(() => {
     if (!qid) return;
-    const end = Date.now() + limit * 1000; qStart.current = Date.now(); setLeft(limit); let fired = false;
-    const t = setInterval(() => { const r = Math.max(0, Math.ceil((end - Date.now()) / 1000)); setLeft(r); if (r <= 0 && !fired) { fired = true; clearInterval(t); expireRef.current(); } }, 200);
+    let end = Date.now() + limit * 1000; qStart.current = Date.now(); setLeft(limit); let fired = false; let last = Date.now();
+    const t = setInterval(() => { const now = Date.now(); if (exitRef.current) { end += now - last; qStart.current += now - last; last = now; return; } last = now; const r = Math.max(0, Math.ceil((end - now) / 1000)); setLeft(r); if (r <= 0 && !fired) { fired = true; clearInterval(t); expireRef.current(); } }, 200);
     return () => clearInterval(t);
   }, [qid, limit]);
   /* Integrity: screenshot keys, leaving the quiz screen, and copying. A web page cannot see another app capturing the
@@ -206,19 +209,18 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
     quizSetbackAction(lessonId, "left-app").then((r) => { try { localStorage.removeItem(leaveKey); } catch {} if (!r.error && r.state) { setState(r.state); setToast("You left the quiz last time, so you were moved back 10 questions."); } });
   }, [leaveKey, lessonId]);
   const [exitSheet, setExitSheet] = useState(false);
-  const pressN = useRef(0);
+  exitRef.current = exitSheet;
   const keepLearning = () => {
     setExitSheet(false);
     if (!cur) return;
-    pressN.current += 1;
     quizHarderAction(lessonId, cur.id).then((r) => {
       if (r.error || !r.state) return;
       setState(r.state);
       const qu = buildQueue(r.state);
       if (!qu.length) return;
-      setQueue(qu); setFb(null); setChosen(null); setTimedOut(false);
+      setSqueeze((n) => n + 1); setQueue(qu); setFb(null); setChosen(null); setTimedOut(false);
       setOpts(keepOrder(pool[qu[0]].options) ? pool[qu[0]].options : shuffle(pool[qu[0]].options));
-      setToast("Harder question. Stay with it.");
+      setToast("Harder question, and less time for it.");
     });
   };
   const quitQuiz = () => {
@@ -319,7 +321,9 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
         <div className="flex items-center justify-between gap-3">
           <div className="text-xs font-black uppercase tracking-widest text-muted flex items-center gap-2">{correctN} of {total} correct{firstTrial && streakN >= 3 && <span className="sec-chip !bg-gold-soft !text-gold-deep">{streakN} in a row</span>}{q.kind === "clinical" && <span className="sec-chip !bg-bad-soft !text-bad-dark">Clinical</span>}{again && <span className="sec-chip !bg-gold-soft !text-gold-deep">Try again</span>}</div>
         </div>
-        <h2 id={`q-${q.id}`} className="text-2xl leading-snug">{q.stem}</h2>
+        {(() => { const h = [...q.id].reduce((a, c) => a + c.charCodeAt(0), 0); return h % 4 === 0 ? (
+          <div className="flex items-center gap-3"><Mascot name={CHAR_NAMES[h % CHAR_NAMES.length]} size={72} label="" /><h2 id={`q-${q.id}`} className="text-2xl leading-snug flex-1">{q.stem}</h2></div>
+        ) : <h2 id={`q-${q.id}`} className="text-2xl leading-snug">{q.stem}</h2>; })()}
         {q.model3d && <Model3D key={q.id} modelKey={q.model3d.key} focus={q.model3d.focus} />}
         {q.image && <figure className="qfig"><img key={q.image} src={`/media/${q.image}`} alt="Diagram for this question." loading="eager" decoding="async" /></figure>}
         {x ? <XAnswer q={q} value={val} onChange={setVal} locked={!!fb} result={fb ? { correct: fb.correct, key: fb.key } : null} /> : <div role="radiogroup" aria-labelledby={`q-${q.id}`} className={opts.length === 2 && opts.every((o) => o.text === "True" || o.text === "False") ? "grid grid-cols-2 gap-3" : "space-y-3"}>
