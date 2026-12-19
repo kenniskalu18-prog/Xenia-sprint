@@ -1,0 +1,1 @@
+-- Applied via MCP: profiles.onboarding_answers jsonb (why / level / recall from the onboarding flow).
