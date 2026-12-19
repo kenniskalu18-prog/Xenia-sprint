@@ -1314,8 +1314,6 @@ html[data-theme="black"] .atlas-box { background: linear-gradient(160deg, #0F122
 .lib-cont-item { background: var(--color-paper) !important; }
 .lib-cont-item .lib-modimg { background: var(--color-snow); border-radius: 14px; padding: 4px; box-sizing: border-box; object-fit: contain !important; }
 
-/* atlas: the viewer draws its own white backdrop, so dark themes invert it to a dark one */
-html[data-theme="dark"] .atlas-box iframe, html[data-theme="black"] .atlas-box iframe { filter: invert(.93) hue-rotate(180deg); }
 html[data-theme="dark"] .atlas-box iframe { background: #1B2142; }
 html[data-theme="black"] .atlas-box iframe { background: #0A0A0A; }
 
@@ -1330,5 +1328,5 @@ html[data-theme="black"] .atlas-box iframe { background: #0A0A0A; }
 .bonus-glow { position: relative; display: grid; place-items: center; }
 .bonus-glow::before { content: ""; position: absolute; inset: 8% 6%; border-radius: 50%; background: radial-gradient(circle, rgba(255,200,0,.55), rgba(255,200,0,0) 68%); animation: bonuspulse 2.4s ease-in-out infinite; }
 @keyframes bonuspulse { 0%, 100% { transform: scale(.9); opacity: .7; } 50% { transform: scale(1.15); opacity: 1; } }
-.snowfall i.st { border-radius: 0; background: #fff; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); animation-name: snowdrop, snowspin; animation-duration: var(--d), 5s; animation-timing-function: linear, linear; animation-iteration-count: infinite, infinite; animation-delay: var(--w), 0s; }
+.snowfall i.st { display: none; border-radius: 0; background: #fff; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); animation-name: snowdrop, snowspin; animation-duration: var(--d), 5s; animation-timing-function: linear, linear; animation-iteration-count: infinite, infinite; animation-delay: var(--w), 0s; }
 @keyframes snowspin { to { rotate: 360deg; } }

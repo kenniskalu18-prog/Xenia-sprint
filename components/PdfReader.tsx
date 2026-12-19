@@ -55,7 +55,7 @@ function Pg({ doc, n, width, eager, center, asp }: { doc: any; n: number; width:
       c.width = vp.width; c.height = vp.height; c.style.width = "100%"; c.style.height = "auto"; setH(vp.height / dpr);
       task = p.render({ canvas: c, canvasContext: c.getContext("2d")!, viewport: vp });
       try { await task.promise; } catch { /* cancelled */ }
-      if (!dead && ov.current) { try { keepPhotos(c, ov.current); } catch { /* keep the page as it is */ } }
+      
     })();
     return () => { dead = true; try { task?.cancel(); } catch { /* ignore */ } };
   }, [on, doc, n, width]);
@@ -127,6 +127,8 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
   const [titles, setTitles] = useState<Record<number, string>>({});
   const [cur, setCur] = useState(0); // index into vis
   const [box, setBox] = useState({ w: 340, h: 600 });
+  const [, setTick] = useState(0);
+  useEffect(() => { const f = () => { setTick((t) => t + 1); setTimeout(() => setTick((t) => t + 1), 250); setTimeout(() => setTick((t) => t + 1), 700); }; window.addEventListener("resize", f); window.addEventListener("orientationchange", f); return () => { window.removeEventListener("resize", f); window.removeEventListener("orientationchange", f); }; }, []);
   const [asp, setAsp] = useState(1.5);
   const [rot, setRot] = useState(false);
   // A phone already held sideways needs no turning: drop the forced rotation so the page is never cut off.
@@ -302,7 +304,9 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
   if (err) return <>{fallback}</>;
   if (missing) return <div className="rounded-2xl border-2 border-line bg-snow p-6 text-center space-y-2"><p className="font-black text-lg">These pages are not in {extract?.name ?? "this book"}</p><p className="text-sm text-muted">The book has no section on this topic.</p></div>;
   const pad = full ? 0 : 16;
-  const aw = Math.max(200, box.w - pad), ah = Math.max(200, box.h - pad);
+  // Full screen: trust the real window size, so a turn to landscape never leaves a half-width page.
+  const bw = full && typeof window !== "undefined" ? (rot ? window.innerHeight : window.innerWidth) : box.w, bh = full && typeof window !== "undefined" ? (rot ? window.innerWidth : window.innerHeight) : box.h;
+  const aw = Math.max(200, bw - pad), ah = Math.max(200, bh - pad);
   const landscape = aw > ah * 1.15 && asp < 1.2;   // a wide screen: fill its width and scroll down, rather than shrinking a tall page into a strip
   const width = Math.round((mode === "page" && !landscape ? Math.min(aw, ah * asp) : aw) * zoom);
   const n = vis[cur];

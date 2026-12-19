@@ -19,7 +19,7 @@ export function BonusChar({ id, lessonId, char, side }: { id: string; lessonId: 
   return (<>
     <button type="button" onClick={() => setOpen(true)} aria-label="Bonus round. Pay 15 coins to earn up to 10 XP" className="grid justify-items-center active:scale-95 transition-transform" style={{ filter: "drop-shadow(0 6px 6px rgba(0,0,0,.18))" }}>
       <span className="bonus-glow"><Mascot name={char} size={74} motion={side === "l" ? "sway" : "hop"} /></span>
-      <span className="-mt-1 flex gap-0.5 rounded-full px-2 py-0.5" style={{ background: "var(--color-paper)", border: "2px solid var(--color-line)" }}>{[1, 2, 3].map((n) => <Star key={n} on={n <= stars} />)}</span>
+      <span className="-mt-1 flex gap-0.5">{[1, 2, 3].map((n) => <Star key={n} on={n <= stars} />)}</span>
     </button>
     {open && <Round lessonId={lessonId} char={char} onClose={() => setOpen(false)} onStars={saved} />}
   </>);

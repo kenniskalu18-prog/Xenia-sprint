@@ -181,9 +181,11 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
                         {(() => {
                           const { starts: sts } = sectionsOf(activeMod.lessons.map((x) => x.title));
                           const loc = i - sts[secOfAll[i]];
-                          if (clin || boss || (loc !== 1 && loc !== 3) || i >= activeMod.lessons.length - 1) return null;
+                          const u0 = activeMod.lessons[sts[secOfAll[i]]]; const unitOpen = !u0.prerequisite_lesson_id || doneIds.has(u0.prerequisite_lesson_id);
+                          if (clin || boss || !unitOpen || (loc !== 1 && loc !== 3) || i >= activeMod.lessons.length - 1) return null;
                           const ch = CHAR_NAMES.filter((n) => n !== "blitz")[(secOfAll[i] * 2 + (loc === 3 ? 1 : 0) + activeMod.code.length) % (CHAR_NAMES.length - 1)];
-                          return <span className="decor" style={{ left: off > 0 ? -92 : 232, top: 96 }}><BonusChar id={`${activeMod.id}-${i}`} lessonId={l.id} char={ch} side={off > 0 ? "l" : "r"} /></span>;
+                          const onLeft = (secOfAll[i] * 2 + (loc === 3 ? 1 : 0)) % 2 === 0;
+                          return <span className="decor" style={{ left: onLeft ? -76 : 138, top: 80 }}><BonusChar id={`${activeMod.id}-${i}`} lessonId={l.id} char={ch} side={onLeft ? "l" : "r"} /></span>;
                         })()}
                         {current && <span className="mascot" style={{ left: off > 0 ? -84 : 214, top: 8 }}><Mascot name="blitz" size={104} motion="bob" label="Blitz" still={false} /><span className="mascot-shadow" /></span>}
                       </li>);
