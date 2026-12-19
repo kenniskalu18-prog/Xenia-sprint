@@ -75,16 +75,18 @@ export function LibraryView({ items: all, code, diagrams = [], done: doneProp = 
   const pctOf = (list: LibItem[]) => list.length ? Math.round((list.reduce((a, i) => a + share(i), 0) / list.length) * 100) : 0;
   const [q, setQ] = useState("");
   const [hide, setHide] = useState(false);
-  const last = useRef(0); const timer = useRef<ReturnType<typeof setTimeout> | null>(null); const focused = useRef(false); const inputRef = useRef<HTMLInputElement>(null);
+  const last = useRef(0); const acc = useRef(0); const focused = useRef(false); const inputRef = useRef<HTMLInputElement>(null);
+  // The tabs and search bar slide away when you read down and come back as soon as you pull up. Small moves are summed so a slow drag still counts.
   useEffect(() => {
     const onScroll = () => {
-      const y = window.scrollY; const d = y - last.current; last.current = y;
-      if (timer.current) clearTimeout(timer.current);
-      if (y < 120 || d < -2 || focused.current) setHide(false);
-      else if (d > 2) { setHide(true); timer.current = setTimeout(() => setHide(false), 180); }
+      const y = Math.max(0, window.scrollY); const d = y - last.current; last.current = y;
+      if (y < 100 || focused.current) { acc.current = 0; setHide(false); return; }
+      if (Math.sign(d) !== Math.sign(acc.current)) acc.current = 0;
+      acc.current += d;
+      if (acc.current > 24) setHide(true); else if (acc.current < -8) setHide(false);
     };
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => { window.removeEventListener("scroll", onScroll); if (timer.current) clearTimeout(timer.current); };
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
   const counts = useMemo(() => ({ slides: items.filter((i) => i.kind === "slides").length, textbook: items.filter((i) => i.kind === "textbook").length, video: items.filter((i) => i.kind === "video").length, diagrams: diagrams.reduce((n, g) => n + g.cards.length + (g.img ?? 0) + (g.text ?? 0), 0) }), [items, diagrams]);
   const shown = useMemo(() => {
@@ -149,7 +151,7 @@ export function LibraryView({ items: all, code, diagrams = [], done: doneProp = 
       </div>
     </div>
     {tab !== "diagrams" && (() => { const list = items.filter((i) => i.kind === tab && tickable(i)); const p = pctOf(list); return list.length ? (<div className="flex items-center gap-3" aria-label={`${p} percent done`}><div className="flex-1 h-2.5 rounded-full bg-line overflow-hidden"><div className="h-full rounded-full" style={{ width: `${p}%`, background: "var(--color-ok)", transition: "width .3s" }} /></div><span className="text-xs font-black tabular-nums text-muted">{list.filter((i) => done.has(i.key)).length}/{list.length} · {p}%</span></div>) : null; })()}
-    {tab === "diagrams" ? <CardsTab groups={diagrams} q={q} /> : <>
+    {tab === "diagrams" ? <CardsTab groups={diagrams} q={q} code={code} /> : <>
     {groups.length === 0 && <p className="text-center text-muted font-bold py-8">Nothing matches. Try another word.</p>}
     {bookMode && (() => {
       const books = groups.flatMap((g) => g.list); const cur = books.find((b) => b.key === openTopic);
@@ -210,11 +212,13 @@ export function LibraryView({ items: all, code, diagrams = [], done: doneProp = 
 type CardMode = "mixed" | "images" | "text";
 const MODES: [CardMode, string][] = [["mixed", "Mixed"], ["images", "Only images"], ["text", "Only text"]];
 /** Cards tab: diagram cards and every flashcard of the module, grouped by lesson, filtered by mixed, with images or without. */
-function CardsTab({ groups, q }: { groups: DiagramGroup[]; q: string }) {
+function CardsTab({ groups, q, code }: { groups: DiagramGroup[]; q: string; code: string }) {
   const [mode, setMode] = useState<CardMode>("mixed");
   const [open, setOpen] = useState<string | null>(null);
   const [cache, setCache] = useState<Record<string, Card[]>>({});
   const [busy, setBusy] = useState(false);
+  const [recent, setRecent] = useState<string[]>([]);
+  useEffect(() => { try { setRecent(JSON.parse(localStorage.getItem(`xs-cards-recent:${code}`) ?? "[]")); } catch { /* ignore */ } }, [code]);
   const words = q.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
   const n = (g: DiagramGroup) => (mode === "text" ? 0 : g.cards.length) + (mode === "text" ? g.text ?? 0 : mode === "images" ? g.img ?? 0 : (g.img ?? 0) + (g.text ?? 0));
   const list = groups.filter((g) => n(g) > 0 && (!words.length || words.every((w) => g.lesson.toLowerCase().includes(w))));
@@ -222,25 +226,37 @@ function CardsTab({ groups, q }: { groups: DiagramGroup[]; q: string }) {
     const k = g.lessonId ?? g.lesson;
     if (open === k) { setOpen(null); return; }
     setOpen(k);
+    try { const rk = `xs-cards-recent:${code}`; const r: string[] = JSON.parse(localStorage.getItem(rk) ?? "[]"); localStorage.setItem(rk, JSON.stringify([k, ...r.filter((x) => x !== k)].slice(0, 6))); setRecent([k, ...recent.filter((x) => x !== k)].slice(0, 6)); } catch { /* ignore */ }
     if (g.lessonId && !cache[g.lessonId]) { setBusy(true); const c = await libraryFlashAction(g.lessonId); setCache((m) => ({ ...m, [g.lessonId!]: c as Card[] })); setBusy(false); }
   };
   return (<div className="space-y-3">
     <div className="seg" role="radiogroup" aria-label="Card type">{MODES.map(([k, l]) => <button key={k} type="button" role="radio" aria-checked={mode === k} className={mode === k ? "on" : ""} onClick={() => setMode(k)}>{l}</button>)}</div>
     {list.length === 0 && <p className="text-center text-muted font-bold py-8">No cards match. Try another word or card type.</p>}
-    {list.map((g, gi) => {
-      const k = g.lessonId ?? g.lesson; const isOpen = open === k; const tone = TONES[gi % TONES.length];
-      const fl = (g.lessonId ? cache[g.lessonId] : undefined)?.filter((c) => (mode === "images" ? !!c.image : mode === "text" ? !c.image : true));
-      return (<section key={k} className="space-y-2">
-        <button type="button" aria-expanded={isOpen} onClick={() => toggle(g)} className="w-full flex items-center gap-3 rounded-2xl border-2 border-line bg-paper p-3 text-left" style={{ borderLeft: `8px solid ${tone}` }}>
-          <span className="shrink-0 overflow-hidden rounded-xl bg-snow" style={{ width: 56, height: 56 }}>{g.thumb && /* eslint-disable-next-line @next/next/no-img-element */ <img src={g.thumb} alt="" width={56} height={56} loading="lazy" style={{ width: 56, height: 56, objectFit: "cover" }} />}</span>
-          <span className="flex-1 min-w-0"><span className="block font-black leading-tight">{g.lesson}</span><span className="block text-xs font-semibold text-muted">{n(g)} card{n(g) === 1 ? "" : "s"}</span></span>
-          <span aria-hidden className="set-chev" style={{ rotate: isOpen ? "135deg" : "45deg", transition: "rotate .2s" }} />
-        </button>
-        {isOpen && <div className="space-y-3">
+    {(() => {
+      const cur = list.find((g) => (g.lessonId ?? g.lesson) === open);
+      if (cur) {
+        const k = cur.lessonId ?? cur.lesson; const gi = list.indexOf(cur); const tone = TONES[gi % TONES.length];
+        const fl = (cur.lessonId ? cache[cur.lessonId] : undefined)?.filter((c) => (mode === "images" ? !!c.image : mode === "text" ? !c.image : true));
+        return (<section className="space-y-3">
+          <div className="flex items-center gap-2"><button type="button" aria-label="Back to all lessons" onClick={() => setOpen(null)} className="shrink-0 h-10 w-10 rounded-full border-2 border-line bg-paper grid place-items-center text-ink"><span aria-hidden className="set-chev" style={{ rotate: "135deg", marginLeft: 3 }} /></button><span className="min-w-0 flex-1"><span className="block font-black leading-tight text-lg">{cur.lesson}</span><span className="block text-xs font-semibold text-muted">{n(cur)} card{n(cur) === 1 ? "" : "s"}</span></span></div>
           {busy && !fl && <p className="text-center text-sm font-bold text-muted py-4">Loading cards</p>}
-          {(fl || !g.lessonId) && <MixDeck key={`m-${k}-${mode}`} diagrams={mode === "text" ? [] : g.cards} cards={fl ?? []} tone={tone} />}
-        </div>}
-      </section>);
-    })}
+          {(fl || !cur.lessonId) && <MixDeck key={`m-${k}-${mode}`} diagrams={mode === "text" ? [] : cur.cards} cards={fl ?? []} tone={tone} />}
+        </section>);
+      }
+      const keyOf = (g: DiagramGroup) => g.lessonId ?? g.lesson;
+      const cont = recent.map((r) => list.find((g) => keyOf(g) === r)).filter((g): g is DiagramGroup => !!g).slice(0, 4);
+      return (<>
+        {cont.length > 0 && !words.length && <section className="space-y-2" aria-label="Continue where you left off"><h2 className="text-base font-black">Continue</h2><div className="lib-cont">{cont.map((g) => (
+          <button key={keyOf(g)} type="button" onClick={() => toggle(g)} className="lib-card items-center lib-cont-item text-left">
+            <span className="shrink-0 overflow-hidden rounded-xl bg-snow" style={{ width: 56, height: 56 }}><span className="lib-mini">{g.thumb ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={g.thumb} alt="" loading="lazy" /> : <span className="lib-tile-ph" />}</span></span>
+            <span className="min-w-0 flex-1"><span className="block font-black leading-tight truncate">{g.lesson}</span><span className="block text-xs font-semibold text-muted">{n(g)} cards</span></span>
+          </button>))}</div></section>}
+        <ul className="lib-grid">{list.map((g, gi) => (
+          <li key={keyOf(g)}><button type="button" onClick={() => toggle(g)} className="lib-tile w-full text-left" style={{ borderTop: `5px solid ${TONES[gi % TONES.length]}` }}>
+            <span className="lib-tile-cov">{g.thumb ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={g.thumb} alt="" loading="lazy" /> : <span className="lib-tile-ph" />}<span className="lib-count">{n(g)}</span></span>
+            <span className="lib-tile-tx"><span className="block font-black lib-tile-name">{g.lesson}</span><span className="block text-xs font-semibold text-muted">{n(g)} card{n(g) === 1 ? "" : "s"}</span></span>
+          </button></li>))}</ul>
+      </>);
+    })()}
   </div>);
 }

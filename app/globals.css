@@ -757,7 +757,7 @@ html[data-theme="dark"] .node-pic.node-clin-locked, html[data-theme="black"] .no
 .fc-sec .fc-hint{position:static;margin-top:auto;padding-top:6px}
 .fc-sec .fc-face img{max-height:170px}
 /* library */
-.lib-sticky{position:sticky;top:56px;z-index:15;background:var(--color-paper);padding:8px 0;display:grid;gap:8px;transition:transform .12s ease-out}
+.lib-sticky{position:sticky;top:calc(56px + env(safe-area-inset-top, 0px));z-index:15;background:var(--color-paper);padding:8px 0;display:grid;gap:8px;transition:transform .12s ease-out}
 .lib-sticky.away{transform:translateY(-140%)}
 .lib-mod{flex:none;width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,#8E5CF0,#5B2FC0)}
 .lib-tabs{display:flex;gap:4px;padding:4px;width:100%;max-width:100%;box-sizing:border-box;border-radius:16px;background:var(--color-snow)}
@@ -1053,10 +1053,10 @@ html[data-theme="dark"] .bz-row.on, html[data-theme="black"] .bz-row.on { backgr
 .lib-tile-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.5em; line-height: 1.25; }
 .lib-ring { position: absolute; right: 8px; bottom: 8px; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--color-ok) calc(var(--p) * 1%), color-mix(in srgb, var(--color-ink) 18%, var(--color-paper)) 0); box-shadow: 0 1px 4px rgba(0,0,0,.25); }
 .lib-ring > span { width: 29px; height: 29px; border-radius: 50%; background: var(--color-paper); color: var(--color-ink); display: grid; place-items: center; font-size: 9px; font-weight: 900; font-variant-numeric: tabular-nums; }
-.lib-cont { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 6px; margin-inline: -16px; padding-inline: 16px; scrollbar-width: none; }
+.lib-cont { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; padding-bottom: 6px; margin-inline: -16px; padding-inline: 16px; scrollbar-width: none; }
 .lib-cont::-webkit-scrollbar { display: none; }
-.lib-cont-item { flex: 0 0 min(80%, 270px); scroll-snap-align: start; }
-.lib-chips { display: flex; gap: 8px; overflow-x: auto; margin-inline: -16px; padding-inline: 16px; scrollbar-width: none; }
+.lib-cont-item { flex: 0 0 min(82%, 280px); width: min(82%, 280px); min-width: 0; overflow: hidden; scroll-snap-align: start; }
+.lib-chips { display: flex; gap: 8px; overflow-x: auto; scroll-padding-inline: 16px; margin-inline: -16px; padding-inline: 16px; scrollbar-width: none; }
 .lib-chips::-webkit-scrollbar { display: none; }
 .lib-chip { flex: none; padding: 7px 14px; border-radius: 99px; border: 2px solid var(--color-line); background: var(--color-paper); color: var(--color-muted); font-size: 13px; font-weight: 800; white-space: nowrap; }
 .lib-chip[aria-pressed="true"] { border-color: var(--color-gold); background: color-mix(in srgb, var(--color-gold) 18%, transparent); color: var(--color-ink); }
@@ -1069,3 +1069,4 @@ html[data-theme="dark"] .bz-row.on, html[data-theme="black"] .bz-row.on { backgr
 .lib-tile-book { height: 150px; background: var(--color-snow); }
 .lib-tile-book .lib-thumb { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 0; }
 .lib-tile-book .lib-thumb img { object-position: top; }
+.lib-count { position: absolute; right: 8px; bottom: 8px; min-width: 34px; height: 26px; padding: 0 9px; border-radius: 99px; display: grid; place-items: center; background: var(--color-paper); color: var(--color-ink); border: 2px solid var(--color-line); font-size: 12px; font-weight: 900; font-variant-numeric: tabular-nums; }
