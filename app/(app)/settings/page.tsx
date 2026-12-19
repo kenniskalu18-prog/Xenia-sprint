@@ -67,7 +67,7 @@ export default async function Settings() {
         <h2 id="s-support" className="set-h">Support</h2>
         <div className="set-card"><TourButton /></div>
         <div className="set-card !p-0 overflow-hidden">
-          <Row href="/offline" icon="library" title="Offline practice" hint="Blitz, flashcards and notes with data off" />
+          <Row href="/offline" icon="library" title="Offline mode" hint="Blitz, flashcards and notes with data off" />
           <Row href="/help" icon="bulb" title="Help centre" hint="Answers about lessons, XP, hearts and badges" />
           <Row href="/privacy" icon="lock" title="Privacy policy" hint="What we store and who can see it" />
           <Row href="/terms" icon="book" title="Terms of use" hint="Rules for using Xenia Sprint" />
