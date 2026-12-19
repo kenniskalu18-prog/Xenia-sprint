@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/session";
 import { Stat } from "@/components/ui";
-import { hrs } from "@/components/ActivityList";
+import { hrs } from "@/lib/hrs";
 
 export const dynamic = "force-dynamic";
 type Base = { id: string; name: string | null; email: string | null; status: string; joined: string; last_sign_in: string | null; last_active: string | null; xp: number; lessons_done: number; sections_done: number; answers_total: number; accuracy: number | null; active_days_30: number; violations: number; courses: string[]; current: { lesson: string; module: string; at: string } | null };

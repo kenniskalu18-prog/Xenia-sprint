@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 
 export type ARow = { id: string; name: string | null; email: string | null; status: string; last_active: string | null; xp: number; d1: number; d7: number; d30: number };
-export const hrs = (m: number) => m < 60 ? `${m}m` : `${(m / 60).toFixed(1)}h`;
+import { hrs } from "@/lib/hrs";
 function ago(t: string | null) {
   if (!t) return "never";
   const s = (Date.now() - new Date(t).getTime()) / 1000;

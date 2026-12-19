@@ -1224,12 +1224,12 @@ html[data-noanim="1"] .mx { animation: none !important; }
 .prof-h { font-size: .8rem; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: var(--color-muted); }
 
 /* Admin console navigation */
-.admin-tabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 2px solid var(--color-line); scrollbar-width: none; }
+.admin-tabs { display: flex; gap: 4px; overflow-x: auto; overflow-y: hidden; touch-action: pan-x; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; border-bottom: 2px solid var(--color-line); scrollbar-width: none; }
 .admin-tabs::-webkit-scrollbar { display: none; }
 .admin-tabs a { position: relative; white-space: nowrap; padding: 10px 14px; font-weight: 900; font-size: .9rem; color: var(--color-muted); }
 .admin-tabs a.on { color: var(--color-ink); }
 .admin-tabs a.on::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: -2px; height: 3px; border-radius: 3px; background: var(--color-info); }
-.admin-sub { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.admin-sub { display: flex; gap: 8px; overflow-x: auto; overflow-y: hidden; touch-action: pan-x; overscroll-behavior: contain; scrollbar-width: none; }
 .admin-sub a { white-space: nowrap; padding: 6px 14px; border-radius: 999px; font-weight: 800; font-size: .85rem; color: var(--color-muted); background: var(--color-snow); }
 .admin-sub a.on { background: var(--color-info); color: #fff; }
 .admin-exit { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px 8px 8px; border-radius: 999px; border: 2px solid var(--color-line); font-weight: 900; font-size: .85rem; color: var(--color-ink); white-space: nowrap; }
@@ -1330,3 +1330,5 @@ html[data-theme="black"] .atlas-box iframe { background: #0A0A0A; }
 @keyframes bonuspulse { 0%, 100% { transform: scale(.9); opacity: .7; } 50% { transform: scale(1.15); opacity: 1; } }
 .snowfall i.st { display: none; border-radius: 0; background: #fff; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); animation-name: snowdrop, snowspin; animation-duration: var(--d), 5s; animation-timing-function: linear, linear; animation-iteration-count: infinite, infinite; animation-delay: var(--w), 0s; }
 @keyframes snowspin { to { rotate: 360deg; } }
+.lib-practice { background: linear-gradient(135deg, #F8D748 0%, #FF9A3C 100%) !important; color: #4A2A00 !important; box-shadow: 0 3px 0 #C77418 !important; border: 0; }
+.lib-practice:active { box-shadow: 0 1px 0 #C77418 !important; }

@@ -1,6 +1,7 @@
 import { requireUser } from "@/lib/session";
 import { Stat } from "@/components/ui";
-import { ActivityList, hrs, type ARow } from "@/components/ActivityList";
+import { ActivityList, type ARow } from "@/components/ActivityList";
+import { hrs } from "@/lib/hrs";
 
 export const metadata = { title: "Learner activity" };
 export const dynamic = "force-dynamic";

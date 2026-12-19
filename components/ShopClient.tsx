@@ -7,14 +7,17 @@ import { Gem, Gold } from "@/components/Currency";
 import { Icon, type IconName } from "@/components/Icons";
 import { Avatar } from "@/components/Avatar";
 
-type W = { gems: number; gold: number; bonus: number; boost_until: string | null; freezes: number; frames: string[]; frame: string };
+type W = { early?: string; owl?: string; timer_until?: string | null; gems: number; gold: number; bonus: number; boost_until: string | null; freezes: number; frames: string[]; frame: string };
 const FRAMES = [{ id: "gold", name: "Gold" }, { id: "aurora", name: "Aurora" }, { id: "flame", name: "Flame" }, { id: "ocean", name: "Ocean" }];
-const ITEMS: { id: "hearts" | "match_round" | "xp_boost" | "streak_freeze"; icon: IconName; tone: string; title: string; body: string; cost: number }[] = [
+const ITEMS: { id: string; icon: IconName; tone: string; title: string; body: string; cost: number }[] = [
   { id: "hearts", icon: "heart", tone: "--color-bad", title: "Refill hearts", body: "Back to 5 hearts at once.", cost: 10 },
-  { id: "xp_boost", icon: "bolt", tone: "--color-gold", title: "Double XP", body: "Every lesson and quiz pays double XP for 30 minutes.", cost: 20 },
-  { id: "streak_freeze", icon: "fire", tone: "--color-info", title: "Streak freeze", body: "Covers one missed day so your streak survives. Used automatically. You can hold 2.", cost: 15 },
-  { id: "match_round", icon: "target", tone: "--color-info", title: "Extra Match Madness round", body: "One more round today, beyond the 3 free ones. You still pay the 15 coins to play it.", cost: 5 },
+  { id: "xp_boost", icon: "bolt", tone: "--color-gold", title: "Double XP", body: "Double XP on everything for 30 minutes.", cost: 20 },
+  { id: "timer_boost", icon: "target", tone: "--color-info", title: "Timer boost", body: "Extra seconds on every timed question for 30 minutes.", cost: 50 },
+  { id: "streak_freeze", icon: "fire", tone: "--color-info", title: "Streak freeze", body: "Saves your streak if you miss a day. Hold up to 2.", cost: 15 },
+  { id: "match_round", icon: "target", tone: "--color-info", title: "Extra Match Madness round", body: "One more round today.", cost: 5 },
 ];
+const COINS = [{ id: "coins_s", coins: 30, cost: 10 }, { id: "coins_m", coins: 80, cost: 25 }, { id: "coins_l", coins: 220, cost: 60 }];
+const PACKS = [{ n: 1200, price: "2,050" }, { n: 3000, price: "4,110" }, { n: 6500, price: "8,220" }];
 
 export function ShopClient() {
   const sb = supabaseBrowser(); const router = useRouter();
@@ -35,12 +38,13 @@ export function ShopClient() {
     setBusy(""); setMsg(d?.ok ? (id ? "Frame on" : "Frame off") : d?.why === "poor" ? "Not enough diamonds yet" : "Could not do that");
     window.dispatchEvent(new Event("xs-wallet")); await pull(); router.refresh();
   };
+  const claim = async (kind: string) => { setBusy(kind); const { data } = await sb.rpc("claim_chest", { p_kind: kind }); const d = data as { ok: boolean } | null; setBusy(""); setMsg(d?.ok ? "Chest opened: +25 coins and +5 diamonds" : "Not ready yet"); window.dispatchEvent(new Event("xs-wallet")); pull(); };
   const boostMin = w?.boost_until ? Math.max(0, Math.ceil((new Date(w.boost_until).getTime() - Date.now()) / 60000)) : 0;
   return (<div className="max-w-xl mx-auto space-y-5">
     <div className="flex items-center justify-between"><Link href="/learn" aria-label="Close" className="grid size-10 place-items-center rounded-full text-muted"><Icon name="close" size={26} /></Link>
       <div className="flex items-center gap-4 font-black"><span className="inline-flex items-center gap-1.5"><Gem size={24} />{w?.gems ?? 0}</span><span className="inline-flex items-center gap-1.5"><Gold size={24} />{w?.gold ?? 0}</span></div></div>
     <h1 className="text-3xl">Shop</h1>
-    <p className="font-semibold text-muted">Spend diamonds on things that help you study. Coins come from the treasure chests on your map.</p>
+    <p className="font-semibold text-muted">Spend diamonds on things that help you study.</p>
     {boostMin > 0 && <p className="rounded-2xl px-4 py-3 font-black" style={{ background: "color-mix(in srgb, var(--color-gold) 18%, var(--color-paper))" }}>Double XP is on. {boostMin} min left.</p>}
     {(w?.freezes ?? 0) > 0 && <p className="text-sm font-black text-muted">You hold {w?.freezes} streak {w?.freezes === 1 ? "freeze" : "freezes"}.</p>}
     {(w?.bonus ?? 0) > 0 && <p className="text-sm font-black text-muted">You have {w?.bonus} extra Match Madness {w?.bonus === 1 ? "round" : "rounds"} saved.</p>}
@@ -51,8 +55,25 @@ export function ShopClient() {
         <button type="button" disabled={!!busy || (w?.gems ?? 0) < it.cost} onClick={() => buy(it.id)} aria-label={`Buy ${it.title} for ${it.cost} diamonds`}
           className="shrink-0 rounded-2xl px-4 min-h-12 font-black text-white inline-flex items-center gap-1.5 disabled:opacity-45 active:translate-y-[3px] transition-transform" style={{ background: "var(--color-info)", boxShadow: "0 4px 0 color-mix(in srgb, var(--color-info) 70%, black)" }}><Gem size={20} />{it.cost}</button>
       </li>))}</ul>
+    <h2 className="text-xl pt-2">Coins</h2>
+    <ul className="grid grid-cols-3 gap-3">{COINS.map((c) => (<li key={c.id} className="grid justify-items-center gap-2 rounded-3xl border-2 border-b-4 border-line p-3">
+      <Gold size={40} /><span className="font-black">{c.coins}</span>
+      <button type="button" disabled={!!busy || (w?.gems ?? 0) < c.cost} onClick={() => buy(c.id)} aria-label={`Buy ${c.coins} coins for ${c.cost} diamonds`} className="w-full rounded-2xl min-h-11 font-black text-white inline-flex items-center justify-center gap-1.5 disabled:opacity-45 active:translate-y-[3px] transition-transform" style={{ background: "var(--color-info)", boxShadow: "0 4px 0 color-mix(in srgb, var(--color-info) 70%, black)" }}><Gem size={16} />{c.cost}</button></li>))}</ul>
+    <h2 className="text-xl pt-2">Special offers</h2>
+    <ul className="space-y-3">
+      {([["early", "Early bird chest", "Finish a lesson between 6:00 am and noon."], ["owl", "Night owl chest", "Finish a lesson between 6:00 pm and midnight."]] as const).map(([k, t, b]) => { const st = (w?.[k] as string | undefined) ?? "locked"; return (
+        <li key={k} className="flex items-center gap-3 rounded-3xl border-2 border-b-4 border-line p-4">
+          <span className="grid size-14 place-items-center rounded-2xl shrink-0" style={{ background: "color-mix(in srgb, var(--color-gold) 16%, var(--color-paper))", color: "var(--color-gold)" }}><Icon name="trophy" size={30} /></span>
+          <span className="min-w-0 flex-1"><span className="block font-black">{t}</span><span className="block text-sm font-semibold text-muted">{b}</span></span>
+          <button type="button" disabled={st !== "ready" || !!busy} onClick={() => claim(k)} className="shrink-0 rounded-2xl px-4 min-h-12 font-black text-white disabled:opacity-45 active:translate-y-[3px] transition-transform" style={{ background: st === "ready" ? "var(--color-ok)" : "var(--color-muted)", boxShadow: "0 4px 0 color-mix(in srgb, " + (st === "ready" ? "var(--color-ok)" : "var(--color-muted)") + " 70%, black)" }}>{st === "claimed" ? "Opened" : st === "ready" ? "Open" : "Locked"}</button></li>); })}
+      <li className="flex items-center gap-3 rounded-3xl border-2 border-b-4 border-line p-4"><span className="grid size-14 place-items-center rounded-2xl shrink-0" style={{ background: "color-mix(in srgb, var(--color-info) 16%, var(--color-paper))", color: "var(--color-info)" }}><Icon name="learn" size={30} /></span>
+        <span className="min-w-0 flex-1"><span className="block font-black">Add to home screen</span><span className="block text-sm font-semibold text-muted">Open the share menu in your browser and choose Add to Home Screen.</span></span></li></ul>
+    <h2 className="text-xl pt-2">Diamonds</h2>
+    <ul className="space-y-3">{PACKS.map((k) => (<li key={k.n} className="flex items-center gap-3 rounded-3xl border-2 border-b-4 border-line p-4"><Gem size={44} /><span className="flex-1 text-xl font-black">{k.n}</span>
+      <span className="rounded-2xl px-4 min-h-12 grid place-items-center font-black text-muted" style={{ background: "var(--color-snow)" }}>₦{k.price}</span></li>))}
+      <li className="text-center text-sm font-bold text-muted">Buying diamonds opens soon.</li></ul>
     <h2 className="text-xl pt-2">Profile frames</h2>
-    <p className="text-sm font-semibold text-muted -mt-3">25 diamonds each. Buy once, then wear or take it off for free.</p>
+    <p className="text-sm font-semibold text-muted -mt-3">25 diamonds each. Yours to keep.</p>
     <ul className="grid grid-cols-2 gap-3">{FRAMES.map((f) => { const own = !!w?.frames?.includes(f.id); const on = w?.frame === f.id; return (
       <li key={f.id} className="grid justify-items-center gap-2 rounded-3xl border-2 border-b-4 border-line p-4">
         <Avatar avatar={`bee-neura|${f.id}`} name="X" size={84} /><span className="font-black">{f.name}</span>

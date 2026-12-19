@@ -95,7 +95,9 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
   const cur = queue.length ? pool[queue[0]] : undefined;
   const [squeeze, setSqueeze] = useState(0); /* each Keep learning tap takes 3s off the next question, until a question is answered */
   const exitRef = useRef(false);
-  const limit = Math.max(5, (cur?.time_limit ?? 15) - 3 * squeeze);
+  const [extra, setExtra] = useState(0);   // Timer boost from the shop: more seconds on every question while it lasts
+  useEffect(() => { supabaseBrowser().rpc("my_wallet").then((r) => { const t = (r.data as { timer_until?: string | null } | null)?.timer_until; if (t && new Date(t).getTime() > Date.now()) setExtra(10); }); }, []);
+  const limit = Math.max(5, (cur?.time_limit ?? 15) + extra - 3 * squeeze);
   useEffect(() => { if (fb) setSqueeze(0); }, [fb]);
   useEffect(() => { if (cur) setVal(isX(cur) ? xInit(cur) : null); }, [cur?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const total = state?.total ?? 0;
