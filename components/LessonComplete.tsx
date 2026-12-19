@@ -54,19 +54,31 @@ export function LessonComplete({ title, pose, xp, accuracy, seconds, course, onC
 }
 
 const DAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
-/** One-a-day screen after the first lesson of the day: the streak number and the week, with the mascot. */
+/** One-a-day screen after the first lesson of the day: the streak number, then today's tick flips into its weekday. Share, or see you tomorrow. */
 export function DayStreakScreen({ streak, onDone }: { streak: number; onDone: () => void }) {
-  const today = new Date().getDay(); const filled = Math.min(Math.max(streak, 1), 7);
-  const [on, setOn] = useState(0);
-  useEffect(() => { sfx.badge(); const ts = Array.from({ length: filled }, (_, i) => setTimeout(() => { setOn(i + 1); sfx.pop(); }, 500 + i * 220)); return () => ts.forEach(clearTimeout); }, [filled]);
+  const today = new Date().getDay(); const names = ["S", "M", "T", "W", "T", "F", "S"];
+  const [flipped, setFlipped] = useState(false);
+  useEffect(() => { sfx.badge(); const t = setTimeout(() => { setFlipped(true); sfx.pop(); }, 1100); return () => clearTimeout(t); }, []);
+  const past = (i: number) => i < today && today - i <= Math.max(streak, 1) - 1;
+  const share = async () => {
+    const text = `${streak} day streak on Xenia Sprint. Join me.`;
+    try { if (navigator.share) { await navigator.share({ title: "Xenia Sprint", text, url: window.location.origin }); return; } } catch { /* cancelled */ }
+    try { await navigator.clipboard.writeText(`${text} ${window.location.origin}`); } catch { /* ignore */ }
+  };
   return createPortal(<div className="fixed inset-0 z-[86] bg-paper flex flex-col" role="status" aria-live="polite">
-    <div className="flex-1 flex flex-col items-center justify-center gap-5 px-5">
-      <div className="rounded-2xl border-2 border-line px-4 py-3 font-black text-center max-w-xs">{streak <= 1 ? "A streak is born! Study every day to help it grow." : `${streak} days in a row. Keep it up.`}</div>
+    <div className="flex-1 flex flex-col items-center justify-center gap-6 px-5">
       <div className="flex items-end gap-2"><span className="text-orange-500 mascot-bob"><Icon name="fire" size={120} /></span><Bee pose="study" size={110} /></div>
       <div className="text-center"><div className="text-8xl font-black leading-none text-orange-500">{streak}</div><div className="text-2xl font-black text-orange-500">day streak</div></div>
-      <div className="grid grid-cols-7 gap-2 w-full max-w-sm">{Array.from({ length: 7 }, (_, i) => { const d = (today + i) % 7; return (<div key={i} className="grid justify-items-center gap-1"><span className={`text-xs font-black ${i === 0 ? "text-orange-500" : "text-muted"}`}>{DAYS[d]}</span>
-        <span className={`grid place-items-center size-9 rounded-full ${i < on ? "bg-orange-500 text-white tile-pop" : "bg-snow border-2 border-line"}`}>{i < on && <Icon name="check" size={18} />}</span></div>); })}</div>
+      <div className="w-full max-w-sm rounded-3xl border-2 border-line p-4">
+        <div className="grid grid-cols-7 gap-2">{names.map((n, i) => { const isToday = i === today; const on = past(i) || (isToday && flipped);
+          return (<div key={i} className="grid justify-items-center gap-1.5"><span className={`text-xs font-black ${isToday ? "text-orange-500" : "text-muted"}`}>{n}</span>
+            <span className={`grid place-items-center size-9 rounded-full ${on ? "bg-orange-500 text-white" : "bg-snow border-2 border-line"} ${isToday && flipped ? "tile-flip" : ""}`}>{on && <Icon name="check" size={18} />}</span></div>); })}</div>
+        <p className="mt-3 text-center font-bold text-muted">{streak <= 1 ? "A streak is born! Study every day to help it grow." : `${streak} days in a row. Keep it up.`}</p>
+      </div>
     </div>
-    <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))] max-w-2xl w-full mx-auto"><button type="button" className="btn btn-theme w-full !min-h-14 !text-base" onClick={onDone} aria-label="Same time tomorrow">SAME TIME TOMORROW?</button></div>
+    <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))] max-w-2xl w-full mx-auto space-y-2">
+      <button type="button" className="btn btn-theme w-full !min-h-14 !text-base" onClick={share} aria-label="Share your streak">SHARE</button>
+      <button type="button" className="w-full min-h-12 font-black text-muted" onClick={onDone} aria-label="See you tomorrow">SEE YOU TOMORROW</button>
+    </div>
   </div>, document.body);
 }
