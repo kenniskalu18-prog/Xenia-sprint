@@ -87,26 +87,12 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
 
           {activeMod && (<>
             <section aria-label={activeMod.title} className="learn-bleed">
-              {(() => {
-                const mdone = activeMod.lessons.filter((l) => doneIds.has(l.id)).length, mtot = activeMod.lessons.length;
-                const pics = activeMod.lessons.filter((l) => l.thumb).slice(0, 3).map((l) => `/media/${l.thumb}`);
-                if (!pics.length) pics.push(moduleCover(activeMod.code, course.slug));
-                return (
-                  <header className="mod-hero">
-                    <div className="mod-hero-text">
-                      <h2 className="mod-hero-title">{activeMod.title}</h2>
-                      <div className="mod-hero-prog" role="progressbar" aria-label="Module progress" aria-valuenow={mdone} aria-valuemin={0} aria-valuemax={mtot}><span style={{ width: `${mtot ? (mdone / mtot) * 100 : 0}%` }} /></div>
-                      <div className="mod-hero-count">{mdone} of {mtot} lessons</div>
-                    </div>
-                    <Fabs code={activeMod.code} />
-                  </header>);
-              })()}
               
               <div className="track">
                 {(() => {
                   const ls = activeMod.lessons; const { secOf, starts } = sectionsOf(ls.map((x) => x.title));
                   const secs = starts.map((st, k) => { const first = ls.slice(st).find((x) => !x.title.startsWith("Clinical Level")) ?? ls[st]; const c = PALETTE[k % PALETTE.length]; return { id: `sec-${k}`, label: `Unit ${k + 1}`, title: first.title, ...c, top: ls.slice(0, st).length * ROW + k * GAP }; });
-                  return <UnitBanner secs={secs} />;
+                  return <UnitBanner secs={secs} right={<Fabs code={activeMod.code} />} />;
                 })()}
                 <div id="track-inner" className="track-inner" style={{ height: activeMod.lessons.length * ROW + 30 + (sectionsOf(activeMod.lessons.map((x) => x.title)).starts.length) * GAP }}>
                   {(() => {

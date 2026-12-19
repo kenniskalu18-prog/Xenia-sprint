@@ -83,7 +83,7 @@ export function PartQuiz({ qs, count, title = "Quiz", timed = true, limit = 20, 
       <div className="max-w-2xl mx-auto flex items-center gap-3 px-4 h-14">
         <Link href={leave} aria-label="Leave quiz" className="grid place-items-center size-10 -ml-2 rounded-full text-muted hover:text-ink"><Icon name="close" size={26} /></Link>
         <div role="progressbar" aria-label="Quiz progress" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} className="flex-1 h-4 rounded-full bg-line overflow-hidden">
-          <div className="h-full rounded-full bar-theme transition-all duration-300 relative" style={{ width: `${pct}%` }}><span className="absolute inset-x-2 top-1 h-1 rounded-full bg-white/40" /></div></div>
+          <div className="h-full rounded-full bar-theme transition-all duration-300 relative" style={{ width: `${pct}%` }}><span className="absolute inset-x-2 top-1 h-1 rounded-full" style={{ background: "rgba(255,255,255,.35)" }} /></div></div>
         <span className="text-xs font-black uppercase tracking-widest text-muted tabular-nums min-w-[3.2rem] text-right">{Math.min(i + 1, set.length)}/{set.length}</span>
       </div>
       {timedE && !done && (<div className="max-w-2xl mx-auto flex items-center gap-3 px-4 pb-3 h-8" role="timer" aria-label={fb ? "Answered" : `${left} seconds left`}>
@@ -132,7 +132,7 @@ export function PartQuiz({ qs, count, title = "Quiz", timed = true, limit = 20, 
           <div className="min-w-0"><div className="text-xl font-black">{fb.correct ? "Correct!" : timedOut ? "Time is up" : "Not quite"}</div>
             {!fb.correct && <div className="text-sm font-black">Right answer: {x ? xAnswerText(q, fb.key) : <AnsText t={q.options.find((o) => o.id === fb.correct_option_id)?.text} />}</div>}
             {fb.explanation && !fb.correct && <p className="text-sm font-bold mt-1 leading-snug">{fb.explanation}</p>}</div><span className="ml-auto"><ShareQuestion stem={q.stem} answer={(x ? xAnswerText(q, fb.key) : (q.options.find((o) => o.id === fb.correct_option_id)?.text ?? ""))} /></span></div>
-        {fb.correct && fb.explanation && <ExplainAnswer stem={q.stem} answer={(x ? xAnswerText(q, fb.key) : (q.options.find((o) => o.id === fb.correct_option_id)?.text ?? ""))} explanation={fb.explanation} onContinue={next} />}
+        {fb.correct && fb.explanation && <ExplainAnswer stem={q.stem} answer={(x ? xAnswerText(q, fb.key) : (q.options.find((o) => o.id === fb.correct_option_id)?.text ?? ""))} explanation={fb.explanation} image={(q as { image?: string | null }).image} onContinue={next} />}
         <button type="button" className={`btn w-full !min-h-14 !text-base ${fb.correct ? "btn-ok" : "btn-bad"}`} onClick={next}>{i + 1 < set.length ? "Continue" : "Finish"}</button>
       </div></div>)
       : foot(<button type="button" className="btn btn-theme flex-1 !min-h-14 !text-base" disabled={!ready || busy} onClick={check}>{busy ? "Checking" : "Check"}</button>)}

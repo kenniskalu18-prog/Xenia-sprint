@@ -203,7 +203,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
       <div className="max-w-2xl mx-auto flex items-center gap-4 px-4 h-16">
         <Link href={backHref} aria-label="Leave lesson" className="text-[#afafaf] hover:text-ink"><Icon name="close" size={28} /></Link>
         <div role="progressbar" aria-label="Lesson progress" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} className="flex-1 h-4 rounded-full bg-line overflow-hidden">
-          <div className="h-full rounded-full bar-theme transition-all duration-300 relative" style={{ width: `${progress}%` }}><span className="absolute inset-x-2 top-1 h-1 rounded-full bg-white/40" /></div></div>
+          <div className="h-full rounded-full bar-theme transition-all duration-300 relative" style={{ width: `${progress}%` }}><span className="absolute inset-x-2 top-1 h-1 rounded-full" style={{ background: "rgba(255,255,255,.35)" }} /></div></div>
         {lessonNo && lessonTotal ? <span className="lesson-no" aria-label={`Lesson ${lessonNo} of ${lessonTotal}`}>Lesson {lessonNo}<span className="of"> of {lessonTotal}</span></span> : null}
         <span className={`hearts-pill text-lg ${hit ? "shake" : ""}`} aria-label={`${hl} hearts left`}><Icon name="heart" size={28} />{hl}</span>
       </div>
@@ -301,7 +301,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
                 {fb.explanation && !fb.correct && <p className="text-sm font-bold mt-1 leading-snug">{fb.explanation}</p>}</div>
               <span className="ml-auto flex items-center"><ShareQuestion stem={q.stem} answer={(x ? xAnswerText(q, fb.key) : (q.options.find((o) => o.id === fb.correct_option_id)?.text ?? ""))} /><FlagButton questionId={q.id} /></span>
             </div>
-            {fb.correct && fb.explanation && <ExplainAnswer stem={q.stem} answer={(x ? xAnswerText(q, fb.key) : (q.options.find((o) => o.id === fb.correct_option_id)?.text ?? ""))} explanation={fb.explanation} onContinue={next} />}
+            {fb.correct && fb.explanation && <ExplainAnswer stem={q.stem} answer={(x ? xAnswerText(q, fb.key) : (q.options.find((o) => o.id === fb.correct_option_id)?.text ?? ""))} explanation={fb.explanation} image={q.image} onContinue={next} />}
             <button className={`btn w-full !min-h-14 !text-base ${fb.correct ? "btn-ok" : "btn-bad"}`} disabled={pending} onClick={next}>{pending ? "Finishing…" : !fb.correct && hl <= 0 ? "Continue" : queue.length > 1 || !fb.correct ? "Continue" : "Finish"}</button>
           </div>
         </div>)

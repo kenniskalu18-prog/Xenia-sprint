@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 type Sec = { id: string; label: string; title: string; t: string; d: string; top: number };
 
 /** Sticky banner naming the unit you are scrolling through, in that unit's colour. */
-export function UnitBanner({ secs }: { secs: Sec[] }) {
+export function UnitBanner({ secs, right }: { secs: Sec[]; right?: React.ReactNode }) {
   const [cur, setCur] = useState(0);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -17,8 +17,9 @@ export function UnitBanner({ secs }: { secs: Sec[] }) {
     return () => { window.removeEventListener("scroll", on); window.removeEventListener("resize", on); };
   }, [secs]);
   const s = secs[cur]; if (!s) return null;
-  return (<div ref={ref} className="unit-banner" style={{ background: s.t, boxShadow: `0 5px 0 ${s.d}` }}>
+  return (<div ref={ref} className="unit-banner" style={{ background: s.t }}>
     <div className="unit-banner-t"><span className="unit-banner-k">{s.label}</span><span className="unit-banner-n">{s.title}</span></div>
+    {right}
   </div>);
 }
 

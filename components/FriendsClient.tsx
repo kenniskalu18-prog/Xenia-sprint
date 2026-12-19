@@ -1,4 +1,5 @@
 "use client";
+import { Bee } from "@/components/Bee";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/Avatar";
@@ -45,7 +46,11 @@ export function FriendsClient({ me, suggestions, feed, following, followers }: {
           <FollowButton id={p.id} initial={!!p.i_follow} small /></li>)}</ul></section>}
       <div className="flex gap-2" role="tablist">{(["feed", "following", "followers"] as const).map((k) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`px-4 py-2 rounded-full border-2 font-black text-sm capitalize ${tab === k ? "border-gold bg-gold-soft text-gold-deep" : "border-line text-muted"}`}>{k}{k === "following" ? ` ${following.length}` : k === "followers" ? ` ${followers.length}` : ""}</button>)}</div>
       {tab === "feed" && <ul className="space-y-2">{feed.map((f, i) => <li key={i} className="card flex items-center gap-3"><Avatar avatar={f.avatar} name={f.name} size={40} /><div className="min-w-0 flex-1"><div className="font-black truncate">{f.name}</div><div className="text-sm font-semibold text-muted">{f.text}</div></div><span className="text-xs font-black text-muted">{ago(f.at)}</span></li>)}
-        {!feed.length && <p className="text-sm font-bold text-muted">Follow classmates to see what they finish here.</p>}</ul>}
+</ul>}
+      {tab === "feed" && !feed.length && <div className="text-center space-y-3 py-6"><Bee pose="welcome" size={150} />
+        <h3 className="text-xl">Your feed is quiet</h3>
+        <p className="text-sm font-semibold text-muted max-w-xs mx-auto">When people you follow finish lessons, keep streaks or win badges, it shows up here. Follow a few classmates to get it going.</p>
+        <div className="flex justify-center gap-2"><button type="button" className="btn btn-gold" onClick={() => setTab("following")}>See who you follow</button></div></div>}
       {tab === "following" && <ul className="divide-y divide-line">{following.map((p) => <Row key={p.id} p={p} />)}{!following.length && <p className="text-sm font-bold text-muted py-2">You are not following anyone yet.</p>}</ul>}
       {tab === "followers" && <ul className="divide-y divide-line">{followers.map((p) => <Row key={p.id} p={p} />)}{!followers.length && <p className="text-sm font-bold text-muted py-2">No followers yet. Share your link.</p>}</ul>}
     </>}
