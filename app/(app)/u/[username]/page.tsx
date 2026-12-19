@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { requireUser } from "@/lib/session";
-import { AvatarFill } from "@/components/Avatar";
+import { Avatar } from "@/components/Avatar";
 import { FollowButton } from "@/components/FollowButton";
 import { Icon } from "@/components/Icons";
 import { BadgeArt } from "@/components/BadgeArt";
@@ -32,7 +32,7 @@ export default async function Person({ params }: { params: Promise<{ username: s
   if (c.me) redirect("/profile");
   const first = c.name.split(" ")[0];
   const header = (<>
-    <div className="-mx-4 -mt-4 h-[300px] overflow-hidden relative bg-snow"><AvatarFill avatar={c.avatar} name={c.name} /></div>
+    <div className="grid place-items-center pt-4 pb-2"><Avatar avatar={c.avatar} name={c.name} size={180} plain /></div>
   </>);
   if (c.locked) return (<div className="max-w-xl mx-auto">
     {header}

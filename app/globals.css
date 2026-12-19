@@ -1313,3 +1313,8 @@ html[data-theme="black"] .atlas-box { background: linear-gradient(160deg, #0F122
 .course-btn .cb-pct { font-size: 15px; font-weight: 900; letter-spacing: 0; font-variant-numeric: tabular-nums; }
 .lib-cont-item { background: var(--color-paper) !important; }
 .lib-cont-item .lib-modimg { background: var(--color-snow); border-radius: 14px; padding: 4px; box-sizing: border-box; object-fit: contain !important; }
+
+/* atlas: the viewer draws its own white backdrop, so dark themes invert it to a dark one */
+html[data-theme="dark"] .atlas-box iframe, html[data-theme="black"] .atlas-box iframe { filter: invert(.93) hue-rotate(180deg); }
+html[data-theme="dark"] .atlas-box iframe { background: #1B2142; }
+html[data-theme="black"] .atlas-box iframe { background: #0A0A0A; }

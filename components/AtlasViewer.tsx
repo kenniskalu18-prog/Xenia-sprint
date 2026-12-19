@@ -108,10 +108,6 @@ export function AtlasViewer({ parts }: { parts: PartInfo[] }) {
       {on && state === "noapi" && <div className="atlas-hint">The 3D viewer could not start. Check your connection.</div>}
       {on && state === "ready" && !sel && <div className="atlas-hint">Drag to rotate · pinch to zoom · tap a part</div>}
       {hiddenN > 0 && <button type="button" className="atlas-reset" onClick={showAll}>Show all ({hiddenN})</button>}
-      {state === "ready" && structs.length > 0 && <button type="button" className="atlas-list-btn" onClick={() => setOpenList((v) => !v)}>{openList ? "Close" : `Labels (${structs.length})`}</button>}
-      {openList && <div className="atlas-list" role="dialog" aria-label="Labelled structures">
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search structures" className="input !min-h-10" aria-label="Search structures" />
-        <ol>{shown.map((x, i) => <li key={x.key}><button type="button" onClick={() => focusOn(x)}><b>{i + 1}</b><span>{x.name}</span></button></li>)}{!shown.length && <li className="atlas-none">No match</li>}</ol></div>}
       {sel && <div className="atlas-sheet">
         <div className="nm"><small>Selected</small>{pretty(sel.name)}</div>
         <div className="atlas-actions">
