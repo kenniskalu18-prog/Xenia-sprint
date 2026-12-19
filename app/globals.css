@@ -1090,3 +1090,16 @@ html[data-theme="dark"] .bz-row.on, html[data-theme="black"] .bz-row.on { backgr
 /* Nothing in the app can be selected, copied or dragged out. Only typing fields keep selection. */
 html, body, body * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 input, textarea, [contenteditable="true"], [contenteditable="true"] * { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+
+/* Map sections: plain background, coloured units, sticky unit banner, jump button. */
+.learn-bleed .track, html[data-theme="dark"] .learn-bleed .track, html[data-theme="black"] .learn-bleed .track { background: var(--page-bg) !important; }
+.learn-bleed .track::before { display: none; }
+.sec-div { position: absolute; left: 0; width: 320px; height: 24px; display: flex; align-items: center; gap: 10px; font-weight: 900; font-size: 14px; }
+.sec-line { flex: 1; height: 3px; border-radius: 3px; opacity: .55; }
+.sec-name { max-width: 190px; text-align: center; line-height: 1.15; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.unit-banner { position: sticky; top: calc(56px + env(safe-area-inset-top, 0px)); z-index: 12; margin: 0 16px 8px; padding: 12px 16px; border-radius: 16px; color: #fff; transition: background .2s; }
+.unit-banner-t { display: grid; gap: 2px; min-width: 0; }
+.unit-banner-k { font-size: 12px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; opacity: .85; }
+.unit-banner-n { font-size: 17px; font-weight: 900; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jump-now { position: fixed; right: 16px; bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); z-index: 25; width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; background: var(--color-paper); color: #6A3DE0; border: 2px solid var(--color-line); box-shadow: 0 4px 0 var(--color-line); }
+.jump-now:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--color-line); }

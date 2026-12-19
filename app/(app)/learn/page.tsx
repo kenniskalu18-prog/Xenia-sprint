@@ -8,6 +8,7 @@ import { Bee } from "@/components/Bee";
 import { Icon } from "@/components/Icons";
 import { ChestButton } from "@/components/ChestButton";
 import { ScrollToNode } from "@/components/ScrollToNode";
+import { UnitBanner, JumpToNow } from "@/components/UnitBanner";
 import { Avatar } from "@/components/Avatar";
 import { ProgressBar, Notice } from "@/components/ui";
 import { themeFor } from "@/lib/theme";
@@ -18,12 +19,23 @@ export const metadata = { title: "Learn" };
 const OFFSETS = [0, 62, 92, 62, 0, -62, -92, -62];
 const ROW = 150;
 const NODE_ICONS = ["book", "flask", "heart", "bulb", "target", "flag"] as const;
-function trackPath(offs: number[], upto: number) {
-  const pts = offs.map((o, i) => [160 + o, 46 + i * ROW]);
-  let d = `M ${pts[0][0]} ${pts[0][1]}`;
-  for (let i = 1; i <= Math.min(upto, pts.length - 1); i++) {
-    const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
-    d += ` C ${x0} ${y0 + ROW * 0.55}, ${x1} ${y1 - ROW * 0.55}, ${x1} ${y1}`;
+const GAP = 70;
+const PALETTE = [
+  { t: "#58CC02", d: "#46A302", h: "#9BE04F" }, { t: "#1CB0F6", d: "#1899D6", h: "#7FD3FB" }, { t: "#A560FF", d: "#8549BA", h: "#C9A0FF" },
+  { t: "#FF9600", d: "#CC7800", h: "#FFC26B" }, { t: "#FF4B91", d: "#D33B76", h: "#FF9BC1" }, { t: "#00C2A8", d: "#009C88", h: "#6FE3D3" },
+];
+/** Sections of up to six lessons; a clinical level closes a section. */
+function sectionsOf(titles: string[]) {
+  const secOf: number[] = []; const starts: number[] = []; let size = 0, cur = -1, prevClin = true;
+  titles.forEach((t, i) => { if (prevClin || size >= 6) { cur++; starts.push(i); size = 0; } secOf.push(cur); size++; prevClin = t.startsWith("Clinical Level"); });
+  return { secOf, starts };
+}
+function trackPath(offs: number[], ys: number[], upto: number, from = 0) {
+  const pts = offs.map((o, i) => [160 + o, 46 + ys[i] - 10]);
+  let d = `M ${pts[from][0]} ${pts[from][1]}`;
+  for (let i = from + 1; i <= Math.min(upto, pts.length - 1); i++) {
+    const [x0, y0] = pts[i - 1], [x1, y1] = pts[i]; const h = (y1 - y0) * 0.55;
+    d += ` C ${x0} ${y0 + h}, ${x1} ${y1 - h}, ${x1} ${y1}`;
   }
   return d;
 }
@@ -95,22 +107,36 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
                 <Link href={`/blitz/${encodeURIComponent(activeMod.code)}`} className="mod-tile mod-tile-bz"><span className="mod-tile-ic"><Icon name="bolt" size={24} /></span><span className="mod-tile-t">Blitz</span><span className="mod-tile-s">Quick quiz</span></Link>
               </nav>
               <div className="track">
-                <div className="track-inner" style={{ height: activeMod.lessons.length * ROW + 30 }}>
+                {(() => {
+                  const ls = activeMod.lessons; const { secOf, starts } = sectionsOf(ls.map((x) => x.title));
+                  const secs = starts.map((st, k) => { const first = ls.slice(st).find((x) => !x.title.startsWith("Clinical Level")) ?? ls[st]; const c = PALETTE[k % PALETTE.length]; return { id: `sec-${k}`, label: `Unit ${k + 1}`, title: first.title, ...c, top: ls.slice(0, st).length * ROW + k * GAP }; });
+                  return <UnitBanner secs={secs} />;
+                })()}
+                <div id="track-inner" className="track-inner" style={{ height: activeMod.lessons.length * ROW + 30 + (sectionsOf(activeMod.lessons.map((x) => x.title)).starts.length) * GAP }}>
+                  {(() => {
+                    const ls = activeMod.lessons; const { starts } = sectionsOf(ls.map((x) => x.title));
+                    return starts.map((st, k) => { const first = ls.slice(st).find((x) => !x.title.startsWith("Clinical Level")) ?? ls[st]; const c = PALETTE[k % PALETTE.length];
+                      return <div key={k} id={`sec-${k}`} className="sec-div" style={{ top: st * ROW + k * GAP + 6, color: c.d }}><span className="sec-line" style={{ background: c.t }} /><span className="sec-name">{first.title}</span><span className="sec-line" style={{ background: c.t }} /></div>; });
+                  })()}
                   {activeMod.lessons.length > 0 && (() => {
-                    const offs = activeMod.lessons.map((_, i) => OFFSETS[i % OFFSETS.length]);
-                    const reached = activeMod.lessons.reduce((m, l, i) => (doneIds.has(l.id) || next?.id === l.id ? i : m), 0);
-                    const H = activeMod.lessons.length * ROW + 30;
+                    const ls = activeMod.lessons; const { secOf } = sectionsOf(ls.map((x) => x.title));
+                    const offs = ls.map((_, i) => OFFSETS[i % OFFSETS.length]);
+                    const ys = ls.map((_, i) => i * ROW + 10 + (secOf[i] + 1) * GAP);
+                    const H = ls.length * ROW + 30 + (secOf[secOf.length - 1] + 1) * GAP;
+                    const reached = ls.reduce((m, l, i) => (doneIds.has(l.id) || next?.id === l.id ? i : m), 0);
                     return (<svg className="track-svg" width="320" height={H} viewBox={`0 0 320 ${H}`} aria-hidden>
-                      <path d={trackPath(offs, offs.length)} fill="none" stroke="#fff" strokeOpacity=".9" strokeWidth="22" strokeLinecap="round" />
-                      <path d={trackPath(offs, offs.length)} fill="none" stroke="var(--t)" strokeOpacity=".22" strokeWidth="14" strokeLinecap="round" />
-                      <path d={trackPath(offs, offs.length)} fill="none" stroke="#fff" strokeOpacity=".8" strokeWidth="3" strokeDasharray="2 12" strokeLinecap="round" />
-                      <path d={trackPath(offs, reached)} fill="none" stroke="var(--t)" strokeWidth="14" strokeLinecap="round" />
-                      <path d={trackPath(offs, reached)} fill="none" stroke="#fff" strokeOpacity=".5" strokeWidth="3" strokeDasharray="1 12" strokeLinecap="round" />
+                      <path d={trackPath(offs, ys, offs.length)} fill="none" stroke="#fff" strokeOpacity=".9" strokeWidth="22" strokeLinecap="round" />
+                      <path d={trackPath(offs, ys, offs.length)} fill="none" stroke="#8a93a6" strokeOpacity=".22" strokeWidth="14" strokeLinecap="round" />
+                      <path d={trackPath(offs, ys, offs.length)} fill="none" stroke="#fff" strokeOpacity=".8" strokeWidth="3" strokeDasharray="2 12" strokeLinecap="round" />
+                      {ls.slice(0, reached).map((_, j) => <g key={j}><path d={trackPath(offs, ys, j + 1, j)} fill="none" stroke={PALETTE[secOf[j] % PALETTE.length].t} strokeWidth="14" strokeLinecap="round" />
+                        <path d={trackPath(offs, ys, j + 1, j)} fill="none" stroke="#fff" strokeOpacity=".5" strokeWidth="3" strokeDasharray="1 12" strokeLinecap="round" /></g>)}
                     </svg>);
                   })()}
                   <ol>
                   {(() => { const t = lParam && activeMod.lessons.some((x) => x.id === lParam) ? lParam : next?.id; return t ? <ScrollToNode id={`node-${t}`} /> : null; })()}
+                  {next && <JumpToNow id={`node-${next.id}`} />}
                   {activeMod.lessons.map((l, i) => {
+                    const secOfAll = sectionsOf(activeMod.lessons.map((x) => x.title)).secOf;
                     const clin = l.title.startsWith("Clinical Level");
                     const num = activeMod.lessons.slice(0, i + 1).filter((x) => !x.title.startsWith("Clinical Level")).length;
                     const done = doneIds.has(l.id), locked = !!l.prerequisite_lesson_id && !doneIds.has(l.prerequisite_lesson_id), current = next?.id === l.id;
@@ -119,7 +145,7 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
                     const cls = clin ? (done ? "node-done node-clin-done" : locked ? "node-locked node-clin-locked" : "node-clinical") : boss ? (done ? "node-done" : locked ? "node-locked" : "node-boss") : done ? "node-done" : current ? "node-current" : locked ? "node-locked" : "node-open";
                     const label = `${l.title}${done ? ", completed" : current ? ", up next" : locked ? ", locked" : ""}`;
                     return (
-                      <li key={l.id} id={`node-${l.id}`} className="track-row" style={{ top: i * ROW + 10, transform: `translateX(${off}px)` }}>
+                      <li key={l.id} id={`node-${l.id}`} className="track-row" style={{ top: i * ROW + 10 + (secOfAll[i] + 1) * GAP, transform: `translateX(${off}px)`, "--t": PALETTE[secOfAll[i] % PALETTE.length].t, "--t-d": PALETTE[secOfAll[i] % PALETTE.length].d, "--t-hi": PALETTE[secOfAll[i] % PALETTE.length].h } as React.CSSProperties}>
                         {!clin && <span className={`row-num ${off > 0 ? "r" : "l"}`} aria-hidden>{num}</span>}
                         {clin ? null : boss && !done && !locked ? <span className="bubble boss-bubble" style={{ top: -22 }}>BOSS</span> : current && <span className="bubble" style={{ top: -22 }}>{quizPct.get(l.id) ? "Continue" : "Start"}</span>}
                         <div className={`relative ${!locked ? `float float-${(i % 3) + 1}` : ""}`}>
