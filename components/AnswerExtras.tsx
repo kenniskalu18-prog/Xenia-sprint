@@ -20,21 +20,27 @@ export function ShareSheet({ onClose, text, label, children, url: link, bare = f
   ];
   const copy = async () => { try { await navigator.clipboard.writeText(`${text} ${url}`); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* ignore */ } };
   const cardRef = useRef<HTMLDivElement>(null);
-  /** Shares the card as a picture with the link as its caption; falls back to the link alone. */
-  const more = async () => {
+  const fileRef = useRef<File | null>(null);
+  /* The card is drawn once the sheet is open, so sharing it later is instant and still counts as a tap. */
+  useEffect(() => {
+    let on = true;
+    const t = setTimeout(async () => {
+      try { if (!cardRef.current) return; const { toBlob } = await import("html-to-image");
+        const blob = await toBlob(cardRef.current, { pixelRatio: 2, cacheBust: true });
+        if (on && blob) fileRef.current = new File([blob], "xenia-sprint.png", { type: "image/png" }); } catch { /* falls back to the link */ }
+    }, 350);
+    return () => { on = false; clearTimeout(t); };
+  }, []);
+  /** Every button shares the card as a picture with the text and link underneath; the link alone is only a fallback. */
+  const sendImage = async (fallback?: string) => {
+    const file = fileRef.current;
     try {
-      if (cardRef.current && typeof navigator.canShare === "function") {
-        try {
-          const { toBlob } = await import("html-to-image");
-          const blob = await toBlob(cardRef.current, { pixelRatio: 2, cacheBust: true });
-          const file = blob && new File([blob], "xenia-sprint.png", { type: "image/png" });
-          if (file && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text: `${text}\n${url}` }); return; }
-        } catch (e) { if ((e as Error)?.name === "AbortError") return; }
-      }
-      if (navigator.share) { await navigator.share({ title: "Xenia Sprint", text, url }); return; }
-    } catch { return; }
-    void copy();
+      if (file && typeof navigator.canShare === "function" && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text: `${text}\n${url}` }); return; }
+    } catch (e) { if ((e as Error)?.name === "AbortError") return; }
+    if (file) { const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = "xenia-sprint.png"; a.click(); }
+    if (fallback) window.open(fallback, "_blank", "noopener,noreferrer"); else void copy();
   };
+  const more = () => sendImage();
   useEffect(() => { const k = (e: KeyboardEvent) => e.key === "Escape" && onClose(); window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose]);
   const circle = "grid place-items-center size-14 rounded-full text-white text-xl font-black";
   return createPortal(<div className="fixed inset-0 z-[95] flex flex-col" role="dialog" aria-modal="true" aria-label={label} style={{ background: "rgba(0,0,0,.72)" }} onClick={onClose}>
@@ -42,7 +48,7 @@ export function ShareSheet({ onClose, text, label, children, url: link, bare = f
     <div onClick={(e) => e.stopPropagation()} className="bg-paper rounded-t-3xl p-4 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-3">
       <div className="flex items-center gap-3"><button type="button" aria-label="Close" onClick={onClose} className="text-muted"><Icon name="close" size={24} /></button><div className="flex-1 text-center text-xs font-black uppercase tracking-widest text-muted">{label}</div><span className="w-6" /></div>
       <div className="flex justify-around">
-        {targets.map((t) => <a key={t.n} href={t.href} target="_blank" rel="noopener noreferrer" className="grid justify-items-center gap-1 text-xs font-bold"><span className={circle} style={{ background: t.b === "x" ? "#000" : BRANDS[t.b].hex, border: t.b === "x" ? "2px solid #3a3a3a" : undefined }}><svg width="28" height="28" viewBox="0 0 24 24" fill="#fff" aria-hidden><path d={BRANDS[t.b].path} /></svg></span>{t.n}</a>)}
+        {targets.map((t) => <button type="button" key={t.n} onClick={() => sendImage(t.href)} className="grid justify-items-center gap-1 text-xs font-bold"><span className={circle} style={{ background: t.b === "x" ? "#000" : BRANDS[t.b].hex, border: t.b === "x" ? "2px solid #3a3a3a" : undefined }}><svg width="28" height="28" viewBox="0 0 24 24" fill="#fff" aria-hidden><path d={BRANDS[t.b].path} /></svg></span>{t.n}</button>)}
         <button type="button" onClick={more} className="grid justify-items-center gap-1 text-xs font-bold"><span className={`${circle} !bg-snow !text-ink border-2 border-line`}><Icon name="share" size={24} /></span>More</button>
         <button type="button" onClick={copy} className="grid justify-items-center gap-1 text-xs font-bold"><span className={`${circle} !bg-snow !text-ink border-2 border-line`}><Icon name="check" size={24} /></span>{copied ? "Copied" : "Copy"}</button>
       </div>

@@ -1238,3 +1238,10 @@ html[data-noanim="1"] .mx { animation: none !important; }
 html[data-theme="dark"]:not([data-pdf-orig]) .pdf-pg, html[data-theme="black"]:not([data-pdf-orig]) .pdf-pg { background: #15171f !important; box-shadow: none !important; }
 html[data-theme="dark"]:not([data-pdf-orig]) .pdf-pg canvas, html[data-theme="black"]:not([data-pdf-orig]) .pdf-pg canvas { filter: invert(.9) hue-rotate(180deg) brightness(.95); }
 html[data-theme="black"]:not([data-pdf-orig]) .pdf-pg { background: #000 !important; }
+
+/* The lesson card grows out of its node with a small spring, and shrinks back into it. */
+.node-pop.pop-in { animation: popin .42s cubic-bezier(.2,.9,.25,1.25) both; }
+.node-pop.pop-out { animation: popout .2s ease-in both; pointer-events: none; }
+@keyframes popin { 0% { transform: translateY(-26px) scale(.15, .05); opacity: 0; } 55% { transform: translateY(3px) scale(1.04, 1.06); opacity: 1; } 78% { transform: translateY(-1px) scale(.99, .98); } 100% { transform: none; opacity: 1; } }
+@keyframes popout { 0% { transform: none; opacity: 1; } 100% { transform: translateY(-22px) scale(.2, .06); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .node-pop.pop-in, .node-pop.pop-out { animation-duration: .01s; } }

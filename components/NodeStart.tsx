@@ -7,7 +7,9 @@ import { startAmbient, stopAmbient } from "@/lib/ambient";
 /** A lesson on the map. Tapping it opens a card with the lesson number, the XP on offer and a Start button. */
 export function NodeStart({ href, className, label, title, no, total, xp, state, off, children, body, noCta }: { body?: string; noCta?: boolean; href: string; className: string; label: string; title: string; no: number; total: number; xp: number; state: "open" | "done" | "locked"; off: number; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
+  const [shown, setShown] = useState(false);   // stays mounted while the closing animation plays
   const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (open) { setShown(true); return; } const t = setTimeout(() => setShown(false), 220); return () => clearTimeout(t); }, [open]);
   useEffect(() => {
     if (!open) return;
     const off = (e: Event) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
@@ -19,7 +21,7 @@ export function NodeStart({ href, className, label, title, no, total, xp, state,
   const lessonId = href.split("/").pop();
   return (<div ref={ref} className="node-wrap">
     <button type="button" aria-label={label} aria-expanded={open} className={className} onClick={() => { setOpen((v) => !v); if (!open) sfx.pop(); }}>{children}</button>
-    {open && <div className={`node-pop ${state}`} style={{ translate: `calc(-50% - ${off}px) 0` }} role="dialog" aria-label={title}>
+    {shown && <div className={`node-pop ${state} ${open ? "pop-in" : "pop-out"}`} style={{ translate: `calc(-50% - ${off}px) 0`, transformOrigin: `calc(50% + ${off}px) -12px` }} role="dialog" aria-label={title}>
       <span className="node-pop-tip" style={{ marginLeft: off }} aria-hidden />
       <div className="node-pop-t">{title}</div>
       <div className="node-pop-s">{body ?? (state === "locked" ? "Pass the lesson before it to unlock the quiz" : `Lesson ${no} of ${total}`)}</div>
