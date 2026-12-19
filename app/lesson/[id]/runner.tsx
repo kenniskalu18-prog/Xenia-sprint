@@ -1,6 +1,7 @@
 "use client";
 import { cheerFor } from "@/lib/cheer";
 import { FlagButton } from "@/components/FlagButton";
+import { FbMascot } from "@/components/Mascot";
 import { ShareQuestion, ExplainAnswer, RowCelebration } from "@/components/AnswerExtras";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -291,7 +292,8 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
       </section>
       {fb ? (
         <div className={`fb fixed bottom-0 inset-x-0 z-20 ${fb.correct ? "fb-ok" : "fb-bad"}`} role="status">
-          <div className="max-w-2xl mx-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-3">
+          <div className="max-w-2xl mx-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-3 relative">
+            <FbMascot id={q.id} ok={fb.correct} />
             <div className="flex items-start gap-3">
               <span className={`grid place-items-center size-10 rounded-full text-white text-xl font-black shrink-0 ${fb.correct ? "bg-ok" : "bg-bad"}`} aria-hidden>{fb.correct ? "✓" : "✗"}</span>
               <div className="min-w-0"><div className="text-xl font-black">{fb.correct ? (prefOn("xs-cheer") ? cheerFor(q.id, queue.length) : "Correct") : timedOut ? "Time is up" : "Not quite"}</div>

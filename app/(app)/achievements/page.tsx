@@ -26,7 +26,7 @@ export default async function Achievements() {
   return (
     <div className="max-w-2xl mx-auto space-y-5">
       <div className="badge-hero">
-        <span className="mascot3d"><span className="m-body"><Bee pose="celebrate" size={104} /></span></span>
+        <span className="mascot3d"><span className="m-body"><Bee pose="cheer" size={104} /></span></span>
         <div className="flex-1 space-y-2 relative"><h1 className="text-2xl text-white">Achievements</h1>
           <ProgressBar value={got.size} max={list.length || 1} label="Achievements unlocked" />
           <p className="text-sm font-black text-white/90">{got.size} of {list.length} unlocked</p></div>

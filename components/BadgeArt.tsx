@@ -1,5 +1,4 @@
 import { useId } from "react";
-import { CharInner, type CharKind } from "@/components/Characters";
 
 type Pal = { rl: string; rd: string; fl: string; fd: string; glow: string };
 const PAL: Record<string, Pal> = {
@@ -31,7 +30,7 @@ const SHAPE_D: Record<Shape, string> = {
   star: (() => { const p: string[] = []; for (let i = 0; i < 16; i++) { const r = i % 2 ? 38 : 47, a = (Math.PI * 2 * i) / 16 - Math.PI / 2; p.push(`${(50 + r * Math.cos(a)).toFixed(1)} ${(50 + r * Math.sin(a)).toFixed(1)}`); } return `M${p.join("L")}z`; })(),
 };
 function glyph(g: Glyph) {
-  if (g.startsWith("c:")) return <svg x="19" y="20" width="62" height="62" viewBox="0 0 100 100"><CharInner kind={g.slice(2) as CharKind} /></svg>;
+  if (g.startsWith("c:")) { const m: Record<string, string> = { flask: "beaker", brain: "neura", bone: "femo", heart: "heartley" }; return <image href={`/mascot/chars/${m[g.slice(2)] ?? "blitz"}.webp`} x="22" y="17" width="56" height="64" preserveAspectRatio="xMidYMid meet" />; }
   if (g.startsWith("t:")) { const t = g.slice(2); return <text x="50" y={t.length > 2 ? 60 : 63} textAnchor="middle" fontSize={t.length > 2 ? 26 : t.length === 2 ? 34 : 40} fontWeight="900" fill="#fff" stroke="rgba(0,0,0,.25)" strokeWidth="1.2" paintOrder="stroke" fontFamily="var(--font-nunito), ui-rounded, system-ui, sans-serif">{t}</text>; }
   const f = { fill: "#fff", stroke: "rgba(0,0,0,.22)", strokeWidth: 1.4, strokeLinejoin: "round" as const, paintOrder: "stroke" as const };
   switch (g) {

@@ -228,8 +228,8 @@ a.node:active { transform: translateY(7px); box-shadow: 0 1px 0 var(--t-d); }
 .botbar .tab:active { transform: scale(.94); }
 /* Mascot depth */
 .mascot3d { position: relative; perspective: 600px; flex: none; }
-.mascot3d > .m-body { display: block; animation: m3d 5s ease-in-out infinite; filter: drop-shadow(0 16px 8px rgba(0,0,0,.3)) drop-shadow(0 -2px 0 rgba(255,255,255,.35)); transform-style: preserve-3d; }
-.mascot3d::after { content: ""; position: absolute; left: 12%; right: 12%; bottom: -6px; height: 14px; border-radius: 50%; background: radial-gradient(rgba(0,0,0,.4), transparent 70%); animation: shadow 5s ease-in-out infinite; }
+.mascot3d > .m-body { display: block; animation: m3d 5s ease-in-out infinite; filter: none; transform-style: preserve-3d; }
+.mascot3d::after { display: none; content: ""; position: absolute; left: 12%; right: 12%; bottom: -6px; height: 14px; border-radius: 50%; background: radial-gradient(rgba(0,0,0,.4), transparent 70%); animation: shadow 5s ease-in-out infinite; }
 @keyframes m3d { 0%,100% { transform: translateY(0) rotateY(-14deg) rotateX(4deg); } 50% { transform: translateY(-8px) rotateY(14deg) rotateX(-2deg); } }
 
 /* No zoom / no sideways wobble: behave like an app */
@@ -1098,7 +1098,7 @@ input, textarea, [contenteditable="true"], [contenteditable="true"] * { -webkit-
 .sec-div { position: absolute; left: 0; width: 320px; height: 48px; z-index: 4; display: flex; align-items: center; gap: 10px; padding: 0 4px; background: var(--page-bg); font-weight: 900; font-size: 14px; }
 .sec-line { flex: 1; height: 3px; border-radius: 3px; opacity: .55; }
 .sec-name { max-width: 190px; text-align: center; line-height: 1.15; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.unit-banner { position: sticky; top: calc(56px + env(safe-area-inset-top, 0px)); z-index: 12; margin: 0 16px 8px; padding: 14px 12px 14px 16px; min-height: 84px; display: flex; align-items: center; gap: 10px; border-radius: 16px; color: #fff; box-shadow: none !important; transition: background .2s; }
+.unit-banner { position: sticky; top: calc(70px + env(safe-area-inset-top, 0px)); z-index: 12; margin: 0 16px 8px; padding: 14px 12px 14px 16px; min-height: 84px; display: flex; align-items: center; gap: 10px; border-radius: 16px; color: #fff; box-shadow: none !important; transition: background .2s; }
 .unit-banner .mod-fabs { display: flex; flex-direction: row; align-items: center; gap: 8px; margin-left: auto; flex: none; }
 .unit-banner .mod-fab { display: grid; place-items: center; }
 .unit-banner-t { flex: 1; }
@@ -1171,9 +1171,9 @@ html[data-noanim="1"] *, html[data-noanim="1"] *::before, html[data-noanim="1"] 
 /* Clinical node is now a button that opens the same card as lessons */
 button.clin-node { background: none; border: 0; padding: 0; cursor: pointer; font: inherit; color: inherit; }
 /* Unit banner stays put on phones: fixed under the top bar, with a spacer in the page flow */
-.unit-slot { height: 92px; }
+.unit-slot { height: 106px; padding-top: 14px; }
 @media (max-width: 767px) {
-  .unit-slot .unit-banner { position: fixed; left: 0; right: 0; margin: 0 auto; width: calc(100% - 32px); max-width: 544px; top: calc(56px + env(safe-area-inset-top, 0px)); }
+  .unit-slot .unit-banner { position: fixed; left: 0; right: 0; margin: 0 auto; width: calc(100% - 32px); max-width: 544px; top: calc(70px + env(safe-area-inset-top, 0px)); }
 }
 /* Map buttons keep their own colours on the banner */
 .unit-banner .mod-fab { width: 42px; height: 42px; border-radius: 13px; border: 2px solid rgba(255,255,255,.85); }
@@ -1193,3 +1193,23 @@ html[data-theme="dark"] .lp-one .lp-glow, html[data-theme="black"] .lp-one .lp-g
 
 /* Banner: no purple underline, snow cap sits above the top bar */
 .unit-banner { border-bottom: 0 !important; z-index: 24; }
+
+/* 3D mascot motion: soft, springy loops with a squash at the feet */
+.mx { transform-origin: 50% 100%; will-change: transform; user-select: none; -webkit-user-drag: none; }
+.mx-bob { animation: mxBob 3.4s ease-in-out infinite; }
+.mx-sway { animation: mxSway 4.2s ease-in-out infinite; }
+.mx-hop { animation: mxHop 3.8s cubic-bezier(.3,.7,.4,1) infinite; }
+.mx-jump { animation: mxJump 1.5s cubic-bezier(.3,.7,.4,1) infinite; }
+.mx-run { animation: mxRun .9s ease-in-out infinite; }
+.mx-sleep { animation: mxSleep 3.6s ease-in-out infinite; }
+.mx-pride { animation: mxPride 2.8s ease-in-out infinite; }
+@keyframes mxBob { 0%,100% { transform: translateY(0) scale(1,1) rotate(0); } 50% { transform: translateY(-3.5%) scale(.985,1.015) rotate(-1.2deg); } }
+@keyframes mxSway { 0%,100% { transform: rotate(-2.2deg) translateY(0); } 50% { transform: rotate(2.2deg) translateY(-2%); } }
+@keyframes mxHop { 0%,70%,100% { transform: translateY(0) scale(1,1); } 78% { transform: translateY(0) scale(1.06,.93); } 88% { transform: translateY(-9%) scale(.97,1.05); } 95% { transform: translateY(0) scale(1.04,.96); } }
+@keyframes mxJump { 0%,100% { transform: translateY(0) scale(1.05,.94); } 18% { transform: translateY(-14%) scale(.96,1.06) rotate(-3deg); } 40% { transform: translateY(-16%) scale(.97,1.04) rotate(3deg); } 62% { transform: translateY(0) scale(1.06,.93); } 80% { transform: translateY(-2%) scale(1,1); } }
+@keyframes mxRun { 0%,100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-5%) rotate(2deg); } }
+@keyframes mxSleep { 0%,100% { transform: scale(1,1); } 50% { transform: scale(1.025,.975); } }
+@keyframes mxPride { 0%,100% { transform: translateY(0) rotate(0) scale(1); } 30% { transform: translateY(-4%) rotate(-3deg) scale(1.02); } 60% { transform: translateY(-1%) rotate(2deg) scale(1.01); } }
+html[data-noanim="1"] .mx { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .mx { animation: none !important; } }
+.fb-mascot { position: absolute; right: 12px; top: -74px; pointer-events: none; z-index: 2; }

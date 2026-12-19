@@ -1,3 +1,4 @@
+import { Mascot } from "@/components/Mascot";
 import Link from "next/link";
 import { requireUser, getStats } from "@/lib/session";
 import { StreakFreezeCard } from "@/components/StreakFreezeCard";
@@ -20,7 +21,7 @@ export default async function StreakPage() {
     <section className="card flex items-center justify-between gap-4" aria-label="Current streak">
       <div><div className={`text-6xl font-black leading-none ${n ? "text-orange-500" : "text-muted"}`}>{n}</div><div className={`text-xl font-black mt-1 ${n ? "text-orange-500" : "text-muted"}`}>day streak{n ? "!" : ""}</div>
         <div className="text-xs font-bold text-muted mt-2">Best: {s?.best_streak ?? 0} days</div></div>
-      <span className={n ? "text-orange-500" : "text-muted opacity-50"}><Icon name="fire" size={96} /></span>
+      <Mascot name="mito" size={120} motion="hop" label="" />
     </section>
     <StreakFreezeCard />
     <section className="space-y-2"><h2 className="text-lg">Streak calendar</h2><StreakCalendar days={days} today={today} /></section>
