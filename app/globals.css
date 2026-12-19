@@ -404,6 +404,7 @@ html[data-theme="dark"] .track-svg path:nth-child(1), html[data-theme="black"] .
 html[data-theme="dark"] .track-svg path:nth-child(2), html[data-theme="black"] .track-svg path:nth-child(2) { stroke: #fff; stroke-opacity: 0; }
 html[data-theme="dark"] .track-svg path:nth-child(3), html[data-theme="black"] .track-svg path:nth-child(3) { stroke: #fff; stroke-opacity: .28; }
 .decor { position: absolute; z-index: 3; pointer-events: none; }
+.decor button { pointer-events: auto; }
 .decor .chest { filter: drop-shadow(0 6px 6px rgba(0,0,0,.4)); }
 .mascot-decor img { filter: drop-shadow(0 6px 8px rgba(0,0,0,.45)); animation: idle 3.6s ease-in-out infinite; transform-origin: 50% 100%; }
 
@@ -1085,3 +1086,7 @@ html[data-theme="dark"] .bz-row.on, html[data-theme="black"] .bz-row.on { backgr
 .lib-hint { position: absolute; top: calc(100% + 10px); right: 0; z-index: 20; padding: 8px 12px; border-radius: 12px; background: var(--color-ink); color: var(--color-paper); font-size: 12.5px; font-weight: 800; white-space: nowrap; pointer-events: none; animation: hintin .25s ease-out both; }
 .lib-hint::before { content: ""; position: absolute; top: -5px; right: 64px; width: 10px; height: 10px; background: var(--color-ink); transform: rotate(45deg); }
 @keyframes hintin { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+/* Nothing in the app can be selected, copied or dragged out. Only typing fields keep selection. */
+html, body, body * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea, [contenteditable="true"], [contenteditable="true"] * { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }

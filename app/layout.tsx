@@ -20,7 +20,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {children}
         <RegisterSW />
         <ImageZoom />
-        <script dangerouslySetInnerHTML={{ __html: `document.addEventListener("contextmenu",function(e){var t=e.target;if(t&&t.closest&&t.closest("input,textarea,[contenteditable=true]"))return;e.preventDefault()},true)` }} />
+        <script dangerouslySetInnerHTML={{ __html: `document.addEventListener("contextmenu",function(e){var t=e.target;if(t&&t.closest&&t.closest("input,textarea,[contenteditable=true]"))return;e.preventDefault()},true);["copy","cut","selectstart","dragstart"].forEach(function(n){document.addEventListener(n,function(e){var t=e.target;t=t&&t.nodeType===3?t.parentElement:t;if(t&&t.closest&&t.closest("input,textarea,[contenteditable=true]"))return;e.preventDefault()},true)})` }} />
       </body>
     </html>
   );

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { createPortal } from "react-dom";
 import { Icon } from "@/components/Icons";
+import { Gem, Gold } from "@/components/Currency";
 
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
@@ -20,6 +21,15 @@ export function HeartsPill({ hearts: h0, nextIn: n0 }: { hearts: number; nextIn:
   const [open, setOpen] = useState(false);
   const [live, setLive] = useState({ hearts: h0, nextIn: n0 });
   const path = usePathname();
+  const [wal, setWal] = useState<{ gems: number; gold: number }>({ gems: 0, gold: 0 });
+  const [msg, setMsg] = useState("");
+  const pullWal = async () => { const { data } = await supabaseBrowser().rpc("my_wallet"); const d = data as { gems: number; gold: number } | null; if (d) setWal({ gems: d.gems, gold: d.gold }); };
+  useEffect(() => { pullWal(); window.addEventListener("xs-wallet", pullWal); return () => window.removeEventListener("xs-wallet", pullWal); }, []);
+  const buy = async (w: "gems" | "gold") => {
+    const { data } = await supabaseBrowser().rpc("buy_hearts", { p_with: w }); const d = data as { ok: boolean; why?: string } | null;
+    setMsg(d?.ok ? "Done" : d?.why === "poor" ? "Not enough yet" : d?.why === "full" ? "Hearts are already full" : "Could not buy");
+    pullWal(); const { data: h } = await supabaseBrowser().rpc("my_hearts"); const hh = h as { hearts: number; next_in: number } | null; if (hh) { setLive({ hearts: hh.hearts, nextIn: hh.next_in }); window.dispatchEvent(new CustomEvent("xs-hearts", { detail: { hearts: hh.hearts, nextIn: hh.next_in } })); }
+  };
   useEffect(() => { setLive({ hearts: h0, nextIn: n0 }); }, [h0, n0]);
   useEffect(() => {
     let off = false;
@@ -48,6 +58,12 @@ export function HeartsPill({ hearts: h0, nextIn: n0 }: { hearts: number; nextIn:
         <p className="font-black">{hearts >= 5 ? "Hearts full" : hearts === 0 ? "You are out of hearts" : `${hearts} of 5 hearts`}</p>
         {hearts < 5 && <p className="font-bold text-muted">Next heart in <b className="text-ink"><Countdown secs={nextIn} /></b></p>}
         <p className="text-sm font-semibold text-muted">You lose a heart for each wrong answer in a quiz. One heart comes back every 20 minutes, up to 5. Or practice: answer 5 questions correctly (no hearts lost) to earn one now.</p>
+        <div className="flex justify-center gap-6 font-black text-lg"><span className="inline-flex items-center gap-1.5"><Gem size={26} />{wal.gems}</span><span className="inline-flex items-center gap-1.5"><Gold size={26} />{wal.gold}</span></div>
+        {hearts < 5 && <div className="grid grid-cols-2 gap-2">
+          <button className="btn" onClick={() => buy("gems")} aria-label="Refill all hearts for 10 diamonds"><span className="inline-flex items-center gap-1.5">Refill <Gem size={20} />10</span></button>
+          <button className="btn" onClick={() => buy("gold")} aria-label="Buy one heart for 30 gold"><span className="inline-flex items-center gap-1.5">1 heart <Gold size={20} />30</span></button>
+        </div>}
+        {msg && <p className="text-sm font-bold text-muted">{msg}</p>}
         {hearts < 5 && <Link href="/practice" className="btn btn-theme w-full" onClick={() => setOpen(false)}>Practice to earn a heart</Link>}
         <button className="btn w-full" onClick={() => setOpen(false)}>Close</button>
       </div>
