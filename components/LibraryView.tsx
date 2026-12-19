@@ -1,5 +1,7 @@
 "use client";
+import Link from "next/link";
 import { Icon } from "@/components/Icons";
+import { ProgressRing } from "@/components/ProgressRing";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PdfCover } from "@/components/PdfCover";
 import { openPdf } from "@/lib/pdf";
@@ -96,7 +98,7 @@ function Thumb({ it }: { it: LibItem }) {
   </span>);
 }
 
-export function LibraryView({ items: all, code, diagrams = [], done: doneProp = [] }: { items: LibItem[]; code: string; diagrams?: DiagramGroup[]; done?: string[] }) {
+export function LibraryView({ items: all, code, title = "", diagrams = [], done: doneProp = [] }: { items: LibItem[]; code: string; title?: string; diagrams?: DiagramGroup[]; done?: string[] }) {
   // Ticks: tap the circle on a card when you have watched, read or finished it. Videos tick themselves when they end.
   // Ticks are also kept on this device, so they survive leaving the page even before the server copy comes back.
   const lk = `xs-libdone:${code}`;
@@ -187,7 +189,13 @@ export function LibraryView({ items: all, code, diagrams = [], done: doneProp = 
   useEffect(() => { const f = () => { try { const v = JSON.parse(sessionStorage.getItem(sk) ?? "{}"); sessionStorage.setItem(sk, JSON.stringify({ ...v, y: window.scrollY })); } catch {} }; window.addEventListener("scroll", f, { passive: true }); return () => window.removeEventListener("scroll", f); }, [sk]);
   const accordion = (tab === "video" || tab === "slides") && !q.trim();
   const bookMode = tab === "textbook" && !q.trim();
+  const allList = items.filter((i) => i.kind !== "textbook" && tickable(i)); const modPct = pctOf(allList); const modDone = allList.filter((i) => share(i) >= 1).length;
   return (<div className="space-y-4">
+    <header className="lib-top">
+      <div className="min-w-0 flex-1"><Link href="/library" className="text-sm font-black text-info">← Libraries</Link><h1 className="text-2xl font-black truncate">{code} library</h1>{title && <p className="text-sm font-semibold text-muted truncate">{title}</p>}</div>
+      <ProgressRing pct={modPct} done={modDone} total={allList.length} />
+      <Link href={`/blitz/${encodeURIComponent(code)}`} className="lib-blitz" aria-label={`Blitz: ${code} only`}><Icon name="bolt" size={22} /></Link>
+    </header>
     <div className={`lib-sticky ${hide ? "away" : ""}`}>
       <div className="lib-tabs" role="tablist">{TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}<span>{counts[k]}</span></button>)}</div>
       <div className="relative">
@@ -195,7 +203,6 @@ export function LibraryView({ items: all, code, diagrams = [], done: doneProp = 
         {q && <button type="button" aria-label="Clear search" onClick={() => { setQ(""); inputRef.current?.focus(); }} className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8 rounded-full bg-black/10 flex items-center justify-center text-ink"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" aria-hidden><path d="M5 5l14 14M19 5 5 19" /></svg></button>}
       </div>
     </div>
-    {tab !== "diagrams" && (() => { const list = items.filter((i) => i.kind === tab && tickable(i)); const p = pctOf(list); return list.length ? (<div className="flex items-center gap-3" aria-label={`${p} percent done`}><div className="flex-1 h-2.5 rounded-full bg-line overflow-hidden"><div className="h-full rounded-full" style={{ width: `${p}%`, background: "var(--color-ok)", transition: "width .3s" }} /></div><span className="text-xs font-black tabular-nums text-muted">{list.filter((i) => done.has(i.key)).length}/{list.length} · {p}%</span></div>) : null; })()}
     {tab === "diagrams" ? <CardsTab groups={diagrams} q={q} code={code} items={items} /> : <>
     {groups.length === 0 && <p className="text-center text-muted font-bold py-8">Nothing matches. Try another word.</p>}
     {bookMode && (() => {
