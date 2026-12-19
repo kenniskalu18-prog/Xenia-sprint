@@ -36,7 +36,6 @@ export function FriendsClient({ me, suggestions, feed, following, followers }: {
         <span className="text-info"><Icon name="atlas" size={26} /></span>
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name" aria-label="Search by name or username" className="flex-1 bg-transparent font-black text-base outline-none" /></label>
       <QrCard username={me.username} name={me.name} avatar={me.avatar} trigger="row" />
-      <div className="flex items-center gap-3 rounded-2xl border-2 border-b-4 border-line px-4 h-16 font-black"><span className="text-info"><Icon name="qr" size={26} /></span><span className="flex-1">Your QR code</span><QrCard username={me.username} name={me.name} avatar={me.avatar} /></div>
     </div>
     {res && <section aria-label="Search results"><ul className="divide-y divide-line">{res.map((p) => <Row key={p.id} p={p} />)}</ul>{!res.length && <p className="text-sm font-bold text-muted">No one found.</p>}</section>}
     {!res && <>

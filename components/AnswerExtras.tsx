@@ -8,9 +8,9 @@ import { Wordmark } from "@/components/Brand";
 import { Md } from "@/components/ui";
 
 /** Bottom sheet with a preview card and a row of ways to send it. */
-export function ShareSheet({ onClose, text, label, children }: { onClose: () => void; text: string; label: string; children: React.ReactNode }) {
+export function ShareSheet({ onClose, text, label, children, url: link, bare = false }: { onClose: () => void; text: string; label: string; children: React.ReactNode; url?: string; bare?: boolean }) {
   const [copied, setCopied] = useState(false);
-  const url = typeof window !== "undefined" ? window.location.origin : "";
+  const url = link ?? (typeof window !== "undefined" ? window.location.origin : "");
   const enc = encodeURIComponent;
   const targets: { n: string; b: keyof typeof BRANDS; href: string }[] = [
     { n: "WhatsApp", b: "whatsapp", href: `https://wa.me/?text=${enc(`${text} ${url}`)}` },
@@ -23,7 +23,7 @@ export function ShareSheet({ onClose, text, label, children }: { onClose: () => 
   useEffect(() => { const k = (e: KeyboardEvent) => e.key === "Escape" && onClose(); window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose]);
   const circle = "grid place-items-center size-14 rounded-full text-white text-xl font-black";
   return createPortal(<div className="fixed inset-0 z-[95] flex flex-col" role="dialog" aria-modal="true" aria-label={label} style={{ background: "rgba(0,0,0,.72)" }} onClick={onClose}>
-    <div className="flex-1 grid place-items-center p-5"><div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-3xl p-5 shadow-2xl" style={{ color: "#111", backgroundColor: "#ffffff" }}>{children}</div></div>
+    <div className="flex-1 grid place-items-center p-5"><div onClick={(e) => e.stopPropagation()} className={bare ? "w-full max-w-[330px]" : "w-full max-w-sm rounded-3xl p-5 shadow-2xl"} style={bare ? undefined : { color: "#111", backgroundColor: "#ffffff" }}>{children}</div></div>
     <div onClick={(e) => e.stopPropagation()} className="bg-paper rounded-t-3xl p-4 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-3">
       <div className="flex items-center gap-3"><button type="button" aria-label="Close" onClick={onClose} className="text-muted"><Icon name="close" size={24} /></button><div className="flex-1 text-center text-xs font-black uppercase tracking-widest text-muted">{label}</div><span className="w-6" /></div>
       <div className="flex justify-around">

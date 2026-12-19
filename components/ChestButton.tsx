@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Chest, type ChestTier } from "@/components/Chest";
 import { Gem, Gold } from "@/components/Currency";
@@ -9,11 +9,14 @@ const TIERS: ChestTier[] = ["common", "rare", "epic", "mega"];
 const PRIZE = [[5, 20], [10, 40], [15, 60], [25, 100]];
 
 /** A treasure chest on the path. Open it once you have passed the lesson it sits after; it holds diamonds and gold. */
-export function ChestButton({ chestKey, lessonId, done, tier, size = 84 }: { chestKey: string; lessonId: string; done: boolean; tier: number; size?: number }) {
+export function ChestButton({ chestKey, lessonId, done, tier, size = 84, shift = 0 }: { chestKey: string; lessonId: string; done: boolean; tier: number; size?: number; shift?: number }) {
   const [open, setOpen] = useState(false);
   const [claimed, setClaimed] = useState<boolean | null>(null);
   const [got, setGot] = useState<{ gems: number; gold: number } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [tip, setTip] = useState(false);
+  const wrap = useRef<HTMLSpanElement>(null);
+  useEffect(() => { if (!tip) return; const off = (e: Event) => { if (!wrap.current?.contains(e.target as Node)) setTip(false); }; document.addEventListener("pointerdown", off); return () => document.removeEventListener("pointerdown", off); }, [tip]);
   useEffect(() => { if (!open || claimed !== null) return; supabaseBrowser().rpc("my_wallet").then(({ data }) => setClaimed(!!(data as { claimed?: string[] } | null)?.claimed?.includes(chestKey))); }, [open, claimed, chestKey]);
   const [g, c] = PRIZE[tier];
   const claim = async () => {
@@ -26,7 +29,18 @@ export function ChestButton({ chestKey, lessonId, done, tier, size = 84 }: { che
   };
   const isOpen = done && claimed === true;
   return (<>
-    <button type="button" aria-label="Treasure chest" onClick={() => setOpen(true)} style={{ background: "none", border: 0, padding: 0 }}><Chest tier={TIERS[tier]} open={done} size={size} /></button>
+    <span ref={wrap} className="relative inline-block">
+      <button type="button" aria-label="Treasure chest" aria-expanded={tip} onClick={() => (done ? setOpen(true) : setTip((v) => !v))} style={{ background: "none", border: 0, padding: 0 }}><Chest tier={TIERS[tier]} open={done} size={size} /></button>
+      {tip && !done && <div className="node-pop locked" style={{ translate: `calc(-50% + ${shift}px) 0`, top: size + 10, left: "50%", width: 230 }} role="dialog" aria-label="Treasure chest locked">
+        <span className="node-pop-tip" style={{ marginLeft: -shift }} aria-hidden />
+        <div className="node-pop-t">Complete all levels above to unlock this!</div>
+        <div className="flex items-center justify-center gap-5 font-black text-lg mt-3 pt-3" style={{ borderTop: "2px solid rgba(255,255,255,.25)" }}>
+          <span className="text-xs font-black uppercase tracking-widest opacity-80">Inside</span>
+          <span className="inline-flex items-center gap-1.5"><Gem size={24} />{g}</span>
+          <span className="inline-flex items-center gap-1.5"><Gold size={24} />{c}</span>
+        </div>
+      </div>}
+    </span>
     {open && createPortal(<div className="hearts-sheet" role="dialog" aria-modal="true" aria-label="Treasure chest" onClick={() => setOpen(false)}>
       <div onClick={(e) => e.stopPropagation()} className="text-center space-y-3">
         <div className="flex justify-center"><Chest tier={TIERS[tier]} open={isOpen || !!got} size={120} /></div>
