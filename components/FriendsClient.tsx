@@ -36,10 +36,17 @@ const PROMOS: { tag: string; text: string; cta: string; href: string; c: CharNam
   { tag: "LEAGUE", text: "See where you stand this week. A few lessons could move you into the promotion zone.", cta: "OPEN THE LEAGUE", href: "/compete", c: "heartley", tone: "--color-ok" },
   { tag: "STUDY", text: "Not sure what to do next? Your next lesson is waiting on the map.", cta: "JUMP BACK IN", href: "/learn", c: "neura", tone: "--color-gold" },
   { tag: "FRIENDS", text: "Studying is easier with company. Find classmates and follow them to fill this feed.", cta: "FIND CLASSMATES", href: "/friends", c: "femo", tone: "--color-ok" },
+  { tag: "QUIZ", text: "Quizzes get harder as you answer well. Leave one halfway and you lose ground, so finish what you start.", cta: "START A QUIZ", href: "/learn", c: "stetho", tone: "--color-bad" },
+  { tag: "LIBRARY", text: "Slides, textbooks and videos for every module live in the library. Open one and read a page today.", cta: "OPEN THE LIBRARY", href: "/library", c: "cranio", tone: "--color-gold" },
+  { tag: "STREAK", text: "One lesson a day keeps your streak alive. Do yours before the day ends.", cta: "KEEP MY STREAK", href: "/learn", c: "mito", tone: "--color-bad" },
+  { tag: "CLASS", text: "Join your class or switch between classes from your profile to see classmates and the class board.", cta: "MY CLASSES", href: "/class", c: "helix", tone: "--color-info" },
+  { tag: "FLASHCARDS", text: "Diagram cards make labels stick. Five minutes of cards before bed beats an hour of rereading.", cta: "PRACTISE CARDS", href: "/learn", c: "lungo", tone: "--color-ok" },
   { tag: "PROFILE", text: "Add a profile picture so your classmates can recognise you on the board.", cta: "EDIT PROFILE", href: "/profile", c: "mito", tone: "--color-info" },
 ];
-function Promo({ n }: { n: number }) {
-  const p = PROMOS[n % PROMOS.length];
+/** Changes every 30 minutes, so the feed shows different cards through the day. */
+const slotNow = () => Math.floor(Date.now() / 1800000);
+function Promo({ n, slot }: { n: number; slot: number }) {
+  const p = PROMOS[(n + slot * 2) % PROMOS.length];
   return (<li className="py-4"><div className="rounded-3xl p-4 flex flex-col gap-3" style={{ background: `color-mix(in srgb, var(${p.tone}) 14%, var(--color-paper))`, border: `2px solid color-mix(in srgb, var(${p.tone}) 35%, transparent)` }}>
     <div className="flex items-center gap-4"><div className="shrink-0 w-24 grid place-items-center"><Mascot name={p.c} size={84} /></div>
       <div className="min-w-0"><span className="inline-block rounded-lg px-2 py-0.5 text-[11px] font-black tracking-wider" style={{ background: `color-mix(in srgb, var(${p.tone}) 22%, transparent)`, color: `var(${p.tone})` }}>{p.tag}</span>
@@ -120,6 +127,8 @@ function CommentSheet({ k, who, onClose, onCount }: { k: string; who: string; on
 function FeedList({ items }: { items: F[] }) {
   const [open, setOpen] = useState<string | null>(null);
   const [cn, setCn] = useState<Record<string, number>>({});
+  const [slot, setSlot] = useState(slotNow);
+  useEffect(() => { const t = setInterval(() => setSlot(slotNow()), 60000); return () => clearInterval(t); }, []);
   const seen = new Set<string>(); const people = items.filter((f) => !seen.has(f.username) && !!seen.add(f.username)).slice(0, 12);
   const rows: (F | { tip: number } | { promo: number })[] = []; items.forEach((f, i) => { rows.push(f); if ((i + 1) % 3 === 0) rows.push({ tip: Math.floor(i / 3) }); if ((i + 1) % 4 === 2) rows.push({ promo: Math.floor(i / 4) }); });
   if (items.length && items.length < 3) { rows.push({ tip: 0 }); rows.push({ promo: 0 }); }
@@ -127,8 +136,8 @@ function FeedList({ items }: { items: F[] }) {
     {people.length > 0 && <ul className="flex gap-4 overflow-x-auto pb-3 -mx-1 px-1" aria-label="Friends with news">{people.map((p) => <li key={p.username} className="shrink-0 w-16 text-center">
       <Link href={`/u/${p.username}`} className="grid justify-items-center gap-1"><Avatar avatar={p.avatar} name={p.name} size={56} plain /><span className="text-[11px] font-black truncate w-full">{p.name.split(" ")[0]}</span></Link></li>)}</ul>}
     <ul className="divide-y divide-line">{rows.map((r, i) => {
-      if ("promo" in r) return <Promo key={`pm${i}`} n={r.promo} />;
-      if ("tip" in r) { const t = TIPS[r.tip % TIPS.length]; const k = `t:${r.tip % TIPS.length}`;
+      if ("promo" in r) return <Promo key={`pm${i}-${slot}`} n={r.promo} slot={slot} />;
+      if ("tip" in r) { const ti = (r.tip + slot) % TIPS.length; const t = TIPS[ti]; const k = `t:${ti}`;
         return (<li key={`tip${i}`} className="py-4 flex gap-3"><div className="shrink-0 w-11 grid place-items-center"><Mascot name={t.c} size={48} /></div>
           <div className="min-w-0 flex-1"><div className="font-black">{t.who}</div><p className="mt-1 rounded-2xl rounded-tl-md bg-snow px-3.5 py-2.5 text-[15px] font-semibold">{t.say}</p><Actions k={k} f={{}} tip /></div></li>); }
       const f = r; const key = f.key ?? `${f.username}:${i}`; const count = cn[key] ?? f.comments ?? 0;
