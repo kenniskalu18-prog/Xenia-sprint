@@ -1,9 +1,9 @@
 "use client";
 import { usePathname } from "next/navigation";
 
-/** Renders its children everywhere except on the Settings screens, which have their own plain header. */
+/** The top bar (profile picture, streak, bell) shows on the home map only. Every other page is a clean full page. */
 export function HideOnSettings({ children }: { children: React.ReactNode }) {
   const p = usePathname() ?? "";
-  if (p === "/compete" || p === "/settings" || p.startsWith("/settings/")) return null;
+  if (p !== "/learn") return null;
   return <>{children}</>;
 }
