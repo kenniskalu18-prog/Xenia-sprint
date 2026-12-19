@@ -4,6 +4,7 @@ import { Avatar } from "@/components/Avatar";
 import { Icon } from "@/components/Icons";
 import { HeartsPill } from "@/components/HeartsPill";
 import { Bell } from "@/components/Bell";
+import { TopCourse } from "@/components/TopCourse";
 
 /** Mobile header + desktop corner: streak, XP and profile picture. */
 export async function TopBar() {
@@ -14,6 +15,7 @@ export async function TopBar() {
     <header className="sticky top-0 z-20 bg-paper border-b-2 border-line">
       <div className="max-w-5xl mx-auto flex items-center gap-2 pl-4 pr-6 h-14">
         <Link href="/profile" aria-label="Your profile" className="shrink-0"><Avatar avatar={profile.avatar} name={profile.display_name} size={38} /></Link>
+        <TopCourse />
         <div className="ml-auto flex items-center gap-2">
           <span className={`${pill} text-orange-500`} title="Day streak"><Icon name="fire" size={22} /><span className="text-ink">{s?.current_streak ?? 0}</span></span>
           <HeartsPill hearts={h.hearts} nextIn={h.next_in} />

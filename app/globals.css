@@ -1130,3 +1130,7 @@ input, textarea, [contenteditable="true"], [contenteditable="true"] * { -webkit-
 .botbar .tab-pip { display: none; }
 .node-pop-go + .node-pop-go { margin-top: 10px; }
 .node-pop-leg { background: var(--color-gold); color: #3a2a00; }
+.course-btn { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 3px; border-radius: 14px; border: 2px solid var(--color-line); border-bottom-width: 4px; background: var(--color-paper); color: var(--color-ink); font-weight: 900; font-size: 13px; letter-spacing: .04em; }
+.course-btn img { width: 34px; height: 34px; border-radius: 10px; object-fit: cover; background: var(--color-snow); }
+.course-btn:active { transform: translateY(2px); border-bottom-width: 2px; }
+@media (max-width: 430px) { .course-btn-code { display: none; } }
