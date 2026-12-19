@@ -1,4 +1,4 @@
-export type IconName = "learn" | "compete" | "badges" | "profile" | "fire" | "bolt" | "cards" | "lock" | "check" | "star" | "book" | "admin" | "plus" | "close" | "camera" | "flask" | "heart" | "bulb" | "target" | "flag" | "trophy" | "gear" | "back" | "speaker" | "atlas" | "library" | "planner" | "friends" | "qr" | "share";
+export type IconName = "learn" | "compete" | "badges" | "profile" | "fire" | "bolt" | "cards" | "lock" | "check" | "star" | "book" | "admin" | "plus" | "close" | "camera" | "flask" | "heart" | "bulb" | "target" | "flag" | "trophy" | "gear" | "back" | "speaker" | "atlas" | "library" | "planner" | "friends" | "qr" | "share" | "notes";
 const P: Record<IconName, React.ReactNode> = {
   learn: <path d="M12 2.8 2.6 10.6a1 1 0 0 0-.35.76V20a1.4 1.4 0 0 0 1.4 1.4H9v-6.2h6v6.2h5.35a1.4 1.4 0 0 0 1.4-1.4v-8.64a1 1 0 0 0-.35-.76z" />,
   compete: <><path d="M6.5 3h11v6.2a5.5 5.5 0 0 1-11 0z" /><path d="M6.5 5H3.6v1.7A3.3 3.3 0 0 0 6.9 10M17.5 5h2.9v1.7A3.3 3.3 0 0 1 17.1 10" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /><path d="M10.8 14.6h2.4v3.6h-2.4zM8 18.4h8v2.6H8z" /></>,
@@ -13,6 +13,7 @@ const P: Record<IconName, React.ReactNode> = {
   lock: <><rect x="4.6" y="10.4" width="14.8" height="10.6" rx="2.6" /><path d="M8 10.4V8a4 4 0 0 1 8 0v2.4" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" /></>,
   check: <path d="m5 12.8 4.6 4.6L19.2 7.6" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />,
   star: <path d="m12 2.4 2.95 6.05 6.65.95-4.8 4.7 1.12 6.6L12 17.55 6.08 20.7l1.12-6.6L2.4 9.4l6.65-.95z" />,
+  notes: <><path d="M13 20.2H6.5a2 2 0 0 1-2-2V5.8a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v3" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /><path d="M8 8.6h6M8 12h3M8 15.4h2.2" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /><path d="m20.7 11.3-1.6-1.6a1.3 1.3 0 0 0-1.8 0l-5.5 5.5-.9 3.3 3.3-.9 5.5-5.5a1.3 1.3 0 0 0 0-1.8z" /></>,
   book: <path d="M4 4.6A1.6 1.6 0 0 1 5.6 3H20v15.4H6.2a1.8 1.8 0 0 0 0 3.6H20v-1.6H6.2" />,
   admin: <path d="M12 2.5 4 5.6v6.1c0 4.7 3.3 8.4 8 9.8 4.7-1.4 8-5.1 8-9.8V5.6z" />,
   plus: <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" />,

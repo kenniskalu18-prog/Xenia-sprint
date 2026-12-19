@@ -68,8 +68,7 @@ export function HeartsPill({ hearts: h0, nextIn: n0 }: { hearts: number; nextIn:
         {ask && <ConfirmPay title={ask === "gems" ? "Refill all hearts" : "Buy one heart"} body={ask === "gems" ? "Back to 5 hearts at once." : "Adds one heart."} cost={ask === "gems" ? 10 : 30} currency={ask} have={ask === "gems" ? wal.gems : wal.gold} confirmLabel="Buy" onCancel={() => setAsk(null)} onConfirm={() => { const a = ask; setAsk(null); buy(a); }} />}
         {msg && <p className="text-sm font-bold text-muted">{msg}</p>}
         {hearts < 5 && <Link href="/practice" className="btn btn-theme w-full" onClick={() => setOpen(false)}>Practice to earn a heart</Link>}
-        <Link href="/shop" className="btn w-full" onClick={() => setOpen(false)}>Spend diamonds in the shop</Link>
-        <button className="btn w-full" onClick={() => setOpen(false)}>Close</button>
+        <Link href="/shop" className="btn w-full" onClick={() => setOpen(false)}>Shop</Link>
       </div>
     </div>, document.body)}
   </>);

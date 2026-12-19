@@ -46,7 +46,7 @@ export function Planner({ userId, courses }: { userId: string; courses: Course[]
   return (<div className="max-w-xl mx-auto space-y-4">
     <div className="flex items-center gap-3">
       <h1 className="text-2xl flex-1">Planner</h1>
-      <Link href="/planner/notes" aria-label="Notes" title="Notes" className="h-11 w-11 rounded-full border-2 border-line bg-paper flex items-center justify-center text-info"><Icon name="book" size={22} /></Link>
+      <Link href="/planner/notes" aria-label="Notes" title="Notes" className="h-11 w-11 rounded-full border-2 border-line bg-paper flex items-center justify-center text-info"><Icon name="notes" size={24} /></Link>
       {perm === "default" && <button type="button" aria-label="Turn on reminders" title="Turn on reminders" onClick={ask} className="h-11 w-11 rounded-full border-2 border-line bg-paper flex items-center justify-center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9zM10 20a2 2 0 0 0 4 0" /></svg></button>}
       <button type="button" aria-label="Build a whole timetable" title="Build a whole timetable" onClick={() => setBuild(true)} className="h-11 w-11 rounded-full border-2 border-line bg-paper flex items-center justify-center text-[#7C3AED]"><Icon name="planner" size={22} /></button>
       <button type="button" aria-label="Add a study session" title="Add a study session" onClick={() => setEdit(blank())} className="h-11 w-11 rounded-full bg-gold text-ink flex items-center justify-center shadow-[0_3px_0_var(--color-gold-dark)] active:translate-y-0.5"><Icon name="plus" size={22} /></button>

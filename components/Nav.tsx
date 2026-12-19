@@ -10,8 +10,8 @@ import { Icon, type IconName } from "@/components/Icons";
 const items: { href: string; label: string; icon: IconName; color: string }[] = [
   { href: "/learn", label: "Learn", icon: "learn", color: "#FF9600" },
   { href: "/compete", label: "Compete", icon: "compete", color: "#FFC800" },
-  { href: "/atlas", label: "Atlas", icon: "atlas", color: "#1CB0F6" },
   { href: "/friends", label: "Friends", icon: "friends", color: "#FF4B91" },
+  { href: "/atlas", label: "Atlas", icon: "atlas", color: "#1CB0F6" },
   { href: "/planner", label: "Planner", icon: "planner", color: "#58CC02" },
   { href: "/library", label: "Library", icon: "library", color: "#A560FF" },
 ];
