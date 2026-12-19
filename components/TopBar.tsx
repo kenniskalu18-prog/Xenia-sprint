@@ -2,7 +2,6 @@ import Link from "next/link";
 import { getStats, getHearts, requireUser } from "@/lib/session";
 import { Avatar } from "@/components/Avatar";
 import { Icon } from "@/components/Icons";
-import { Wordmark } from "@/components/Brand";
 import { HeartsPill } from "@/components/HeartsPill";
 import { Bell } from "@/components/Bell";
 
@@ -14,13 +13,12 @@ export async function TopBar() {
   return (
     <header className="sticky top-0 z-20 bg-white/95 backdrop-blur border-b-2 border-line">
       <div className="max-w-5xl mx-auto flex items-center gap-2 pl-4 pr-6 h-14">
-        <Link href="/learn" className="md:hidden"><Wordmark /></Link>
+        <Link href="/profile" aria-label="Your profile" className="shrink-0"><Avatar avatar={profile.avatar} name={profile.display_name} size={38} /></Link>
         <div className="ml-auto flex items-center gap-2">
           <span className={`${pill} text-orange-500`} title="Day streak"><Icon name="fire" size={22} /><span className="text-ink">{s?.current_streak ?? 0}</span></span>
           <HeartsPill hearts={h.hearts} nextIn={h.next_in} />
           <span className={`${pill} text-gold-dark`} title="Total XP"><Icon name="bolt" size={22} /><span className="text-ink">{s?.total_xp ?? 0}</span></span>
           <Bell count={count ?? 0} />
-          <Link href="/profile" aria-label="Your profile"><Avatar avatar={profile.avatar} name={profile.display_name} size={36} /></Link>
         </div>
       </div>
     </header>
