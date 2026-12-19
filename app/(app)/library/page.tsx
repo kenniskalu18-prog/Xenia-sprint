@@ -4,6 +4,7 @@ import { LibrarySearch, type SItem } from "@/components/LibrarySearch";
 import { Icon } from "@/components/Icons";
 import { moduleCover } from "@/lib/moduleArt";
 import { LibraryModules, type Group } from "@/components/LibraryModules";
+import { ProgressRing } from "@/components/ProgressRing";
 
 export const metadata = { title: "Library" };
 export default async function LibraryHome() {
@@ -32,7 +33,7 @@ export default async function LibraryHome() {
   return (<>
     <div className="space-y-3"><header className="lib-top">
       <h1 className="text-2xl font-black flex-1 min-w-0">Library</h1>
-      {list.length > 0 && <span className="lib-hring" style={{ ["--p" as string]: overall }} role="img" aria-label={`Overall progress: ${allD} of ${allT} slides, textbooks and videos done, ${overall} percent`} title={`${allD} of ${allT} done`}><span>{overall}%</span></span>}
+      {list.length > 0 && <ProgressRing pct={overall} done={allD} total={allT} />}
       {list.length > 0 && <Link href="/blitz" className="lib-blitz" aria-label="Blitz: mix topics from any modules"><Icon name="bolt" size={22} /></Link>}
     </header>
     {list.length > 0 && <LibrarySearch items={items} />}</div>

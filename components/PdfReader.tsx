@@ -232,7 +232,7 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
       d.vx = dx / dt; d.vy = dy / dt; d.x = x; d.y = y; d.t = now; return;
     }
     const p = pinch.current; if (!p || e.touches.length < 2 || !content.current) return;
-    const s = Math.max(1 / p.z, Math.min(4 / p.z, dist(e.touches) / p.d)); p.s = s; content.current.style.transform = `scale(${s})`;
+    const s = Math.max(0.4 / p.z, Math.min(4 / p.z, dist(e.touches) / p.d)); p.s = s; content.current.style.transform = `scale(${s})`;
   };
   const onTE = (e: React.TouchEvent) => {
     const d = drag.current;
@@ -279,7 +279,7 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
           <div className="w-full max-w-xs h-3 rounded-full bg-paper border-2 border-line overflow-hidden">{pc != null ? <div className="h-full bg-[#7c3aed] transition-all" style={{ width: `${pc}%` }} /> : <div className="h-full w-1/3 bg-[#7c3aed] rounded-full animate-pulse" />}</div>
           <div className="text-xs font-bold text-muted">{pc != null ? `${pc}%${left != null ? ` · about ${left >= 60 ? `${Math.round(left / 60)} min` : `${left} s`} left` : ""}` : "Getting the file ready"}</div>
         </div>); })()}
-        <div ref={content} style={{ width: "max-content", minWidth: "100%", height: mode === "page" ? "100%" : undefined }}>
+        <div ref={content} style={{ width: "max-content", minWidth: "100%", height: mode === "page" ? "100%" : undefined, ...(zoom < 1 && mode === "scroll" ? { display: "flex", flexDirection: "column", alignItems: "center" } : {}) }}>
         {doc && mode === "page" && n && <div style={{ display: "flex", minHeight: "100%" }}><Pg key={`${n}-${width}`} doc={doc} n={n} width={width} eager center asp={asp} /></div>}
         {doc && mode === "scroll" && vis.map((p) => <Pg key={`${p}-${width}`} doc={doc} n={p} width={width} asp={asp} eager={Math.abs(p - (n ?? 1)) < 3} />)}
         </div>

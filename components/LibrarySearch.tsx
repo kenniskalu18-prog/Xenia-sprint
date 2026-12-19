@@ -15,7 +15,7 @@ export function LibrarySearch({ items }: { items: SItem[] }) {
   }, [q, items]);
   return (<div className="space-y-2">
     <div className="relative">
-      <input className="input !pr-12 w-full" type="text" inputMode="search" autoComplete="off" placeholder="Search all slides, textbooks and videos" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search the library" />
+      <input className="input lib-slim !pr-12 w-full" type="text" inputMode="search" autoComplete="off" placeholder="Search all slides, textbooks and videos" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search the library" />
       {q && <button type="button" aria-label="Clear search" onClick={() => setQ("")} className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8 rounded-full bg-black/10 flex items-center justify-center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" aria-hidden><path d="M5 5l14 14M19 5 5 19" /></svg></button>}
     </div>
     {q.trim() && <ul className="space-y-1.5">{res.length === 0 && <li className="text-center text-muted font-bold py-4">Nothing matches. Try another word.</li>}
