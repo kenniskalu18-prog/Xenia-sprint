@@ -5,12 +5,19 @@ import { AvatarEditor } from "@/components/AvatarEditor";
 import { Icon, type IconName } from "@/components/Icons";
 import { LeagueCard } from "@/components/LeagueCard";
 import { StreakFreezeCard } from "@/components/StreakFreezeCard";
+import { UsernameEditor } from "@/components/UsernameEditor";
+import { QrCard } from "@/components/QrCard";
+import { BadgeArt } from "@/components/BadgeArt";
 
 export const metadata = { title: "Profile" };
 export default async function Profile() {
   const { sb, user, profile } = await requireUser();
   const { data: mc } = await sb.rpc("my_classes");
   const owns = Array.isArray(mc) && mc.length > 0;
+  const { data: uname } = await sb.rpc("ensure_username");
+  const username = (uname as string) ?? "";
+  const [{ data: card }, { data: earned }] = await Promise.all([sb.rpc("person_card", { p_username: username }), sb.from("user_achievements").select("code,earned_at").order("earned_at", { ascending: false }).limit(8)]);
+  const soc = card as { followers: number; following: number } | null;
   const [s, { data: events }, { count }] = await Promise.all([
     getStats(), sb.from("xp_events").select("id,amount,reason,created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(40),
     sb.from("user_achievements").select("code", { count: "exact", head: true })]);
@@ -18,7 +25,7 @@ export default async function Profile() {
     { label: "Day streak", value: s?.current_streak ?? 0, icon: "fire", color: "text-orange-500" },
     { label: "Total XP", value: s?.total_xp ?? 0, icon: "bolt", color: "text-gold-dark" },
     { label: "Best streak", value: s?.best_streak ?? 0, icon: "fire", color: "text-bad" },
-    { label: "Badges", value: count ?? 0, icon: "badges", color: "text-info" },
+    { label: "Achievements", value: count ?? 0, icon: "badges", color: "text-info" },
   ];
   return (
     <div className="max-w-xl mx-auto space-y-5 relative">
@@ -26,12 +33,17 @@ export default async function Profile() {
       <section className="text-center space-y-1">
         <AvatarEditor uid={user.id} avatar={profile.avatar} name={profile.display_name} />
         <h1 className="text-2xl pt-2">{profile.display_name}</h1>
-        <p className="text-sm text-muted">Joined {new Date(profile.created_at).toLocaleDateString("en-GB", { month: "long", year: "numeric" })} · Only your name and picture are visible to classmates.</p>
+        {username && <UsernameEditor initial={username} />}
+        <p className="text-sm text-muted">Joined {new Date(profile.created_at).toLocaleDateString("en-GB", { month: "long", year: "numeric" })}</p>
+        <div className="flex justify-center gap-10 font-black pt-2"><Link href="/friends"><div className="text-xl">{soc?.following ?? 0}</div><div className="text-xs text-muted">Following</div></Link><Link href="/friends"><div className="text-xl">{soc?.followers ?? 0}</div><div className="text-xs text-muted">Followers</div></Link></div>
+        <div className="flex items-center gap-2 pt-2"><Link href="/friends" className="btn flex-1" aria-label="Add friends"><Icon name="friends" size={22} /><span className="ml-2">Add friends</span></Link>{username && <QrCard username={username} name={profile.display_name} />}</div>
       </section>
       <section aria-label="Statistics" className="grid grid-cols-2 gap-3">
         {tiles.map((t) => (<div key={t.label} className="card flex items-center gap-3"><span className={t.color}><Icon name={t.icon} size={32} /></span>
           <div><div className="text-xl font-black leading-none">{t.value}</div><div className="text-xs font-extrabold uppercase tracking-wide text-muted mt-1">{t.label}</div></div></div>))}
       </section>
+      <section aria-label="Achievements" className="space-y-2"><div className="flex items-center justify-between"><h2 className="text-lg">Achievements</h2><Link href="/achievements" className="text-sm font-black text-info" aria-label="See all achievements">See all</Link></div>
+        {earned?.length ? <ul className="flex gap-3 overflow-x-auto pb-1">{earned.map((a) => <li key={a.code} className="shrink-0"><BadgeArt code={a.code} earned size={72} /></li>)}</ul> : <p className="text-sm text-muted">Earn your first achievement by finishing a lesson.</p>}</section>
       <StreakFreezeCard />
       <LeagueCard xp={s?.total_xp ?? 0} idle={await getIdleDays()} />
       <ClassFolds inClass={!!profile.cohort_id} owns={owns} />

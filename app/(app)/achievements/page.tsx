@@ -3,7 +3,7 @@ import { ProgressBar } from "@/components/ui";
 import { Bee } from "@/components/Bee";
 import { BadgeArt, badgeTier } from "@/components/BadgeArt";
 
-export const metadata = { title: "Badges" };
+export const metadata = { title: "Achievements" };
 const TIER: Record<string, string> = { bronze: "Bronze", silver: "Silver", gold: "Gold", ember: "Fire", ruby: "Ruby", sapphire: "Sapphire", amethyst: "Amethyst", emerald: "Emerald", obsidian: "Legend" };
 export default async function Achievements() {
   const { sb } = await requireUser();
@@ -27,11 +27,11 @@ export default async function Achievements() {
     <div className="max-w-2xl mx-auto space-y-5">
       <div className="badge-hero">
         <span className="mascot3d"><span className="m-body"><Bee pose="celebrate" size={104} /></span></span>
-        <div className="flex-1 space-y-2 relative"><h1 className="text-2xl text-white">Badges</h1>
-          <ProgressBar value={got.size} max={list.length || 1} label="Badges unlocked" />
+        <div className="flex-1 space-y-2 relative"><h1 className="text-2xl text-white">Achievements</h1>
+          <ProgressBar value={got.size} max={list.length || 1} label="Achievements unlocked" />
           <p className="text-sm font-black text-white/90">{got.size} of {list.length} unlocked</p></div>
       </div>
-      {earned.length > 0 && <section aria-label="Earned badges" className="space-y-3"><h2 className="text-lg">Unlocked</h2><ul className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">{earned.map(card)}</ul></section>}
-      {locked.length > 0 && <section aria-label="Locked badges" className="space-y-3"><h2 className="text-lg">{earned.length ? "Still to earn" : "Badges to earn"}</h2><ul className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">{locked.map(card)}</ul></section>}
+      {earned.length > 0 && <section aria-label="Earned achievements" className="space-y-3"><h2 className="text-lg">Unlocked</h2><ul className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">{earned.map(card)}</ul></section>}
+      {locked.length > 0 && <section aria-label="Locked achievements" className="space-y-3"><h2 className="text-lg">{earned.length ? "Still to earn" : "Achievements to earn"}</h2><ul className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">{locked.map(card)}</ul></section>}
     </div>);
 }

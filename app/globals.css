@@ -1121,3 +1121,10 @@ input, textarea, [contenteditable="true"], [contenteditable="true"] * { -webkit-
 .mod-fab svg { fill: currentColor; }
 .mod-fab:active { transform: translateY(2px); }
 .track-row:has(.node-pop) { z-index: 40; }
+.course-pill { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px 7px 14px; border-radius: 999px; background: rgba(255,255,255,.22); color: #fff; font-size: 13px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; }
+.course-pill:active { background: rgba(255,255,255,.34); }
+/* Bottom bar: colourful icons only, active tab outlined. */
+.botbar .tab > span:last-child { display: none; }
+.botbar .tab { padding: 8px 0; margin: 4px 3px; border-radius: 16px; border: 2px solid transparent; }
+.botbar .tab.is-active { border-color: #1CB0F6; background: rgba(28,176,246,.12); }
+.botbar .tab-pip { display: none; }

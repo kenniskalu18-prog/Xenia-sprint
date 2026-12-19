@@ -9,6 +9,7 @@ import { Icon } from "@/components/Icons";
 import { ChestButton } from "@/components/ChestButton";
 import { ScrollToNode } from "@/components/ScrollToNode";
 import { UnitBanner, JumpToNow } from "@/components/UnitBanner";
+import { CourseSwitch } from "@/components/CourseSwitch";
 import { NodeStart } from "@/components/NodeStart";
 import { Fabs } from "@/components/Fabs";
 import { Avatar } from "@/components/Avatar";
@@ -53,7 +54,9 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
   const quizPct = new Map(((qp ?? []) as { lesson_id: string; correct: number; total: number }[]).map((r) => [r.lesson_id, r.total ? Math.round((r.correct / r.total) * 100) : 0]));
   const mine = courses.filter((x) => x.enrolled);
   const course = courses.find((x) => x.slug === c) ?? mine[0] ?? null;
-  const activeMod = course?.modules.find((x) => x.id === mParam) ?? null;
+  const wantMod = mParam ?? (await cookies()).get("xs_mod")?.value;
+  const nextAny = course ? nextLesson(course, doneIds) : null;
+  const activeMod = course ? (course.modules.find((x) => x.id === wantMod) ?? course.modules.find((x) => nextAny && x.lessons.some((l) => l.id === nextAny.id)) ?? course.modules.find((x) => x.lessons.length) ?? null) : null;
   const scoped = course && activeMod ? { ...course, modules: [activeMod] } : course;
   const next = scoped ? nextLesson(scoped, doneIds) : null;
   const sem = [1, 2, 3].includes(Number(sParam)) ? Number(sParam) : (activeMod?.semester ?? 1);
@@ -92,7 +95,7 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
                 return (
                   <header className="mod-hero">
                     <div className="mod-hero-text">
-                      <div className="mod-hero-kicker">{activeMod.code}</div>
+                      <CourseSwitch code={activeMod.code} activeMod={activeMod.id} courses={mine.concat(course && !mine.some((x) => x.id === course.id) ? [course] : []).map((x) => ({ slug: x.slug, title: x.title, mods: x.modules.filter((m) => m.lessons.length).map((m) => ({ id: m.id, code: m.code, title: m.title, n: m.lessons.length, d: m.lessons.filter((l) => doneIds.has(l.id)).length })) }))} />
                       <h2 className="mod-hero-title">{activeMod.title}</h2>
                       <div className="mod-hero-prog" role="progressbar" aria-label="Module progress" aria-valuenow={mdone} aria-valuemin={0} aria-valuemax={mtot}><span style={{ width: `${mtot ? (mdone / mtot) * 100 : 0}%` }} /></div>
                       <div className="mod-hero-count">{mdone} of {mtot} lessons</div>

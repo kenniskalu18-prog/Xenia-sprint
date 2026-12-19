@@ -1,7 +1,10 @@
-export type IconName = "learn" | "compete" | "badges" | "profile" | "fire" | "bolt" | "cards" | "lock" | "check" | "star" | "book" | "admin" | "plus" | "close" | "camera" | "flask" | "heart" | "bulb" | "target" | "flag" | "trophy" | "gear" | "back" | "speaker" | "atlas" | "library" | "planner";
+export type IconName = "learn" | "compete" | "badges" | "profile" | "fire" | "bolt" | "cards" | "lock" | "check" | "star" | "book" | "admin" | "plus" | "close" | "camera" | "flask" | "heart" | "bulb" | "target" | "flag" | "trophy" | "gear" | "back" | "speaker" | "atlas" | "library" | "planner" | "friends" | "qr" | "share";
 const P: Record<IconName, React.ReactNode> = {
   learn: <path d="M12 2.8 2.6 10.6a1 1 0 0 0-.35.76V20a1.4 1.4 0 0 0 1.4 1.4H9v-6.2h6v6.2h5.35a1.4 1.4 0 0 0 1.4-1.4v-8.64a1 1 0 0 0-.35-.76z" />,
   compete: <><path d="M6.5 3h11v6.2a5.5 5.5 0 0 1-11 0z" /><path d="M6.5 5H3.6v1.7A3.3 3.3 0 0 0 6.9 10M17.5 5h2.9v1.7A3.3 3.3 0 0 1 17.1 10" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /><path d="M10.8 14.6h2.4v3.6h-2.4zM8 18.4h8v2.6H8z" /></>,
+  friends: <><circle cx="9" cy="8" r="3.6" /><path d="M2.4 20.4a6.6 6.6 0 0 1 13.2 0z" /><circle cx="17.2" cy="9" r="2.8" opacity=".75" /><path d="M16.4 20.4h5.2a5 5 0 0 0-5.4-5.1 7.6 7.6 0 0 1 .2 5.1z" opacity=".75" /></>,
+  qr: <><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3z" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinejoin="round" /><path d="M14 14h3v3h-3zM19 14h2v2h-2zM14 19h2v2h-2zM18 18h3v3h-3z" /></>,
+  share: <path d="M12 3v12M7 8l5-5 5 5M5 13v6.4a1.6 1.6 0 0 0 1.6 1.6h10.8a1.6 1.6 0 0 0 1.6-1.6V13" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />,
   badges: <path d="m12 2.4 2.95 6.05 6.65.95-4.8 4.7 1.12 6.6L12 17.55 6.08 20.7l1.12-6.6L2.4 9.4l6.65-.95z" />,
   profile: <><circle cx="12" cy="7.8" r="4.3" /><path d="M3.6 21.2a8.4 8.4 0 0 1 16.8 0z" /></>,
   fire: <path d="M12.6 2.2c.5 3-1.2 4.6-2.7 6.3C8.5 10.1 7 11.8 7 14.4A5.2 5.2 0 0 0 12.2 20a5.4 5.4 0 0 0 5.4-5.5c0-2.2-1-3.7-2-4.9.1 1.4-.4 2.4-1.2 2.9.3-3.3-.3-7.4-1.8-10.3z" />,

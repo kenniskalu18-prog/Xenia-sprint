@@ -6,13 +6,13 @@ import { Bee } from "@/components/Bee";
 import { Icon, type IconName } from "@/components/Icons";
 
 
-const items: { href: string; label: string; icon: IconName }[] = [
-  { href: "/learn", label: "Learn", icon: "learn" },
-  { href: "/compete", label: "Compete", icon: "compete" },
-  { href: "/atlas", label: "Atlas", icon: "atlas" },
-  { href: "/achievements", label: "Badges", icon: "badges" },
-  { href: "/planner", label: "Planner", icon: "planner" },
-  { href: "/library", label: "Library", icon: "library" },
+const items: { href: string; label: string; icon: IconName; color: string }[] = [
+  { href: "/learn", label: "Learn", icon: "learn", color: "#FF9600" },
+  { href: "/compete", label: "Compete", icon: "compete", color: "#FFC800" },
+  { href: "/atlas", label: "Atlas", icon: "atlas", color: "#1CB0F6" },
+  { href: "/friends", label: "Friends", icon: "friends", color: "#FF4B91" },
+  { href: "/planner", label: "Planner", icon: "planner", color: "#58CC02" },
+  { href: "/library", label: "Library", icon: "library", color: "#A560FF" },
 ];
 export function Nav({ isStaff }: { isStaff: boolean }) {
   const path = usePathname();
@@ -34,7 +34,7 @@ export function Nav({ isStaff }: { isStaff: boolean }) {
         {items.map((i) => { const on = active(i.href); return (
           <li key={i.href} className="flex-1">
             <Link href={i.href} aria-label={i.label} aria-current={on ? "page" : undefined} className={`tab ${on ? "is-active" : ""}`}>
-              <span className="tab-pip" aria-hidden /><Icon name={i.icon} size={26} /><span>{i.label}</span>
+              <span className="tab-pip" aria-hidden /><span style={{ color: i.color }}><Icon name={i.icon} size={30} /></span><span>{i.label}</span>
             </Link>
           </li>); })}
       </ul>
