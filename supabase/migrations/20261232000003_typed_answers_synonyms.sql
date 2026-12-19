@@ -1,0 +1,2 @@
+-- Applied through the database connector: _syn() maps alternative anatomical names to one form; grade_x also compares answers through it.
+-- The name list lives in lib/synonyms.ts and is mirrored in _syn().

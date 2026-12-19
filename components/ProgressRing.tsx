@@ -5,10 +5,9 @@ import { useEffect, useState } from "react";
 /** Overall progress ring on the Library. A small note appears briefly when the page opens so people know to tap it. */
 export function ProgressRing({ pct, done, total }: { pct: number; done: number; total: number }) {
   const [hint, setHint] = useState(false);
+  // Shown every time the Library opens, then it slides away.
   useEffect(() => {
-    let seen = false; try { seen = sessionStorage.getItem("xs-prog-hint") === "1"; } catch { /* ignore */ }
-    if (seen) return;
-    const a = setTimeout(() => setHint(true), 500), b = setTimeout(() => { setHint(false); try { sessionStorage.setItem("xs-prog-hint", "1"); } catch { /* ignore */ } }, 5200);
+    const a = setTimeout(() => setHint(true), 400), b = setTimeout(() => setHint(false), 4200);
     return () => { clearTimeout(a); clearTimeout(b); };
   }, []);
   return (<span className="relative">

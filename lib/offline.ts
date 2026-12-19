@@ -2,6 +2,7 @@
 // Offline practice store: lessons, notes, questions with answers, flashcards and diagrams kept in IndexedDB on this device.
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { nz, nzs, nearAnswer, hasKeywords, numNorm } from "@/lib/offlineGrade";
+import { syn } from "@/lib/synonyms";
 import type { SecQ } from "@/components/Sections";
 
 export type OMod = { id: string; code: string; title: string; position: number; slug: string };
@@ -160,7 +161,7 @@ export function gradeLocal(q: OQ, resp: unknown): Verdict {
   const k = q.key; let good = false;
   if (q.qtype === "type") {
     const r = typeof resp === "string" ? resp : ""; const ks = Array.isArray(k) ? (k as unknown[]).map(String) : [];
-    good = nz(r).length > 0 && ks.some((a) => nz(a) === nz(r) || nzs(a) === nzs(r) || nearAnswer(a, r) || hasKeywords(a, r) || nz(numNorm(a)) === nz(numNorm(r)) || hasKeywords(numNorm(a), numNorm(r)));
+    good = nz(r).length > 0 && ks.some((a) => nz(a) === nz(r) || nzs(a) === nzs(r) || nearAnswer(a, r) || hasKeywords(a, r) || nz(numNorm(a)) === nz(numNorm(r)) || hasKeywords(numNorm(a), numNorm(r)) || nzs(syn(a)) === nzs(syn(r)) || nearAnswer(syn(a), syn(r)) || hasKeywords(syn(a), syn(r)));
   } else if (q.qtype === "multi") {
     const s = (v: unknown) => JSON.stringify((Array.isArray(v) ? [...v] : []).sort());
     good = s(resp) === s(k);
