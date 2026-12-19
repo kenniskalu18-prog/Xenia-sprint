@@ -65,6 +65,10 @@ function SlideCover({ id, onFail }: { id: string; onFail: () => void }) {
 }
 function TopicCover({ it }: { it: LibItem }) {
   const [bad, setBad] = useState(0);
+  const [own, setOwn] = useState(true);
+  // The lesson's own picture is a small file served from the app, so it shows at once; drawing a page of the file is only the fallback.
+  if (it.kind !== "video" && own && it.fallback) { // eslint-disable-next-line @next/next/no-img-element
+    return <img src={it.fallback} alt="" decoding="async" onError={() => setOwn(false)} />; }
   if (it.kind === "video") { const yt = `https://i.ytimg.com/vi/${it.id}/mqdefault.jpg`; // eslint-disable-next-line @next/next/no-img-element
     return bad ? <span className="lib-tile-ph" aria-hidden /> : <img src={yt} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBad(1)} />; }
   if (bad) { // eslint-disable-next-line @next/next/no-img-element
@@ -257,9 +261,10 @@ const MODES: [CardMode, string][] = [["mixed", "Mixed"], ["images", "Only images
 function CardsCover({ g, items }: { g: DiagramGroup; items: LibItem[] }) {
   const it = items.find((i) => i.kind === "slides" && i.topic === g.lesson) ?? items.find((i) => i.kind === "video" && i.topic === g.lesson);
   const [bad, setBad] = useState(false);
-  if (it && !bad) return <TopicCover it={it} />;
   // eslint-disable-next-line @next/next/no-img-element
-  return g.thumb ? <img src={g.thumb} alt="" loading="lazy" /> : <span className="lib-tile-ph" aria-hidden />;
+  if (g.thumb && !bad) return <img src={g.thumb} alt="" decoding="async" onError={() => setBad(true)} />;
+  if (it) return <TopicCover it={it} />;
+  return <span className="lib-tile-ph" aria-hidden />;
 }
 function CardsTab({ groups, q, code, items }: { groups: DiagramGroup[]; q: string; code: string; items: LibItem[] }) {
   const [mode, setMode] = useState<CardMode>("mixed");
