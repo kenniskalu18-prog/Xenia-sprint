@@ -207,6 +207,9 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
   // Pinch to zoom: the page follows the fingers with a CSS transform, and is sharpened once on release.
   const content = useRef<HTMLDivElement>(null);
   const pinch = useRef<{ d: number; z: number; fx: number; fy: number; mx: number; my: number; s: number } | null>(null); const sx = useRef<number | null>(null);
+  // A CSS-rotated box scrolls along the wrong axes under a finger, so when the reader is turned sideways the drag is mapped by hand: screen right = down the pages, screen down = back along a zoomed page.
+  const drag = useRef<{ x: number; y: number; t: number; vx: number; vy: number } | null>(null); const fling = useRef(0);
+  const turned = rot && full && mode === "scroll";
   const dist = (t: React.TouchList) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
   const onTS = (e: React.TouchEvent) => {
     if (e.touches.length === 2 && content.current && scroller.current) {
@@ -214,13 +217,30 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
       const r = content.current.getBoundingClientRect();
       pinch.current = { d: dist(e.touches), z: zoom, fx: mx - r.left, fy: my - r.top, mx, my, s: 1 };
       content.current.style.transformOrigin = `${pinch.current.fx}px ${pinch.current.fy}px`; content.current.style.willChange = "transform"; sx.current = null;
-    } else if (!pinch.current) sx.current = rot && full ? e.touches[0].clientY : e.touches[0].clientX;
+    } else if (!pinch.current) {
+      sx.current = rot && full ? e.touches[0].clientY : e.touches[0].clientX;
+      cancelAnimationFrame(fling.current);
+      if (turned) drag.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(), vx: 0, vy: 0 };
+    }
   };
   const onTM = (e: React.TouchEvent) => {
+    const d = drag.current, sc0 = scroller.current;
+    if (d && sc0 && e.touches.length === 1 && !pinch.current) {
+      const x = e.touches[0].clientX, y = e.touches[0].clientY, now = Date.now(), dt = Math.max(1, now - d.t);
+      const dx = x - d.x, dy = y - d.y;
+      sc0.scrollTop += dx; sc0.scrollLeft -= dy;
+      d.vx = dx / dt; d.vy = dy / dt; d.x = x; d.y = y; d.t = now; return;
+    }
     const p = pinch.current; if (!p || e.touches.length < 2 || !content.current) return;
     const s = Math.max(1 / p.z, Math.min(4 / p.z, dist(e.touches) / p.d)); p.s = s; content.current.style.transform = `scale(${s})`;
   };
   const onTE = (e: React.TouchEvent) => {
+    const d = drag.current;
+    if (d && !pinch.current && e.touches.length === 0) {
+      drag.current = null; const sc = scroller.current;
+      if (sc && Date.now() - d.t < 80) { let vx = d.vx * 16, vy = d.vy * 16; const step = () => { sc.scrollTop += vx; sc.scrollLeft -= vy; vx *= 0.95; vy *= 0.95; if (Math.abs(vx) > 0.4 || Math.abs(vy) > 0.4) fling.current = requestAnimationFrame(step); }; fling.current = requestAnimationFrame(step); }
+      sx.current = null; return;
+    }
     const p = pinch.current;
     if (p) {
       if (e.touches.length >= 2) return;
@@ -247,13 +267,13 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
   const peek = () => { setShow(true); clearTimeout(hideT.current); hideT.current = setTimeout(() => setShow(false), 3000); };
   const tools = (dark: boolean) => (<>
     <IB dark={dark} label={mode === "page" ? "Scroll through pages" : "One page at a time"} d={mode === "page" ? D.scroll : D.page} onClick={() => { const m = mode === "page" ? "scroll" : "page"; setMode(m); if (m === "scroll") setTimeout(() => go(cur), 60); }} />
-    {full && <IB dark={dark} label="Rotate" d={D.rotate} onClick={() => { if (rot) { setRot(false); return; } if (window.innerWidth > window.innerHeight) return; setMode("page"); setRot(true); }} on={rot} />}
+    {full && <IB dark={dark} label="Rotate" d={D.rotate} onClick={() => { if (rot) { setRot(false); return; } if (window.innerWidth > window.innerHeight) return; setRot(true); }} on={rot} />}
     <IB dark={dark} label="Contents" d={D.list} onClick={() => setShowToc(true)} disabled={!doc} />
   </>);
   const ui = (<div ref={wrap} className={full ? "fixed z-[70] bg-neutral-900 flex flex-col" : "flex flex-col"} style={full ? (rot ? { top: 0, left: "100vw", width: "100dvh", height: "100vw", transform: "rotate(90deg)", transformOrigin: "top left" } : { top: 0, left: 0, width: "100vw", height: "100dvh", overflow: "hidden", paddingTop: "env(safe-area-inset-top, 0px)" }) : { height: "calc(100dvh - 12rem)", minHeight: 420 }}>
     {!full && <div className="flex items-center gap-1.5 pb-2.5 overflow-x-auto">{tools(false)}<span className="flex-1" />{extract && range && <span className="shrink-0 rounded-full bg-snow border-2 border-line px-3 py-1 text-xs font-black text-muted">{range.length === 1 ? `Page ${range[0]}` : `Pages ${range[0]} to ${range[range.length - 1]}`}</span>}<IB label="Full screen" d={D.full} onClick={toggleFull} /></div>}
     <div className="relative flex-1 min-h-0">
-      <div ref={scroller} data-scroller="1" className={`absolute inset-0 overflow-auto bg-line ${full ? "" : "rounded-2xl"}`} style={{ touchAction: "pan-x pan-y", padding: full ? 0 : 8, paddingTop: full ? 0 : 8, paddingBottom: full ? "env(safe-area-inset-bottom)" : 8 }} onTouchStart={onTS} onTouchMove={onTM} onTouchEnd={onTE} onClick={() => { if (full) { if (show) setShow(false); else peek(); } }} aria-label={label}>
+      <div ref={scroller} data-scroller="1" className={`absolute inset-0 overflow-auto bg-line ${full ? "" : "rounded-2xl"}`} style={{ touchAction: turned ? "none" : "pan-x pan-y", padding: full ? 0 : 8, paddingTop: full ? 0 : 8, paddingBottom: full ? "env(safe-area-inset-bottom)" : 8 }} onTouchStart={onTS} onTouchMove={onTM} onTouchEnd={onTE} onClick={() => { if (full) { if (show) setShow(false); else peek(); } }} aria-label={label}>
         {!doc && (() => { const pc = prog && prog.total ? Math.min(99, Math.round((prog.loaded / prog.total) * 100)) : null; const el = Math.max(1, ((now || Date.now()) - t0.current) / 1000); const left = prog && prog.total && prog.loaded > 0 ? Math.max(1, Math.round((el * (prog.total - prog.loaded)) / prog.loaded)) : null; return (<div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-10">
           <div className="font-black text-muted">{scan !== null ? `Finding the pages in ${extract?.name ?? "the book"}` : "Opening"}</div>
           <div className="w-full max-w-xs h-3 rounded-full bg-paper border-2 border-line overflow-hidden">{pc != null ? <div className="h-full bg-[#7c3aed] transition-all" style={{ width: `${pc}%` }} /> : <div className="h-full w-1/3 bg-[#7c3aed] rounded-full animate-pulse" />}</div>
@@ -269,7 +289,7 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
         <button type="button" aria-label="Previous page" disabled={cur <= 0} onClick={(e) => { e.stopPropagation(); go(cur - 1); }} className="absolute left-3 h-11 w-11 rounded-full bg-black/45 text-white flex items-center justify-center active:scale-95 disabled:opacity-30" style={{ bottom: 12 }}><Ic d={D.prev} /></button>
         <button type="button" aria-label="Next page" disabled={cur >= vis.length - 1} onClick={(e) => { e.stopPropagation(); go(cur + 1); }} className="absolute right-3 h-11 w-11 rounded-full bg-black/45 text-white flex items-center justify-center active:scale-95 disabled:opacity-30" style={{ bottom: 12 }}><Ic d={D.next} /></button>
       </>}
-      {full && <div className="absolute left-0 right-0 top-0 flex items-center gap-1.5 p-2 bg-gradient-to-b from-black/70 to-transparent transition-opacity overflow-x-auto" style={{ paddingTop: 6, opacity: show ? 1 : 0, pointerEvents: show ? "auto" : "none" }} onClick={(e) => e.stopPropagation()}>
+      {full && <div className="absolute left-0 right-0 top-0 flex items-center gap-1.5 p-2 bg-gradient-to-b from-black/70 to-transparent transition-opacity overflow-x-auto" style={{ paddingTop: 6, ...(rot ? { paddingLeft: "calc(env(safe-area-inset-top, 0px) + 56px)", paddingRight: 30, paddingTop: 14 } : {}), opacity: show ? 1 : 0, pointerEvents: show ? "auto" : "none" }} onClick={(e) => e.stopPropagation()}>
         {tools(true)}<span className="flex-1" /><IB dark label="Exit full screen" d={D.close} onClick={toggleFull} />
       </div>}
     </div>

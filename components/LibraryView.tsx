@@ -106,9 +106,9 @@ export function LibraryView({ items: all, code, diagrams = [], done: doneProp = 
     const trank = (t: string) => /^(start here|intro|introduction|overview)/i.test(t) ? 0 : /past question|revision|mcq|mock|steeplechase/i.test(t) ? 2 : 1;
     const all = [...by.values()].sort((a, b) => trank(a.head) - trank(b.head) || a.min - b.min);
     const rank = (t: string) => /intro|overview|^human anatomy|start here/i.test(t) ? 0 : /clinical|revision|question|mcq|mock|steeplechase|past /i.test(t) ? 2 : 1;
-    // Videos run basics first: overview and introduction, then the structure itself, then nerves and vessels, then clinical and revision.
+    // Videos follow the curated order (sort). The keyword level only breaks ties, because words like "intro" also appear in later topics such as staining.
     const vlevel = (t: string) => /intro|overview|basics?|what is|terminology|general|fundamental|start here|orientation/i.test(t) ? 0 : /bones?|osteology|skeleton|surface anatomy|muscles?|joints?|compartment/i.test(t) ? 1 : /nerves?|plexus|arter|vein|vessel|lymph|supply|innervation|blood/i.test(t) ? 2 : /clinical|injur|fracture|palsy|syndrome|dislocation|lesion|case|approach/i.test(t) ? 3 : /revision|review|mcq|quiz|mock|recap|summary|high.?yield|past /i.test(t) ? 4 : 1.5;
-    if (tab === "video") for (const x of all) x.list.sort((a, b) => vlevel(a.title) - vlevel(b.title) || a.sort - b.sort);
+    if (tab === "video") for (const x of all) x.list.sort((a, b) => a.sort - b.sort || vlevel(a.title) - vlevel(b.title) || a.title.localeCompare(b.title));
     else if (tab !== "textbook") for (const x of all) x.list.sort((a, b) => rank(a.title) - rank(b.title) || a.sort - b.sort || a.title.localeCompare(b.title));
     return all;
   }, [shown, q, tab]);
