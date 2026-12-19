@@ -33,12 +33,7 @@ export function ChestButton({ chestKey, lessonId, done, tier, size = 84, shift =
       <button type="button" aria-label="Treasure chest" aria-expanded={tip} onClick={() => (done ? setOpen(true) : setTip((v) => !v))} style={{ background: "none", border: 0, padding: 0 }}><Chest tier={TIERS[tier]} open={done} size={size} /></button>
       {tip && !done && <div className="node-pop locked" style={{ translate: `calc(-50% + ${shift}px) 0`, top: size + 10, left: "50%", width: 230 }} role="dialog" aria-label="Treasure chest locked">
         <span className="node-pop-tip" style={{ marginLeft: -shift }} aria-hidden />
-        <div className="node-pop-t">Complete all levels above to unlock this!</div>
-        <div className="flex items-center justify-center gap-5 font-black text-lg mt-3 pt-3" style={{ borderTop: "2px solid rgba(255,255,255,.25)" }}>
-          <span className="text-xs font-black uppercase tracking-widest opacity-80">Inside</span>
-          <span className="inline-flex items-center gap-1.5"><Gem size={24} />{g}</span>
-          <span className="inline-flex items-center gap-1.5"><Gold size={24} />{c}</span>
-        </div>
+        <div className="node-pop-t">Complete all levels above to unlock this and win rewards!</div>
       </div>}
     </span>
     {open && createPortal(<div className="hearts-sheet" role="dialog" aria-modal="true" aria-label="Treasure chest" onClick={() => setOpen(false)}>
