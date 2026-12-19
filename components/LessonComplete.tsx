@@ -44,7 +44,7 @@ export function LessonComplete({ title, pose, xp, accuracy, seconds, course, onC
       <button type="button" onClick={claim} disabled={shown < 3} className="btn btn-theme flex-1 !min-h-14 !text-base" aria-label={xp > 0 ? "Claim XP" : "Continue"}>{xp > 0 ? "CLAIM XP" : "CONTINUE"}</button>
     </div>
     {fly && Array.from({ length: 7 }, (_, i) => <span key={i} className="xp-fly" style={{ left: `${40 + (i % 4) * 7}%`, animationDelay: `${i * 70}ms` }} aria-hidden><Icon name="bolt" size={30} /></span>)}
-    {share && <ShareSheet onClose={() => setShare(false)} label="Share" text={`I earned ${xp} XP with ${accuracy}% accuracy on Xenia Sprint.`}>
+    {share && <ShareSheet onClose={() => setShare(false)} label="Share" text={`I just finished "${title}" on Xenia Sprint: ${xp} XP at ${accuracy}% accuracy in ${mmss(seconds)}. Study with me:`}>
       <div className="space-y-3"><div className="flex items-center justify-between gap-2"><div className="font-black text-lg leading-snug">I am acing my {course} lessons!</div><Bee pose="celebrate" size={80} /></div>
         <div className="rounded-2xl p-3 space-y-2" style={{ background: "#F5F7FA" }}>
           {[["XP earned", String(xp)], ["Accuracy", `${accuracy}%`], ["Time spent", mmss(seconds)]].map(([k, v]) => <div key={k} className="flex justify-between font-bold text-sm"><span style={{ color: "#555" }}>{k}</span><span>{v}</span></div>)}</div>

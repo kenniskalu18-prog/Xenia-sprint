@@ -1,6 +1,7 @@
 "use client";
 import { Bee } from "@/components/Bee";
-import { pickChar, Mascot } from "@/components/Mascot";
+import { pickChar, Mascot, type CharName } from "@/components/Mascot";
+import { BadgeArt } from "@/components/BadgeArt";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/Avatar";
@@ -10,7 +11,7 @@ import { Icon } from "@/components/Icons";
 import { supabaseBrowser } from "@/lib/supabase/client";
 
 type P = { id: string; name: string; avatar: string | null; username: string; i_follow?: boolean; why?: string };
-type F = { name: string; avatar: string | null; username: string; text: string; at: string; kind?: string; key?: string; likes?: number; liked?: boolean; liked_by?: string[] };
+type F = { name: string; avatar: string | null; username: string; text: string; at: string; kind?: string; code?: string; key?: string; likes?: number; liked?: boolean; comments?: number; liked_by?: string[] };
 
 const Row = ({ p, sub }: { p: P; sub?: string }) => (
   <li className="flex items-center gap-3 py-2.5">
@@ -19,35 +20,72 @@ const Row = ({ p, sub }: { p: P; sub?: string }) => (
     <FollowButton id={p.id} initial={!!p.i_follow} small />
   </li>);
 
-function FeedList({ items, ago }: { items: F[]; ago: (s: string) => string }) {
-  const [st, setSt] = useState<Record<string, { liked: boolean; n: number }>>({});
-  const like = async (f: F) => {
-    if (!f.key) return;
-    const cur = st[f.key] ?? { liked: !!f.liked, n: f.likes ?? 0 };
-    setSt((o) => ({ ...o, [f.key!]: { liked: !cur.liked, n: Math.max(0, cur.n + (cur.liked ? -1 : 1)) } }));
-    const { data } = await supabaseBrowser().rpc("toggle_like", { p_key: f.key });
-    const d = data as { liked: boolean; count: number } | null;
-    if (d) setSt((o) => ({ ...o, [f.key!]: { liked: d.liked, n: d.count } }));
+type Cm = { name: string; username: string; avatar: string | null; body: string; at: string; mine: boolean };
+const TIPS: { c: CharName; who: string; say: string }[] = [
+  { c: "blitz", who: "Blitz", say: "Ten calm minutes today beats a long cram on Sunday. Pick one lesson and finish it." },
+  { c: "neura", who: "Neura", say: "Say the answer out loud before you tap it. If you can explain it, you know it." },
+  { c: "mito", who: "Mito", say: "Streaks run on small wins. One lesson keeps yours alive." },
+  { c: "femo", who: "Femo", say: "Stuck on a bone? Open its diagram cards, then try the questions again." },
+  { c: "heartley", who: "Heartley", say: "Cheer on a classmate. A like takes one tap and means more than you think." },
+  { c: "cranio", who: "Cranio", say: "Sleep is revision too. Review once more tomorrow and it will stay." },
+];
+const when = (s: string) => { const m = Math.max(1, Math.round((Date.now() - new Date(s).getTime()) / 60000)); return m < 60 ? `${m} min` : m < 1440 ? `${Math.round(m / 60)} h` : `${Math.round(m / 1440)} d`; };
+const Heart = ({ on }: { on: boolean }) => <svg width="22" height="22" viewBox="0 0 24 24" fill={on ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" aria-hidden><path d="M12 21s-8.5-5.2-8.5-11A4.7 4.7 0 0 1 12 7.4 4.7 4.7 0 0 1 20.5 10c0 5.8-8.5 11-8.5 11z" /></svg>;
+const Bubble = () => <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round" aria-hidden><path d="M4 5h16v11H9l-5 4z" /></svg>;
+
+function Actions({ k, f, onComments, tip }: { k: string; f: Partial<F>; onComments?: () => void; tip?: boolean }) {
+  const [st, setSt] = useState({ liked: !!f.liked, n: f.likes ?? 0 });
+  const like = async () => {
+    setSt((o) => ({ liked: !o.liked, n: Math.max(0, o.n + (o.liked ? -1 : 1)) }));
+    const { data } = await supabaseBrowser().rpc("toggle_like", { p_key: k });
+    const d = data as { liked: boolean; count: number } | null; if (d) setSt({ liked: d.liked, n: d.count });
   };
+  const by = f.liked_by ?? [];
+  return (<div className="mt-2.5 space-y-1">
+    <div className="flex items-center gap-5">
+      <button type="button" onClick={like} aria-pressed={st.liked} aria-label={st.liked ? "Unlike" : "Like"} className="flex items-center gap-1.5 text-sm font-black active:scale-95 transition-transform" style={{ color: st.liked ? "var(--color-bad)" : "var(--color-muted)" }}><Heart on={st.liked} />{st.n > 0 ? st.n : ""}</button>
+      {!tip && <button type="button" onClick={onComments} aria-label="Comments" className="flex items-center gap-1.5 text-sm font-black text-muted active:scale-95 transition-transform"><Bubble />{(f.comments ?? 0) > 0 ? f.comments : ""}</button>}
+    </div>
+    {by.length > 0 && <div className="text-xs font-bold text-muted">Liked by {by.join(" and ")}{st.n > by.length ? ` and ${st.n - by.length} more` : ""}</div>}
+  </div>);
+}
+
+function Comments({ k, onCount }: { k: string; onCount: (n: number) => void }) {
+  const [list, setList] = useState<Cm[] | null>(null); const [v, setV] = useState(""); const [busy, setBusy] = useState(false);
+  useEffect(() => { supabaseBrowser().rpc("feed_comments_for", { p_key: k }).then((r) => setList((r.data as Cm[]) ?? [])); }, [k]);
+  const send = async () => { const b = v.trim(); if (!b || busy) return; setBusy(true); const { data } = await supabaseBrowser().rpc("post_comment", { p_key: k, p_body: b }); setBusy(false); if (data) { setList(data as Cm[]); onCount((data as Cm[]).length); setV(""); } };
+  return (<div className="mt-3 space-y-3">
+    {list === null && <div className="skel h-10" />}
+    {list?.map((c, i) => <div key={i} className="flex gap-2.5"><Avatar avatar={c.avatar} name={c.name} size={30} /><div className="min-w-0"><div className="text-xs font-black">{c.name} <span className="font-bold text-muted">{when(c.at)}</span></div><div className="text-sm font-semibold break-words">{c.body}</div></div></div>)}
+    {list?.length === 0 && <p className="text-xs font-bold text-muted">No comments yet. Say something kind.</p>}
+    <div className="flex items-center gap-2"><input value={v} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} maxLength={300} placeholder="Add a comment" aria-label="Add a comment" className="flex-1 min-w-0 h-10 rounded-full bg-snow px-4 text-sm font-semibold outline-none" />
+      <button type="button" onClick={send} disabled={!v.trim() || busy} className="font-black text-sm text-info disabled:opacity-40">Post</button></div>
+  </div>);
+}
+
+function FeedList({ items }: { items: F[] }) {
+  const [open, setOpen] = useState<string | null>(null);
+  const [cn, setCn] = useState<Record<string, number>>({});
   const seen = new Set<string>(); const people = items.filter((f) => !seen.has(f.username) && !!seen.add(f.username)).slice(0, 12);
+  const rows: (F | { tip: number })[] = []; items.forEach((f, i) => { rows.push(f); if ((i + 1) % 3 === 0) rows.push({ tip: Math.floor(i / 3) }); });
+  if (items.length && items.length < 3) rows.push({ tip: 0 });
   return (<div>
     {people.length > 0 && <ul className="flex gap-4 overflow-x-auto pb-3 -mx-1 px-1" aria-label="Friends with news">{people.map((p) => <li key={p.username} className="shrink-0 w-16 text-center">
-      <Link href={`/u/${p.username}`} className="grid justify-items-center gap-1"><span className="rounded-full p-[3px]" style={{ background: "var(--color-info)" }}><span className="block rounded-full p-[2px] bg-paper"><Avatar avatar={p.avatar} name={p.name} size={52} /></span></span><span className="text-[11px] font-black truncate w-full">{p.name.split(" ")[0]}</span></Link></li>)}</ul>}
-    <ul className="divide-y divide-line">{items.map((f, i) => {
-      const cur = f.key ? st[f.key] ?? { liked: !!f.liked, n: f.likes ?? 0 } : { liked: false, n: 0 };
-      const by = f.liked_by ?? [];
-      return (<li key={f.key ?? i} className="py-4 flex gap-3">
+      <Link href={`/u/${p.username}`} className="grid justify-items-center gap-1"><Avatar avatar={p.avatar} name={p.name} size={56} /><span className="text-[11px] font-black truncate w-full">{p.name.split(" ")[0]}</span></Link></li>)}</ul>}
+    <ul className="divide-y divide-line">{rows.map((r, i) => {
+      if ("tip" in r) { const t = TIPS[r.tip % TIPS.length]; const k = `t:${r.tip % TIPS.length}`;
+        return (<li key={`tip${i}`} className="py-4 flex gap-3"><div className="shrink-0 w-11 grid place-items-center"><Mascot name={t.c} size={48} /></div>
+          <div className="min-w-0 flex-1"><div className="font-black">{t.who}</div><p className="mt-1 rounded-2xl rounded-tl-md bg-snow px-3.5 py-2.5 text-[15px] font-semibold">{t.say}</p><Actions k={k} f={{}} tip /></div></li>); }
+      const f = r; const key = f.key ?? `${f.username}:${i}`; const count = cn[key] ?? f.comments ?? 0;
+      return (<li key={key} className="py-4 flex gap-3">
         <Link href={`/u/${f.username}`} className="shrink-0"><Avatar avatar={f.avatar} name={f.name} size={44} /></Link>
         <div className="min-w-0 flex-1">
-          <div className="flex items-baseline gap-2"><Link href={`/u/${f.username}`} className="font-black truncate">{f.name}</Link><span className="text-xs font-bold text-muted shrink-0">{ago(f.at)}</span></div>
+          <div className="flex items-baseline gap-2"><Link href={`/u/${f.username}`} className="font-black truncate">{f.name}</Link><span className="text-xs font-bold text-muted shrink-0">{when(f.at)}</span></div>
           <p className="text-[15px] font-semibold mt-0.5">{f.kind === "achievement" ? <>Earned the <b>{f.text}</b> achievement</> : <>Finished <b>{f.text}</b></>}</p>
-          {f.key && <div className="mt-2 flex items-center gap-2">
-            <button type="button" onClick={() => like(f)} aria-pressed={cur.liked} aria-label={cur.liked ? "Unlike" : "Like"} className="flex items-center gap-1.5 font-black text-sm" style={{ color: cur.liked ? "var(--color-bad)" : "var(--color-muted)" }}>
-              <svg width="22" height="22" viewBox="0 0 24 24" fill={cur.liked ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round"><path d="M12 21s-8.5-5.2-8.5-11A4.7 4.7 0 0 1 12 7.4 4.7 4.7 0 0 1 20.5 10c0 5.8-8.5 11-8.5 11z" /></svg>{cur.n > 0 ? cur.n : ""}</button>
-            {by.length > 0 && <span className="text-xs font-bold text-muted truncate">Liked by {by.join(" and ")}{cur.n > by.length ? ` and ${cur.n - by.length} more` : ""}</span>}
-          </div>}
+          {f.key && <Actions k={f.key} f={{ ...f, comments: count }} onComments={() => setOpen(open === f.key ? null : f.key!)} />}
+          {f.key && open === f.key && <Comments k={f.key} onCount={(n) => setCn((o) => ({ ...o, [key]: n }))} />}
         </div>
-        <div className="shrink-0 self-center"><Mascot name={pickChar(f.key ?? f.username + i)} size={64} /></div>
+        <div className="shrink-0 self-start pt-1">{f.kind === "achievement" && f.code ? <BadgeArt code={f.code} earned size={64} /> : <Mascot name={pickChar(key)} size={64} />}</div>
       </li>); })}</ul></div>);
 }
 
@@ -77,7 +115,7 @@ export function FriendsClient({ me, suggestions, feed, following, followers }: {
           <Link href={`/u/${p.username}`} className="grid justify-items-center gap-1"><Avatar avatar={p.avatar} name={p.name} size={64} /><span className="font-black truncate w-full">{p.name}</span><span className="text-xs font-bold text-muted leading-tight min-h-[2.2em] line-clamp-2">{p.why ?? `@${p.username}`}</span></Link>
           <FollowButton id={p.id} initial={!!p.i_follow} small /></li>)}</ul></section>}
       <div className="flex gap-2" role="tablist">{(["feed", "following", "followers"] as const).map((k) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`px-4 py-2 rounded-full border-2 font-black text-sm capitalize ${tab === k ? "border-gold bg-gold-soft text-gold-deep" : "border-line text-muted"}`}>{k}{k === "following" ? ` ${following.length}` : k === "followers" ? ` ${followers.length}` : ""}</button>)}</div>
-      {tab === "feed" && <FeedList items={feed} ago={ago} />}
+      {tab === "feed" && <FeedList items={feed} />}
       {tab === "feed" && !feed.length && <div className="text-center space-y-3 py-6"><Bee pose="welcome" size={150} />
         <h3 className="text-xl">Your feed is quiet</h3>
         <p className="text-sm font-semibold text-muted max-w-xs mx-auto">When people you follow finish lessons, keep streaks or win badges, it shows up here. Follow a few classmates to get it going.</p>
