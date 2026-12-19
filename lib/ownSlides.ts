@@ -957,3 +957,10 @@ export const HISTO_COVER: Record<string, string> = {
   "Smooth muscle": "60", "Muscle spindles, tendon organs and clinical muscle histology": "56", "Nervous tissue: neurons and neuroglia": "73", "Nerves, ganglia and synapses": "91",
   "Lectures": "1", "Pictures": "27", "Muscle tissue": "43", "Revision": "13",
 };
+
+/** Introduction (ANA 201a): pages from Singh, Textbook of Anatomy Vol. I, Chapter 1. PDF page = the book's own contents-list page (checked against the chapter-opening page 63). */
+export const INTRO_EXTRACTS: [string, string, number, number, string][] = [
+  ["Parts of the upper limb", "Parts of the upper limb", 66, 70, "parts of the upper limb"],
+  ["Upper limb and lower limb compared", "Comparison of the upper and lower limbs", 71, 75, "comparison and contrast"],
+  ["Nerves, vessels and lymphatics: overview", "Nerves, vessels and lymphatics of the limb: overview", 77, 82, "nerves of the upper limb"],
+];

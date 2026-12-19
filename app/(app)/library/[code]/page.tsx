@@ -5,7 +5,7 @@ import { LibraryView, type LibItem } from "@/components/LibraryView";
 import type { DiagramGroup } from "@/components/DiagramDeck";
 import { moduleCover } from "@/lib/moduleArt";
 import { blockedIds } from "@/lib/driveProbe";
-import { OWN_DECKS, OWN_KEY, BOOKS, BOOK_WORDS, BOOK_PAGES, BOOK_SEARCH, HISTO_BOOKS, HISTO_EXTRACTS, HISTO_COVER, pageText, DEAD_TITLE } from "@/lib/ownSlides";
+import { OWN_DECKS, OWN_KEY, BOOKS, BOOK_WORDS, BOOK_PAGES, BOOK_SEARCH, HISTO_BOOKS, HISTO_EXTRACTS, HISTO_COVER, INTRO_EXTRACTS, pageText, DEAD_TITLE } from "@/lib/ownSlides";
 
 export const metadata = { title: "Library" };
 type Slide = { id: string; title: string; kind?: "slides" | "textbook"; note?: string; page?: number };
@@ -45,10 +45,10 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
     const l = les.get(s.lesson_id as string); if (!l) continue;
     for (const x of (s.slides as Slide[]) ?? []) {
       const kind = x.kind === "textbook" ? "textbook" : "slides";
-      const it = upsert({ key: `${kind}-${x.id}`, kind, title: x.title, id: x.id, topic: l.title as string, sort: l.position as number, where: l.title as string, fallback: fb(l.thumb as string | null) });
+      const it = upsert({ key: `${kind}-${x.id}`, kind, title: x.title, id: x.id, topic: l.title as string, sort: l.position as number, where: l.title as string, fallback: fb(l.thumb as string | null, l.title as string) });
       if (kind === "textbook" && x.page) { it.pages = [...(it.pages ?? []), { label: l.title as string, page: x.page }]; it.topic = "Textbooks"; it.sort = 0; }
     }
-    for (const v of (s.videos as Vid[]) ?? []) upsert({ key: `video-${v.id}`, kind: "video", title: v.title, id: v.id, topic: l.title as string, sort: l.position as number, where: l.title as string, channel: v.channel, fallback: fb(l.thumb as string | null) });
+    for (const v of (s.videos as Vid[]) ?? []) upsert({ key: `video-${v.id}`, kind: "video", title: v.title, id: v.id, topic: l.title as string, sort: l.position as number, where: l.title as string, channel: v.channel, fallback: fb(l.thumb as string | null, l.title as string) });
   }
   const KEY = OWN_KEY;
   // Match a slide to the lesson it is about by its words, so it never lands under an unrelated lesson.
@@ -66,7 +66,7 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
     else if (!map.has(k)) {
       const sort = e.sort as number;
       // A slide goes under a lesson only when its words match that lesson; otherwise it keeps its own topic.
-      const home = code.startsWith("ANA 201") && sort < 2000 ? byWords(`${e.title}`) : undefined;
+      const home = code.startsWith("ANA 201") && sort < 2000 ? (byWords(`${e.title}`) ?? [...(lessons ?? [])].filter((l) => (l.position as number) <= sort).pop()) : undefined;
       map.set(k, { key: k, kind: "slides", title: e.title as string, id: e.drive_id as string, topic: home ? (home.title as string) : (e.topic as string), sort: home ? (home.position as number) + 0.5 : sort, where: e.keywords as string, fallback: fb(home ? (home.thumb as string | null) : null, home ? (home.title as string) : (e.topic as string)) });
     }
   }
@@ -82,6 +82,9 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
     if (code === "ANA 203" || !home || (!BOOK_PAGES[bk.id]?.[topic] && !BOOK_SEARCH[bk.id]?.includes(topic))) continue;
     map.set(`slides-bk-${bi}-${topic}`, { key: `slides-bk-${bi}-${topic}`, kind: "slides", title: `${topic}: ${bk.name}`, id: bk.id, topic: home.title as string, sort: (home.position as number) + 0.9 + bi * 0.01, where: "", blurb: pageText(BOOK_PAGES[bk.id]?.[topic]) ? `${pageText(BOOK_PAGES[bk.id]?.[topic])} of ${bk.name}` : `Textbook pages from ${bk.name}`, x: words.join(","), n: bk.name, r: BOOK_PAGES[bk.id]?.[topic]?.join("-") });
   }
+  // ANA 201a: the Introduction lesson also gets textbook pages that open at the right page.
+  if (code === "ANA 201a") { const il = (lessons ?? []).find((l) => /^start here/i.test(l.title as string)); const bk = BOOKS[code]?.find((b) => BOOK_PAGES[b.id]?.["Introduction to the upper limb"]);
+    if (il && bk) for (const [xi, [, label, a, z, w]] of INTRO_EXTRACTS.entries()) { const key = `slides-ix-${xi}`; map.set(key, { key, kind: "slides", title: label, id: bk.id, topic: il.title as string, sort: (il.position as number) + 0.9 + xi * 0.01, where: "", blurb: `${pageText([a, z])} of ${bk.name}`, x: w, n: bk.name, r: `${a}-${z}`, fallback: fb(il.thumb as string | null, il.title as string) }); } }
   // ANA 203: every lesson gets textbook pages that open straight at the right page.
   if (code === "ANA 203") for (const l of lessons ?? []) for (const [xi, [b, label, a, z, w]] of (HISTO_EXTRACTS[l.title as string] ?? []).entries()) {
     const bk = HISTO_BOOKS[b]; const key = `slides-hx-${l.id}-${xi}`;
@@ -99,7 +102,7 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
   for (const l of lessons ?? []) {
     const cards = (dc ?? []).filter((c) => c.lesson_id === l.id).map((c) => ({ id: c.id as string, title: c.title as string, labeled: c.labeled as string, unlabeled: c.unlabeled as string }));
     const f = fcm.get(l.id as string);
-    if (cards.length || f) diagrams.push({ lesson: l.title as string, sort: l.position as number, cards, lessonId: l.id as string, img: f?.with_img ?? 0, text: f?.no_img ?? 0, thumb: code === "ANA 203" && HISTO_COVER[l.title as string] ? `/hist/${HISTO_COVER[l.title as string]}.jpg` : cards[0]?.labeled ? `/media/${cards[0].labeled}` : fb(l.thumb as string | null) });
+    if (cards.length || f) diagrams.push({ lesson: l.title as string, sort: l.position as number, cards, lessonId: l.id as string, img: f?.with_img ?? 0, text: f?.no_img ?? 0, thumb: code === "ANA 203" && HISTO_COVER[l.title as string] ? `/hist/${HISTO_COVER[l.title as string]}.jpg` : cards[0]?.labeled ? `/media/${cards[0].labeled}` : fb(l.thumb as string | null, l.title as string) });
   }
   const { data: pr } = await sb.from("library_progress").select("item_key").eq("user_id", user.id);
   const done = (pr ?? []).map((r) => r.item_key as string);
