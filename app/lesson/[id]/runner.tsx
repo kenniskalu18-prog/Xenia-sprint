@@ -11,6 +11,7 @@ import { sfx } from "@/lib/sfx";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { stopSpeaking } from "@/lib/voice";
 import { Bee } from "@/components/Bee";
+import { LessonComplete, DayStreakScreen } from "@/components/LessonComplete";
 import { Icon } from "@/components/Icons";
 import { Md, Notice } from "@/components/ui";
 import { Sections, type Sec } from "@/components/Sections";
@@ -31,6 +32,9 @@ const shuffle = <T,>(a: T[]): T[] => { const b = [...a]; for (let i = b.length -
 export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSample, backHref, courseSlug, questions, alreadyDone, hearts, nextIn, sections, sectionsDone, lockedBy, saved, ticks, lessonNo, lessonTotal, cards, firstTrial = true }: Props) {
   const [stage, setStage] = useState<"read" | "quiz" | "result" | "out" | "unlock">("read");
   const [out, setOut] = useState<Out | null>(null);
+  const [claimed, setClaimed] = useState(false);
+  const [dayStreak, setDayStreak] = useState<number | null>(null);
+  const t0 = useRef(Date.now());
   const [xp, setXp] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [review, setReview] = useState(false);
@@ -141,6 +145,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
     const pf = !fresh ? pre.current : null; pre.current = null;
     const r = await (pf ?? quizStartAction(lessonId, fresh));
     if (r.error || !r.state) { setError(r.error ?? "Could not start the quiz."); return; }
+    t0.current = Date.now(); setClaimed(false);
     setState(r.state); setOut(null); setFb(null); setChosen(null); setReview(false);
     const qu = buildQueue(r.state);
     if (!qu.length) { finish(); return; }
@@ -325,7 +330,20 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
   const bossLost = out?.passed === false;
   const bossWon = (!!out?.boss || !!out?.clinical) && out?.passed !== false;
   const gained = out ? out.xp_awarded : xp ?? 0;
+  const accPct = out ? Math.round((out.score / out.total) * 100) : 100;
+  const claim = async () => {
+    setClaimed(true); router.refresh();
+    try {
+      const day = new Date().toLocaleDateString("en-CA");
+      const { data } = await supabaseBrowser().rpc("my_stats");
+      const n = Number((data as { current_streak?: number } | null)?.current_streak ?? 0);
+      const seen = localStorage.getItem("xs-streak-seen");
+      if (n > 0 && !(seen ?? "").startsWith(day)) { localStorage.setItem("xs-streak-seen", `${day}:${n}`); setDayStreak(n); }
+    } catch { /* streak screen is optional */ }
+  };
   return (<div className="themed" style={themeFor(courseSlug)}>
+    {!claimed && !bossLost && <LessonComplete title={bossWon ? "Boss defeated!" : perfect ? "Perfect score!" : "Lesson complete!"} pose={perfect || !out ? "congrats" : "celebrate"} xp={gained} accuracy={accPct} seconds={Math.max(1, Math.round((Date.now() - t0.current) / 1000))} course={(courseSlug ?? title).replace(/-/g, " ")} onClaim={claim} />}
+    {dayStreak != null && <DayStreakScreen streak={dayStreak} onDone={() => setDayStreak(null)} />}
     {badges.length > 0 && <BadgeUnlock badges={badges} onDone={() => setBadges([])} />}
     {bar}
     <div className="max-w-2xl mx-auto px-4 pb-36 space-y-5">

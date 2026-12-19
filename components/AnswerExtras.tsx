@@ -6,10 +6,9 @@ import { Bee } from "@/components/Bee";
 import { Wordmark } from "@/components/Brand";
 import { Md } from "@/components/ui";
 
-/** Share icon for the answer sheet: opens a card with the question and answer, then a row of ways to send it. */
-export function ShareQuestion({ stem, answer }: { stem: string; answer: string }) {
-  const [open, setOpen] = useState(false); const [copied, setCopied] = useState(false);
-  const text = `${stem}\nAnswer: ${answer}\n\nStudying on Xenia Sprint.`;
+/** Bottom sheet with a preview card and a row of ways to send it. */
+export function ShareSheet({ onClose, text, label, children }: { onClose: () => void; text: string; label: string; children: React.ReactNode }) {
+  const [copied, setCopied] = useState(false);
   const url = typeof window !== "undefined" ? window.location.origin : "";
   const enc = encodeURIComponent;
   const targets: { n: string; c: string; g: string; href: string }[] = [
@@ -18,25 +17,31 @@ export function ShareQuestion({ stem, answer }: { stem: string; answer: string }
     { n: "Facebook", c: "#1877F2", g: "f", href: `https://www.facebook.com/sharer/sharer.php?u=${enc(url)}&quote=${enc(text)}` },
     { n: "Telegram", c: "#229ED9", g: "T", href: `https://t.me/share/url?url=${enc(url)}&text=${enc(text)}` },
   ];
-  const more = async () => { try { if (navigator.share) { await navigator.share({ title: "Xenia Sprint", text, url }); return; } } catch { return; } copy(); };
   const copy = async () => { try { await navigator.clipboard.writeText(`${text} ${url}`); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* ignore */ } };
-  useEffect(() => { if (!open) return; const k = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false); window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [open]);
+  const more = async () => { try { if (navigator.share) { await navigator.share({ title: "Xenia Sprint", text, url }); return; } } catch { return; } void copy(); };
+  useEffect(() => { const k = (e: KeyboardEvent) => e.key === "Escape" && onClose(); window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose]);
   const circle = "grid place-items-center size-14 rounded-full text-white text-xl font-black";
+  return createPortal(<div className="fixed inset-0 z-[95] flex flex-col" role="dialog" aria-modal="true" aria-label={label} style={{ background: "rgba(0,0,0,.72)" }} onClick={onClose}>
+    <div className="flex-1 grid place-items-center p-5"><div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-3xl bg-white p-5 shadow-2xl" style={{ color: "#111" }}>{children}</div></div>
+    <div onClick={(e) => e.stopPropagation()} className="bg-paper rounded-t-3xl p-4 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-3">
+      <div className="flex items-center gap-3"><button type="button" aria-label="Close" onClick={onClose} className="text-muted"><Icon name="close" size={24} /></button><div className="flex-1 text-center text-xs font-black uppercase tracking-widest text-muted">{label}</div><span className="w-6" /></div>
+      <div className="flex justify-around">
+        {targets.map((t) => <a key={t.n} href={t.href} target="_blank" rel="noopener noreferrer" className="grid justify-items-center gap-1 text-xs font-bold"><span className={circle} style={{ background: t.c }}>{t.g}</span>{t.n}</a>)}
+        <button type="button" onClick={more} className="grid justify-items-center gap-1 text-xs font-bold"><span className={`${circle} !bg-snow !text-ink border-2 border-line`}><Icon name="share" size={24} /></span>More</button>
+        <button type="button" onClick={copy} className="grid justify-items-center gap-1 text-xs font-bold"><span className={`${circle} !bg-snow !text-ink border-2 border-line`}><Icon name="check" size={24} /></span>{copied ? "Copied" : "Copy"}</button>
+      </div>
+    </div></div>, document.body);
+}
+
+/** Share icon for the answer sheet: opens a card with the question and answer, then a row of ways to send it. */
+export function ShareQuestion({ stem, answer }: { stem: string; answer: string }) {
+  const [open, setOpen] = useState(false);
   return (<>
     <button type="button" aria-label="Share this question" onClick={() => setOpen(true)} className="grid place-items-center size-10 text-ink"><Icon name="share" size={24} /></button>
-    {open && createPortal(<div className="fixed inset-0 z-[80] flex flex-col" role="dialog" aria-modal="true" aria-label="Share this question" style={{ background: "rgba(0,0,0,.72)" }} onClick={() => setOpen(false)}>
-      <div className="flex-1 grid place-items-center p-5"><div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-3xl bg-white p-5 shadow-2xl space-y-4" style={{ color: "#111" }}>
-        <div className="rounded-2xl border-2 p-4 space-y-2" style={{ borderColor: "#E5E7EB" }}><div className="font-black text-lg leading-snug">{stem}</div><div className="text-sm font-bold" style={{ color: "#555" }}>{answer}</div></div>
-        <div className="flex items-end justify-between"><Wordmark height={30} /><Bee pose="welcome" size={84} /></div>
-      </div></div>
-      <div onClick={(e) => e.stopPropagation()} className="bg-paper rounded-t-3xl p-4 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-3">
-        <div className="flex items-center gap-3"><button type="button" aria-label="Close" onClick={() => setOpen(false)} className="text-muted"><Icon name="close" size={24} /></button><div className="flex-1 text-center text-xs font-black uppercase tracking-widest text-muted">Share this question</div><span className="w-6" /></div>
-        <div className="flex justify-around">
-          {targets.map((t) => <a key={t.n} href={t.href} target="_blank" rel="noopener noreferrer" className="grid justify-items-center gap-1 text-xs font-bold"><span className={circle} style={{ background: t.c }}>{t.g}</span>{t.n}</a>)}
-          <button type="button" onClick={more} className="grid justify-items-center gap-1 text-xs font-bold"><span className={`${circle} !bg-snow !text-ink border-2 border-line`}><Icon name="share" size={24} /></span>More</button>
-          <button type="button" onClick={copy} className="grid justify-items-center gap-1 text-xs font-bold"><span className={`${circle} !bg-snow !text-ink border-2 border-line`}><Icon name="check" size={24} /></span>{copied ? "Copied" : "Copy"}</button>
-        </div>
-      </div></div>, document.body)}
+    {open && <ShareSheet onClose={() => setOpen(false)} label="Share this question" text={`${stem}\nAnswer: ${answer}\n\nStudying on Xenia Sprint.`}>
+      <div className="space-y-4"><div className="rounded-2xl border-2 p-4 space-y-2" style={{ borderColor: "#E5E7EB" }}><div className="font-black text-lg leading-snug">{stem}</div><div className="text-sm font-bold" style={{ color: "#555" }}>{answer}</div></div>
+        <div className="flex items-end justify-between"><Wordmark height={30} /><Bee pose="welcome" size={84} /></div></div>
+    </ShareSheet>}
   </>);
 }
 

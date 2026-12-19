@@ -1150,3 +1150,10 @@ html[data-xmas="1"] header.sticky.top-0::after { content: ""; position: absolute
 .row-jump { animation: rowjump .9s cubic-bezier(.3,.7,.4,1) 2 alternate; }
 @keyframes rowjump { 0% { transform: translateY(24px) scale(.92); } 100% { transform: translateY(-26px) scale(1.04); } }
 @media (prefers-reduced-motion: reduce) { .row-jump { animation: none; } }
+.mascot-bob { animation: mbob 1.6s ease-in-out infinite; }
+@keyframes mbob { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-14px) rotate(2deg); } }
+.tile-pop { animation: tpop .45s cubic-bezier(.3,1.5,.5,1) both; }
+@keyframes tpop { 0% { transform: scale(.4); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+.xp-fly { position: fixed; bottom: 4.5rem; z-index: 90; color: var(--color-gold); filter: drop-shadow(0 2px 0 rgba(0,0,0,.2)); animation: xpfly 1s cubic-bezier(.5,0,.8,.4) both; pointer-events: none; }
+@keyframes xpfly { 0% { transform: translateY(0) scale(1); opacity: 1; } 100% { transform: translate(40vw, -88vh) scale(.5); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .mascot-bob, .tile-pop, .xp-fly { animation: none; } }

@@ -1,0 +1,72 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { Bee, type BeePose } from "@/components/Bee";
+import { Icon } from "@/components/Icons";
+import { Wordmark } from "@/components/Brand";
+import { ShareSheet } from "@/components/AnswerExtras";
+import { sfx } from "@/lib/sfx";
+
+const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+
+/** Plain full-screen finish page: the mascot moves, then Total XP, Accuracy and Time appear one by one with a pop. Claim XP sends the XP up to the top bar. */
+export function LessonComplete({ title, pose, xp, accuracy, seconds, course, onClaim }: { title: string; pose: BeePose; xp: number; accuracy: number; seconds: number; course: string; onClaim: () => void }) {
+  const [shown, setShown] = useState(0);
+  const [fly, setFly] = useState(false);
+  const [share, setShare] = useState(false);
+  const claimed = useRef(false);
+  useEffect(() => {
+    const ts = [600, 1200, 1800].map((d, i) => setTimeout(() => { setShown(i + 1); sfx.pop(); }, d));
+    return () => ts.forEach(clearTimeout);
+  }, []);
+  const claim = () => {
+    if (claimed.current) return; claimed.current = true; setFly(true); sfx.badge();
+    setTimeout(onClaim, 1100);
+  };
+  const good = accuracy >= 70 ? "Good" : accuracy >= 40 ? "Okay" : "Practise";
+  const tiles = [
+    { k: "Total XP", v: String(xp), c: "var(--color-gold)", t: "text-gold-deep", icon: <Icon name="bolt" size={26} /> },
+    { k: good, v: `${accuracy}%`, c: "var(--color-ok)", t: "text-ok-dark", icon: <Icon name="target" size={26} /> },
+    { k: "Time", v: mmss(seconds), c: "var(--color-info)", t: "text-info-dark", icon: <Icon name="bulb" size={26} /> },
+  ];
+  return createPortal(<div className="fixed inset-0 z-[85] bg-paper flex flex-col" role="status" aria-live="polite">
+    <div className="flex-1 flex flex-col items-center justify-center gap-6 px-5">
+      <div className="mascot-bob"><Bee pose={pose} size={200} /></div>
+      <h1 className="text-3xl text-center" style={{ color: "var(--color-gold-deep, #B38800)" }}>{title}</h1>
+      <div className="grid grid-cols-3 gap-3 w-full max-w-sm">
+        {tiles.map((t, i) => (<div key={t.k} className={`rounded-2xl border-2 overflow-hidden text-center ${i < shown ? "tile-pop" : "opacity-0"}`} style={{ borderColor: t.c }}>
+          <div className="text-[11px] font-black uppercase tracking-widest py-1 text-white" style={{ background: t.c }}>{t.k}</div>
+          <div className={`py-3 font-black text-2xl flex items-center justify-center gap-1 ${t.t}`}>{t.icon}<span className="tabular-nums">{t.v}</span></div></div>))}
+      </div>
+    </div>
+    <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))] flex items-center gap-3 max-w-2xl w-full mx-auto">
+      <button type="button" aria-label="Share your result" onClick={() => setShare(true)} className="grid place-items-center size-14 rounded-2xl border-2 border-b-4 border-line text-info shrink-0"><Icon name="share" size={24} /></button>
+      <button type="button" onClick={claim} disabled={shown < 3} className="btn btn-theme flex-1 !min-h-14 !text-base" aria-label={xp > 0 ? "Claim XP" : "Continue"}>{xp > 0 ? "CLAIM XP" : "CONTINUE"}</button>
+    </div>
+    {fly && Array.from({ length: 7 }, (_, i) => <span key={i} className="xp-fly" style={{ left: `${40 + (i % 4) * 7}%`, animationDelay: `${i * 70}ms` }} aria-hidden><Icon name="bolt" size={30} /></span>)}
+    {share && <ShareSheet onClose={() => setShare(false)} label="Share" text={`I earned ${xp} XP with ${accuracy}% accuracy on Xenia Sprint.`}>
+      <div className="space-y-3"><div className="flex items-center justify-between gap-2"><div className="font-black text-lg leading-snug">I am acing my {course} lessons!</div><Bee pose="celebrate" size={80} /></div>
+        <div className="rounded-2xl p-3 space-y-2" style={{ background: "#F5F7FA" }}>
+          {[["XP earned", String(xp)], ["Accuracy", `${accuracy}%`], ["Time spent", mmss(seconds)]].map(([k, v]) => <div key={k} className="flex justify-between font-bold text-sm"><span style={{ color: "#555" }}>{k}</span><span>{v}</span></div>)}</div>
+        <div className="grid place-items-center pt-1"><Wordmark height={28} /></div></div>
+    </ShareSheet>}
+  </div>, document.body);
+}
+
+const DAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+/** One-a-day screen after the first lesson of the day: the streak number and the week, with the mascot. */
+export function DayStreakScreen({ streak, onDone }: { streak: number; onDone: () => void }) {
+  const today = new Date().getDay(); const filled = Math.min(Math.max(streak, 1), 7);
+  const [on, setOn] = useState(0);
+  useEffect(() => { sfx.badge(); const ts = Array.from({ length: filled }, (_, i) => setTimeout(() => { setOn(i + 1); sfx.pop(); }, 500 + i * 220)); return () => ts.forEach(clearTimeout); }, [filled]);
+  return createPortal(<div className="fixed inset-0 z-[86] bg-paper flex flex-col" role="status" aria-live="polite">
+    <div className="flex-1 flex flex-col items-center justify-center gap-5 px-5">
+      <div className="rounded-2xl border-2 border-line px-4 py-3 font-black text-center max-w-xs">{streak <= 1 ? "A streak is born! Study every day to help it grow." : `${streak} days in a row. Keep it up.`}</div>
+      <div className="flex items-end gap-2"><span className="text-orange-500 mascot-bob"><Icon name="fire" size={120} /></span><Bee pose="study" size={110} /></div>
+      <div className="text-center"><div className="text-8xl font-black leading-none text-orange-500">{streak}</div><div className="text-2xl font-black text-orange-500">day streak</div></div>
+      <div className="grid grid-cols-7 gap-2 w-full max-w-sm">{Array.from({ length: 7 }, (_, i) => { const d = (today + i) % 7; return (<div key={i} className="grid justify-items-center gap-1"><span className={`text-xs font-black ${i === 0 ? "text-orange-500" : "text-muted"}`}>{DAYS[d]}</span>
+        <span className={`grid place-items-center size-9 rounded-full ${i < on ? "bg-orange-500 text-white tile-pop" : "bg-snow border-2 border-line"}`}>{i < on && <Icon name="check" size={18} />}</span></div>); })}</div>
+    </div>
+    <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))] max-w-2xl w-full mx-auto"><button type="button" className="btn btn-theme w-full !min-h-14 !text-base" onClick={onDone} aria-label="Same time tomorrow">SAME TIME TOMORROW?</button></div>
+  </div>, document.body);
+}
