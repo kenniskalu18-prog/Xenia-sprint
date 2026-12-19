@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/session";
 import { Icon } from "@/components/Icons";
-import { PrivacyToggle } from "@/components/PrivacyToggle";
+import { PrivacyToggle, PrivateAccountToggle } from "@/components/PrivacyToggle";
 
 export const metadata = { title: "Privacy" };
 export default async function PrivacySettings() {
@@ -11,6 +11,8 @@ export default async function PrivacySettings() {
         <Link href="/settings" aria-label="Back to settings" className="grid place-items-center size-10 rounded-xl border-2 border-line text-muted hover:bg-snow"><Icon name="back" size={20} /></Link>
         <h1 className="text-2xl">Privacy</h1>
       </div>
+      <section className="set-group"><div className="set-card"><PrivateAccountToggle initial={!!(profile as { is_private?: boolean }).is_private} /></div>
+        <p className="text-xs text-muted mt-2">Off by default. When on, other people see only your name and picture, and cannot follow you or see your progress.</p></section>
       <section className="set-group"><div className="set-card"><PrivacyToggle initial={profile.show_on_leaderboards} /></div>
         <p className="text-xs text-muted mt-2">When this is off you stay off class boards and out of friend search and suggestions, and only people you accept as followers see your progress.</p></section>
       <div className="set-card !p-0 overflow-hidden"><Link href="/privacy" className="set-row"><span className="flex-1 font-black">Privacy policy</span><span className="set-chev" aria-hidden /></Link><Link href="/terms" className="set-row"><span className="flex-1 font-black">Terms of use</span><span className="set-chev" aria-hidden /></Link></div>

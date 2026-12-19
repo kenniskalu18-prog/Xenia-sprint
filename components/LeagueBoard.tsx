@@ -1,12 +1,13 @@
 "use client";
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { LEAGUES, leagueTarget } from "@/lib/league";
 import { LeagueShield } from "@/components/LeagueShield";
 import { StatusAvatar, StatusSheet } from "@/components/StatusBadge";
 import { supabaseBrowser } from "@/lib/supabase/client";
 
 type Me = { tier: number; week_xp: number; target: number; rank: number; size: number; ends_at: string };
-type Row = { rank: number; name: string; avatar: string | null; xp: number; is_me: boolean; status?: string | null };
+type Row = { rank: number; name: string; username?: string | null; avatar: string | null; xp: number; is_me: boolean; status?: string | null };
 const left = (iso: string) => { const ms = Math.max(0, new Date(iso).getTime() - Date.now()); const d = Math.floor(ms / 86400000), h = Math.floor((ms % 86400000) / 3600000); return d > 0 ? `${d} ${d === 1 ? "DAY" : "DAYS"}` : `${h} ${h === 1 ? "HOUR" : "HOURS"}`; };
 const Arrow = ({ up }: { up: boolean }) => <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden style={{ transform: up ? "none" : "rotate(180deg)" }}><path d="M12 3 3 13h5.5v8h7v-8H21z" /></svg>;
 const Medal = ({ rank }: { rank: number }) => { const [a, b, c] = [["#FFE58A", "#F5B800", "#B98300"], ["#F1F4F8", "#B8C2CF", "#7C8896"], ["#FFD2A8", "#E08A3C", "#A55A1C"]][rank - 1];
@@ -18,6 +19,7 @@ export function LeagueBoard() {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [scrolled, setScrolled] = useState(false);
   const [pick, setPick] = useState(false);
+  const router = useRouter();
   useEffect(() => { const f = () => setScrolled(window.scrollY > 4); f(); window.addEventListener("scroll", f, { passive: true }); return () => window.removeEventListener("scroll", f); }, []);
   useEffect(() => { let on = true; const sb = supabaseBrowser();
     sb.rpc("league_me").then((r) => { if (on && r.data) setMe(r.data as Me); });
@@ -41,9 +43,9 @@ export function LeagueBoard() {
       {rows.map((r) => (<li key={r.rank}>
         {n >= 3 && r.rank === promo + 1 && <div className="my-3 flex items-center justify-center gap-2 font-black uppercase tracking-wide text-ok"><Arrow up />Promotion zone<Arrow up /></div>}
         {dem > 0 && r.rank === n - dem + 1 && r.rank > promo + 1 && <div className="my-3 flex items-center justify-center gap-2 font-black uppercase tracking-wide text-bad"><Arrow up={false} />Demotion zone<Arrow up={false} /></div>}
-        <div id={r.is_me ? "lb-me" : undefined} className={`flex items-center gap-3 px-3 py-2.5 rounded-2xl${r.is_me ? " cursor-pointer active:scale-[.99] transition-transform" : ""}`} onClick={r.is_me ? () => setPick(true) : undefined} role={r.is_me ? "button" : undefined} tabIndex={r.is_me ? 0 : undefined} onKeyDown={r.is_me ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setPick(true); } } : undefined} aria-label={r.is_me ? "Set your status" : undefined} style={r.is_me ? { background: "color-mix(in srgb, var(--color-info) 16%, transparent)", boxShadow: "inset 0 0 0 2px color-mix(in srgb, var(--color-info) 45%, transparent)" } : undefined}>
+        <div id={r.is_me ? "lb-me" : undefined} className="flex items-center gap-3 px-3 py-2.5 rounded-2xl cursor-pointer active:scale-[.99] transition-transform" onClick={() => router.push(r.is_me ? "/profile" : `/u/${r.username}`)} role="link" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter") router.push(r.is_me ? "/profile" : `/u/${r.username}`); }} aria-label={`Open ${r.is_me ? "your" : r.name + "'s"} profile`} style={r.is_me ? { background: "color-mix(in srgb, var(--color-info) 16%, transparent)", boxShadow: "inset 0 0 0 2px color-mix(in srgb, var(--color-info) 45%, transparent)" } : undefined}>
           <span className="w-9 grid place-items-center shrink-0">{r.rank <= 3 ? <Medal rank={r.rank} /> : <span className={`font-black ${r.rank <= promo ? "text-ok" : "text-muted"}`}>{r.rank}</span>}</span>
-          {r.is_me ? <StatusAvatar avatar={r.avatar} name={r.name} status={r.status} size={48} mine /> : <StatusAvatar avatar={r.avatar} name={r.name} status={r.status} size={48} />}
+          {r.is_me ? <button type="button" onClick={(e) => { e.stopPropagation(); setPick(true); }} aria-label="Set your status" className="rounded-full active:scale-95 transition-transform"><StatusAvatar avatar={r.avatar} name={r.name} status={r.status} size={48} mine /></button> : <StatusAvatar avatar={r.avatar} name={r.name} status={r.status} size={48} />}
           <span className="flex-1 min-w-0 truncate font-black">{r.name}{r.is_me ? " (you)" : ""}</span>
           <span className="font-black tabular-nums text-muted">{r.xp} XP</span>
         </div></li>))}

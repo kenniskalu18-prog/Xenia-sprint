@@ -108,6 +108,16 @@ export async function setLeaderboardVisibilityAction(visible: boolean): Promise<
   return true;
 }
 
+export async function setPrivateAccountAction(on: boolean): Promise<boolean> {
+  const sb = await supabaseServer();
+  const { data: { user } } = await sb.auth.getUser();
+  if (!user) return false;
+  const { error } = await sb.from("profiles").update({ is_private: !!on }).eq("id", user.id);
+  if (error) return false;
+  revalidatePath("/", "layout");
+  return true;
+}
+
 export type Checked = { correct: boolean; correct_option_id: string; explanation: string; hearts?: number; next_in?: number };
 
 export type PracticeResult = { correct: boolean; correct_option_id: string; explanation: string; progress: number; asked: number; done: boolean; earned: boolean; hearts: number; next_in: number };
