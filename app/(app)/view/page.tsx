@@ -1,3 +1,4 @@
+import { VideoDesc } from "@/components/VideoDesc";
 import { VideoFrame } from "@/components/VideoFrame";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/session";
@@ -88,11 +89,7 @@ async function VideoWatch({ id, back, sb, autoplay }: { id: string; back: string
         <VideoFrame id={id} title={title} flat back={back} prev={prevId} next={nextId} autoplay={autoplay} />
       </div>
       <h1 className="text-lg font-bold leading-snug">{title}</h1>
-      <details className="vd group">
-        <summary className="cursor-pointer list-none"><span className="block text-sm font-black text-ink">{[channel, module].filter(Boolean).join(" · ") || "Description"}</span><span className="block text-sm font-semibold text-muted line-clamp-2 mt-1 group-open:hidden">{desc}</span><span className="mt-1 inline-block text-sm font-black text-info group-open:hidden">Show more</span></summary>
-        <p className="mt-1 text-sm font-semibold whitespace-pre-wrap text-muted">{desc}</p>{lesson?.title && <p className="mt-2 text-sm font-semibold text-muted">Lesson: {lesson.title}</p>}
-        <span className="vd-less mt-1 inline-block text-sm font-black text-info">Show less</span>
-      </details>
+      <VideoDesc meta={[channel, module].filter(Boolean).join(" · ")} desc={desc} lesson={lesson?.title} />
     </div>
     <div className="mt-6 md:mt-0 min-w-0">{recs.length > 0 && <VideoRecs key={id} items={recs} back={back} />}</div>
   </div>);

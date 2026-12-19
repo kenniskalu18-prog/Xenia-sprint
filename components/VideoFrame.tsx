@@ -49,7 +49,16 @@ export function VideoFrame({ id, title, autoplay, flat, back, prev: prevProp, ne
   const ccRef = useRef(cc);
   const setCc = (v: boolean) => { ccRef.current = v; setCcS(v); try { localStorage.setItem("xs-cc", v ? "1" : "0"); } catch { /* ignore */ } };
   /** YouTube turns its own captions back on after a seek or a new video; keep them as the learner chose. */
-  const applyCc = () => { const p = pl.current; try { if (ccRef.current) p?.loadModule?.("captions"); else { p?.unloadModule?.("captions"); p?.setOption?.("captions", "track", {}); } } catch { /* ignore */ } };
+  const applyCc = (tries = 0) => {
+    const p = pl.current; if (!p) return;
+    try {
+      if (!ccRef.current) { p.unloadModule?.("captions"); p.setOption?.("captions", "track", {}); return; }
+      p.loadModule?.("captions");
+      const list = p.getOption?.("captions", "tracklist") as { languageCode?: string }[] | undefined;
+      if (list && list.length) { const t = list.find((x) => x.languageCode?.startsWith("en")) ?? list[0]; p.setOption?.("captions", "track", { languageCode: t.languageCode }); }
+      else if (tries < 6) setTimeout(() => { if (ccRef.current) applyCc(tries + 1); }, 500);
+    } catch { /* ignore */ }
+  };
   const [rate, setRate] = useState(2);
   const [speedOpen, setSpeedOpen] = useState(false);
   const [poster, setPoster] = useState(true);
@@ -80,7 +89,7 @@ export function VideoFrame({ id, title, autoplay, flat, back, prev: prevProp, ne
         playerVars: { cc_load_policy: cc ? 1 : 0, controls: 0, disablekb: 1, fs: 0, rel: 0, modestbranding: 1, playsinline: 1, iv_load_policy: 3, autoplay: autoplay ? 1 : 0, origin: window.location.origin },
         events: {
           onReady: (e: any) => { if (dead) return; setReady(true); setDur(e.target.getDuration?.() ?? 0); { const sv = savedAt(loaded.current); const d = e.target.getDuration?.() ?? 0; if (sv && (!d || sv < d - 8)) { try { e.target.seekTo(sv, true); setCur(sv); } catch { /* ignore */ } } } if (autoplay) { try { e.target.playVideo(); } catch { /* ignore */ } } },
-          onStateChange: (e: any) => { setState(e.data); if (e.data === 1 || e.data === 3) { applyCc(); setTimeout(applyCc, 400); } if (e.data === 1) { setDur(e.target.getDuration?.() ?? 0); } },
+          onStateChange: (e: any) => { setState(e.data); if (e.data === 1 || e.data === 3) { applyCc(); setTimeout(() => applyCc(), 400); } if (e.data === 1) { setDur(e.target.getDuration?.() ?? 0); } },
         },
       });
     });
@@ -135,9 +144,9 @@ export function VideoFrame({ id, title, autoplay, flat, back, prev: prevProp, ne
   }, [full]);
 
   const toggle = () => { const p = pl.current; if (!p) return; if (playing) p.pauseVideo(); else p.playVideo(); reveal(); };
-  const seekBy = (d: number) => { setTimeout(applyCc, 300); const p = pl.current; if (!p) return; const t = Math.max(0, Math.min(dur || 1e9, p.getCurrentTime() + d)); p.seekTo(t, true); setCur(t); reveal(); };
+  const seekBy = (d: number) => { setTimeout(() => applyCc(), 300); const p = pl.current; if (!p) return; const t = Math.max(0, Math.min(dur || 1e9, p.getCurrentTime() + d)); p.seekTo(t, true); setCur(t); reveal(); };
   const doPrev = () => { if (cur > 3 || !prev) { pl.current?.seekTo(0, true); setCur(0); reveal(); } else go(prev); };
-  const toggleCc = () => { setCc(!cc); applyCc(); reveal(); };
+  const toggleCc = () => { setCc(!cc); applyCc(); setTimeout(() => applyCc(), 600); reveal(); };
   const pickRate = (n: number) => { try { pl.current?.setPlaybackRate(RATES[n]); } catch { /* ignore */ } setRate(n); setSpeedOpen(false); reveal(); };
   const openFull = () => { setRot(window.innerHeight > window.innerWidth); setFull(true); reveal(); };
   const closeFull = () => { setFull(false); setRot(false); reveal(); };
