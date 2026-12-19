@@ -36,7 +36,7 @@ Create a single friendly mascot character for a medical-student learning app, as
 13. **Optic**: a big round eyeball with a blue iris, long soft eyelashes, tiny legs. Main colour blue and white.
 14. **Capsule**: a pill capsule, half purple and half white, with a thermometer in its pocket, tiny arms and legs. Main colour purple.
 15. **Germina** (boss, cheeky not scary): a round green bacterium with small spikes, a mischievous grin, a tiny crown, holding a miniature red flag. Main colour lime green.
-16. **Doc Owl-ish is NOT needed.** Instead: **Professor Stetho**: a tall wise stethoscope character with a white coat, round gold glasses and a small clipboard, calm teacher energy. Main colour white and silver.
+16. **Professor Stetho**: a tall wise stethoscope character with a white coat, round gold glasses and a small clipboard, calm teacher energy. Main colour white and silver.
 
 ## HOW TO SEND THEM BACK
 
