@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Bee, type BeePose } from "@/components/Bee";
 import { Icon } from "@/components/Icons";
@@ -10,14 +10,18 @@ const STEPS: Step[] = [
   { pose: "study", title: "The map", body: "This is your path. Read a lesson, answer its questions, and the next one unlocks. Clinical levels and the Final Boss test a whole module.", href: "/learn", target: ".node-current, .node-open, .node" },
   { pose: "sprint", title: "Hearts", body: "A wrong answer costs a heart, and one comes back every 20 minutes. Out of hearts? Practice: get 7 of 10 right to earn one now.", href: "/learn", target: "button[aria-label$='Tap for details']" },
   { pose: "celebrate", title: "Earning XP", body: "Answer correctly on the first try to earn XP, and a streak of correct answers gives a bonus. Reading, flashcards and videos help you get them right.", href: "/learn", target: "[title='Total XP']" },
-  { pose: "study", title: "Add or remove a subject", body: "Tap here to pick what you study. Each subject has its own path, and you can join or leave one whenever you like.", href: "/learn", target: "a[href='/subjects']" },
+  { pose: "study", title: "Switch module or subject", body: "Tap the module picture at the top to switch module. You see your percentage in each one and your total. Use Add subject there to join another course.", href: "/learn", target: ".course-btn" },
+  { pose: "sprint", title: "Your streak", body: "Study every day to grow your streak. Tap the flame to see your calendar, freeze a missed day and share your streak.", href: "/learn", target: "a[href='/streak']" },
+  { pose: "hero", title: "Review, Legendary and Jump", body: "Finished a lesson? Tap it again to Review for 5 XP or take the Legendary challenge for 40 XP. Want to skip ahead? Tap JUMP HERE under a locked unit and pass a strict test.", href: "/learn", target: ".node-current, .node-open, .node" },
   { pose: "hero", title: "Library", body: "Slides, textbooks and videos for every module. Videos remember where you stopped and tick themselves when they end.", href: "/library", target: "nav[aria-label='Main'] a[href='/library']" },
   { pose: "study", title: "Flashcards and diagrams", body: "Every lesson has flashcards and labelled diagrams. Open the Cards tab, flip them, then test yourself on the unlabelled version.", href: "/library", target: ".lib-tabs", act: ".lib-tabs button:nth-child(4)" },
   { pose: "sprint", title: "Blitz and the Atlas", body: "The Atlas lets you explore and quiz yourself on diagrams. Blitz mixes questions from any topics you choose.", href: "/atlas", target: "nav[aria-label='Main'] a[href='/atlas']" },
   { pose: "encourage", title: "Offline mode", body: "Open Offline mode from Settings to save your notes, questions and flashcards to this device and practise with data off. It keeps updating by itself while you use the app.", href: "/settings", target: "a[href='/offline']" },
-  { pose: "hero", title: "Compete", body: "The leaderboard ranks you by XP. Ties go to accuracy, then to whoever got there first. Every week your league resets: reach the weekly XP target to stay up, or you slip down a league.", href: "/compete", target: "nav[aria-label='Main'] a[href='/compete']" },
+  { pose: "hero", title: "Compete", body: "Your league and the leaderboard rank you by XP. Ties go to accuracy, then to whoever got there first. Every week your league resets: reach the weekly XP target to stay up, or you slip down a league.", href: "/compete", target: "nav[aria-label='Main'] a[href='/compete']" },
   { pose: "celebrate", title: "Classes", body: "Join a class with its code, or create one, from the Compete tab. Classes have their own board so you can race your friends.", href: "/compete", target: "main section, main .card" },
-  { pose: "study", title: "Planner and badges", body: "The Planner helps you plan revision and set reminders. Badges reward streaks, XP and finishing modules.", href: "/planner", target: "nav[aria-label='Main'] a[href='/planner']" },
+  { pose: "celebrate", title: "Friends", body: "Find classmates, share your follow link or QR code, and follow people to see how they are doing.", href: "/friends", target: "nav[aria-label='Main'] a[href='/friends']" },
+  { pose: "study", title: "Planner", body: "The Planner helps you plan revision and set reminders.", href: "/planner", target: "nav[aria-label='Main'] a[href='/planner']" },
+  { pose: "congrats", title: "Profile and badges", body: "Your profile shows your overview, monthly badges and achievements. Badges reward streaks, XP and finishing modules.", href: "/profile", target: "main" },
   { pose: "congrats", title: "You are ready", body: "Start with your first lesson on the map. I will be in Settings if you want the tour again.", href: "/learn", target: "nav[aria-label='Main'] a[href='/learn']" },
 ];
 
@@ -37,7 +41,7 @@ export function AppTour({ fresh, userId }: { fresh: boolean; userId: string }) {
   }, [fresh, key]);
   useEffect(() => { const f = () => setI(0); window.addEventListener("xs-tour", f); return () => window.removeEventListener("xs-tour", f); }, []);
   const end = useCallback(() => { try { localStorage.setItem(key, "1"); } catch { /* ignore */ } setI(null); setBox(null); }, [key]);
-  const go = (n: number) => { if (n >= STEPS.length) { end(); return; } setBox(null); setI(n); const h = STEPS[n].href; if (h) router.push(h); };
+  const go = (n: number) => { if (n >= STEPS.length) { end(); return; } setI(n); const h = STEPS[n].href; if (h) router.push(h); };
   // Find the thing Blitz is pointing at (the page may still be loading), bring it into view and follow it.
   useEffect(() => {
     if (i === null) return; const st = STEPS[i]; let off = false; let tries = 0; let acted = false;
@@ -52,7 +56,7 @@ export function AppTour({ fresh, userId }: { fresh: boolean; userId: string }) {
     window.addEventListener("resize", f); window.addEventListener("scroll", f, { passive: true }); const iv = setInterval(f, 400);
     return () => { off = true; clearTimeout(t); clearInterval(iv); window.removeEventListener("resize", f); window.removeEventListener("scroll", f); };
   }, [i]);
-  useEffect(() => { if (card.current) setCh(card.current.getBoundingClientRect().height); }, [i, box]);
+  useLayoutEffect(() => { if (card.current) setCh(card.current.getBoundingClientRect().height); }, [i, box]);
   if (i === null) return null;
   const s = STEPS[i]; const last = i === STEPS.length - 1;
   const pad = 8; const spot = box ? { left: box.x - pad, top: box.y - pad, width: box.w + pad * 2, height: box.h + pad * 2 } : null;
@@ -75,11 +79,11 @@ export function AppTour({ fresh, userId }: { fresh: boolean; userId: string }) {
     </div>
   </div>);
   const dots = (<div className="relative h-5" aria-hidden style={{ marginLeft: beeX + beeSize / 2 - 6 }}><span className="absolute rounded-full bg-paper border-2 border-line" style={{ width: 12, height: 12, top: below ? 4 : 0 }} /><span className="absolute rounded-full bg-paper border-2 border-line" style={{ width: 7, height: 7, left: 14, top: below ? 10 : 6 }} /></div>);
-  const bee = (<div style={{ marginLeft: beeX, width: beeSize, transition: "margin-left .7s cubic-bezier(.2,.8,.2,1)" }}><div className="bz-float"><Bee pose={s.pose} size={beeSize} /></div></div>);
+  const bee = (<div style={{ marginLeft: beeX, width: beeSize, transition: "margin-left .22s ease-out" }}><div><Bee pose={s.pose} size={beeSize} /></div></div>);
   return (<div className="fixed inset-0 z-[70]" role="dialog" aria-modal="false" aria-label="App tour">
     <div className="absolute inset-0" style={spot ? undefined : { background: "rgba(0,0,0,.45)" }} />
-    {spot && <div aria-hidden className="absolute rounded-2xl pointer-events-none" style={{ ...spot, boxShadow: "0 0 0 9999px rgba(0,0,0,.55), 0 0 0 3px var(--color-gold)", transition: "all .6s cubic-bezier(.2,.8,.2,1)" }} />}
-    <div ref={card} className="absolute" style={{ top, left: (vp.w - W) / 2, width: W, transition: "top .7s cubic-bezier(.2,.8,.2,1)" }}>
+    {spot && <div aria-hidden className="absolute rounded-2xl pointer-events-none" style={{ ...spot, boxShadow: "0 0 0 9999px rgba(0,0,0,.55), 0 0 0 3px var(--color-gold)", transition: "all .22s ease-out" }} />}
+    <div ref={card} className="absolute" style={{ top, left: (vp.w - W) / 2, width: W, transition: "top .22s ease-out" }}>
       {below ? <>{bee}{dots}{bubble}</> : <>{bubble}{dots}{bee}</>}
     </div>
   </div>);
