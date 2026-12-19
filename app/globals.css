@@ -1245,3 +1245,10 @@ html[data-theme="black"]:not([data-pdf-orig]) .pdf-pg { background: #000 !import
 @keyframes popin { 0% { transform: translateY(-26px) scale(.15, .05); opacity: 0; } 55% { transform: translateY(3px) scale(1.04, 1.06); opacity: 1; } 78% { transform: translateY(-1px) scale(.99, .98); } 100% { transform: none; opacity: 1; } }
 @keyframes popout { 0% { transform: none; opacity: 1; } 100% { transform: translateY(-22px) scale(.2, .06); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .node-pop.pop-in, .node-pop.pop-out { animation-duration: .01s; } }
+
+/* Arcs that circle the lesson you are on: an outer ring and an inner ring turning in opposite directions. */
+.node-arcs { width: 144px; height: 144px; animation: none; opacity: 1; }
+.node-arcs .arc-a { transform-origin: 70px 70px; animation: arcspin 7s linear infinite; }
+.node-arcs .arc-b { transform-origin: 70px 70px; animation: arcspin 5s linear infinite reverse; }
+@keyframes arcspin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .node-arcs .arc-a, .node-arcs .arc-b { animation: none; } }

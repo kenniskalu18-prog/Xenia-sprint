@@ -22,7 +22,7 @@ const Row = ({ p, sub }: { p: P; sub?: string }) => (
     <FollowButton id={p.id} initial={!!p.i_follow} small />
   </li>);
 
-type Cm = { name: string; username: string; avatar: string | null; body: string; at: string; mine: boolean };
+type Cm = { id: string; parent: string | null; name: string; username: string; avatar: string | null; body: string; at: string; mine: boolean; likes: number; liked: boolean };
 const TIPS: { c: CharName; who: string; say: string }[] = [
   { c: "blitz", who: "Blitz", say: "Ten calm minutes today beats a long cram on Sunday. Pick one lesson and finish it." },
   { c: "neura", who: "Neura", say: "Say the answer out loud before you tap it. If you can explain it, you know it." },
@@ -92,20 +92,28 @@ function Actions({ k, f, onComments, tip }: { k: string; f: Partial<F>; onCommen
 
 function CommentSheet({ k, who, onClose, onCount }: { k: string; who: string; onClose: () => void; onCount: (n: number) => void }) {
   const [list, setList] = useState<Cm[] | null>(null); const [v, setV] = useState(""); const [busy, setBusy] = useState(false);
+  const [reply, setReply] = useState<Cm | null>(null); const [open, setOpen] = useState<Record<string, boolean>>({});
+  const inp = useRef<HTMLInputElement>(null);
+  const like = async (c: Cm) => { setList((o) => (o ?? []).map((x) => x.id === c.id ? { ...x, liked: !x.liked, likes: Math.max(0, x.likes + (x.liked ? -1 : 1)) } : x)); const { data } = await supabaseBrowser().rpc("toggle_comment_like", { p_comment: c.id }); const d = data as { liked: boolean; count: number } | null; if (d) setList((o) => (o ?? []).map((x) => x.id === c.id ? { ...x, liked: d.liked, likes: d.count } : x)); };
   useEffect(() => { supabaseBrowser().rpc("feed_comments_for", { p_key: k }).then((r) => setList((r.data as Cm[]) ?? [])); }, [k]);
   useEffect(() => { const f = (e: KeyboardEvent) => e.key === "Escape" && onClose(); window.addEventListener("keydown", f); const o = document.body.style.overflow; document.body.style.overflow = "hidden"; return () => { window.removeEventListener("keydown", f); document.body.style.overflow = o; }; }, [onClose]);
-  const send = async () => { const b = v.trim(); if (!b || busy) return; setBusy(true); const { data } = await supabaseBrowser().rpc("post_comment", { p_key: k, p_body: b }); setBusy(false); if (data) { setList(data as Cm[]); onCount((data as Cm[]).length); setV(""); } };
+  const send = async () => { const b = v.trim(); if (!b || busy) return; setBusy(true); const { data } = await supabaseBrowser().rpc("post_comment", { p_key: k, p_body: b, p_parent: reply?.id ?? null }); setBusy(false); if (data) { setList(data as Cm[]); onCount((data as Cm[]).length); setV(""); if (reply) { setOpen((o) => ({ ...o, [reply.parent ?? reply.id]: true })); setReply(null); } } };
+  const Item = ({ c, small }: { c: Cm; small?: boolean }) => (<div className="flex gap-3"><Avatar avatar={c.avatar} name={c.name} size={small ? 28 : 36} plain /><div className="min-w-0 flex-1"><div className="text-sm font-black">{c.name} <span className="text-xs font-bold text-muted">{when(c.at)}</span></div><div className="text-[15px] font-semibold break-words">{c.body}</div>
+    <button type="button" className="mt-0.5 text-xs font-black text-muted" onClick={() => { setReply(c); inp.current?.focus(); }}>Reply</button></div>
+    <button type="button" onClick={() => like(c)} aria-pressed={c.liked} aria-label={c.liked ? "Unlike comment" : "Like comment"} className="shrink-0 grid justify-items-center gap-0.5 self-start pt-1 active:scale-90 transition-transform" style={{ color: c.liked ? "var(--color-bad)" : "var(--color-muted)" }}><Heart on={c.liked} /><span className="text-[11px] font-black leading-none">{c.likes > 0 ? c.likes : ""}</span></button></div>);
+  const tops = (list ?? []).filter((c) => !c.parent); const kids = (id: string) => (list ?? []).filter((c) => c.parent === id);
   return createPortal(<div className="fixed inset-0 z-[95] flex flex-col justify-end" role="dialog" aria-modal="true" aria-label="Comments" style={{ background: "rgba(0,0,0,.55)" }} onClick={onClose}>
     <div onClick={(e) => e.stopPropagation()} className="bg-paper rounded-t-3xl flex flex-col" style={{ maxHeight: "78dvh", paddingBottom: "max(.75rem, env(safe-area-inset-bottom))" }}>
       <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-line" />
       <div className="flex items-center justify-between px-4 pt-3 pb-2"><h2 className="text-base font-black">Comments</h2><button type="button" aria-label="Close" onClick={onClose} className="text-muted"><Icon name="close" size={22} /></button></div>
       <div className="flex-1 overflow-y-auto px-4 py-2 space-y-4 min-h-[8rem]">
         {list === null && <div className="skel h-12" />}
-        {list?.map((c, i) => <div key={i} className="flex gap-3"><Avatar avatar={c.avatar} name={c.name} size={36} plain /><div className="min-w-0"><div className="text-sm font-black">{c.name} <span className="text-xs font-bold text-muted">{when(c.at)}</span></div><div className="text-[15px] font-semibold break-words">{c.body}</div></div></div>)}
+        {tops.map((c) => { const ks = kids(c.id); return (<div key={c.id} className="space-y-3"><Item c={c} />
+          {ks.length > 0 && <div className="pl-12 space-y-3">{open[c.id] ? ks.map((r) => <Item key={r.id} c={r} small />) : <button type="button" className="text-xs font-black text-muted flex items-center gap-2" onClick={() => setOpen((o) => ({ ...o, [c.id]: true }))}><span className="inline-block h-px w-6 bg-line" />View {ks.length} {ks.length === 1 ? "reply" : "replies"}</button>}</div>}</div>); })}
         {list?.length === 0 && <p className="text-center text-sm font-bold text-muted py-6">No comments yet. Start the conversation.</p>}
       </div>
-      <div className="flex items-center gap-2 px-4 pt-2 border-t border-line"><input autoFocus value={v} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} maxLength={300} placeholder={`Add a comment for ${who}`} aria-label="Add a comment" className="flex-1 min-w-0 h-11 rounded-full bg-snow px-4 text-[15px] font-semibold outline-none" />
-        <button type="button" onClick={send} disabled={!v.trim() || busy} className="font-black text-info disabled:opacity-40 px-1">Post</button></div>
+      <div className="px-4 pt-2 border-t border-line">{reply && <div className="flex items-center justify-between text-xs font-bold text-muted pb-1.5"><span>Replying to {reply.name}</span><button type="button" aria-label="Cancel reply" onClick={() => setReply(null)}><Icon name="close" size={16} /></button></div>}<div className="flex items-center gap-2"><input ref={inp} autoFocus value={v} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} maxLength={300} placeholder={reply ? `Reply to ${reply.name}` : `Add a comment for ${who}`} aria-label="Add a comment" className="flex-1 min-w-0 h-11 rounded-full bg-snow px-4 text-[15px] font-semibold outline-none" />
+        <button type="button" onClick={send} disabled={!v.trim() || busy} className="font-black text-info disabled:opacity-40 px-1">Post</button></div></div>
     </div></div>, document.body);
 }
 

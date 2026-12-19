@@ -5,6 +5,8 @@ import { requireUser, getStats } from "@/lib/session";
 import { loadLearn, nextLesson } from "@/lib/learn";
 import { enrolAction } from "../actions";
 import { Bee } from "@/components/Bee";
+import { Mascot } from "@/components/Mascot";
+import { PdfCover } from "@/components/PdfCover";
 import { Icon } from "@/components/Icons";
 import { ChestButton } from "@/components/ChestButton";
 import { ScrollToNode } from "@/components/ScrollToNode";
@@ -56,6 +58,16 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
   const wantMod = mParam ?? (await cookies()).get("xs_mod")?.value;
   const nextAny = course ? nextLesson(course, doneIds) : null;
   const activeMod = course ? (course.modules.find((x) => x.id === wantMod) ?? course.modules.find((x) => nextAny && x.lessons.some((l) => l.id === nextAny.id)) ?? course.modules.find((x) => x.lessons.length) ?? null) : null;
+  // The picture on each lesson is its first class slide, the same preview the library shows.
+  const cover = new Map<string, string>();
+  if (activeMod?.lessons.length) {
+    const { data: srows } = await sb.from("lesson_sections").select("lesson_id,position,slides").in("lesson_id", activeMod.lessons.map((l) => l.id)).order("position");
+    for (const r of (srows ?? []) as { lesson_id: string; slides: { id?: string }[] | null }[]) {
+      if (cover.has(r.lesson_id)) continue;
+      const id = (r.slides ?? []).map((x) => x?.id).find((x): x is string => !!x && !x.startsWith("own-") && !x.startsWith("https://"));
+      if (id) cover.set(r.lesson_id, id);
+    }
+  }
   const scoped = course && activeMod ? { ...course, modules: [activeMod] } : course;
   const next = scoped ? nextLesson(scoped, doneIds) : null;
   const sem = [1, 2, 3].includes(Number(sParam)) ? Number(sParam) : (activeMod?.semester ?? 1);
@@ -122,14 +134,15 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
                       <li key={l.id} id={`node-${l.id}`} className="track-row" style={{ top: i * ROW + 10 + (secOfAll[i] + 1) * GAP, left: off, "--t": PALETTE[secOfAll[i] % PALETTE.length].t, "--t-d": PALETTE[secOfAll[i] % PALETTE.length].d, "--t-hi": PALETTE[secOfAll[i] % PALETTE.length].h } as React.CSSProperties}>
                         {!clin && <span className={`row-num ${off > 0 ? "r" : "l"}`} aria-hidden>{num}</span>}
                         {clin ? null : boss && !done && !locked ? <span className="bubble boss-bubble" style={{ top: -22 }}>BOSS</span> : current && <span className="bubble" style={{ top: -22 }}>{quizPct.get(l.id) ? "Continue" : "Start"}</span>}
-                        <div className={`relative ${!locked ? `float float-${(i % 3) + 1}` : ""}`}>
+                        <div className={`relative ${!locked ? `float float-${(i % 3) + 1}` : ""}`} style={{ isolation: "isolate" }}>
                           {current && <span className="halo" aria-hidden />}
-                          {current && <svg className="node-arcs" viewBox="0 0 120 120" aria-hidden><g fill="none" stroke="var(--t)" strokeWidth="5" strokeLinecap="round"><path d="M18 40 A46 46 0 0 1 44 16" /><path d="M76 16 A46 46 0 0 1 102 40" /><path d="M60 106 A46 46 0 0 1 36 100" opacity=".0" /><path d="M30 96 A46 46 0 0 0 90 96" /></g></svg>}
+                          {current && <svg className="node-arcs" viewBox="0 0 140 140" aria-hidden><g className="arc-a" fill="none" stroke="var(--t)" strokeWidth="5" strokeLinecap="round"><path d="M70 6 A64 64 0 0 1 125 38" /><path d="M134 70 A64 64 0 0 1 102 125" /><path d="M70 134 A64 64 0 0 1 15 102" /><path d="M6 70 A64 64 0 0 1 38 15" /></g><g className="arc-b" fill="none" stroke="var(--t)" strokeWidth="3" strokeLinecap="round" opacity=".55"><path d="M70 14 A56 56 0 0 1 112 33" /><path d="M126 70 A56 56 0 0 1 107 112" /><path d="M70 126 A56 56 0 0 1 28 107" /><path d="M14 70 A56 56 0 0 1 33 28" /></g></svg>}
                           {(() => {
                             const pic = l.thumb ? `/media/${l.thumb}` : moduleCover(activeMod.code, course.slug);
                             const inner = (<>
                               {/* eslint-disable-next-line @next/next/no-img-element */}
                               {done ? <span className="np-tick" aria-hidden><Icon name="check" size={46} /></span>
+                                : cover.get(l.id) ? <span className="np-img" style={{ overflow: "hidden", background: "#fff" }}><PdfCover id={cover.get(l.id)!} fallback={<img className="np-img" src={pic} alt="" decoding="async" draggable={false} />} /></span>
                                 : <img className="np-img" src={pic} alt="" loading={i < 4 ? "eager" : "lazy"} decoding="async" draggable={false} />}
                               {!locked && !done && (() => { const pc = quizPct.get(l.id) ?? 0; const C = 2 * Math.PI * 47; return (
                                 <><svg className="node-ring" viewBox="0 0 100 100" aria-hidden><circle className="rg-bg" cx="50" cy="50" r="47" /><circle className="rg-fg" cx="50" cy="50" r="47" strokeDasharray={C} strokeDashoffset={C * (1 - pc / 100)} /></svg>{pc > 0 && <span className="ring-pct">{pc}%</span>}</>); })()}
@@ -161,7 +174,7 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
                             ? <span className="decor" style={{ left: off > 0 ? 6 : 226, top: 0 }}><ChestButton chestKey={`${activeMod.id}-${i}`} lessonId={l.id} done={done} tier={(k >> 1) % 4} size={84} shift={-off + 160 - ((off > 0 ? 6 : 226) + 42)} /></span>
                             : null;
                         })()}
-                        {current && <span className="mascot" style={{ left: off > 0 ? -84 : 214, top: 8 }}><Bee pose="welcome" size={84} /><span className="mascot-shadow" /></span>}
+                        {current && <span className="mascot" style={{ left: off > 0 ? -84 : 214, top: 8 }}><Mascot name="blitz" size={104} motion="bob" label="Blitz" still={false} /><span className="mascot-shadow" /></span>}
                       </li>);
                   })}
                   </ol>
