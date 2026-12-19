@@ -18,6 +18,8 @@ import { Avatar } from "@/components/Avatar";
 import { ProgressBar, Notice } from "@/components/ui";
 import { themeFor } from "@/lib/theme";
 import { moduleCover } from "@/lib/moduleArt";
+import { BonusChar } from "@/components/BonusChar";
+import { CHAR_NAMES } from "@/components/Mascot";
 
 export const metadata = { title: "Learn" };
 const OFFSETS = [0, 62, 92, 62, 0, -62, -92, -62];
@@ -175,6 +177,13 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
                           return k % 2 === 1
                             ? <span className="decor" style={{ left: off > 0 ? 6 : 226, top: 0 }}><ChestButton chestKey={`${activeMod.id}-${i}`} lessonId={l.id} done={done} tier={(k >> 1) % 4} size={84} shift={-off + 160 - ((off > 0 ? 6 : 226) + 42)} /></span>
                             : null;
+                        })()}
+                        {(() => {
+                          const { starts: sts } = sectionsOf(activeMod.lessons.map((x) => x.title));
+                          const loc = i - sts[secOfAll[i]];
+                          if (clin || boss || (loc !== 1 && loc !== 3) || i >= activeMod.lessons.length - 1) return null;
+                          const ch = CHAR_NAMES.filter((n) => n !== "blitz")[(secOfAll[i] * 2 + (loc === 3 ? 1 : 0) + activeMod.code.length) % (CHAR_NAMES.length - 1)];
+                          return <span className="decor" style={{ left: off > 0 ? -92 : 232, top: 96 }}><BonusChar id={`${activeMod.id}-${i}`} lessonId={l.id} char={ch} side={off > 0 ? "l" : "r"} /></span>;
                         })()}
                         {current && <span className="mascot" style={{ left: off > 0 ? -84 : 214, top: 8 }}><Mascot name="blitz" size={104} motion="bob" label="Blitz" still={false} /><span className="mascot-shadow" /></span>}
                       </li>);

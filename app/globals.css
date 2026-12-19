@@ -1327,3 +1327,8 @@ html[data-theme="black"] .atlas-box iframe { background: #0A0A0A; }
 .avatar-ring.frame-aurora { background: conic-gradient(from 0deg, #2DD4BF, #38BDF8, #A78BFA, #F472B6, #2DD4BF); box-shadow: 0 4px 14px -3px rgba(167,139,250,.6); }
 .avatar-ring.frame-flame { background: conic-gradient(from 0deg, #FFD23F, #FF8A1F, #EF4444, #FF8A1F, #FFD23F); box-shadow: 0 4px 14px -3px rgba(239,68,68,.55); }
 .avatar-ring.frame-ocean { background: conic-gradient(from 0deg, #0EA5E9, #6366F1, #22D3EE, #0EA5E9); box-shadow: 0 4px 14px -3px rgba(14,165,233,.55); }
+.bonus-glow { position: relative; display: grid; place-items: center; }
+.bonus-glow::before { content: ""; position: absolute; inset: 8% 6%; border-radius: 50%; background: radial-gradient(circle, rgba(255,200,0,.55), rgba(255,200,0,0) 68%); animation: bonuspulse 2.4s ease-in-out infinite; }
+@keyframes bonuspulse { 0%, 100% { transform: scale(.9); opacity: .7; } 50% { transform: scale(1.15); opacity: 1; } }
+.snowfall i.st { border-radius: 0; background: #fff; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); animation-name: snowdrop, snowspin; animation-duration: var(--d), 5s; animation-timing-function: linear, linear; animation-iteration-count: infinite, infinite; animation-delay: var(--w), 0s; }
+@keyframes snowspin { to { rotate: 360deg; } }

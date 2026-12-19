@@ -7,6 +7,7 @@ import { LEAGUES, leagueTarget } from "@/lib/league";
 import { LeagueShield } from "@/components/LeagueShield";
 import { StatusAvatar, StatusSheet } from "@/components/StatusBadge";
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { Gold } from "@/components/Currency";
 
 type Me = { tier: number; week_xp: number; target: number; rank: number; size: number; ends_at: string };
 type Row = { rank: number; name: string; username?: string | null; avatar: string | null; xp: number; is_me: boolean; status?: string | null };
@@ -22,9 +23,11 @@ export function LeagueBoard() {
   const [scrolled, setScrolled] = useState(false);
   const [pick, setPick] = useState(false);
   const [cap, setCap] = useState(15);
+  const [ms, setMs] = useState<{ cost: number; levels: number; xp_per: number } | null>(null);
   const router = useRouter();
   useEffect(() => { const f = () => setScrolled(window.scrollY > 4); f(); window.addEventListener("scroll", f, { passive: true }); return () => window.removeEventListener("scroll", f); }, []);
   useEffect(() => { let on = true; const sb = supabaseBrowser();
+    sb.rpc("match_status").then((r) => { if (on && r.data) setMs(r.data as never); });
     sb.rpc("league_me").then((r) => { if (on && r.data) setMe(r.data as Me); });
     sb.rpc("league_board").then((r) => { if (on) setRows((r.data ?? []) as Row[]); });
     return () => { on = false; }; }, []);
@@ -36,12 +39,16 @@ export function LeagueBoard() {
   const mine = rows.find((r) => r.is_me);
   return (<section aria-label="Your league">
     <div className="sticky top-0 z-20 -mx-4 px-4 pt-3 pb-2 space-y-3" style={{ background: "var(--page-bg)", borderBottom: `2px solid ${scrolled ? "var(--color-line)" : "transparent"}` }}>
-    <div className="relative pr-16"><Link href="/match" aria-label="Match Madness. Spend coins, earn XP" className="absolute right-0 top-0 grid size-14 place-items-center rounded-2xl border-2 border-b-4 border-line active:translate-y-0.5" style={{ background: "color-mix(in srgb, var(--color-bad) 14%, var(--color-paper))", color: "var(--color-bad)" }}><Icon name="bolt" size={30} /></Link><h1 className="text-3xl">{L.name} League</h1>
+    <div className="relative"><h1 className="text-3xl">{L.name} League</h1>
       <div className="mt-1 text-sm font-black text-bad inline-flex items-center gap-1.5"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>{left(me.ends_at)}</div></div>
     <div className="flex gap-3 overflow-x-auto pb-2 -mx-1 px-1" role="list" aria-label="Leagues">
       {LEAGUES.map((l, i) => <div key={l.key} role="listitem" className="shrink-0 grid justify-items-center gap-0.5"><span className="relative"><LeagueShield league={l} size={i === me.tier ? 70 : 54} locked={i > me.tier} />{i > me.tier && <span className="absolute inset-0 grid place-items-center text-[#6b7280]" aria-label="Locked"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M7 10V8a5 5 0 0 1 10 0v2h1a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zm2 0h6V8a3 3 0 0 0-6 0z" /></svg></span>}</span>{i <= me.tier && <span className={`text-[11px] font-black ${i === me.tier ? "text-ink" : "text-muted"}`}>{l.name}</span>}</div>)}
     </div>
     </div>
+    <Link href="/match" aria-label="Match Madness" className="mt-3 mb-1 block rounded-3xl px-4 pt-3 pb-3.5 text-center text-white active:translate-y-[3px] transition-transform" style={{ background: "linear-gradient(#ff6a5c,#e8392b)", boxShadow: "0 6px 0 #a8241a, 0 10px 18px rgba(168,36,26,.25)" }}>
+      <span className="flex items-center justify-center gap-2 text-lg font-black uppercase tracking-wide"><Icon name="bolt" size={22} />Match Madness</span>
+      <span className="mt-1 flex items-center justify-center gap-3 text-sm font-black" style={{ color: "rgba(255,255,255,.95)" }}>
+        <span className="inline-flex items-center gap-1.5"><Gold size={18} />{ms?.cost ?? 15} to play</span><span aria-hidden>·</span><span>Win up to +{(ms?.levels ?? 9) * (ms?.xp_per ?? 20)} XP</span></span></Link>
     <ol className="-mx-1 pt-2" aria-label="League standings">
       {rows.slice(0, cap).map((r) => (<li key={r.rank}>
         {n >= 3 && r.rank === promo + 1 && <div className="my-3 flex items-center justify-center gap-2 font-black uppercase tracking-wide text-ok"><Arrow up />Promotion zone<Arrow up /></div>}

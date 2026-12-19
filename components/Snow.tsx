@@ -16,6 +16,6 @@ export function Snow({ falling = true }: { falling?: boolean }) {
     return () => { delete document.documentElement.dataset.xmas; };
   }, []);
   if (!on || !falling || !onMap) return null;
-  const flakes = Array.from({ length: 18 }, (_, i) => ({ x: `${(i * 97) % 100}%`, s: `${3 + (i % 4)}px`, o: 0.55 + (i % 3) * 0.15, d: `${9 + (i % 7)}s`, w: `-${(i * 1.7) % 12}s`, dx: `${(i % 2 ? 1 : -1) * (14 + (i % 5) * 6)}px` }));
-  return <div className="snowfall" aria-hidden>{flakes.map((f, i) => <i key={i} style={{ "--x": f.x, "--s": f.s, "--o": f.o, "--d": f.d, "--w": f.w, "--dx": f.dx } as React.CSSProperties} />)}</div>;
+  const flakes = Array.from({ length: 46 }, (_, i) => ({ x: `${(i * 37 + (i % 5) * 7) % 100}%`, star: i % 3 === 0, s: `${(i % 3 === 0 ? 8 : 3) + (i % 4)}px`, o: 0.55 + (i % 3) * 0.15, d: `${9 + (i % 7)}s`, w: `-${(i * 1.7) % 12}s`, dx: `${(i % 2 ? 1 : -1) * (14 + (i % 5) * 6)}px` }));
+  return <div className="snowfall" aria-hidden>{flakes.map((f, i) => <i key={i} className={f.star ? "st" : undefined} style={{ "--x": f.x, "--s": f.s, "--o": f.o, "--d": f.d, "--w": f.w, "--dx": f.dx } as React.CSSProperties} />)}</div>;
 }

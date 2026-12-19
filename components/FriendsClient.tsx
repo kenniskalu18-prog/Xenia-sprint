@@ -30,17 +30,25 @@ const TIPS: { c: CharName; who: string; say: string }[] = [
   { c: "femo", who: "Femo", say: "Stuck on a bone? Open its diagram cards, then try the questions again." },
   { c: "heartley", who: "Heartley", say: "Cheer on a classmate. A like takes one tap and means more than you think." },
   { c: "cranio", who: "Cranio", say: "Sleep is revision too. Review once more tomorrow and it will stay." },
+  { c: "optic", who: "Optic", say: "Look at the picture first, then read the label. Your eyes remember shapes before words." },
+  { c: "lungo", who: "Lungo", say: "Breathe slowly before a quiz. A calm mind recalls faster than a rushed one." },
+  { c: "nephra", who: "Nephra", say: "Drink some water and take a short walk. Your memory works better when you do." },
+  { c: "stetho", who: "Stetho", say: "Wrong answers are useful. Read the explanation and you will not miss it again." },
+  { c: "blitz", who: "Blitz", say: "Beat your own record, not someone else's. Try for one more lesson than yesterday." },
+  { c: "scopey", who: "Scopey", say: "Teach a friend one fact today. Explaining it is the fastest way to learn it." },
+  { c: "flexo", who: "Flexo", say: "Plan tomorrow's lesson tonight. Starting is the hardest part, so make it easy." },
+  { c: "germina", who: "Germina", say: "Mix old topics with new ones. Reviewing what you learned last week locks it in." },
 ];
 const PROMOS: { tag: string; text: string; cta: string; href: string; c: CharName; tone: string }[] = [
   { tag: "STATUS", text: "Show your mood next to your name on the league board. Pick a character or an icon.", cta: "SET YOUR STATUS", href: "/compete", c: "blitz", tone: "--color-info" },
   { tag: "LEAGUE", text: "See where you stand this week. A few lessons could move you into the promotion zone.", cta: "OPEN THE LEAGUE", href: "/compete", c: "heartley", tone: "--color-ok" },
   { tag: "STUDY", text: "Not sure what to do next? Your next lesson is waiting on the map.", cta: "JUMP BACK IN", href: "/learn", c: "neura", tone: "--color-gold" },
   { tag: "FRIENDS", text: "Studying is easier with company. Find classmates and follow them to fill this feed.", cta: "FIND CLASSMATES", href: "/friends", c: "femo", tone: "--color-ok" },
-  { tag: "QUIZ", text: "Quizzes get harder as you answer well. Leave one halfway and you lose ground, so finish what you start.", cta: "START A QUIZ", href: "/learn", c: "stetho", tone: "--color-bad" },
+  { tag: "QUIZ", text: "Quizzes get harder as you answer well. Leave one halfway and you lose ground, so finish what you start.", cta: "START A QUIZ", href: "/blitz", c: "stetho", tone: "--color-bad" },
   { tag: "LIBRARY", text: "Slides, textbooks and videos for every module live in the library. Open one and read a page today.", cta: "OPEN THE LIBRARY", href: "/library", c: "cranio", tone: "--color-gold" },
   { tag: "STREAK", text: "One lesson a day keeps your streak alive. Do yours before the day ends.", cta: "KEEP MY STREAK", href: "/learn", c: "mito", tone: "--color-bad" },
   { tag: "CLASS", text: "Join your class or switch between classes from your profile to see classmates and the class board.", cta: "MY CLASSES", href: "/class", c: "helix", tone: "--color-info" },
-  { tag: "FLASHCARDS", text: "Diagram cards make labels stick. Five minutes of cards before bed beats an hour of rereading.", cta: "PRACTISE CARDS", href: "/learn", c: "lungo", tone: "--color-ok" },
+  { tag: "FLASHCARDS", text: "Diagram cards make labels stick. Five minutes of cards before bed beats an hour of rereading.", cta: "PRACTISE CARDS", href: "/flashcards", c: "lungo", tone: "--color-ok" },
   { tag: "PROFILE", text: "Add a profile picture so your classmates can recognise you on the board.", cta: "EDIT PROFILE", href: "/profile", c: "mito", tone: "--color-info" },
   { tag: "OFFLINE", text: "Download a module and study with no data. Try offline mode before your next commute or power cut.", cta: "SET UP OFFLINE", href: "/library", c: "capsule", tone: "--color-info" },
   { tag: "ATLAS", text: "Rotate the 3D skeleton, tap a bone or muscle and quiz yourself on it.", cta: "OPEN THE ATLAS", href: "/atlas", c: "scopey", tone: "--color-ok" },
@@ -145,7 +153,7 @@ function FeedList({ items }: { items: F[] }) {
       <Link href={`/u/${p.username}`} className="grid justify-items-center gap-1"><Avatar avatar={p.avatar} name={p.name} size={56} plain /><span className="text-[11px] font-black truncate w-full">{p.name.split(" ")[0]}</span></Link></li>)}</ul>}
     <ul className="divide-y divide-line">{rows.map((r, i) => {
       if ("promo" in r) return <Promo key={`pm${i}-${slot}`} n={r.promo} slot={slot} />;
-      if ("tip" in r) { const ti = (r.tip + slot) % TIPS.length; const t = TIPS[ti]; const k = `t:${ti}`;
+      if ("tip" in r) { const ti = (r.tip + slot * 3 + Math.floor(Date.now() / 86400000)) % TIPS.length; const t = TIPS[ti]; const k = `t:${ti}`;
         return (<li key={`tip${i}`} className="py-4 flex gap-3"><div className="shrink-0 w-11 grid place-items-center"><Mascot name={t.c} size={48} /></div>
           <div className="min-w-0 flex-1"><div className="font-black">{t.who}</div><p className="mt-1 rounded-2xl rounded-tl-md bg-snow px-3.5 py-2.5 text-[15px] font-semibold">{t.say}</p><Actions k={k} f={{}} tip /></div></li>); }
       const f = r; const key = f.key ?? `${f.username}:${i}`; const count = cn[key] ?? f.comments ?? 0;

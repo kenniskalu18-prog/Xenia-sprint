@@ -18,7 +18,7 @@ export default async function ClassBoard() {
     </div>);
   return (<div className="max-w-xl mx-auto space-y-5">
     <CompeteTabs on="class" inClass />
+    <JoinCreateButtons compact />
     <ClassBoardView />
-    <JoinCreateButtons />
   </div>);
 }
