@@ -63,7 +63,8 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
     }
     else if (!map.has(k)) {
       const sort = e.sort as number;
-      const home = code.startsWith("ANA 201") && sort < 2000 ? (byWords(`${e.title}`) ?? [...(lessons ?? [])].filter((l) => (l.position as number) <= sort).pop()) : undefined;
+      // A slide goes under a lesson only when its words match that lesson; otherwise it keeps its own topic (a timetable or a wrist note is not "Introduction").
+      const home = code.startsWith("ANA 201") && sort < 2000 ? byWords(`${e.title}`) : undefined;
       map.set(k, { key: k, kind: "slides", title: e.title as string, id: e.drive_id as string, topic: home ? (home.title as string) : (e.topic as string), sort: home ? (home.position as number) + 0.5 : sort, where: e.keywords as string, fallback: fb(home ? (home.thumb as string | null) : null, e.topic as string) });
     }
   }
