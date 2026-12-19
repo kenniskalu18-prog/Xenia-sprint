@@ -17,7 +17,7 @@ export async function TopBar() {
         <Link href="/profile" aria-label="Your profile" className="shrink-0"><Avatar avatar={profile.avatar} name={profile.display_name} size={38} /></Link>
         <TopCourse />
         <div className="ml-auto flex items-center gap-2">
-          <span className={`${pill} text-orange-500`} title="Day streak"><Icon name="fire" size={22} /><span className="text-ink">{s?.current_streak ?? 0}</span></span>
+          <Link href="/streak" className={`${pill} text-orange-500`} title="Day streak" aria-label={`${s?.current_streak ?? 0} day streak. Open your streak`}><Icon name="fire" size={22} /><span className="text-ink">{s?.current_streak ?? 0}</span></Link>
           <HeartsPill hearts={h.hearts} nextIn={h.next_in} />
           <span className={`${pill} text-gold-dark`} title="Total XP"><Icon name="bolt" size={22} /><span className="text-ink">{s?.total_xp ?? 0}</span></span>
           <Bell count={count ?? 0} />

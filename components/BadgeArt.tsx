@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { CharInner, type CharKind } from "@/components/Characters";
 
 type Pal = { rl: string; rd: string; fl: string; fd: string; glow: string };
 const PAL: Record<string, Pal> = {
@@ -15,13 +16,13 @@ const PAL: Record<string, Pal> = {
 type Shape = "circle" | "hex" | "shield" | "star";
 type Glyph = string; // "t:25" text, or a named glyph
 const SPEC: Record<string, [keyof typeof PAL, Shape, Glyph]> = {
-  first_steps: ["bronze", "circle", "book"], high_five: ["bronze", "hex", "t:5"], double_digits: ["silver", "hex", "t:10"],
+  first_steps: ["bronze", "circle", "c:flask"], high_five: ["bronze", "hex", "t:5"], double_digits: ["silver", "hex", "t:10"],
   quarter_century: ["gold", "hex", "t:25"], half_century: ["amethyst", "hex", "t:50"], century_club: ["ruby", "hex", "t:100"],
   streak_3: ["ember", "circle", "fire"], streak_7: ["gold", "shield", "fire"], streak_14: ["ruby", "shield", "fire"], streak_30: ["amethyst", "shield", "fire"],
-  brain_power: ["sapphire", "circle", "bolt"], perfectionist: ["gold", "star", "check"], hat_trick: ["emerald", "circle", "t:3x"], flawless_ten: ["sapphire", "star", "t:10"],
+  brain_power: ["sapphire", "circle", "c:brain"], perfectionist: ["gold", "star", "check"], hat_trick: ["emerald", "circle", "t:3x"], flawless_ten: ["sapphire", "star", "t:10"],
   early_start: ["gold", "circle", "sun"], night_owl: ["obsidian", "circle", "moon"], weekend_warrior: ["emerald", "shield", "bolt"],
-  xp_500: ["silver", "shield", "bolt"], xp_2000: ["gold", "shield", "bolt"], sharpshooter: ["ruby", "circle", "target"], module_conqueror: ["amethyst", "shield", "check"],
-  master_anatomy: ["amethyst", "star", "book"], master_physiology: ["ruby", "star", "book"], master_biochemistry: ["sapphire", "star", "book"], triple_threat: ["obsidian", "star", "star"], marathon: ["ember", "star", "bolt"],
+  xp_500: ["silver", "shield", "bolt"], xp_2000: ["gold", "shield", "bolt"], sharpshooter: ["ruby", "circle", "target"], module_conqueror: ["amethyst", "shield", "c:bone"],
+  master_anatomy: ["amethyst", "star", "c:bone"], master_physiology: ["ruby", "star", "c:heart"], master_biochemistry: ["sapphire", "star", "c:flask"], triple_threat: ["obsidian", "star", "star"], marathon: ["ember", "star", "bolt"],
 };
 const SHAPE_D: Record<Shape, string> = {
   circle: "M50 5a45 45 0 1 0 .01 0z",
@@ -30,6 +31,7 @@ const SHAPE_D: Record<Shape, string> = {
   star: (() => { const p: string[] = []; for (let i = 0; i < 16; i++) { const r = i % 2 ? 38 : 47, a = (Math.PI * 2 * i) / 16 - Math.PI / 2; p.push(`${(50 + r * Math.cos(a)).toFixed(1)} ${(50 + r * Math.sin(a)).toFixed(1)}`); } return `M${p.join("L")}z`; })(),
 };
 function glyph(g: Glyph) {
+  if (g.startsWith("c:")) return <svg x="19" y="20" width="62" height="62" viewBox="0 0 100 100"><CharInner kind={g.slice(2) as CharKind} /></svg>;
   if (g.startsWith("t:")) { const t = g.slice(2); return <text x="50" y={t.length > 2 ? 60 : 63} textAnchor="middle" fontSize={t.length > 2 ? 26 : t.length === 2 ? 34 : 40} fontWeight="900" fill="#fff" stroke="rgba(0,0,0,.25)" strokeWidth="1.2" paintOrder="stroke" fontFamily="var(--font-nunito), ui-rounded, system-ui, sans-serif">{t}</text>; }
   const f = { fill: "#fff", stroke: "rgba(0,0,0,.22)", strokeWidth: 1.4, strokeLinejoin: "round" as const, paintOrder: "stroke" as const };
   switch (g) {
