@@ -1270,9 +1270,9 @@ html[data-theme="black"] [data-scroller] { background: #000; }
 .pdf-keep { filter: none !important; }
 html[data-pdf-orig] .pdf-keep { display: none; }
 
-/* Anatomy module covers: one picture on a theme-aware backdrop. The picture's black blends away so the backdrop shows through. */
-:root { --hero-bg: linear-gradient(135deg, #9BCBFF 0%, #4C8DFF 55%, #2F56D9 100%); }
-html[data-theme="dark"] { --hero-bg: linear-gradient(135deg, #24366E 0%, #151D45 60%, #0C1130 100%); }
-html[data-theme="black"] { --hero-bg: linear-gradient(135deg, #131A3A 0%, #090C1E 60%, #000 100%); }
-:has(> img[src$="/media/module-hero"]) { background: var(--hero-bg) !important; }
-img[src$="/media/module-hero"] { mix-blend-mode: screen; object-fit: contain; object-position: center; }
+/* Anatomy module covers: a cut-out picture on a plain theme backdrop (no glow). */
+:root { --hero-bg: linear-gradient(135deg, #A9D3FF 0%, #6FA8FF 100%); }
+html[data-theme="dark"] { --hero-bg: linear-gradient(135deg, #25356B 0%, #172049 100%); }
+html[data-theme="black"] { --hero-bg: linear-gradient(135deg, #141B3B 0%, #0A0D20 100%); }
+:has(> img[src*="/media/mod-ana"]) { background: var(--hero-bg) !important; }
+img[src*="/media/mod-ana"] { object-fit: contain !important; object-position: center; padding: 14px; box-sizing: border-box; filter: none !important; mix-blend-mode: normal; }
