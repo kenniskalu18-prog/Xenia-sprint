@@ -116,7 +116,7 @@ export function LibraryView({ items: all, code, diagrams = [], done: doneProp = 
   const [frac, setFrac] = useState<Record<string, number>>({});
   useEffect(() => { const read = () => { const m: Record<string, number> = {}; for (const i of all) if (i.kind === "video") { try { const v = Number(localStorage.getItem(`vfrac:${i.id}`)); if (v > 0) m[i.key] = Math.min(1, v); } catch { /* ignore */ } } setFrac(m); }; read(); window.addEventListener("focus", read); document.addEventListener("visibilitychange", read); return () => { window.removeEventListener("focus", read); document.removeEventListener("visibilitychange", read); }; }, [all]);
   const share = (i: LibItem) => done.has(i.key) ? 1 : i.kind === "video" ? (frac[i.key] ?? 0) : 0;
-  const tickable = (i: LibItem) => i.kind !== "textbook" && !i.x;
+  const tickable = (i: LibItem) => i.kind !== "textbook";
   const pctOf = (list: LibItem[]) => list.length ? Math.round((list.reduce((a, i) => a + share(i), 0) / list.length) * 100) : 0;
   const [q, setQ] = useState("");
   const [hide, setHide] = useState(false);

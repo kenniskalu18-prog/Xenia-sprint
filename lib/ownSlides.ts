@@ -947,3 +947,13 @@ export const HISTO_EXTRACTS: Record<string, Ex[]> = {
   "Nervous tissue: neurons and neuroglia": [["S", "Neurons", 266, 271, "neuron"], ["S", "Neuroglia", 272, 281, "neuroglia"], ["G", "Neuron notes", 62, 70, "neuron"]],
   "Nerves, ganglia and synapses": [["S", "Peripheral nerves", 282, 286, "nerve"], ["S", "Ganglia and applied histology", 287, 295, "ganglia"]],
 };
+
+/** ANA 203 preview pictures: real micrographs and figures from the class histology notes, saved under /public/hist so they show at once. */
+export const HISTO_COVER: Record<string, string> = {
+  "Introduction to histology and the four basic tissues": "1", "Epithelial tissue: features and classification": "8", "Simple epithelia": "10",
+  "Stratified epithelia and transitional epithelium": "13", "Glandular epithelium": "15", "Cell junctions and surface specialisations": "8",
+  "Connective tissue: cells, fibres and ground substance": "22", "Connective tissue proper and adipose tissue": "27", "Cartilage": "36", "Bone": "40",
+  "Blood and blood cells": "42", "Skeletal muscle: light microscopy": "43", "Skeletal muscle: ultrastructure and contraction": "51", "Cardiac muscle": "59",
+  "Smooth muscle": "60", "Muscle spindles, tendon organs and clinical muscle histology": "56", "Nervous tissue: neurons and neuroglia": "73", "Nerves, ganglia and synapses": "91",
+  "Lectures": "1", "Pictures": "27", "Muscle tissue": "43", "Revision": "13",
+};

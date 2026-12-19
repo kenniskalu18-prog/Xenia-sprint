@@ -5,7 +5,7 @@ import { LibraryView, type LibItem } from "@/components/LibraryView";
 import type { DiagramGroup } from "@/components/DiagramDeck";
 import { moduleCover } from "@/lib/moduleArt";
 import { blockedIds } from "@/lib/driveProbe";
-import { OWN_DECKS, OWN_KEY, BOOKS, BOOK_WORDS, BOOK_PAGES, BOOK_SEARCH, HISTO_BOOKS, HISTO_EXTRACTS, pageText, DEAD_TITLE } from "@/lib/ownSlides";
+import { OWN_DECKS, OWN_KEY, BOOKS, BOOK_WORDS, BOOK_PAGES, BOOK_SEARCH, HISTO_BOOKS, HISTO_EXTRACTS, HISTO_COVER, pageText, DEAD_TITLE } from "@/lib/ownSlides";
 
 export const metadata = { title: "Library" };
 type Slide = { id: string; title: string; kind?: "slides" | "textbook"; note?: string; page?: number };
@@ -27,6 +27,8 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
   const thumbed = (lessons ?? []).filter((l) => l.thumb);
   // A topic with no lesson of its own still gets its own picture: a lesson that shares its words, else a steady pick, so no two tiles look alike.
   const fb = (t?: string | null, seed?: string) => {
+    const hc = code === "ANA 203" && seed ? HISTO_COVER[seed] : undefined;
+    if (hc) return `/hist/${hc}.jpg`;
     if (t) return `/media/${t}`;
     if (seed && thumbed.length) {
       const w = seed.toLowerCase().match(/[a-z]{5,}/g) ?? [];
@@ -59,19 +61,19 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
       // Anatomy: file each extra video under the lesson it belongs to, so a topic is never split in two.
       const sort = e.sort as number;
       const home = code.startsWith("ANA 201") && sort < 2000 ? (byWords(`${e.title}`) ?? [...(lessons ?? [])].filter((l) => (l.position as number) <= sort).pop()) : undefined;
-      map.set(k, { key: `video-${e.drive_id}`, kind: "video", title: e.title as string, id: e.drive_id as string, topic: home ? (home.title as string) : (e.topic as string), sort: home ? (home.position as number) : sort, where: "", channel: (e.channel as string) ?? undefined, fallback: fb(home ? (home.thumb as string | null) : null, e.topic as string) });
+      map.set(k, { key: `video-${e.drive_id}`, kind: "video", title: e.title as string, id: e.drive_id as string, topic: home ? (home.title as string) : (e.topic as string), sort: home ? (home.position as number) : sort, where: "", channel: (e.channel as string) ?? undefined, fallback: fb(home ? (home.thumb as string | null) : null, home ? (home.title as string) : (e.topic as string)) });
     }
     else if (!map.has(k)) {
       const sort = e.sort as number;
       const home = code.startsWith("ANA 201") && sort < 2000 ? (byWords(`${e.title}`) ?? [...(lessons ?? [])].filter((l) => (l.position as number) <= sort).pop()) : undefined;
-      map.set(k, { key: k, kind: "slides", title: e.title as string, id: e.drive_id as string, topic: home ? (home.title as string) : (e.topic as string), sort: home ? (home.position as number) + 0.5 : sort, where: e.keywords as string, fallback: fb(home ? (home.thumb as string | null) : null, e.topic as string) });
+      map.set(k, { key: k, kind: "slides", title: e.title as string, id: e.drive_id as string, topic: home ? (home.title as string) : (e.topic as string), sort: home ? (home.position as number) + 0.5 : sort, where: e.keywords as string, fallback: fb(home ? (home.thumb as string | null) : null, home ? (home.title as string) : (e.topic as string)) });
     }
   }
   // Own decks sit under the lesson they match, so reading order and colours stay as the lessons define them.
   let oi = 0;
   for (const o of OWN_DECKS) if (o.module === code) {
     const re = KEY[o.topic]; const home = re ? [...(lessons ?? [])].find((l) => re.test(l.title as string) && (!/bone/i.test(l.title as string) || /bone|clavicle|scapula|humer/.test(re.source))) : undefined;
-    map.set(`slides-${o.id}`, { key: `slides-${o.id}`, kind: "slides", title: o.title, id: o.id, topic: home ? (home.title as string) : o.topic, sort: home ? (home.position as number) + 0.7 + (oi++) * 0.001 : o.sort, where: "", blurb: o.sub, fallback: fb(home ? (home.thumb as string | null) : null, o.topic) });
+    map.set(`slides-${o.id}`, { key: `slides-${o.id}`, kind: "slides", title: o.title, id: o.id, topic: home ? (home.title as string) : o.topic, sort: home ? (home.position as number) + 0.7 + (oi++) * 0.001 : o.sort, where: "", blurb: o.sub, fallback: fb(home ? (home.thumb as string | null) : null, home ? (home.title as string) : o.topic) });
   }
   // Textbook pages on each topic, found by searching the class textbook, shown beside the slides.
   for (const [bi, bk] of (BOOKS[code] ?? []).entries()) for (const [topic, words] of Object.entries(BOOK_WORDS)) {
@@ -96,7 +98,7 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
   for (const l of lessons ?? []) {
     const cards = (dc ?? []).filter((c) => c.lesson_id === l.id).map((c) => ({ id: c.id as string, title: c.title as string, labeled: c.labeled as string, unlabeled: c.unlabeled as string }));
     const f = fcm.get(l.id as string);
-    if (cards.length || f) diagrams.push({ lesson: l.title as string, sort: l.position as number, cards, lessonId: l.id as string, img: f?.with_img ?? 0, text: f?.no_img ?? 0, thumb: cards[0]?.labeled ? `/media/${cards[0].labeled}` : fb(l.thumb as string | null) });
+    if (cards.length || f) diagrams.push({ lesson: l.title as string, sort: l.position as number, cards, lessonId: l.id as string, img: f?.with_img ?? 0, text: f?.no_img ?? 0, thumb: code === "ANA 203" && HISTO_COVER[l.title as string] ? `/hist/${HISTO_COVER[l.title as string]}.jpg` : cards[0]?.labeled ? `/media/${cards[0].labeled}` : fb(l.thumb as string | null) });
   }
   const { data: pr } = await sb.from("library_progress").select("item_key").eq("user_id", user.id);
   const done = (pr ?? []).map((r) => r.item_key as string);
