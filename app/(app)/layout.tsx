@@ -10,6 +10,7 @@ import { Suspense } from "react";
 import { NavProgress } from "@/components/NavProgress";
 import { PushPrompt } from "@/components/PushPrompt";
 import { UsagePing } from "@/components/UsagePing";
+import { SchoolPrompt } from "@/components/SchoolPrompt";
 import { NotifyWatcher } from "@/components/NotifyWatcher";
 import { ReminderRunner } from "@/components/ReminderRunner";
 import OfflineSync from "@/components/OfflineSync";
@@ -25,7 +26,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <div className="md:pl-64">
       <Suspense fallback={null}><NavProgress /></Suspense>
       <UsagePing />
-      <NotifyWatcher />
+      <NotifyWatcher /><SchoolPrompt />
       <OfflineSync />
       <AppTour userId={profile.id} fresh={Date.now() - new Date((profile as { created_at?: string }).created_at ?? 0).getTime() < 3 * 86400000} />
       <GlobalHaptics />

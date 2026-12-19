@@ -1,4 +1,5 @@
 "use client";
+import { NoteClipper } from "@/components/NoteClipper";
 import { StudySound } from "@/components/StudySound";
 import { cheerFor } from "@/lib/cheer";
 import { FlagButton } from "@/components/FlagButton";
@@ -33,6 +34,7 @@ type Props = { lessonId: string; title: string; body: string; objectives: string
 const shuffle = <T,>(a: T[]): T[] => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 
 export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSample, backHref, courseSlug, questions, alreadyDone, hearts, nextIn, sections, sectionsDone, lockedBy, saved, ticks, lessonNo, lessonTotal, cards, firstTrial = true }: Props) {
+  const [lockFold, setLockFold] = useState(false);
   const [stage, setStage] = useState<"read" | "quiz" | "result" | "out" | "unlock">("read");
   const [out, setOut] = useState<Out | null>(null);
   const [claimed, setClaimed] = useState(false);
@@ -267,7 +269,8 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
   /* ---------- READ ---------- */
   if (stage === "read") return (<div className="themed" style={themeFor(courseSlug)}>
     {bar}
-    <div className="max-w-2xl mx-auto px-4 pb-32 space-y-4">
+    <NoteClipper source={title} />
+    <div data-clip className="max-w-2xl mx-auto px-4 pb-32 space-y-4">
       <div className="flex items-center gap-3"><Bee pose="study" size={84} /><div><div className="text-xs font-black uppercase tracking-widest text-muted">Lesson</div><h1 className="text-2xl leading-tight">{title}</h1></div></div>
       {isSample && <Notice>Sample content: unverified demonstration material, not official CCMAS teaching.</Notice>}
       {objectives.length > 0 && <div className="rounded-2xl bg-info-soft p-4"><div className="font-black text-info-dark mb-1">You will learn</div><ul className="list-disc pl-5 text-sm font-bold space-y-0.5">{objectives.map((o) => <li key={o}>{o}</li>)}</ul></div>}
@@ -275,7 +278,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
       {sourceRef && !/AI-written/i.test(sourceRef) && <p className="text-xs text-muted">Source: {sourceRef}</p>}
       {error && <Notice kind="bad">{/foreign key|violates|constraint/i.test(error) ? "Something went wrong saving your quiz. Please press Continue again." : error}</Notice>}
     </div>
-    {footer(lockedBy ? <div className="w-full text-center space-y-2"><div className="font-black flex items-center justify-center gap-2"><Icon name="lock" size={20} />Quiz locked</div><p className="text-sm text-muted font-semibold">You can read these notes now. Finish “{lockedBy}” first to unlock this quiz.</p><Link href={backHref} className="btn w-full !min-h-12">Back to the map</Link></div>
+    {footer(lockedBy ? <div className="w-full text-center space-y-2"><button type="button" onClick={() => setLockFold((v) => !v)} aria-expanded={!lockFold} aria-label={lockFold ? "Show the locked quiz message" : "Hide the locked quiz message to read the notes"} className="w-full font-black flex items-center justify-center gap-2"><Icon name="lock" size={20} />Quiz locked<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ transform: lockFold ? "rotate(180deg)" : undefined }}><path d="m6 9 6 6 6-6" /></svg></button>{!lockFold && <><p className="text-sm text-muted font-semibold">You can read these notes now. Finish “{lockedBy}” first to unlock this quiz.</p><Link href={backHref} className="btn w-full !min-h-12">Back to the map</Link></>}</div>
       : hasQuiz && hl <= 0 ? <div className="w-full text-center"><div className="font-black text-bad flex items-center justify-center gap-2"><Icon name="heart" size={22} />Out of hearts</div><p className="text-sm text-muted font-semibold">{answeredN > 0 ? `Your quiz is saved at ${pct}%. ` : ""}You can keep reading. A heart is back in about {Math.max(1, Math.ceil(nx / 60))} min.</p><Link href="/practice" className="btn btn-theme w-full !min-h-12 mt-2">Practice to earn a heart</Link></div>
       : hasQuiz ? <div className="w-full space-y-1.5">
         {rules && <QuizRules onClose={() => setRules(false)} onGo={() => { setRules(false); begin(false); }} />}

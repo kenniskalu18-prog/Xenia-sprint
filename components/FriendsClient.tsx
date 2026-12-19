@@ -172,6 +172,7 @@ function FeedList({ items }: { items: F[] }) {
 export function FriendsClient({ me, suggestions, feed, following, followers }: { me: { username: string; name: string; avatar?: string | null }; suggestions: P[]; feed: F[]; following: P[]; followers: P[] }) {
   const [q, setQ] = useState(""); const [res, setRes] = useState<P[] | null>(null);
   const [tab, setTab] = useState<"feed" | "following" | "followers">("feed");
+  const [gone, setGone] = useState<string[]>([]);   // people just followed: leave the suggestions at once
   const t = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     if (t.current) clearTimeout(t.current);
@@ -190,10 +191,10 @@ export function FriendsClient({ me, suggestions, feed, following, followers }: {
     </div>
     {res && <section aria-label="Search results"><ul className="divide-y divide-line">{res.map((p) => <Row key={p.id} p={p} />)}</ul>{!res.length && <p className="text-sm font-bold text-muted">No one found.</p>}</section>}
     {!res && <>
-      {suggestions.length > 0 && <section className="space-y-2" aria-label="Friend suggestions"><h2 className="text-lg">Friend suggestions</h2>
-        <ul className="flex gap-3 overflow-x-auto pb-2 -mx-1 px-1 snap-x">{suggestions.map((p) => <li key={p.id} className="snap-start shrink-0 w-[150px] rounded-2xl border-2 border-line p-3 text-center space-y-2">
+      {suggestions.filter((p) => !gone.includes(p.id)).length > 0 && <section className="space-y-2" aria-label="Friend suggestions"><h2 className="text-lg">Friend suggestions</h2>
+        <ul className="flex gap-3 overflow-x-auto pb-2 -mx-1 px-1 snap-x">{suggestions.filter((p) => !gone.includes(p.id)).map((p) => <li key={p.id} className="snap-start shrink-0 w-[150px] rounded-2xl border-2 border-line p-3 text-center space-y-2">
           <Link href={`/u/${p.username}`} className="grid justify-items-center gap-1"><Avatar avatar={p.avatar} name={p.name} size={64} /><span className="font-black truncate w-full">{p.name}</span><span className="text-xs font-bold text-muted leading-tight min-h-[2.2em] line-clamp-2">{p.why ?? `@${p.username}`}</span></Link>
-          <FollowButton id={p.id} initial={!!p.i_follow} small /></li>)}</ul></section>}
+          <FollowButton id={p.id} initial={!!p.i_follow} small onChange={(on) => { if (on) setTimeout(() => setGone((g) => [...g, p.id]), 700); }} /></li>)}</ul></section>}
       <div className="flex gap-2" role="tablist">{(["feed", "following", "followers"] as const).map((k) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`px-4 py-2 rounded-full border-2 font-black text-sm capitalize ${tab === k ? "border-gold bg-gold-soft text-gold-deep" : "border-line text-muted"}`}>{k}{k === "following" ? ` ${following.length}` : k === "followers" ? ` ${followers.length}` : ""}</button>)}</div>
       {tab === "feed" && <FeedList items={feed} />}
       {tab === "feed" && !feed.length && <div className="text-center space-y-3 py-6"><Bee pose="welcome" size={150} />

@@ -8,7 +8,7 @@ import { ClassLogo } from "@/components/ClassManager";
 import { Medal } from "@/components/LeagueBoard";
 
 type Cls = { id: string; name: string; avatar?: string | null; members: number; active: boolean; owner?: boolean };
-type Row = { rank: number; name: string; username?: string | null; avatar: string | null; xp: number; is_me: boolean; status?: string | null };
+type Row = { rank: number; name: string; username?: string | null; avatar: string | null; xp: number; is_me: boolean; status?: string | null; school?: string | null };
 
 /** Your classes at the top, and the standings of the one you pick, drawn exactly like the General board. */
 export function ClassBoardView() {
@@ -54,7 +54,7 @@ export function ClassBoardView() {
           style={r.is_me ? { background: "color-mix(in srgb, var(--color-info) 16%, transparent)", boxShadow: "inset 0 0 0 2px color-mix(in srgb, var(--color-info) 45%, transparent)" } : undefined}>
           <span className="w-9 grid place-items-center shrink-0">{r.rank <= 3 ? <Medal rank={r.rank} /> : <span className="font-black text-muted">{r.rank}</span>}</span>
           <StatusAvatar avatar={r.avatar} name={r.name} status={r.status} size={48} />
-          <span className="flex-1 min-w-0 truncate font-black">{r.name}{r.is_me ? " (you)" : ""}</span>
+          <span className="flex-1 min-w-0"><span className="block truncate font-black">{r.name}{r.is_me ? " (you)" : ""}</span>{r.school && <span className="block truncate text-[11px] font-bold leading-tight text-muted">{r.school}</span>}</span>
           <span className="font-black tabular-nums text-muted">{r.xp} XP</span>
         </div></li>))}
     </ol>}

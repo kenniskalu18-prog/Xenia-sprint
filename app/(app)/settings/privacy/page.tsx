@@ -1,3 +1,4 @@
+import { SchoolSetting } from "@/components/SchoolSetting";
 import Link from "next/link";
 import { requireUser } from "@/lib/session";
 import { Icon } from "@/components/Icons";
@@ -17,6 +18,7 @@ export default async function PrivacySettings() {
         <p className="text-xs text-muted mt-2">Everyone appears on the general leaderboard unless they turn this off.</p></section>
       <section className="set-group"><div className="set-card"><PrivacyToggle initial={profile.show_on_leaderboards} /></div>
         <p className="text-xs text-muted mt-2">When this is off you stay off class boards and out of friend search and suggestions, and only people you accept as followers see your progress.</p></section>
+      <section className="set-group"><div className="set-card"><SchoolSetting /></div></section>
       <section className="set-group"><div className="set-card"><p className="font-black">How rankings work</p>
         <p className="text-sm text-muted font-semibold mt-1">Ranked by XP. Ties are broken by quiz accuracy, then by who reached their XP first. XP rewards learning; it is not an exam score.</p></div></section>
       <div className="set-card !p-0 overflow-hidden"><Link href="/privacy" className="set-row"><span className="flex-1 font-black">Privacy policy</span><span className="set-chev" aria-hidden /></Link><Link href="/terms" className="set-row"><span className="flex-1 font-black">Terms of use</span><span className="set-chev" aria-hidden /></Link></div>

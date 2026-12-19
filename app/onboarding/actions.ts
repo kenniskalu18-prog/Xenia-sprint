@@ -19,10 +19,11 @@ export async function finishOnboarding(_: FormState, fd: FormData): Promise<Form
   if (name.includes("@")) return { error: "Display names are public. Please do not use an email address." };
   const code = String(fd.get("class_code") ?? "").trim();
   if (code) { const { error: ce } = await sb.rpc("redeem_invite", { p_code: code }); if (ce && !ce.message.includes("different")) return { error: "That class code is not valid or has expired. Clear it to learn on your own, or check it with your course team." }; }
+  const school = String(fd.get("school") ?? "").trim().slice(0, 80);
   const courses = fd.getAll("courses").map(String);
   if (!courses.length) return { error: "Pick at least one course." };
   const goal = Math.min(10, Math.max(1, Number(fd.get("goal")) || 1));
-  const { error } = await sb.from("profiles").update({ display_name: name, daily_goal_lessons: goal, avatar: String(fd.get("avatar") || `bee-${["welcome", "study", "celebrate", "encourage", "congrats", "sprint"][Math.floor(Math.random() * 6)]}`), onboarded: true, onboarding_answers: { why: fd.getAll("why").map(String).slice(0, 8), level: String(fd.get("level") ?? ""), recall: String(fd.get("recall") ?? "") } }).eq("id", user.id);
+  const { error } = await sb.from("profiles").update({ display_name: name, school: school.length >= 2 ? school : null, show_school: fd.get("show_school") !== "0", daily_goal_lessons: goal, avatar: String(fd.get("avatar") || `bee-${["welcome", "study", "celebrate", "encourage", "congrats", "sprint"][Math.floor(Math.random() * 6)]}`), onboarded: true, onboarding_answers: { why: fd.getAll("why").map(String).slice(0, 8), level: String(fd.get("level") ?? ""), recall: String(fd.get("recall") ?? "") } }).eq("id", user.id);
   if (error) return { error: error.message };
   const { error: e2 } = await sb.from("course_enrollments").upsert(courses.map((course_id) => ({ user_id: user.id, course_id })), { ignoreDuplicates: true });
   if (e2) return { error: e2.message };

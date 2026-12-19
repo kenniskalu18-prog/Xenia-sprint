@@ -4,6 +4,7 @@ import { finishOnboarding } from "./actions";
 import { Notice } from "@/components/ui";
 import { Icon } from "@/components/Icons";
 import { Bee, type BeePose } from "@/components/Bee";
+import { SchoolPicker, schoolValue } from "@/components/SchoolPicker";
 
 type C = { id: string; title: string; description: string; color: string };
 const WHY = ["For my coursework and tests", "To revise for examinations", "To understand the lectures better", "To catch up on topics I missed", "To build a daily study habit", "Just to see how it works"];
@@ -21,6 +22,7 @@ export function OnboardingForms({ hasCohort, courses }: { hasCohort: boolean; co
   const [picked, setPicked] = useState<string[]>(courses.length === 1 ? [courses[0].id] : []);
   const [goal, setGoal] = useState(1);
   const [code, setCode] = useState("");
+  const [school, setSchool] = useState(""); const [otherSchool, setOtherSchool] = useState(""); const [showSchool, setShowSchool] = useState(true);
   const steps: { pose: BeePose; say: string; ok: boolean; body: React.ReactNode }[] = [
     { pose: "welcome", say: "Hi, I am Xenia. What should I call you?", ok: name.trim().length >= 2, body: <>
       <input aria-label="Display name" autoFocus maxLength={40} className="input !text-lg" placeholder="Your first name" value={name} onChange={(e) => setName(e.target.value)} />
@@ -30,6 +32,7 @@ export function OnboardingForms({ hasCohort, courses }: { hasCohort: boolean; co
       {!courses.length && <Notice>No courses are published yet. Ask an administrator.</Notice>}</> },
     { pose: "study", say: "How much do you know about it already?", ok: !!level, body: <>{LEVEL.map(([v, t]) => <Opt key={v} on={level === v} onClick={() => setLevel(v)}>{t}</Opt>)}</> },
     { pose: "celebrate", say: "How much can you remember from your last classes?", ok: !!recall, body: <>{RECALL.map(([v, t]) => <Opt key={v} on={recall === v} onClick={() => setRecall(v)}>{t}</Opt>)}</> },
+    { pose: "encourage", say: "Which school are you from?", ok: schoolValue(school, otherSchool).length >= 2, body: <SchoolPicker school={school} other={otherSchool} show={showSchool} onSchool={setSchool} onOther={setOtherSchool} onShow={setShowSchool} /> },
     { pose: "sprint", say: "Set a daily goal. You can change it later.", ok: true, body: <>{([[1, "Casual", "1 lesson a day"], [2, "Steady", "2 lessons a day"], [3, "Serious", "3 lessons a day"]] as [number, string, string][]).map(([v, n, d]) => <Opt key={v} on={goal === v} onClick={() => setGoal(v)}><span className="font-black">{n}</span><span className="block text-sm font-semibold text-muted">{d}</span></Opt>)}</> },
   ];
   if (!hasCohort) steps.push({ pose: "congrats", say: "Do you have a class code? It is optional.", ok: true, body: <>
@@ -38,7 +41,7 @@ export function OnboardingForms({ hasCohort, courses }: { hasCohort: boolean; co
   const last = step === steps.length - 1, cur = steps[step];
   return (
     <form action={finish} className="space-y-5">
-      <input type="hidden" name="name" value={name.trim()} /><input type="hidden" name="level" value={level} /><input type="hidden" name="recall" value={recall} /><input type="hidden" name="goal" value={goal} /><input type="hidden" name="class_code" value={code.trim()} />
+      <input type="hidden" name="name" value={name.trim()} /><input type="hidden" name="school" value={schoolValue(school, otherSchool)} /><input type="hidden" name="show_school" value={showSchool ? "1" : "0"} /><input type="hidden" name="level" value={level} /><input type="hidden" name="recall" value={recall} /><input type="hidden" name="goal" value={goal} /><input type="hidden" name="class_code" value={code.trim()} />
       {why.map((w) => <input key={w} type="hidden" name="why" value={w} />)}{picked.map((c) => <input key={c} type="hidden" name="courses" value={c} />)}
       <div className="flex items-center gap-3">
         {step > 0 ? <button type="button" aria-label="Back" className="text-muted" onClick={() => setStep(step - 1)}><Icon name="back" size={26} /></button> : <span className="w-[26px]" />}

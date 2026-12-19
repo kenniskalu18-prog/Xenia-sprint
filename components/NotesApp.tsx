@@ -1,0 +1,97 @@
+"use client";
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { supabaseBrowser } from "@/lib/supabase/client";
+import { Icon } from "@/components/Icons";
+import { NOTE_COLORS, cleanHtml, esc } from "@/lib/notes";
+
+type Book = { id: string; title: string; module_code: string | null; paper: "lined" | "plain" | "grid"; color: string };
+type Note = { id: string; book_id: string; title: string; html: string; sticky: boolean; color: string; updated_at: string };
+const PAPER_BG: Record<string, string> = {
+  lined: "repeating-linear-gradient(to bottom, transparent 0 31px, color-mix(in srgb, var(--color-info) 35%, transparent) 31px 32px)",
+  grid: "linear-gradient(color-mix(in srgb, var(--color-info) 25%, transparent) 1px, transparent 1px) 0 0 / 28px 28px, linear-gradient(90deg, color-mix(in srgb, var(--color-info) 25%, transparent) 1px, transparent 1px) 0 0 / 28px 28px",
+  plain: "none",
+};
+const COLORS = Object.keys(NOTE_COLORS);
+const btn = "rounded-2xl px-4 min-h-11 font-black text-white inline-flex items-center justify-center gap-2 active:translate-y-[2px] transition-transform";
+
+export function NotesApp({ modules, openNote }: { modules: string[]; openNote?: string }) {
+  const sb = supabaseBrowser();
+  const [books, setBooks] = useState<Book[] | null>(null); const [book, setBook] = useState<Book | null>(null);
+  const [notes, setNotes] = useState<Note[]>([]); const [cur, setCur] = useState<Note | null>(null);
+  const [filter, setFilter] = useState(""); const [making, setMaking] = useState(false);
+  const loadBooks = useCallback(async () => { const { data } = await sb.from("note_books").select("id,title,module_code,paper,color").order("created_at", { ascending: false }); setBooks((data ?? []) as Book[]); return (data ?? []) as Book[]; }, [sb]);
+  const loadNotes = useCallback(async (b: Book) => { const { data } = await sb.from("notes").select("id,book_id,title,html,sticky,color,updated_at").eq("book_id", b.id).order("updated_at", { ascending: false }); setNotes((data ?? []) as Note[]); }, [sb]);
+  useEffect(() => { loadBooks().then(async (bs) => { if (openNote) { const { data } = await sb.from("notes").select("id,book_id,title,html,sticky,color,updated_at").eq("id", openNote).maybeSingle(); const n = data as Note | null; const b = n && bs.find((x) => x.id === n.book_id); if (n && b) { setBook(b); setCur(n); loadNotes(b); } } }); }, [loadBooks, loadNotes, openNote, sb]);
+  const open = (b: Book) => { setBook(b); setCur(null); loadNotes(b); };
+  const addNote = async (sticky: boolean) => { if (!book) return; const { data: u } = await sb.auth.getUser(); const { data } = await sb.from("notes").insert({ user_id: u.user!.id, book_id: book.id, sticky, color: sticky ? COLORS[Math.floor(Math.random() * COLORS.length)] : "yellow", title: "" }).select("id,book_id,title,html,sticky,color,updated_at").single(); if (data) { setNotes((n) => [data as Note, ...n]); setCur(data as Note); } };
+  const delBook = async (b: Book) => { if (!confirm(`Delete "${b.title}" and all its notes?`)) return; await sb.from("note_books").delete().eq("id", b.id); setBook(null); loadBooks(); };
+
+  if (cur && book) return <Editor key={cur.id} note={cur} book={book} onBack={() => { setCur(null); loadNotes(book); }} />;
+  if (book) return (<div className="max-w-xl mx-auto space-y-4">
+    <div className="flex items-center gap-3"><button type="button" aria-label="Back to notebooks" onClick={() => { setBook(null); loadBooks(); }} className="grid size-10 place-items-center rounded-xl border-2 border-line text-muted"><Icon name="back" size={20} /></button>
+      <div className="min-w-0 flex-1"><h1 className="text-2xl truncate">{book.title}</h1><p className="text-xs font-bold text-muted">{book.module_code ?? "General"} · {book.paper} paper</p></div>
+      <button type="button" aria-label="Delete notebook" onClick={() => delBook(book)} className="text-sm font-black text-bad">Delete</button></div>
+    <div className="grid grid-cols-2 gap-2"><button type="button" onClick={() => addNote(false)} className={btn} style={{ background: "var(--color-info)", boxShadow: "0 4px 0 color-mix(in srgb, var(--color-info) 70%, black)" }}><Icon name="plus" size={18} />Page</button>
+      <button type="button" onClick={() => addNote(true)} className={btn} style={{ background: "#E6B800", color: "#3a2b00", boxShadow: "0 4px 0 #b08d00" }}><Icon name="plus" size={18} />Sticky note</button></div>
+    <ul className="grid grid-cols-2 gap-3">{notes.map((n) => { const c = NOTE_COLORS[n.color] ?? NOTE_COLORS.yellow; const text = (n.html || "").replace(/<[^>]+>/g, " ").trim(); return (
+      <li key={n.id}><button type="button" onClick={() => setCur(n)} className="w-full text-left rounded-2xl p-3 min-h-[120px] border-2 border-b-4 overflow-hidden" style={n.sticky ? { background: c.bg, borderColor: c.edge, color: "#1f2933" } : { background: "var(--color-paper)", borderColor: "var(--color-line)" }}>
+        <span className="block font-black truncate">{n.title || (n.sticky ? "Sticky note" : "Untitled page")}</span><span className="mt-1 block text-sm font-semibold line-clamp-4 opacity-80">{text || "Empty"}</span></button></li>); })}</ul>
+    {!notes.length && <p className="text-center font-semibold text-muted py-6">Nothing here yet. Add a page or a sticky note.</p>}
+  </div>);
+  const shown = (books ?? []).filter((b) => !filter || b.module_code === filter);
+  return (<div className="max-w-xl mx-auto space-y-4">
+    <div className="flex items-center gap-3"><Link href="/planner" aria-label="Back to planner" className="grid size-10 place-items-center rounded-xl border-2 border-line text-muted"><Icon name="back" size={20} /></Link><h1 className="text-2xl flex-1">Notes</h1>
+      <button type="button" onClick={() => setMaking(true)} aria-label="New notebook" className="grid size-11 place-items-center rounded-2xl text-white" style={{ background: "var(--color-info)", boxShadow: "0 3px 0 color-mix(in srgb, var(--color-info) 70%, black)" }}><Icon name="plus" size={22} /></button></div>
+    {modules.length > 0 && <div className="flex gap-2 overflow-x-auto -mx-1 px-1 pb-1">{["", ...modules].map((m) => <button key={m || "all"} type="button" onClick={() => setFilter(m)} className="shrink-0 rounded-full border-2 px-3 py-1 text-sm font-black" style={{ borderColor: filter === m ? "var(--color-info)" : "var(--color-line)", color: filter === m ? "var(--color-info)" : "var(--color-muted)" }}>{m || "All"}</button>)}</div>}
+    {books === null ? <p className="text-center font-bold text-muted py-8">Loading...</p> : !shown.length ? <div className="text-center space-y-3 py-10"><p className="font-semibold text-muted">No notebooks yet. Make one for each module, like ANA 201 or ANA 203.</p><button type="button" onClick={() => setMaking(true)} className={btn + " mx-auto"} style={{ background: "var(--color-info)" }}>New notebook</button></div>
+      : <ul className="grid grid-cols-2 gap-3">{shown.map((b) => { const c = NOTE_COLORS[b.color] ?? NOTE_COLORS.blue; return (<li key={b.id}><button type="button" onClick={() => open(b)} className="w-full text-left rounded-2xl overflow-hidden border-2 border-b-4 border-line" style={{ background: "var(--color-paper)" }}>
+        <span className="block h-12" style={{ background: c.edge }} /><span className="block p-3"><span className="block font-black truncate">{b.title}</span><span className="block text-xs font-bold text-muted">{b.module_code ?? "General"}</span></span></button></li>); })}</ul>}
+    {making && <NewBook modules={modules} onClose={() => setMaking(false)} onMade={async () => { setMaking(false); await loadBooks(); }} />}
+  </div>);
+}
+
+function NewBook({ modules, onClose, onMade }: { modules: string[]; onClose: () => void; onMade: () => void }) {
+  const sb = supabaseBrowser(); const [title, setTitle] = useState(""); const [mod, setMod] = useState(""); const [paper, setPaper] = useState<Book["paper"]>("lined"); const [color, setColor] = useState("blue"); const [busy, setBusy] = useState(false);
+  const make = async () => { setBusy(true); const { data: u } = await sb.auth.getUser(); await sb.from("note_books").insert({ user_id: u.user!.id, title: title.trim(), module_code: mod || null, paper, color }); setBusy(false); onMade(); };
+  return (<div className="confirm-back" role="dialog" aria-modal="true" aria-label="New notebook" onClick={onClose}><div className="confirm-sheet" style={{ justifyItems: "stretch", textAlign: "left" }} onClick={(e) => e.stopPropagation()}>
+    <h2 className="text-xl text-center">New notebook</h2>
+    <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={60} className="input w-full" placeholder="Name, for example ANA 201 lecture notes" aria-label="Notebook name" />
+    <select value={mod} onChange={(e) => setMod(e.target.value)} className="input w-full" aria-label="Module"><option value="">No module</option>{modules.map((m) => <option key={m} value={m}>{m}</option>)}</select>
+    <div className="grid grid-cols-3 gap-2">{(["lined", "plain", "grid"] as const).map((p) => <button key={p} type="button" onClick={() => setPaper(p)} className="rounded-xl border-2 h-16 text-xs font-black uppercase" style={{ borderColor: paper === p ? "var(--color-info)" : "var(--color-line)", background: "var(--color-paper)", backgroundImage: PAPER_BG[p], color: "var(--color-ink)" }}>{p}</button>)}</div>
+    <div className="flex justify-center gap-2">{COLORS.map((c) => <button key={c} type="button" aria-label={c} onClick={() => setColor(c)} className="size-9 rounded-full border-4" style={{ background: NOTE_COLORS[c].edge, borderColor: color === c ? "var(--color-ink)" : "transparent" }} />)}</div>
+    <button type="button" disabled={busy || !title.trim()} onClick={make} className={btn + " w-full !min-h-14 disabled:opacity-50"} style={{ background: "var(--color-ok)" }}>Create</button>
+    <button type="button" onClick={onClose} className="w-full min-h-11 font-black text-muted">Cancel</button></div></div>);
+}
+
+function Editor({ note, book, onBack }: { note: Note; book: Book; onBack: () => void }) {
+  const sb = supabaseBrowser(); const ref = useRef<HTMLDivElement>(null);
+  const [title, setTitle] = useState(note.title); const [color, setColor] = useState(note.color); const [paper, setPaper] = useState(book.paper); const [state, setState] = useState<"saved" | "saving">("saved");
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => { if (ref.current) ref.current.innerHTML = cleanHtml(note.html); }, [note.html]);
+  const save = useCallback((t: string, c: string) => { setState("saving"); if (timer.current) clearTimeout(timer.current); timer.current = setTimeout(async () => { await sb.from("notes").update({ title: t.slice(0, 80), html: cleanHtml(ref.current?.innerHTML ?? ""), color: c, updated_at: new Date().toISOString() }).eq("id", note.id); setState("saved"); }, 600); }, [sb, note.id]);
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); void sb.from("notes").update({ title: title.slice(0, 80), html: cleanHtml(ref.current?.innerHTML ?? ""), color, updated_at: new Date().toISOString() }).eq("id", note.id); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const cmd = (c: string, v?: string) => { ref.current?.focus(); document.execCommand(c, false, v); save(title, color); };
+  const hl = () => { const t = window.getSelection()?.toString() ?? ""; if (!t) return; cmd("insertHTML", `<mark>${esc(t)}</mark>`); };
+  const del = async () => { if (!confirm("Delete this note?")) return; if (timer.current) clearTimeout(timer.current); await sb.from("notes").delete().eq("id", note.id); onBack(); };
+  const c = NOTE_COLORS[color] ?? NOTE_COLORS.yellow; const tb = "grid size-10 place-items-center rounded-xl border-2 border-line font-black";
+  return (<div className="max-w-xl mx-auto space-y-3">
+    <div className="flex items-center gap-3"><button type="button" aria-label="Back" onClick={onBack} className="grid size-10 place-items-center rounded-xl border-2 border-line text-muted"><Icon name="back" size={20} /></button>
+      <input value={title} onChange={(e) => { setTitle(e.target.value); save(e.target.value, color); }} placeholder={note.sticky ? "Sticky note" : "Title"} maxLength={80} aria-label="Note title" className="flex-1 min-w-0 bg-transparent text-xl font-black outline-none" />
+      <span className="text-xs font-bold text-muted">{state === "saving" ? "Saving..." : "Saved"}</span></div>
+    <div className="flex gap-2 overflow-x-auto pb-1" role="toolbar" aria-label="Format">
+      <button type="button" className={tb} aria-label="Bold" onMouseDown={(e) => e.preventDefault()} onClick={() => cmd("bold")}><b>B</b></button>
+      <button type="button" className={tb} aria-label="Italic" onMouseDown={(e) => e.preventDefault()} onClick={() => cmd("italic")}><i>I</i></button>
+      <button type="button" className={tb} aria-label="Underline" onMouseDown={(e) => e.preventDefault()} onClick={() => cmd("underline")}><u>U</u></button>
+      <button type="button" className={tb} aria-label="Highlight" onMouseDown={(e) => e.preventDefault()} onClick={hl}><span style={{ background: "#FFE66D", color: "#222", padding: "0 5px", borderRadius: 4 }}>H</span></button>
+      <button type="button" className={tb} aria-label="Heading" onMouseDown={(e) => e.preventDefault()} onClick={() => cmd("formatBlock", "H3")}>H3</button>
+      <button type="button" className={tb} aria-label="Bullet list" onMouseDown={(e) => e.preventDefault()} onClick={() => cmd("insertUnorderedList")}>•</button>
+      <button type="button" className={tb} aria-label="Numbered list" onMouseDown={(e) => e.preventDefault()} onClick={() => cmd("insertOrderedList")}>1.</button>
+      <button type="button" className={tb} aria-label="Remove formatting" onMouseDown={(e) => e.preventDefault()} onClick={() => cmd("removeFormat")}>T</button></div>
+    {note.sticky ? <div className="flex gap-2">{COLORS.map((k) => <button key={k} type="button" aria-label={k} onClick={() => { setColor(k); save(title, k); }} className="size-8 rounded-full border-4" style={{ background: NOTE_COLORS[k].bg, borderColor: color === k ? "var(--color-ink)" : NOTE_COLORS[k].edge }} />)}</div>
+      : <div className="flex gap-2">{(["lined", "plain", "grid"] as const).map((p) => <button key={p} type="button" onClick={async () => { setPaper(p); await sb.from("note_books").update({ paper: p }).eq("id", book.id); book.paper = p; }} className="rounded-full border-2 px-3 py-1 text-xs font-black uppercase" style={{ borderColor: paper === p ? "var(--color-info)" : "var(--color-line)", color: paper === p ? "var(--color-info)" : "var(--color-muted)" }}>{p}</button>)}</div>}
+    <div ref={ref} contentEditable suppressContentEditableWarning role="textbox" aria-multiline aria-label="Note text" onInput={() => save(title, color)} className="note-body rounded-2xl border-2 p-4 min-h-[60vh] outline-none"
+      style={note.sticky ? { background: c.bg, borderColor: c.edge, color: "#1f2933" } : { background: `${PAPER_BG[paper]}, var(--color-paper)`, borderColor: "var(--color-line)", lineHeight: paper === "lined" ? "32px" : "1.7", color: "var(--color-ink)" }} />
+    <button type="button" onClick={del} className="w-full min-h-11 font-black text-bad">Delete note</button>
+  </div>);
+}

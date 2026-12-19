@@ -2,6 +2,7 @@ import { requireUser } from "@/lib/session";
 import { FriendsClient } from "@/components/FriendsClient";
 
 export const metadata = { title: "Friends" };
+export const dynamic = "force-dynamic";
 export default async function Friends() {
   const { sb, profile } = await requireUser();
   const { data: uname } = await sb.rpc("ensure_username");
