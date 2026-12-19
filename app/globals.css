@@ -1213,3 +1213,9 @@ html[data-theme="dark"] .lp-one .lp-glow, html[data-theme="black"] .lp-one .lp-g
 html[data-noanim="1"] .mx { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { .mx { animation: none !important; } }
 .fb-mascot { position: absolute; right: 12px; top: -74px; pointer-events: none; z-index: 2; }
+
+/* Video description: flat on the page, no panel */
+.vd > summary::-webkit-details-marker { display: none; }
+.vd .vd-less { display: none; }
+.vd[open] .vd-less { display: inline-block; }
+.vs-bar { box-shadow: none !important; border: 0 !important; }

@@ -5,7 +5,7 @@ import { openPdf } from "@/lib/pdf";
 // Draws page 1 of a class file as its cover. Saved on the device so it loads once. Falls back to the given placeholder.
 const queue: (() => Promise<void>)[] = []; let running = 0;
 function enqueue(job: () => Promise<void>) { queue.push(job); pump(); }
-function pump() { while (running < 2 && queue.length) { const j = queue.shift()!; running++; j().finally(() => { running--; pump(); }); } }
+function pump() { while (running < 4 && queue.length) { const j = queue.shift()!; running++; j().finally(() => { running--; pump(); }); } }
 
 export function PdfCover({ id, fallback }: { id: string; fallback: React.ReactNode }) {
   const box = useRef<HTMLSpanElement>(null);
@@ -29,10 +29,10 @@ export function PdfCover({ id, fallback }: { id: string; fallback: React.ReactNo
           if (!dead) setSrc(url);
         } catch { if (!dead) setFailed(true); }
       });
-    }, { rootMargin: "300px" });
+    }, { rootMargin: "900px" });
     io.observe(box.current);
     return () => { dead = true; io.disconnect(); };
   }, [id, src, failed, tried]);
   const probe = !src && !tried && !failed;
-  return (<span ref={box} className="contents">{probe /* eslint-disable-next-line @next/next/no-img-element */ && <img src={`/api/thumb/${id}`} alt="" onLoad={(e) => { const i = e.currentTarget; if (i.naturalWidth > 20) { setSrc(`/api/thumb/${id}`); try { localStorage.setItem(`cov:${id}`, `/api/thumb/${id}`); } catch {} } else setTried(true); }} onError={() => setTried(true)} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" }} />}{src /* eslint-disable-next-line @next/next/no-img-element */ ? <img src={src} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" }} /> : fallback}</span>);
+  return (<span ref={box} className="contents">{probe /* eslint-disable-next-line @next/next/no-img-element */ && <img src={`/api/thumb/${id}`} alt="" onLoad={(e) => { const i = e.currentTarget; if (i.naturalWidth > 20) { setSrc(`/api/thumb/${id}`); try { localStorage.setItem(`cov:${id}`, `/api/thumb/${id}`); } catch {} } else setTried(true); }} onError={() => setTried(true)} style={{ position: "absolute", width: 1, height: 1, opacity: 0, pointerEvents: "none" }} />}{src /* eslint-disable-next-line @next/next/no-img-element */ ? <img src={src} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" }} /> : fallback}</span>);
 }
