@@ -136,7 +136,7 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
                         {clin ? null : boss && !done && !locked ? <span className="bubble boss-bubble" style={{ top: -22 }}>BOSS</span> : current && <span className="bubble" style={{ top: -22 }}>{quizPct.get(l.id) ? "Continue" : "Start"}</span>}
                         <div className={`relative ${!locked ? `float float-${(i % 3) + 1}` : ""}`} style={{ isolation: "isolate" }}>
                           {current && <span className="halo" aria-hidden />}
-                          {current && <svg className="node-arcs" viewBox="0 0 140 140" aria-hidden><g className="arc-a" fill="none" stroke="var(--t)" strokeWidth="5" strokeLinecap="round"><path d="M70 6 A64 64 0 0 1 125 38" /><path d="M134 70 A64 64 0 0 1 102 125" /><path d="M70 134 A64 64 0 0 1 15 102" /><path d="M6 70 A64 64 0 0 1 38 15" /></g></svg>}
+                          {current && <span className="node-pulse" aria-hidden />}
                           {(() => {
                             const pic = l.thumb ? `/media/${l.thumb}` : moduleCover(activeMod.code, course.slug);
                             const inner = (<>

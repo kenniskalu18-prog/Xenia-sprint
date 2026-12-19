@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { requireUser } from "@/lib/session";
-import { Avatar } from "@/components/Avatar";
+import { AvatarFill } from "@/components/Avatar";
 import { FollowButton } from "@/components/FollowButton";
 import { Icon } from "@/components/Icons";
 import { BadgeArt } from "@/components/BadgeArt";
@@ -17,8 +17,6 @@ type P = { id: string; name: string; avatar: string | null; username: string; jo
   streak?: number; best?: number; tier?: number; xp?: number; week?: number[]; my_week?: number[]; learning?: { code: string; title: string } | null; courses?: string[]; badges?: { code: string; name: string }[] };
 const PROMO: { c: CharName; t: string; b: string; href: string; tone: string }[] = [
   { c: "blitz", t: "Climb the league", b: "Earn XP this week", href: "/compete", tone: "--color-info" },
-  { c: "neura", t: "Pick up a lesson", b: "Your next one is waiting", href: "/learn", tone: "--color-ok" },
-  { c: "heartley", t: "Find classmates", b: "Follow people you know", href: "/friends", tone: "--color-gold" },
 ];
 
 export default async function Person({ params }: { params: Promise<{ username: string }> }) {
@@ -30,7 +28,7 @@ export default async function Person({ params }: { params: Promise<{ username: s
   if (c.me) redirect("/profile");
   const first = c.name.split(" ")[0];
   const header = (<>
-    <div className="-mx-4 pt-6 pb-0 grid place-items-center" style={{ background: "color-mix(in srgb, var(--color-info) 16%, var(--color-paper))" }}><Avatar avatar={c.avatar} name={c.name} size={170} plain /></div>
+    <div className="-mx-4 -mt-4 h-[300px] overflow-hidden relative bg-snow"><AvatarFill avatar={c.avatar} name={c.name} /></div>
   </>);
   if (c.locked) return (<div className="max-w-xl mx-auto">
     {header}
@@ -43,15 +41,15 @@ export default async function Person({ params }: { params: Promise<{ username: s
   const weekXp = week.slice(0, today + 1).reduce((a, b) => a + b, 0), myXp = mine.slice(0, today + 1).reduce((a, b) => a + b, 0);
   const L = LEAGUES[c.tier ?? 0];
   const stat = (n: number, l: string) => <div><div className="text-lg font-black">{n}</div><div className="text-sm font-bold text-muted">{l}</div></div>;
-  return (<div className="max-w-xl mx-auto space-y-5 pb-4">
+  return (<div className="max-w-xl mx-auto space-y-5 -mb-8">
     {header}
     <div className="space-y-4">
       <p className="text-sm font-black uppercase tracking-wide text-muted">@{c.username} · Joined {new Date(c.joined).getFullYear()}</p>
       <div className="flex gap-8">{stat(c.courses?.length ?? 0, "Courses")}{stat(c.following, "Following")}{stat(c.followers, "Followers")}</div>
       <div className="flex gap-3 items-stretch"><div className="flex-1">{c.i_blocked ? <span className="btn w-full !cursor-default">Blocked</span> : <FollowButton id={c.id} initial={c.i_follow} wide />}</div><QrCard username={c.username} name={c.name} avatar={c.avatar} trigger="qr" /></div>
     </div>
-    <ul className="flex gap-3 overflow-x-auto snap-x -mx-4 px-4 pb-1" aria-label="Suggestions">{PROMO.map((p) => (
-      <li key={p.t} className="snap-start shrink-0 w-[78%]"><Link href={p.href} className="flex items-center gap-3 rounded-3xl p-4 h-full" style={{ background: `color-mix(in srgb, var(${p.tone}) 18%, var(--color-paper))`, border: `2px solid color-mix(in srgb, var(${p.tone}) 40%, transparent)` }}>
+    <ul aria-label="Suggestions">{PROMO.map((p) => (
+      <li key={p.t} className="w-full"><Link href={p.href} className="flex items-center gap-3 rounded-3xl p-4 h-full" style={{ background: `color-mix(in srgb, var(${p.tone}) 18%, var(--color-paper))`, border: `2px solid color-mix(in srgb, var(${p.tone}) 40%, transparent)` }}>
         <span className="min-w-0 flex-1"><span className="block font-black text-[17px] leading-tight">{p.t}</span><span className="block text-sm font-semibold text-muted mt-1">{p.b}</span><span className="mt-2 inline-block rounded-xl bg-paper px-3 py-1.5 text-xs font-black tracking-wide" style={{ color: `var(${p.tone})` }}>CHECK IT OUT</span></span>
         <Mascot name={p.c} size={72} /></Link></li>))}</ul>
     <section aria-label="Weekly progress" className="space-y-2"><h2 className="text-sm font-black uppercase tracking-wide text-muted">Weekly progress</h2>

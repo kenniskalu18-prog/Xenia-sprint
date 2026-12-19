@@ -559,7 +559,7 @@ html[data-theme="dark"] .sec, html[data-theme="black"] .sec { background: var(--
 .atlas-tab { flex:1 0 auto; padding:.5rem .95rem; border-radius:12px; font-weight:900; font-size:.85rem; color:var(--color-muted); background:transparent; border:0; cursor:pointer; white-space:nowrap; }
 .atlas-tab.on { background: var(--color-line); color:var(--color-ink); box-shadow:0 1px 4px rgba(0,0,0,.12); }
 html[data-theme="dark"] .atlas-tab.on, html[data-theme="black"] .atlas-tab.on { background:var(--surface); color:#fff; }
-.atlas-box { position:relative; width:100%; height:min(62dvh, 520px); min-height:360px; border-radius:26px; overflow:hidden; background:radial-gradient(120% 90% at 50% 0%, #3b3b44, #1c1c20); box-shadow:0 10px 30px rgba(0,0,0,.18); }
+.atlas-box { position:relative; width:100%; height:min(66dvh, 560px); min-height:380px; border-radius:26px; overflow:hidden; background: linear-gradient(160deg, #EAF1FF 0%, #CFDDFB 100%); box-shadow:0 10px 30px rgba(40,60,120,.18); }
 .atlas-box iframe { position:absolute; inset:0; width:100%; height:100%; border:0; }
 .atlas-box .m3d-play img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:.92; }
 .atlas-hint { position:absolute; left:50%; top:12px; transform:translateX(-50%); background:rgba(0,0,0,.55); color:#fff; font-size:.72rem; font-weight:800; padding:.3rem .8rem; border-radius:999px; pointer-events:none; white-space:nowrap; backdrop-filter:blur(6px); }
@@ -1275,4 +1275,27 @@ html[data-pdf-orig] .pdf-keep { display: none; }
 html[data-theme="dark"] { --hero-bg: linear-gradient(135deg, #25356B 0%, #172049 100%); }
 html[data-theme="black"] { --hero-bg: linear-gradient(135deg, #141B3B 0%, #0A0D20 100%); }
 :has(> img[src*="/media/mod-ana"]) { background: var(--hero-bg) !important; }
-img[src*="/media/mod-ana"] { object-fit: contain !important; object-position: center; padding: 14px; box-sizing: border-box; filter: none !important; mix-blend-mode: normal; }
+img[src*="/media/mod-ana"] { object-fit: contain !important; object-position: center; padding: 6%; box-sizing: border-box; filter: none !important; mix-blend-mode: normal; }
+
+html[data-theme="dark"] .atlas-box { background: linear-gradient(160deg, #1D2447 0%, #0F1328 100%); }
+html[data-theme="black"] .atlas-box { background: linear-gradient(160deg, #0F1226 0%, #000 100%); }
+.atlas-list-btn { position:absolute; left:10px; top:10px; z-index:3; background: var(--color-paper); color: var(--color-ink); border:2px solid var(--color-line); border-radius:999px; padding:.3rem .8rem; font-size:.74rem; font-weight:900; cursor:pointer; }
+.atlas-list { position:absolute; left:10px; right:10px; top:52px; bottom:10px; z-index:4; display:flex; flex-direction:column; gap:.5rem; padding:.7rem; border-radius:20px; background: var(--color-paper); box-shadow:0 10px 30px rgba(0,0,0,.3); }
+.atlas-list ol { margin:0; padding:0; list-style:none; overflow-y:auto; flex:1; }
+.atlas-list li button { width:100%; display:flex; align-items:center; gap:.7rem; text-align:left; padding:.55rem .4rem; border:0; background:transparent; color: var(--color-ink); font-weight:800; font-size:.9rem; border-bottom:1px solid var(--color-line); cursor:pointer; }
+.atlas-list li b { flex:0 0 auto; min-width:1.9rem; text-align:center; border-radius:999px; background: var(--color-info); color:#fff; font-size:.72rem; padding:.12rem .35rem; }
+.atlas-none { padding:.8rem; color: var(--color-muted); font-weight:800; }
+.atlas-hint { background: color-mix(in srgb, var(--color-ink) 70%, transparent) !important; color: var(--color-paper) !important; }
+
+/* Current lesson: one calm circle that breathes in and out around it. */
+.node-pulse { position: absolute; width: 152px; height: 152px; left: 50%; top: 50%; translate: -50% -52%; border-radius: 50%; border: 4px solid var(--t); pointer-events: none; z-index: 0; animation: nodepulse 2.2s ease-out infinite; }
+@keyframes nodepulse { 0% { transform: scale(.82); opacity: .9; } 70%, 100% { transform: scale(1.12); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .node-pulse { animation: none; opacity: .5; } }
+.atlas-sheet .nm { color: var(--color-ink) !important; }
+.atlas-ghost { color: var(--color-ink); background: var(--color-snow); }
+
+/* module backdrops: faint repeating watermark */
+:has(> img[src$="/media/mod-ana201a"]) { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cg fill='white' fill-opacity='.2' font-family='Arial Black,Arial,sans-serif' font-weight='900' font-size='38' transform='rotate(-24 150 150)'%3E%3Ctext x='-20' y='90'%3EUPPER LIMB%3C/text%3E%3Ctext x='-90' y='170'%3EUPPER LIMB%3C/text%3E%3Ctext x='-20' y='250'%3EUPPER LIMB%3C/text%3E%3Ctext x='-90' y='330'%3EUPPER LIMB%3C/text%3E%3C/g%3E%3C/svg%3E") center/auto 100%, var(--hero-bg) !important; }
+:has(> img[src$="/media/mod-ana201b"]) { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cg fill='white' fill-opacity='.2' font-family='Arial Black,Arial,sans-serif' font-weight='900' font-size='38' transform='rotate(-24 150 150)'%3E%3Ctext x='-20' y='90'%3ELOWER LIMB%3C/text%3E%3Ctext x='-90' y='170'%3ELOWER LIMB%3C/text%3E%3Ctext x='-20' y='250'%3ELOWER LIMB%3C/text%3E%3Ctext x='-90' y='330'%3ELOWER LIMB%3C/text%3E%3C/g%3E%3C/svg%3E") center/auto 100%, var(--hero-bg) !important; }
+:has(> img[src$="/media/mod-ana203"]) { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cg fill='white' fill-opacity='.2' font-family='Arial Black,Arial,sans-serif' font-weight='900' font-size='38' transform='rotate(-24 150 150)'%3E%3Ctext x='-20' y='90'%3EHISTOLOGY%3C/text%3E%3Ctext x='-90' y='170'%3EHISTOLOGY%3C/text%3E%3Ctext x='-20' y='250'%3EHISTOLOGY%3C/text%3E%3Ctext x='-90' y='330'%3EHISTOLOGY%3C/text%3E%3C/g%3E%3C/svg%3E") center/auto 100%, var(--hero-bg) !important; }
+:has(> img[src$="/media/mod-ana205"]) { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cg fill='white' fill-opacity='.2' font-family='Arial Black,Arial,sans-serif' font-weight='900' font-size='38' transform='rotate(-24 150 150)'%3E%3Ctext x='-20' y='90'%3EEMBRYOLOGY%3C/text%3E%3Ctext x='-90' y='170'%3EEMBRYOLOGY%3C/text%3E%3Ctext x='-20' y='250'%3EEMBRYOLOGY%3C/text%3E%3Ctext x='-90' y='330'%3EEMBRYOLOGY%3C/text%3E%3C/g%3E%3C/svg%3E") center/auto 100%, var(--hero-bg) !important; }

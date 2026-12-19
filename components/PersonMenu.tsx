@@ -18,7 +18,7 @@ export function PersonMenu({ id, name, blocked }: { id: string; name: string; bl
   async function report(reason: string) { setBusy(true); await supabaseBrowser().rpc("report_user", { p_uid: id, p_reason: reason }); setBusy(false); setDone("Thanks. Our team will take a look."); }
   async function block(on: boolean) { setBusy(true); await supabaseBrowser().rpc("block_user", { p_uid: id, p_on: on }); setBusy(false); close(); router.refresh(); }
   return (<>
-    <div className="grid justify-items-center gap-3 py-6 font-black uppercase tracking-wide text-sm text-muted">
+    <div className="grid justify-items-center gap-3 py-3 font-black uppercase tracking-wide text-sm text-muted">
       <button type="button" onClick={() => setSheet("report")} className="inline-flex items-center gap-2 active:scale-95 transition-transform"><FlagI />Report user</button>
       <button type="button" onClick={() => (blocked ? block(false) : setSheet("block"))} className="inline-flex items-center gap-2 active:scale-95 transition-transform"><BlockI />{blocked ? "Unblock user" : "Block user"}</button>
     </div>

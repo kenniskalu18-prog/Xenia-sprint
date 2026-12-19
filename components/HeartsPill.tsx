@@ -58,7 +58,7 @@ export function HeartsPill({ hearts: h0, nextIn: n0 }: { hearts: number; nextIn:
         <p className="font-black">{hearts >= 5 ? "Hearts full" : hearts === 0 ? "You are out of hearts" : `${hearts} of 5 hearts`}</p>
         {hearts < 5 && <p className="font-bold text-muted">Next heart in <b className="text-ink"><Countdown secs={nextIn} /></b></p>}
         <p className="text-sm font-semibold text-muted">You lose a heart for each wrong answer in a quiz. One heart comes back every 20 minutes, up to 5. Or practice: answer 5 questions correctly (no hearts lost) to earn one now.</p>
-        <div className="flex justify-center gap-6 font-black text-lg"><span className="inline-flex items-center gap-1.5"><Gem size={26} />{wal.gems}</span><span className="inline-flex items-center gap-1.5"><Gold size={26} />{wal.gold}</span></div>
+        <div className="grid grid-cols-2 gap-2"><div className="rounded-2xl bg-snow p-3 grid justify-items-center gap-1"><Gem size={30} /><b className="text-xl">{wal.gems}</b><span className="text-xs font-bold text-muted">Diamonds</span></div><div className="rounded-2xl bg-snow p-3 grid justify-items-center gap-1"><Gold size={30} /><b className="text-xl">{wal.gold}</b><span className="text-xs font-bold text-muted">Coins</span></div></div>
         {hearts < 5 && <div className="grid grid-cols-2 gap-2">
           <button className="btn" onClick={() => buy("gems")} aria-label="Refill all hearts for 10 diamonds"><span className="inline-flex items-center gap-1.5">Refill <Gem size={20} />10</span></button>
           <button className="btn" onClick={() => buy("gold")} aria-label="Buy one heart for 30 gold"><span className="inline-flex items-center gap-1.5">1 heart <Gold size={20} />30</span></button>
