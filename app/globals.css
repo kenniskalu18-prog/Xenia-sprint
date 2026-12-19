@@ -1077,3 +1077,11 @@ html[data-theme="dark"] .bz-row.on, html[data-theme="black"] .bz-row.on { backgr
 .lib-hring > span { width: 36px; height: 36px; border-radius: 50%; background: var(--color-paper); color: var(--color-ink); display: grid; place-items: center; font-size: 11px; font-weight: 900; font-variant-numeric: tabular-nums; }
 .lib-blitz { flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(180deg, #F8D748, #F2B83A); color: #4A3200; box-shadow: 0 3px 0 #BC9226; }
 .lib-blitz:active { transform: translateY(2px); box-shadow: 0 1px 0 #BC9226; }
+
+/* Slim, pill-shaped search like YouTube's. */
+.input.lib-slim { min-height: 42px; height: 42px; padding: 0 44px 0 16px; border-radius: 999px; font-size: .95rem; font-weight: 700; }
+.lib-hring-lg { width: 72px; height: 72px; }
+.lib-hring-lg > span { width: 58px; height: 58px; font-size: 16px; }
+.lib-hint { position: absolute; top: calc(100% + 10px); right: 0; z-index: 20; padding: 8px 12px; border-radius: 12px; background: var(--color-ink); color: var(--color-paper); font-size: 12.5px; font-weight: 800; white-space: nowrap; pointer-events: none; animation: hintin .25s ease-out both; }
+.lib-hint::before { content: ""; position: absolute; top: -5px; right: 64px; width: 10px; height: 10px; background: var(--color-ink); transform: rotate(45deg); }
+@keyframes hintin { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }

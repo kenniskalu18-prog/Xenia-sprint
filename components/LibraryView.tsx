@@ -61,7 +61,7 @@ function SlideCover({ id, onFail }: { id: string; onFail: () => void }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, src]);
   // eslint-disable-next-line @next/next/no-img-element
-  return <span ref={box} className="contents">{src ? <img src={src} alt="" /> : <span className="lib-tile-ph" aria-hidden />}</span>;
+  return <span ref={box} className="absolute inset-0 block">{src ? <img src={src} alt="" /> : <span className="lib-tile-ph" aria-hidden />}</span>;
 }
 function TopicCover({ it }: { it: LibItem }) {
   const [bad, setBad] = useState(0);
@@ -187,12 +187,12 @@ export function LibraryView({ items: all, code, diagrams = [], done: doneProp = 
     <div className={`lib-sticky ${hide ? "away" : ""}`}>
       <div className="lib-tabs" role="tablist">{TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}<span>{counts[k]}</span></button>)}</div>
       <div className="relative">
-        <input ref={inputRef} className="input !pr-12 w-full" type="text" inputMode="search" enterKeyHint="search" autoComplete="off" placeholder={tab === "diagrams" ? "Search cards" : tab === "video" ? "Search videos" : tab === "textbook" ? "Search textbooks" : "Search slides"} value={q} onChange={(e) => setQ(e.target.value)} onFocus={() => { focused.current = true; }} onBlur={() => { focused.current = false; }} aria-label="Search the library" />
+        <input ref={inputRef} className="input lib-slim !pr-12 w-full" type="text" inputMode="search" enterKeyHint="search" autoComplete="off" placeholder={tab === "diagrams" ? "Search cards" : tab === "video" ? "Search videos" : tab === "textbook" ? "Search textbooks" : "Search slides"} value={q} onChange={(e) => setQ(e.target.value)} onFocus={() => { focused.current = true; }} onBlur={() => { focused.current = false; }} aria-label="Search the library" />
         {q && <button type="button" aria-label="Clear search" onClick={() => { setQ(""); inputRef.current?.focus(); }} className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8 rounded-full bg-black/10 flex items-center justify-center text-ink"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" aria-hidden><path d="M5 5l14 14M19 5 5 19" /></svg></button>}
       </div>
     </div>
     {tab !== "diagrams" && (() => { const list = items.filter((i) => i.kind === tab && tickable(i)); const p = pctOf(list); return list.length ? (<div className="flex items-center gap-3" aria-label={`${p} percent done`}><div className="flex-1 h-2.5 rounded-full bg-line overflow-hidden"><div className="h-full rounded-full" style={{ width: `${p}%`, background: "var(--color-ok)", transition: "width .3s" }} /></div><span className="text-xs font-black tabular-nums text-muted">{list.filter((i) => done.has(i.key)).length}/{list.length} · {p}%</span></div>) : null; })()}
-    {tab === "diagrams" ? <CardsTab groups={diagrams} q={q} code={code} /> : <>
+    {tab === "diagrams" ? <CardsTab groups={diagrams} q={q} code={code} items={items} /> : <>
     {groups.length === 0 && <p className="text-center text-muted font-bold py-8">Nothing matches. Try another word.</p>}
     {bookMode && (() => {
       const books = groups.flatMap((g) => g.list); const cur = books.find((b) => b.key === openTopic);
@@ -253,7 +253,15 @@ export function LibraryView({ items: all, code, diagrams = [], done: doneProp = 
 type CardMode = "mixed" | "images" | "text";
 const MODES: [CardMode, string][] = [["mixed", "Mixed"], ["images", "Only images"], ["text", "Only text"]];
 /** Cards tab: diagram cards and every flashcard of the module, grouped by lesson, filtered by mixed, with images or without. */
-function CardsTab({ groups, q, code }: { groups: DiagramGroup[]; q: string; code: string }) {
+/** Cover for a lesson's cards: a real page of that lesson's slides, else the lesson's video thumbnail, else its first card picture. */
+function CardsCover({ g, items }: { g: DiagramGroup; items: LibItem[] }) {
+  const it = items.find((i) => i.kind === "slides" && i.topic === g.lesson) ?? items.find((i) => i.kind === "video" && i.topic === g.lesson);
+  const [bad, setBad] = useState(false);
+  if (it && !bad) return <TopicCover it={it} />;
+  // eslint-disable-next-line @next/next/no-img-element
+  return g.thumb ? <img src={g.thumb} alt="" loading="lazy" /> : <span className="lib-tile-ph" aria-hidden />;
+}
+function CardsTab({ groups, q, code, items }: { groups: DiagramGroup[]; q: string; code: string; items: LibItem[] }) {
   const [mode, setMode] = useState<CardMode>("mixed");
   const [open, setOpen] = useState<string | null>(null);
   const [cache, setCache] = useState<Record<string, Card[]>>({});
@@ -289,12 +297,12 @@ function CardsTab({ groups, q, code }: { groups: DiagramGroup[]; q: string; code
       return (<>
         {cont.length > 0 && !words.length && <section className="space-y-2" aria-label="Continue where you left off"><h2 className="text-base font-black">Continue</h2><div className="lib-cont">{cont.map((g) => (
           <button key={keyOf(g)} type="button" onClick={() => toggle(g)} className="lib-card items-center lib-cont-item text-left">
-            <span className="shrink-0 overflow-hidden rounded-xl bg-snow" style={{ width: 56, height: 56 }}><span className="lib-mini">{g.thumb ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={g.thumb} alt="" loading="lazy" /> : <span className="lib-tile-ph" />}</span></span>
+            <span className="shrink-0 overflow-hidden rounded-xl bg-snow" style={{ width: 56, height: 56 }}><span className="lib-mini"><CardsCover g={g} items={items} /></span></span>
             <span className="min-w-0 flex-1"><span className="block font-black leading-tight truncate">{g.lesson}</span><span className="block text-xs font-semibold text-muted">{n(g)} cards</span></span>
           </button>))}</div></section>}
         <ul className="lib-grid">{list.map((g, gi) => (
           <li key={keyOf(g)}><button type="button" onClick={() => toggle(g)} className="lib-tile w-full text-left" style={{ borderTop: `5px solid ${TONES[gi % TONES.length]}` }}>
-            <span className="lib-tile-cov">{g.thumb ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={g.thumb} alt="" loading="lazy" /> : <span className="lib-tile-ph" />}<span className="lib-count">{n(g)}</span></span>
+            <span className="lib-tile-cov"><CardsCover g={g} items={items} /><span className="lib-count">{n(g)}</span></span>
             <span className="lib-tile-tx"><span className="block font-black lib-tile-name">{g.lesson}</span><span className="block text-xs font-semibold text-muted">{n(g)} card{n(g) === 1 ? "" : "s"}</span></span>
           </button></li>))}</ul>
       </>);
