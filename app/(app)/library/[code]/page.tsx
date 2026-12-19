@@ -24,7 +24,19 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
   ]);
   const les = new Map((lessons ?? []).map((l) => [l.id as string, l]));
   const cover = (lessons ?? []).find((l) => l.thumb)?.thumb as string | undefined;
-  const fb = (t?: string | null) => t ? `/media/${t}` : cover ? `/media/${cover}` : moduleCover(code, "mbbs");
+  const thumbed = (lessons ?? []).filter((l) => l.thumb);
+  // A topic with no lesson of its own still gets its own picture: a lesson that shares its words, else a steady pick, so no two tiles look alike.
+  const fb = (t?: string | null, seed?: string) => {
+    if (t) return `/media/${t}`;
+    if (seed && thumbed.length) {
+      const w = seed.toLowerCase().match(/[a-z]{5,}/g) ?? [];
+      const hit = thumbed.find((l) => w.some((x) => (l.title as string).toLowerCase().includes(x)));
+      if (hit) return `/media/${hit.thumb}`;
+      let h = 0; for (const c of seed) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+      return `/media/${thumbed[h % thumbed.length].thumb}`;
+    }
+    return cover ? `/media/${cover}` : moduleCover(code, "mbbs");
+  };
   const map = new Map<string, LibItem>();
   const upsert = (it: LibItem) => { const ex = map.get(it.key); if (!ex) { map.set(it.key, it); return it; } if (!ex.where.includes(it.where)) ex.where += (ex.where ? "; " : "") + it.where; return ex; };
   for (const s of secs ?? []) {
@@ -47,19 +59,19 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
       // Anatomy: file each extra video under the lesson it belongs to, so a topic is never split in two.
       const sort = e.sort as number;
       const home = code.startsWith("ANA 201") && sort < 2000 ? (byWords(`${e.title}`) ?? [...(lessons ?? [])].filter((l) => (l.position as number) <= sort).pop()) : undefined;
-      map.set(k, { key: `video-${e.drive_id}`, kind: "video", title: e.title as string, id: e.drive_id as string, topic: home ? (home.title as string) : (e.topic as string), sort: home ? (home.position as number) : sort, where: "", channel: (e.channel as string) ?? undefined, fallback: fb(home ? (home.thumb as string | null) : null) });
+      map.set(k, { key: `video-${e.drive_id}`, kind: "video", title: e.title as string, id: e.drive_id as string, topic: home ? (home.title as string) : (e.topic as string), sort: home ? (home.position as number) : sort, where: "", channel: (e.channel as string) ?? undefined, fallback: fb(home ? (home.thumb as string | null) : null, e.topic as string) });
     }
     else if (!map.has(k)) {
       const sort = e.sort as number;
       const home = code.startsWith("ANA 201") && sort < 2000 ? (byWords(`${e.title}`) ?? [...(lessons ?? [])].filter((l) => (l.position as number) <= sort).pop()) : undefined;
-      map.set(k, { key: k, kind: "slides", title: e.title as string, id: e.drive_id as string, topic: home ? (home.title as string) : (e.topic as string), sort: home ? (home.position as number) + 0.5 : sort, where: e.keywords as string, fallback: fb(home ? (home.thumb as string | null) : null) });
+      map.set(k, { key: k, kind: "slides", title: e.title as string, id: e.drive_id as string, topic: home ? (home.title as string) : (e.topic as string), sort: home ? (home.position as number) + 0.5 : sort, where: e.keywords as string, fallback: fb(home ? (home.thumb as string | null) : null, e.topic as string) });
     }
   }
   // Own decks sit under the lesson they match, so reading order and colours stay as the lessons define them.
   let oi = 0;
   for (const o of OWN_DECKS) if (o.module === code) {
     const re = KEY[o.topic]; const home = re ? [...(lessons ?? [])].find((l) => re.test(l.title as string) && (!/bone/i.test(l.title as string) || /bone|clavicle|scapula|humer/.test(re.source))) : undefined;
-    map.set(`slides-${o.id}`, { key: `slides-${o.id}`, kind: "slides", title: o.title, id: o.id, topic: home ? (home.title as string) : o.topic, sort: home ? (home.position as number) + 0.7 + (oi++) * 0.001 : o.sort, where: "", blurb: o.sub, fallback: fb(home ? (home.thumb as string | null) : null) });
+    map.set(`slides-${o.id}`, { key: `slides-${o.id}`, kind: "slides", title: o.title, id: o.id, topic: home ? (home.title as string) : o.topic, sort: home ? (home.position as number) + 0.7 + (oi++) * 0.001 : o.sort, where: "", blurb: o.sub, fallback: fb(home ? (home.thumb as string | null) : null, o.topic) });
   }
   // Textbook pages on each topic, found by searching the class textbook, shown beside the slides.
   for (const [bi, bk] of (BOOKS[code] ?? []).entries()) for (const [topic, words] of Object.entries(BOOK_WORDS)) {
