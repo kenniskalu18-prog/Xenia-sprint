@@ -11,7 +11,7 @@ import { Icon } from "@/components/Icons";
 import { supabaseBrowser } from "@/lib/supabase/client";
 
 type P = { id: string; name: string; avatar: string | null; username: string; i_follow?: boolean; why?: string };
-type F = { name: string; avatar: string | null; username: string; text: string; at: string; kind?: string; code?: string; key?: string; likes?: number; liked?: boolean; comments?: number; liked_by?: string[] };
+type F = { name: string; avatar: string | null; username: string; text: string; at: string; kind?: string; code?: string; key?: string; likes?: number; liked?: boolean; comments?: number; liked_by?: string[]; likers?: { name: string; avatar: string | null; username: string }[] };
 
 const Row = ({ p, sub }: { p: P; sub?: string }) => (
   <li className="flex items-center gap-3 py-2.5">
@@ -33,20 +33,34 @@ const when = (s: string) => { const m = Math.max(1, Math.round((Date.now() - new
 const Heart = ({ on }: { on: boolean }) => <svg width="22" height="22" viewBox="0 0 24 24" fill={on ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" aria-hidden><path d="M12 21s-8.5-5.2-8.5-11A4.7 4.7 0 0 1 12 7.4 4.7 4.7 0 0 1 20.5 10c0 5.8-8.5 11-8.5 11z" /></svg>;
 const Bubble = () => <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round" aria-hidden><path d="M4 5h16v11H9l-5 4z" /></svg>;
 
+function Likers({ k, n }: { k: string; n: number }) {
+  const [list, setList] = useState<{ name: string; avatar: string | null; username: string }[] | null>(null);
+  useEffect(() => { supabaseBrowser().rpc("feed_likers", { p_key: k }).then((r) => setList((r.data as never) ?? [])); }, [k, n]);
+  return (<div className="mt-3 rounded-2xl bg-snow p-3 space-y-2"><div className="text-xs font-black uppercase tracking-wide text-muted">Liked by</div>
+    {list === null && <div className="skel h-8" />}
+    {list?.map((p) => <Link key={p.username} href={`/u/${p.username}`} className="flex items-center gap-2.5"><Avatar avatar={p.avatar} name={p.name} size={32} plain /><span className="font-black text-sm">{p.name}</span></Link>)}
+  </div>);
+}
+
 function Actions({ k, f, onComments, tip }: { k: string; f: Partial<F>; onComments?: () => void; tip?: boolean }) {
   const [st, setSt] = useState({ liked: !!f.liked, n: f.likes ?? 0 });
+  const [showL, setShowL] = useState(false);
   const like = async () => {
     setSt((o) => ({ liked: !o.liked, n: Math.max(0, o.n + (o.liked ? -1 : 1)) }));
     const { data } = await supabaseBrowser().rpc("toggle_like", { p_key: k });
     const d = data as { liked: boolean; count: number } | null; if (d) setSt({ liked: d.liked, n: d.count });
   };
-  const by = f.liked_by ?? [];
-  return (<div className="mt-2.5 space-y-1">
-    <div className="flex items-center gap-5">
-      <button type="button" onClick={like} aria-pressed={st.liked} aria-label={st.liked ? "Unlike" : "Like"} className="flex items-center gap-1.5 text-sm font-black active:scale-95 transition-transform" style={{ color: st.liked ? "var(--color-bad)" : "var(--color-muted)" }}><Heart on={st.liked} />{st.n > 0 ? st.n : ""}</button>
+  const lk = f.likers ?? [];
+  return (<div className="mt-2.5">
+    <div className="flex items-center gap-4">
+      <button type="button" onClick={like} aria-pressed={st.liked} aria-label={st.liked ? "Unlike" : "Like"} className="flex items-center gap-1.5 text-sm font-black active:scale-95 transition-transform" style={{ color: st.liked ? "var(--color-bad)" : "var(--color-muted)" }}><Heart on={st.liked} /></button>
       {!tip && <button type="button" onClick={onComments} aria-label="Comments" className="flex items-center gap-1.5 text-sm font-black text-muted active:scale-95 transition-transform"><Bubble />{(f.comments ?? 0) > 0 ? f.comments : ""}</button>}
+      {st.n > 0 && !tip && <button type="button" onClick={() => setShowL((v) => !v)} aria-label="See who liked this" className="flex items-center gap-2 ml-auto">
+        <span className="flex">{lk.slice(0, 3).map((p, i) => <span key={p.username} style={{ marginLeft: i ? -10 : 0, zIndex: 5 - i }} className="rounded-full ring-2 ring-[var(--page-bg)]"><Avatar avatar={p.avatar} name={p.name} size={26} plain /></span>)}</span>
+        <span className="text-xs font-black text-muted">{st.n}</span></button>}
+      {st.n > 0 && tip && <span className="text-xs font-black text-muted">{st.n}</span>}
     </div>
-    {by.length > 0 && <div className="text-xs font-bold text-muted">Liked by {by.join(" and ")}{st.n > by.length ? ` and ${st.n - by.length} more` : ""}</div>}
+    {showL && <Likers k={k} n={st.n} />}
   </div>);
 }
 
@@ -56,7 +70,7 @@ function Comments({ k, onCount }: { k: string; onCount: (n: number) => void }) {
   const send = async () => { const b = v.trim(); if (!b || busy) return; setBusy(true); const { data } = await supabaseBrowser().rpc("post_comment", { p_key: k, p_body: b }); setBusy(false); if (data) { setList(data as Cm[]); onCount((data as Cm[]).length); setV(""); } };
   return (<div className="mt-3 space-y-3">
     {list === null && <div className="skel h-10" />}
-    {list?.map((c, i) => <div key={i} className="flex gap-2.5"><Avatar avatar={c.avatar} name={c.name} size={30} /><div className="min-w-0"><div className="text-xs font-black">{c.name} <span className="font-bold text-muted">{when(c.at)}</span></div><div className="text-sm font-semibold break-words">{c.body}</div></div></div>)}
+    {list?.map((c, i) => <div key={i} className="flex gap-2.5"><Avatar avatar={c.avatar} name={c.name} size={30} plain /><div className="min-w-0"><div className="text-xs font-black">{c.name} <span className="font-bold text-muted">{when(c.at)}</span></div><div className="text-sm font-semibold break-words">{c.body}</div></div></div>)}
     {list?.length === 0 && <p className="text-xs font-bold text-muted">No comments yet. Say something kind.</p>}
     <div className="flex items-center gap-2"><input value={v} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} maxLength={300} placeholder="Add a comment" aria-label="Add a comment" className="flex-1 min-w-0 h-10 rounded-full bg-snow px-4 text-sm font-semibold outline-none" />
       <button type="button" onClick={send} disabled={!v.trim() || busy} className="font-black text-sm text-info disabled:opacity-40">Post</button></div>
@@ -71,14 +85,14 @@ function FeedList({ items }: { items: F[] }) {
   if (items.length && items.length < 3) rows.push({ tip: 0 });
   return (<div>
     {people.length > 0 && <ul className="flex gap-4 overflow-x-auto pb-3 -mx-1 px-1" aria-label="Friends with news">{people.map((p) => <li key={p.username} className="shrink-0 w-16 text-center">
-      <Link href={`/u/${p.username}`} className="grid justify-items-center gap-1"><Avatar avatar={p.avatar} name={p.name} size={56} /><span className="text-[11px] font-black truncate w-full">{p.name.split(" ")[0]}</span></Link></li>)}</ul>}
+      <Link href={`/u/${p.username}`} className="grid justify-items-center gap-1"><Avatar avatar={p.avatar} name={p.name} size={56} plain /><span className="text-[11px] font-black truncate w-full">{p.name.split(" ")[0]}</span></Link></li>)}</ul>}
     <ul className="divide-y divide-line">{rows.map((r, i) => {
       if ("tip" in r) { const t = TIPS[r.tip % TIPS.length]; const k = `t:${r.tip % TIPS.length}`;
         return (<li key={`tip${i}`} className="py-4 flex gap-3"><div className="shrink-0 w-11 grid place-items-center"><Mascot name={t.c} size={48} /></div>
           <div className="min-w-0 flex-1"><div className="font-black">{t.who}</div><p className="mt-1 rounded-2xl rounded-tl-md bg-snow px-3.5 py-2.5 text-[15px] font-semibold">{t.say}</p><Actions k={k} f={{}} tip /></div></li>); }
       const f = r; const key = f.key ?? `${f.username}:${i}`; const count = cn[key] ?? f.comments ?? 0;
       return (<li key={key} className="py-4 flex gap-3">
-        <Link href={`/u/${f.username}`} className="shrink-0"><Avatar avatar={f.avatar} name={f.name} size={44} /></Link>
+        <Link href={`/u/${f.username}`} className="shrink-0"><Avatar avatar={f.avatar} name={f.name} size={44} plain /></Link>
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline gap-2"><Link href={`/u/${f.username}`} className="font-black truncate">{f.name}</Link><span className="text-xs font-bold text-muted shrink-0">{when(f.at)}</span></div>
           <p className="text-[15px] font-semibold mt-0.5">{f.kind === "achievement" ? <>Earned the <b>{f.text}</b> achievement</> : <>Finished <b>{f.text}</b></>}</p>

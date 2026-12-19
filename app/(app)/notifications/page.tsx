@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireUser } from "@/lib/session";
 import { RequestButtons } from "@/components/RequestButtons";
 import { MarkRead } from "@/components/MarkRead";
@@ -8,7 +9,7 @@ const ago = (t: string) => { const s = (Date.now() - new Date(t).getTime()) / 10
 
 export default async function Notifications() {
   const { sb } = await requireUser();
-  const { data } = await sb.from("notifications").select("id,kind,title,body,request_id,read,created_at").order("created_at", { ascending: false }).limit(50);
+  const { data } = await sb.from("notifications").select("id,kind,title,body,link,request_id,read,created_at").order("created_at", { ascending: false }).limit(50);
   const reqIds = (data ?? []).map((n) => n.request_id).filter(Boolean) as string[];
   const { data: reqs } = reqIds.length ? await sb.rpc("my_pending_requests") : { data: [] as { id: string }[] };
   const pending = new Set(((reqs ?? []) as { id: string }[]).map((r) => r.id));
@@ -25,7 +26,8 @@ export default async function Notifications() {
       </div>)}
     <ul className="space-y-2">{(data ?? []).map((n) => (
       <li key={n.id} className={`card flex flex-wrap items-center justify-between gap-3 ${n.read ? "" : "!border-[#6A3DE0]"}`}>
-        <div className="min-w-0"><div className="font-black">{n.title}</div><div className="text-xs text-muted font-semibold">{n.body ? `${n.body} · ` : ""}{ago(n.created_at)}</div></div>
+        {n.link && (n.kind === "like" || n.kind === "comment") ? <Link href={n.link} className="flex items-center gap-3 min-w-0 flex-1"><span className="shrink-0 grid place-items-center size-10 rounded-full bg-snow" style={{ color: n.kind === "like" ? "var(--color-bad)" : "var(--color-info)" }}><svg width="22" height="22" viewBox="0 0 24 24" fill={n.kind === "like" ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" aria-hidden>{n.kind === "like" ? <path d="M12 21s-8.5-5.2-8.5-11A4.7 4.7 0 0 1 12 7.4 4.7 4.7 0 0 1 20.5 10c0 5.8-8.5 11-8.5 11z" /> : <path d="M4 5h16v11H9l-5 4z" />}</svg></span><span className="min-w-0"><span className="block font-black">{n.title}</span><span className="block text-xs text-muted font-semibold truncate">{n.body ? `${n.body} · ` : ""}{ago(n.created_at)}</span></span></Link>
+          : <div className="min-w-0"><div className="font-black">{n.title}</div><div className="text-xs text-muted font-semibold">{n.body ? `${n.body} · ` : ""}{ago(n.created_at)}</div></div>}
         {n.kind === "join_request" && n.request_id && pending.has(n.request_id) && <RequestButtons id={n.request_id} />}
       </li>))}</ul>
   </>);
