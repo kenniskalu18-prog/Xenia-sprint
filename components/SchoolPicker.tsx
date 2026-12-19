@@ -25,16 +25,16 @@ export function SchoolPicker({ school, other, show, onSchool, onOther, onShow }:
     {onShow && <label className="flex items-center gap-3 font-bold text-sm"><input type="checkbox" checked={!!show} onChange={(e) => onShow(e.target.checked)} className="size-5 accent-[var(--color-info)]" />Show my school under my name on leaderboards</label>}
     {open && typeof document !== "undefined" && createPortal(
       <div className="confirm-back" onClick={() => setOpen(false)} role="presentation">
-        <div className="confirm-sheet !p-0 flex flex-col" style={{ maxHeight: "82dvh" }} role="dialog" aria-label="Choose your school" onClick={(e) => e.stopPropagation()}>
-          <div className="px-4 pt-4 pb-2 space-y-3">
+        <div className="confirm-sheet !p-0" style={{ display: "flex", flexDirection: "column", height: "min(82dvh, 680px)", maxHeight: "82dvh" }} role="dialog" aria-label="Choose your school" onClick={(e) => e.stopPropagation()}>
+          <div className="shrink-0 px-4 pt-4 pb-2 space-y-3">
             <div className="mx-auto h-1.5 w-10 rounded-full bg-line" />
-            <div className="flex items-center gap-2 rounded-2xl border-2 border-line bg-snow px-3 min-h-12">
+            <div className="searchbar flex items-center gap-2 rounded-2xl border-2 border-line bg-snow px-3 min-h-12">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" className="text-muted" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
               <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search schools" aria-label="Search schools" className="min-w-0 flex-1 bg-transparent font-bold text-ink outline-none" />
               {q && <button type="button" aria-label="Clear search" onClick={() => setQ("")} className="text-muted"><Icon name="close" size={18} /></button>}
             </div>
           </div>
-          <ul className="overflow-y-auto px-2 pb-4 overscroll-contain" style={{ WebkitOverflowScrolling: "touch" }}>
+          <ul className="min-h-0 flex-1 overflow-y-auto px-2 pb-4 overscroll-contain" style={{ WebkitOverflowScrolling: "touch", touchAction: "pan-y" }}>
             {list.map((s) => (<li key={s}><button type="button" onClick={() => pick(s)} className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left active:bg-snow" style={school === s ? { background: "color-mix(in srgb, var(--color-info) 14%, var(--color-paper))" } : undefined}>
               {s === "Other" ? <span className="grid size-9 place-items-center rounded-full bg-snow text-muted"><Icon name="plus" size={18} /></span> : <SchoolBadge label={s} />}
               <span className="min-w-0 flex-1 font-bold text-ink">{s === "Other" ? "My school is not listed" : s}</span>

@@ -1410,3 +1410,7 @@ html[data-theme="dark"] .gear-btn svg, html[data-theme="black"] .gear-btn svg { 
 @keyframes shoptag { 0%, 3% { opacity: 0; transform: translate(-50%, -10px); } 8%, 28% { opacity: 1; transform: translate(-50%, 0); } 34%, 100% { opacity: 0; transform: translate(-50%, -8px); } }
 @media (prefers-reduced-motion: reduce) { .shop-gem, .shop-coin, .shop-tag { animation: none; } }
 html[data-noanim] .shop-gem, html[data-noanim] .shop-coin, html[data-noanim] .shop-tag { animation: none; }
+
+/* One outline only on search bars: the bar draws it, never the field inside it. */
+.searchbar:focus-within { border-color: var(--color-info); }
+input.outline-none:focus, input.outline-none:focus-visible, .searchbar input:focus, .searchbar input:focus-visible { outline: none !important; box-shadow: none !important; }

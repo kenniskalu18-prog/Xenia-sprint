@@ -11,7 +11,7 @@ import { Icon } from "@/components/Icons";
 
 const WHY: Record<string, string> = { none: "No lobby has that code", started: "That game has already started", full: "That lobby is full", slow: "You opened too many lobbies. Try again later", auth: "Sign in first", pick: "Pick at least two classes", schools: "Pick classes from at least two different schools", notmine: "One of the classes must be a class you are in", class: "Your class is not in this game" };
 const FORMATS = [
-  { id: "solo", name: "Single player", about: "You against the computer. No one else needed.", game: "vs_computer", size: 2 },
+  { id: "solo", name: "Single player", about: "You against the computer. Pick any game. No one else needed.", game: null, size: 2 },
   { id: "duel", name: "One on one", about: "You and one other player.", game: null, size: 2 },
   { id: "ffa", name: "Free for all", about: "Anyone with the code can join. Everyone plays for themselves and the best score wins.", game: null, size: 40 },
   { id: "team", name: "Teams", about: "Red against Blue.", game: "team_battle", size: 40 },
@@ -92,11 +92,11 @@ export function LobbyHome() {
       <div className="flex gap-2"><input value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6))} inputMode="text" autoCapitalize="characters" placeholder="ABC123" aria-label="Lobby code" className="input min-w-0 flex-1 text-center !text-xl font-black tracking-[0.25em]" />
         <button type="button" disabled={busy || code.length < 6} onClick={join} className="btn btn-theme shrink-0 !px-6">Join</button></div></section>
 
-    {sheet === "game" && <Sheet title="Choose a game" onClose={() => setSheet(null)}>
-      <ul className="space-y-2">{SOLO_GAMES.map((x) => (<li key={x.id}><button type="button" onClick={() => { setGame(x.id); setSheet(null); }} className="flex w-full items-center gap-3 rounded-2xl border-2 p-2 text-left" style={{ borderColor: game === x.id ? "var(--color-info)" : "var(--color-line)" }}>
-        <span className="block h-12 w-[4.5rem] shrink-0 overflow-hidden rounded-xl"><GamePreview id={x.id} className="h-full w-full" /></span>
-        <span className="min-w-0 flex-1"><span className="block font-black leading-tight">{x.name}</span><span className="block text-xs font-semibold leading-snug text-muted line-clamp-2">{x.rule}</span></span>
-        {game === x.id && <span className="grid size-6 shrink-0 place-items-center rounded-full text-white" style={{ background: "var(--color-info)" }}><Icon name="check" size={16} /></span>}</button></li>))}</ul></Sheet>}
+    {sheet === "game" && <Sheet title="Choose a game" onClose={() => setSheet(null)} footer={<div className="space-y-2"><p className="text-sm font-semibold leading-snug text-muted"><span className="font-black text-ink">{gameOf(game).name}.</span> {gameOf(game).rule}</p><button type="button" onClick={() => setSheet(null)} className="btn btn-info w-full">Choose {gameOf(game).name}</button></div>}>
+      <ul className="grid grid-cols-3 gap-2.5">{SOLO_GAMES.map((x) => (<li key={x.id}><button type="button" aria-pressed={game === x.id} onClick={() => setGame(x.id)} className="relative w-full overflow-hidden rounded-2xl border-2 border-b-4 bg-paper text-left" style={{ borderColor: game === x.id ? "var(--color-info)" : "var(--color-line)" }}>
+        <span className="block aspect-square overflow-hidden"><GamePreview id={x.id} className="h-full w-full" /></span>
+        <span className="block px-1.5 py-1.5 text-center text-xs font-black leading-tight">{x.name}</span>
+        {game === x.id && <span className="absolute right-1 top-1 grid size-5 place-items-center rounded-full text-white" style={{ background: "var(--color-info)" }}><Icon name="check" size={13} /></span>}</button></li>))}</ul></Sheet>}
 
     {sheet === "mod" && <Sheet title="Questions from" onClose={() => setSheet(null)}>
       <ul className="grid grid-cols-2 gap-3">
@@ -107,7 +107,7 @@ export function LobbyHome() {
       </ul></Sheet>}
 
     {sheet === "cls" && <Sheet title={fmt === "school" ? "Pick classes from different schools" : "Pick the classes"} onClose={() => setSheet(null)} footer={<button type="button" disabled={!clsOk} onClick={() => setSheet(null)} className="btn btn-info w-full">{clsOk ? `Done, ${chosen.length} picked` : fmt === "school" ? "Pick classes from two schools" : "Pick at least two classes"}</button>}>
-      <div className="mb-3 flex items-center gap-2 rounded-2xl border-2 border-line bg-snow px-3 min-h-11"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" className="text-muted" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg><input value={cq} onChange={(e) => setCq(e.target.value)} placeholder="Search class or school" aria-label="Search classes" className="min-w-0 flex-1 bg-transparent font-bold text-ink outline-none" /></div>
+      <div className="searchbar mb-3 flex items-center gap-2 rounded-2xl border-2 border-line bg-snow px-3 min-h-11"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" className="text-muted" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg><input value={cq} onChange={(e) => setCq(e.target.value)} placeholder="Search class or school" aria-label="Search classes" className="min-w-0 flex-1 bg-transparent font-bold text-ink outline-none" /></div>
       <p className="mb-3 text-xs font-semibold text-muted">One of the classes must be a class you are in. After you open the lobby you invite the players from these classes.</p>
       {byS.length === 0 && <p className="py-8 text-center font-bold text-muted">No classes found. A class shows here once its owner has set its school.</p>}
       {byS.map(([school, list]) => (<div key={school} className="mb-4"><div className="mb-1.5 flex items-center gap-2"><SchoolBadge label={school} size={26} /><span className="min-w-0 flex-1 truncate text-sm font-black">{school}</span></div>

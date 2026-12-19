@@ -63,7 +63,7 @@ export function VideoFrame({ id, title, autoplay, flat, back, prev: prevProp, ne
       p.loadModule?.("captions");
       const list = p.getOption?.("captions", "tracklist") as { languageCode?: string }[] | undefined;
       if (list && list.length) { const t = list.find((x) => x.languageCode?.startsWith("en")) ?? list[0]; p.setOption?.("captions", "track", { languageCode: t.languageCode }); }
-      else if (tries < 6) setTimeout(() => { if (ccRef.current) applyCc(tries + 1); }, 500);
+      else { try { p.setOption?.("captions", "track", { languageCode: "en" }); } catch { /* ignore */ } if (tries < 16) setTimeout(() => { if (ccRef.current) applyCc(tries + 1); }, 700); }
     } catch { /* ignore */ }
   };
   const [rate, setRate] = useState(2);
@@ -93,9 +93,10 @@ export function VideoFrame({ id, title, autoplay, flat, back, prev: prevProp, ne
       if (dead || !host.current) return;
       pl.current = new window.YT.Player(host.current, {
         videoId: loaded.current, width: "100%", height: "100%",
-        playerVars: { cc_load_policy: cc ? 1 : 0, controls: 0, disablekb: 1, fs: 0, rel: 0, modestbranding: 1, playsinline: 1, iv_load_policy: 3, autoplay: autoplay ? 1 : 0, origin: window.location.origin },
+        playerVars: { cc_load_policy: cc ? 1 : 0, cc_lang_pref: "en", hl: "en", controls: 0, disablekb: 1, fs: 0, rel: 0, modestbranding: 1, playsinline: 1, iv_load_policy: 3, autoplay: autoplay ? 1 : 0, origin: window.location.origin },
         events: {
           onReady: (e: any) => { if (dead) return; setReady(true); setDur(e.target.getDuration?.() ?? 0); { const sv = savedAt(loaded.current); const d = e.target.getDuration?.() ?? 0; if (sv && (!d || sv < d - 8)) { try { e.target.seekTo(sv, true); setCur(sv); } catch { /* ignore */ } } } if (autoplay || want.current) { try { e.target.playVideo(); } catch { /* ignore */ } } },
+          onApiChange: () => { if (ccRef.current) applyCc(); },
           onStateChange: (e: any) => { setState(e.data); if (e.data === 1 || e.data === 3) { applyCc(); setTimeout(() => applyCc(), 400); } if (e.data === 1) { setDur(e.target.getDuration?.() ?? 0); } },
         },
       });

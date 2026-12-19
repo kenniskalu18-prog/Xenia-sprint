@@ -5,6 +5,8 @@ import { Icon } from "@/components/Icons";
 import { UsernameField } from "@/components/UsernameField";
 import { AvatarEditor } from "@/components/AvatarEditor";
 import { ExportData } from "@/components/ExportData";
+import { SchoolSetting } from "@/components/SchoolSetting";
+import { EmailEditor } from "@/components/EmailEditor";
 
 export const metadata = { title: "Profile settings" };
 export default async function ProfileSettings() {
@@ -23,7 +25,9 @@ export default async function ProfileSettings() {
             <p className="text-xs text-muted mt-1">Friends and classmates see this name and your picture.</p></div>
           <button className="btn btn-gold w-full">Save name</button></div></section></form>
       <section className="set-group"><div className="set-card"><UsernameField initial={(uname as string) ?? ""} /></div></section>
-      <section className="set-group"><label className="label" htmlFor="em">Email</label><input id="em" className="input" value={user.email ?? ""} readOnly aria-readonly /></section>
+      <section className="set-group"><EmailEditor initial={user.email ?? ""} /></section>
+      <section className="set-group"><div className="set-card"><SchoolSetting /></div></section>
+      <section className="set-group"><Link href="/compete/class" className="set-card flex items-center gap-3 font-black"><span className="flex-1">{profile.cohort_id ? "My class" : "Join or create a class"}</span><span className="set-chev" aria-hidden /></Link></section>
       <ExportData />
     </div>);
 }
