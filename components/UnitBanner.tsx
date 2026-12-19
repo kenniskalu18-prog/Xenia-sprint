@@ -17,10 +17,10 @@ export function UnitBanner({ secs, right }: { secs: Sec[]; right?: React.ReactNo
     return () => { window.removeEventListener("scroll", on); window.removeEventListener("resize", on); };
   }, [secs]);
   const s = secs[cur]; if (!s) return null;
-  return (<div ref={ref} className="unit-banner" style={{ background: s.t }}>
+  return (<div className="unit-slot"><div ref={ref} className="unit-banner" style={{ background: s.t }}>
     <div className="unit-banner-t"><span className="unit-banner-k">{s.label}</span><span className="unit-banner-n">{s.title}</span></div>
     {right}
-  </div>);
+  </div></div>);
 }
 
 /** Round button that appears when your current lesson is off screen and takes you straight to it. */

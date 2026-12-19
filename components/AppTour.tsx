@@ -91,5 +91,5 @@ export function AppTour({ fresh, userId }: { fresh: boolean; userId: string }) {
 
 export function TourButton() {
   const router = useRouter();
-  return (<button type="button" className="btn w-full !min-h-12" onClick={() => { router.push("/learn"); setTimeout(() => window.dispatchEvent(new Event("xs-tour")), 300); }}>Take a tour with Blitz</button>);
+  return (<button type="button" className="set-row w-full text-left" onClick={() => { router.push("/learn"); setTimeout(() => window.dispatchEvent(new Event("xs-tour")), 300); }}><span className="flex-1 font-black leading-tight">Take a tour with Blitz</span><span className="set-chev" aria-hidden /></button>);
 }

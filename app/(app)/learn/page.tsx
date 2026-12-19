@@ -143,7 +143,9 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
                                 <><svg className="node-ring" viewBox="0 0 100 100" aria-hidden><circle className="rg-bg" cx="50" cy="50" r="47" /><circle className="rg-fg" cx="50" cy="50" r="47" strokeDasharray={C} strokeDashoffset={C * (1 - pc / 100)} /></svg>{pc > 0 && <span className="ring-pct">{pc}%</span>}</>); })()}
                               <span className="np-badge" aria-hidden><Icon name={locked ? "lock" : done ? "check" : clin ? "admin" : boss ? "trophy" : current ? "star" : "book"} size={16} /></span>
                             </>);
-                            if (clin) return (<Link href={`/lesson/${l.id}`} aria-label={`${label}. Clinical quiz`} className={`clin-node ${done ? "is-done" : locked ? "is-locked" : "is-open"}`}>
+                            if (clin) { let a = i; while (a > 0 && !activeMod.lessons[a - 1].title.startsWith("Clinical Level")) a--; const grp = activeMod.lessons.slice(a, i); const rem = grp.filter((x) => !doneIds.has(x.id)).length;
+                              const cbody = done ? "Clinical level complete" : locked ? `Finish ${rem} more lesson${rem === 1 ? "" : "s"} above to unlock this clinical level.` : `Patient cases that test the last ${grp.length} lesson${grp.length === 1 ? "" : "s"}. Take it when you are ready.`;
+                              return (<NodeStart href={`/lesson/${l.id}`} label={`${label}. Clinical quiz`} className={`clin-node ${done ? "is-done" : locked ? "is-locked" : "is-open"}`} title={l.title} no={num} total={0} xp={15} state={locked ? "locked" : done ? "done" : "open"} off={off} body={cbody} noCta>
                               <svg className="clin-flag" viewBox="0 0 48 56" aria-hidden><defs>
                                 <linearGradient id={`cg-${l.id}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FFF1A8" /><stop offset=".45" stopColor="#FFC93C" /><stop offset="1" stopColor="#C98A00" /></linearGradient>
                                 <linearGradient id={`ci-${l.id}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#B07CFF" /><stop offset="1" stopColor="#6A3DE0" /></linearGradient></defs>
@@ -152,7 +154,7 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
                                 <path d="M21.500 16h5v7h7v5h-7v7h-5v-7h-7v-5h7z" fill="#fff" /><path d="M13 10.500 24 6.500" stroke="#fff" strokeOpacity=".55" strokeWidth="2" strokeLinecap="round" /></svg>
                               <span className="clin-medal">{done ? <span className="np-tick" aria-hidden><Icon name="check" size={46} /></span> : <img className="np-img" src={pic} alt="" loading="lazy" decoding="async" draggable={false} />}</span>
                               {locked && <span className="clin-lock" aria-hidden><Icon name="lock" size={15} /></span>}
-                            </Link>);
+                            </NodeStart>); }
                             return <NodeStart href={`/lesson/${l.id}`} label={locked ? `${label}. You can read the notes, but the quiz unlocks after the previous lesson` : label} className={`node node-pic ${cls}`} title={l.title} no={num} total={activeMod.lessons.filter((x) => !x.title.startsWith("Clinical Level")).length} xp={15} state={locked ? "locked" : done ? "done" : "open"} off={off}>{inner}</NodeStart>;
                           })()}
                         </div>
