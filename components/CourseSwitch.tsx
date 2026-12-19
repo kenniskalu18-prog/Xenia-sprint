@@ -9,6 +9,7 @@ export type SwCourse = { slug: string; title: string; mods: SwMod[] };
 /** The module you are on, as a picture button in the top bar. Tap it for a grid of your modules with progress. */
 export function CourseSwitch({ code, cover, courses, activeMod }: { code: string; cover: string; courses: SwCourse[]; activeMod: string }) {
   const [open, setOpen] = useState(false);
+  const [sel, setSel] = useState<string>(() => courses.find((c) => c.mods.some((m) => m.id === activeMod))?.slug ?? courses[0]?.slug ?? "");
   const pick = (id: string, slug: string) => { document.cookie = `xs_mod=${id}; path=/; max-age=31536000; samesite=lax`; document.cookie = `xs_learn=${slug}.1; path=/; max-age=31536000; samesite=lax`; setOpen(false); };
   const all = courses.flatMap((c) => c.mods), tn = all.reduce((s, m) => s + m.n, 0), td = all.reduce((s, m) => s + m.d, 0);
   const pc = (d: number, n: number) => (n ? Math.round((d / n) * 100) : 0);
@@ -22,8 +23,12 @@ export function CourseSwitch({ code, cover, courses, activeMod }: { code: string
     {open && createPortal(<div className="hearts-sheet" role="dialog" aria-modal="true" aria-label="Choose what to study" onClick={() => setOpen(false)}>
       <div onClick={(e) => e.stopPropagation()} className="space-y-4 text-left max-h-[78vh] overflow-y-auto">
         <div className="flex items-center justify-between gap-3"><h2 className="text-xl font-black">Your modules</h2><span className="text-sm font-black text-muted tabular-nums">{td} of {tn} lessons · {pc(td, tn)}%</span></div>
-        {courses.map((c) => (<div key={c.slug} className="space-y-2">
-          <div className="text-xs font-black uppercase tracking-widest text-muted">{c.title}</div>
+        <div className="flex gap-2 overflow-x-auto -mx-1 px-1 pb-1" role="tablist" aria-label="Your subjects">
+          {courses.map((c) => { const on = c.slug === sel; const n = c.mods.reduce((s, m) => s + m.n, 0), d = c.mods.reduce((s, m) => s + m.d, 0); return (
+            <button key={c.slug} type="button" role="tab" aria-selected={on} onClick={() => setSel(c.slug)} className={`shrink-0 rounded-2xl border-2 border-b-4 px-4 py-2 text-left ${on ? "border-gold bg-gold-soft text-gold-deep" : "border-line bg-paper text-ink"}`}>
+              <span className="block font-black leading-tight whitespace-nowrap">{c.title}</span><span className="block text-[11px] font-bold opacity-70 tabular-nums">{pc(d, n)}% · {c.mods.length} {c.mods.length === 1 ? "module" : "modules"}</span></button>); })}
+        </div>
+        {courses.filter((c) => c.slug === sel).map((c) => (<div key={c.slug} className="space-y-2">
           <div className="grid grid-cols-2 gap-3">
             {c.mods.map((m) => { const p = pc(m.d, m.n); return (
               <Link key={m.id} href={`/learn?c=${c.slug}&m=${m.id}`} onClick={() => pick(m.id, c.slug)} aria-current={m.id === activeMod ? "true" : undefined}

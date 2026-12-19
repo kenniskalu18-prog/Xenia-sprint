@@ -15,7 +15,7 @@ export default async function Preferences() {
       </div>
       <section className="set-group" aria-labelledby="s-look"><h2 id="s-look" className="set-h">Appearance</h2>
         <div className="set-card space-y-3"><ThemePicker /><p className="text-xs text-muted">Saved on this device. Black uses a pure black background and saves battery on OLED screens.</p></div></section>
-      <section className="set-group" aria-labelledby="s-sound"><h2 id="s-sound" className="set-h">Sound</h2><div className="set-card"><SoundSettings /></div></section>
+      <section className="set-group" aria-labelledby="s-sound"><h2 id="s-sound" className="set-h">Lesson experience</h2><div className="set-card !py-1"><SoundSettings /></div></section>
       <form action={updateProfileAction}><input type="hidden" name="name" value={profile.display_name} />
         <section className="set-group" aria-labelledby="s-goal"><h2 id="s-goal" className="set-h">Daily goal</h2>
           <div className="set-card space-y-4"><select id="goal" name="goal" aria-label="Daily goal" defaultValue={profile.daily_goal_lessons} className="input">{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n} {n === 1 ? "lesson" : "lessons"} a day</option>)}</select>

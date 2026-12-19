@@ -5,8 +5,8 @@ import { prefOn, setPref, haptic, type PrefKey } from "@/lib/prefs";
 
 function Toggle({ on, onChange, label, hint }: { on: boolean; onChange: (v: boolean) => void; label: string; hint: string }) {
   return (
-    <button type="button" role="switch" aria-checked={on} onClick={() => onChange(!on)} className="flex w-full items-center justify-between gap-4 text-left">
-      <span><span className="block font-black">{label}</span><span className="block text-xs text-muted font-semibold">{hint}</span></span>
+    <button type="button" role="switch" aria-checked={on} title={hint} onClick={() => onChange(!on)} className="flex w-full items-center justify-between gap-4 text-left py-3.5 border-t-2 border-line first:border-t-0">
+      <span className="font-black">{label}</span>
       <span className={`tgl ${on ? "is-on" : ""}`} aria-hidden><i /></span>
     </button>);
 }
@@ -24,7 +24,7 @@ export function SoundSettings() {
   const [v, setV] = useState<Record<string, boolean>>({});
   useEffect(() => { setV(Object.fromEntries(ROWS.map((r) => [r.k, prefOn(r.k)]))); }, []);
   return (
-    <div className="space-y-4">
+    <div className="-my-1">
       {ROWS.map((r) => <Toggle key={r.k} on={v[r.k] ?? true} label={r.label} hint={r.hint} onChange={(x) => { setV((p) => ({ ...p, [r.k]: x })); setPref(r.k, x); if (x && r.k === "xs-sfx") sfx.correct(); if (x && r.k === "xs-haptic") haptic(30); }} />)}
     </div>);
 }

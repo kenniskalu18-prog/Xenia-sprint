@@ -29,7 +29,7 @@ export default async function Settings() {
         <Row href="/settings/preferences" icon="gear" title="Preferences" hint="Theme, sound and daily goal" />
         <Row href="/settings/profile" icon="profile" title="Profile" hint="Name, username and picture" />
         <Row href="/settings/notifications" icon="speaker" title="Notifications" hint="Study reminders" />
-        <Row href="/subjects" icon="book" title="Courses" hint="Add or change what you study" />
+        <Row href="/settings/courses" icon="book" title="Courses" hint="Add or remove what you study" />
         <Row href="/settings/privacy" icon="lock" title="Privacy" hint="Who can find you and see your progress" />
         <Row href="/help" icon="bulb" title="Help Center" hint="Answers about lessons, XP, hearts and achievements" />
         <Row href="/settings/feedback" icon="flag" title="Feedback" hint="Tell us what to improve" />
