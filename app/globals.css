@@ -233,7 +233,7 @@ a.node:active { transform: translateY(7px); box-shadow: 0 1px 0 var(--t-d); }
 @keyframes m3d { 0%,100% { transform: translateY(0) rotateY(-14deg) rotateX(4deg); } 50% { transform: translateY(-8px) rotateY(14deg) rotateX(-2deg); } }
 
 /* No zoom / no sideways wobble: behave like an app */
-html, body { overflow-x: clip; touch-action: manipulation; overscroll-behavior-x: none; -webkit-text-size-adjust: 100%; }
+html, body { overflow-x: clip; touch-action: manipulation; overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
 /* Subject wheel (coverflow) */
 .wheel-wrap { margin: 0 -16px; }
 .wheel { display: flex; gap: 6px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 30px calc(50% - 82px) 18px; perspective: 700px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
@@ -1222,3 +1222,14 @@ html[data-noanim="1"] .mx { animation: none !important; }
 
 /* Profile section labels: small, muted, capitals */
 .prof-h { font-size: .8rem; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: var(--color-muted); }
+
+/* Admin console navigation */
+.admin-tabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 2px solid var(--color-line); scrollbar-width: none; }
+.admin-tabs::-webkit-scrollbar { display: none; }
+.admin-tabs a { position: relative; white-space: nowrap; padding: 10px 14px; font-weight: 900; font-size: .9rem; color: var(--color-muted); }
+.admin-tabs a.on { color: var(--color-ink); }
+.admin-tabs a.on::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: -2px; height: 3px; border-radius: 3px; background: var(--color-info); }
+.admin-sub { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.admin-sub a { white-space: nowrap; padding: 6px 14px; border-radius: 999px; font-weight: 800; font-size: .85rem; color: var(--color-muted); background: var(--color-snow); }
+.admin-sub a.on { background: var(--color-info); color: #fff; }
+.admin-exit { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px 8px 8px; border-radius: 999px; border: 2px solid var(--color-line); font-weight: 900; font-size: .85rem; color: var(--color-ink); white-space: nowrap; }

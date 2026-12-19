@@ -33,8 +33,8 @@ export default async function Content({ searchParams }: { searchParams: Promise<
         <ActionButton action={archiveSamples} label="Remove all samples" confirm="Remove all [SAMPLE] modules, lessons and questions from students and from this list?" />
       </div>)}
 
-    <div className="flex gap-2 overflow-x-auto" role="tablist">
-      {tabs.map(([t, l]) => <Link key={t} role="tab" aria-selected={t === tab} href={q(t, sp.c)} className={`btn !min-h-10 !py-1 whitespace-nowrap ${t === tab ? "btn-gold" : ""}`}>{l} · {counts[t]}</Link>)}
+    <div className="admin-tabs" role="tablist">
+      {tabs.map(([t, l]) => <Link key={t} role="tab" aria-selected={t === tab} href={q(t, sp.c)} className={t === tab ? "on" : ""}>{l} <span className="text-muted">{counts[t]}</span></Link>)}
     </div>
     <div className="flex gap-2 overflow-x-auto text-sm">
       <Link href={q(tab)} className={`chip ${!course ? "!bg-gold !text-ink" : ""}`}>All subjects</Link>

@@ -8,6 +8,7 @@ import { Bee } from "@/components/Bee";
 import { Icon } from "@/components/Icons";
 import { ChestButton } from "@/components/ChestButton";
 import { ScrollToNode } from "@/components/ScrollToNode";
+import { JumpHere } from "@/components/JumpHere";
 import { UnitBanner, JumpToNow } from "@/components/UnitBanner";
 import { NodeStart } from "@/components/NodeStart";
 import { Fabs } from "@/components/Fabs";
@@ -168,7 +169,7 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
               </div>
               {(() => { const mods = course.modules.filter((m) => m.lessons.length); const at = mods.findIndex((m) => m.id === activeMod.id); const nm = at >= 0 ? mods[at + 1] : null; if (!nm || !activeMod.lessons.length) return null;
                 return (<div className="mx-4 mt-6 rounded-2xl border-2 border-line p-4 text-center space-y-1"><div className="text-xs font-black uppercase tracking-widest text-muted">Up next</div><div className="text-xl font-black">{nm.code}</div><p className="text-sm font-semibold text-muted">{nm.title}</p>
-                  <Link href={`/learn?c=${course.slug}&m=${nm.id}`} className="btn btn-gold w-full mt-2" aria-label={`Jump to ${nm.code}`}>JUMP HERE?</Link></div>); })()}
+                  <JumpHere moduleId={nm.id} slug={course.slug} code={nm.code} /></div>); })()}
               {!activeMod.lessons.length && <div className="card text-center space-y-2"><Bee pose="study" size={110} /><p className="font-bold">Lessons for this module are coming soon.</p></div>}
             </section></>)}
           {!course.modules.length && <div className="card text-center space-y-2"><Bee pose="study" size={110} /><p className="font-bold">No lessons here yet.</p><p className="text-sm text-muted">Approved class content will appear on this path.</p></div>}

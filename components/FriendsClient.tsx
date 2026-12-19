@@ -4,6 +4,7 @@ import { pickChar, Mascot, type CharName } from "@/components/Mascot";
 import { BadgeArt } from "@/components/BadgeArt";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Avatar } from "@/components/Avatar";
 import { FollowButton } from "@/components/FollowButton";
 import { QrCard } from "@/components/QrCard";
@@ -64,17 +65,23 @@ function Actions({ k, f, onComments, tip }: { k: string; f: Partial<F>; onCommen
   </div>);
 }
 
-function Comments({ k, onCount }: { k: string; onCount: (n: number) => void }) {
+function CommentSheet({ k, who, onClose, onCount }: { k: string; who: string; onClose: () => void; onCount: (n: number) => void }) {
   const [list, setList] = useState<Cm[] | null>(null); const [v, setV] = useState(""); const [busy, setBusy] = useState(false);
   useEffect(() => { supabaseBrowser().rpc("feed_comments_for", { p_key: k }).then((r) => setList((r.data as Cm[]) ?? [])); }, [k]);
+  useEffect(() => { const f = (e: KeyboardEvent) => e.key === "Escape" && onClose(); window.addEventListener("keydown", f); const o = document.body.style.overflow; document.body.style.overflow = "hidden"; return () => { window.removeEventListener("keydown", f); document.body.style.overflow = o; }; }, [onClose]);
   const send = async () => { const b = v.trim(); if (!b || busy) return; setBusy(true); const { data } = await supabaseBrowser().rpc("post_comment", { p_key: k, p_body: b }); setBusy(false); if (data) { setList(data as Cm[]); onCount((data as Cm[]).length); setV(""); } };
-  return (<div className="mt-3 space-y-3">
-    {list === null && <div className="skel h-10" />}
-    {list?.map((c, i) => <div key={i} className="flex gap-2.5"><Avatar avatar={c.avatar} name={c.name} size={30} plain /><div className="min-w-0"><div className="text-xs font-black">{c.name} <span className="font-bold text-muted">{when(c.at)}</span></div><div className="text-sm font-semibold break-words">{c.body}</div></div></div>)}
-    {list?.length === 0 && <p className="text-xs font-bold text-muted">No comments yet. Say something kind.</p>}
-    <div className="flex items-center gap-2"><input value={v} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} maxLength={300} placeholder="Add a comment" aria-label="Add a comment" className="flex-1 min-w-0 h-10 rounded-full bg-snow px-4 text-sm font-semibold outline-none" />
-      <button type="button" onClick={send} disabled={!v.trim() || busy} className="font-black text-sm text-info disabled:opacity-40">Post</button></div>
-  </div>);
+  return createPortal(<div className="fixed inset-0 z-[95] flex flex-col justify-end" role="dialog" aria-modal="true" aria-label="Comments" style={{ background: "rgba(0,0,0,.55)" }} onClick={onClose}>
+    <div onClick={(e) => e.stopPropagation()} className="bg-paper rounded-t-3xl flex flex-col" style={{ maxHeight: "78dvh", paddingBottom: "max(.75rem, env(safe-area-inset-bottom))" }}>
+      <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-line" />
+      <div className="flex items-center justify-between px-4 pt-3 pb-2"><h2 className="text-base font-black">Comments</h2><button type="button" aria-label="Close" onClick={onClose} className="text-muted"><Icon name="close" size={22} /></button></div>
+      <div className="flex-1 overflow-y-auto px-4 py-2 space-y-4 min-h-[8rem]">
+        {list === null && <div className="skel h-12" />}
+        {list?.map((c, i) => <div key={i} className="flex gap-3"><Avatar avatar={c.avatar} name={c.name} size={36} plain /><div className="min-w-0"><div className="text-sm font-black">{c.name} <span className="text-xs font-bold text-muted">{when(c.at)}</span></div><div className="text-[15px] font-semibold break-words">{c.body}</div></div></div>)}
+        {list?.length === 0 && <p className="text-center text-sm font-bold text-muted py-6">No comments yet. Start the conversation.</p>}
+      </div>
+      <div className="flex items-center gap-2 px-4 pt-2 border-t border-line"><input autoFocus value={v} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} maxLength={300} placeholder={`Add a comment for ${who}`} aria-label="Add a comment" className="flex-1 min-w-0 h-11 rounded-full bg-snow px-4 text-[15px] font-semibold outline-none" />
+        <button type="button" onClick={send} disabled={!v.trim() || busy} className="font-black text-info disabled:opacity-40 px-1">Post</button></div>
+    </div></div>, document.body);
 }
 
 function FeedList({ items }: { items: F[] }) {
@@ -97,7 +104,7 @@ function FeedList({ items }: { items: F[] }) {
           <div className="flex items-baseline gap-2"><Link href={`/u/${f.username}`} className="font-black truncate">{f.name}</Link><span className="text-xs font-bold text-muted shrink-0">{when(f.at)}</span></div>
           <p className="text-[15px] font-semibold mt-0.5">{f.kind === "achievement" ? <>Earned the <b>{f.text}</b> achievement</> : <>Finished <b>{f.text}</b></>}</p>
           {f.key && <Actions k={f.key} f={{ ...f, comments: count }} onComments={() => setOpen(open === f.key ? null : f.key!)} />}
-          {f.key && open === f.key && <Comments k={f.key} onCount={(n) => setCn((o) => ({ ...o, [key]: n }))} />}
+          {f.key && open === f.key && <CommentSheet k={f.key} who={f.name} onClose={() => setOpen(null)} onCount={(n) => setCn((o) => ({ ...o, [key]: n }))} />}
         </div>
         <div className="shrink-0 self-start pt-1">{f.kind === "achievement" && f.code ? <BadgeArt code={f.code} earned size={64} /> : <Mascot name={pickChar(key)} size={64} />}</div>
       </li>); })}</ul></div>);
