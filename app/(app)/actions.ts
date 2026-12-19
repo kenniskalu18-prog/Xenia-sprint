@@ -173,7 +173,7 @@ export async function joinClassAction(_: { error?: string; ok?: boolean; pending
 /** Create your own class with your own code and join rule. */
 export async function createClassAction(_: { error?: string; ok?: boolean } | undefined, fd: FormData): Promise<{ error?: string; ok?: boolean }> {
   const sb = await supabaseServer();
-  const { error } = await sb.rpc("create_class", { p_name: String(fd.get("name") ?? ""), p_code: String(fd.get("code") ?? ""), p_approval: fd.get("approval") === "on" });
+  const { error } = await sb.rpc("create_class", { p_name: String(fd.get("name") ?? ""), p_code: String(fd.get("code") ?? ""), p_approval: fd.get("approval") === "on", p_school: String(fd.get("school") ?? "") || null });
   if (error) return { error: error.message.replace(/^.*?: /, "") };
   revalidatePath("/", "layout");
   return { ok: true };
@@ -205,6 +205,12 @@ export async function leaveClassAction(): Promise<{ ok?: boolean; error?: string
 export async function classUpdateAction(cohort: string, name: string, approval: boolean): Promise<{ ok?: boolean; error?: string }> {
   const sb = await supabaseServer();
   const { error } = await sb.rpc("class_update", { p_cohort: cohort, p_name: name, p_approval: approval });
+  if (error) return { error: error.message.replace(/^.*?: /, "") };
+  revalidatePath("/", "layout"); return { ok: true };
+}
+export async function classSetSchoolAction(cohort: string, school: string): Promise<{ ok?: boolean; error?: string }> {
+  const sb = await supabaseServer();
+  const { error } = await sb.rpc("class_set_school", { p_cohort: cohort, p_school: school });
   if (error) return { error: error.message.replace(/^.*?: /, "") };
   revalidatePath("/", "layout"); return { ok: true };
 }

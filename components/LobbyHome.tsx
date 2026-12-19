@@ -1,63 +1,116 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { createPortal } from "react-dom";
 import { SOLO_GAMES, gameOf } from "@/lib/lobbyGames";
 import { GamePreview } from "@/components/GamePreview";
+import { SchoolBadge } from "@/components/SchoolPicker";
 import { moduleCover } from "@/lib/moduleArt";
 import { Icon } from "@/components/Icons";
 
-const WHY: Record<string, string> = { none: "No lobby has that code", started: "That game has already started", full: "That lobby is full", slow: "You opened too many lobbies. Try again later", auth: "Sign in first" };
+const WHY: Record<string, string> = { none: "No lobby has that code", started: "That game has already started", full: "That lobby is full", slow: "You opened too many lobbies. Try again later", auth: "Sign in first", pick: "Pick at least two classes", schools: "Pick classes from at least two different schools", notmine: "One of the classes must be a class you are in", class: "Your class is not in this game" };
 const FORMATS = [
-  { id: "duel", name: "One on one", sub: "You and one other player", game: null, size: 2 },
-  { id: "ffa", name: "Everyone", sub: "Everyone for themselves", game: null, size: 40 },
-  { id: "team", name: "Teams", sub: "Red against Blue", game: "team_battle", size: 40 },
-  { id: "class", name: "Class vs class", sub: "Each class is a team", game: "class_vs_class", size: 200 },
-  { id: "school", name: "School vs school", sub: "Each school is a team", game: "school_vs_school", size: 200 },
+  { id: "duel", name: "One on one", about: "You and one other player.", game: null, size: 2 },
+  { id: "ffa", name: "Everyone", about: "Everyone plays for themselves.", game: null, size: 40 },
+  { id: "team", name: "Teams", about: "Red against Blue.", game: "team_battle", size: 40 },
+  { id: "class", name: "Class vs class", about: "Pick the classes. Each class is a team.", game: "class_vs_class", size: 200 },
+  { id: "school", name: "School vs school", about: "Pick classes from different schools. Each school is a team.", game: "school_vs_school", size: 200 },
 ] as const;
+type Cls = { id: string; name: string; school: string; members: number; mine: boolean };
 
-/** Open a lobby (one on one, everyone, teams, classes) or join one with a code. */
+const Chev = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-muted" aria-hidden><path d="m9 6 6 6-6 6" /></svg>;
+
+/** Art for "any module": a fan of books on a purple sky with sparkles, drawn here. */
+function AnyArt({ className = "" }: { className?: string }) {
+  return (<svg viewBox="0 0 160 100" preserveAspectRatio="xMidYMid slice" className={className} aria-hidden>
+    <defs><linearGradient id="anyg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#8B6BFF" /><stop offset="1" stopColor="#3B22B8" /></linearGradient></defs>
+    <rect width="160" height="100" fill="url(#anyg)" />
+    <circle cx="128" cy="18" r="34" fill="#ffffff" opacity=".08" /><circle cx="22" cy="92" r="40" fill="#ffffff" opacity=".07" />
+    <g transform="translate(80 58)">
+      <rect x="-42" y="-30" width="22" height="58" rx="5" fill="#FF8A3D" transform="rotate(-14 -31 0)" />
+      <rect x="-22" y="-36" width="22" height="64" rx="5" fill="#22C1F2" transform="rotate(-4 -11 0)" />
+      <rect x="0" y="-36" width="22" height="64" rx="5" fill="#FFD23F" transform="rotate(6 11 0)" />
+      <rect x="22" y="-30" width="22" height="58" rx="5" fill="#FF5D8F" transform="rotate(16 33 0)" />
+      <path d="M-30 -18h8M-10 -24h8M12 -24h8M34 -18h8" stroke="#ffffff" strokeOpacity=".7" strokeWidth="3" strokeLinecap="round" />
+    </g>
+    <path d="M30 24l2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5z" fill="#FFE98A" /><path d="M134 62l1.8 4.2 4.2 1.8-4.2 1.8-1.8 4.2-1.8-4.2-4.2-1.8 4.2-1.8z" fill="#ffffff" opacity=".9" />
+  </svg>);
+}
+
+function Sheet({ title, onClose, children, footer }: { title: string; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode }) {
+  useEffect(() => { const o = document.body.style.overflow; document.body.style.overflow = "hidden"; return () => { document.body.style.overflow = o; }; }, []);
+  return createPortal(<div className="confirm-back" onClick={onClose} role="presentation">
+    <div role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()} style={{ background: "var(--color-paper)", color: "var(--color-ink)", borderRadius: "28px 28px 0 0", width: "100%", maxWidth: 520, margin: "0 auto", display: "flex", flexDirection: "column", height: "min(82dvh, 680px)", animation: "sheetup .22s ease-out" }}>
+      <div className="shrink-0 px-4 pt-3 pb-2"><div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-line" /><h3 className="text-lg font-black">{title}</h3></div>
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4" style={{ WebkitOverflowScrolling: "touch", touchAction: "pan-y" }}>{children}</div>
+      {footer && <div className="shrink-0 border-t border-line px-4 pt-3" style={{ paddingBottom: "calc(12px + env(safe-area-inset-bottom, 0px))" }}>{footer}</div>}
+    </div></div>, document.body);
+}
+
+const Row = ({ label, value, sub, thumb, onClick }: { label: string; value: string; sub?: string; thumb: React.ReactNode; onClick: () => void }) => (
+  <button type="button" onClick={onClick} className="flex w-full items-center gap-3 rounded-2xl border-2 border-b-4 border-line bg-paper p-2 text-left active:translate-y-px">
+    <span className="grid h-12 w-[4.5rem] shrink-0 place-items-center overflow-hidden rounded-xl bg-snow">{thumb}</span>
+    <span className="min-w-0 flex-1"><span className="block text-[11px] font-black uppercase tracking-wide text-muted">{label}</span><span className="block truncate font-black leading-tight">{value}</span>{sub && <span className="block truncate text-xs font-semibold text-muted">{sub}</span>}</span><Chev /></button>);
+
+/** Open a lobby (one on one, everyone, teams, classes, schools) or join one with a code. */
 export function LobbyHome() {
-  const router = useRouter(); const sb = supabaseBrowser();
+  const router = useRouter(); const sb = useMemo(() => supabaseBrowser(), []);
   const [mods, setMods] = useState<{ code: string; title: string }[]>([]); const [mod, setMod] = useState(""); const [fmt, setFmt] = useState<(typeof FORMATS)[number]["id"]>("duel"); const [size, setSize] = useState(40);
-  const [modOpen, setModOpen] = useState(false); const [game, setGame] = useState("quick_quiz"); const [code, setCode] = useState(""); const [msg, setMsg] = useState(""); const [busy, setBusy] = useState(false);
+  const [sheet, setSheet] = useState<null | "mod" | "game" | "cls">(null); const [game, setGame] = useState("quick_quiz"); const [code, setCode] = useState(""); const [msg, setMsg] = useState(""); const [busy, setBusy] = useState(false);
+  const [classes, setClasses] = useState<Cls[]>([]); const [cq, setCq] = useState(""); const [picked, setPicked] = useState<Record<string, Cls>>({});
   useEffect(() => { sb.from("modules").select("code,title").eq("status", "published").neq("code", "").order("code").then(({ data }) => setMods((data ?? []) as { code: string; title: string }[])); }, [sb]);
-  const f = FORMATS.find((x) => x.id === fmt)!; const g = f.game ?? game;
-  const make = async () => { setBusy(true); setMsg(""); const { data } = await sb.rpc("lobby_create", { p_game: g, p_module: mod, p_max: f.id === "duel" ? 2 : f.id === "ffa" ? size : f.size === 200 ? 200 : size, p_format: f.id }); const d = data as { ok: boolean; code?: string; why?: string } | null; setBusy(false); if (d?.ok) router.push(`/lobby/${d.code}`); else setMsg(WHY[d?.why ?? ""] ?? "Could not open a lobby"); };
+  const f = FORMATS.find((x) => x.id === fmt)!; const g = f.game ?? game; const isCls = fmt === "class" || fmt === "school";
+  useEffect(() => { if (sheet !== "cls") return; const t = setTimeout(() => sb.rpc("lobby_classes", { p_q: cq.trim() }).then(({ data }) => setClasses((data ?? []) as Cls[])), 200); return () => clearTimeout(t); }, [sheet, cq, sb]);
+  const chosen = Object.values(picked); const nSchools = new Set(chosen.map((c) => c.school)).size;
+  const clsOk = fmt === "school" ? chosen.length >= 2 && nSchools >= 2 : chosen.length >= 2;
+  const make = async () => {
+    if (isCls && !clsOk) { setSheet("cls"); return; }
+    setBusy(true); setMsg("");
+    const { data } = await sb.rpc("lobby_create", { p_game: g, p_module: mod, p_max: f.id === "duel" ? 2 : f.id === "ffa" ? size : f.size === 200 ? 200 : size, p_format: f.id, p_classes: isCls ? chosen.map((c) => c.id) : [] });
+    const d = data as { ok: boolean; code?: string; why?: string } | null; setBusy(false); if (d?.ok) router.push(`/lobby/${d.code}`); else setMsg(WHY[d?.why ?? ""] ?? "Could not open a lobby");
+  };
   const join = async () => { setBusy(true); setMsg(""); const { data } = await sb.rpc("lobby_join", { p_code: code }); const d = data as { ok: boolean; code?: string; why?: string } | null; setBusy(false); if (d?.ok) router.push(`/lobby/${d.code}`); else setMsg(WHY[d?.why ?? ""] ?? "Could not join"); };
-  const chip = (on: boolean) => ({ borderColor: on ? "var(--color-info)" : "var(--color-line)", color: on ? "var(--color-info)" : "var(--color-ink)", background: "var(--color-paper)" });
-  return (<div className="space-y-5 pb-10">
+  const chip = (on: boolean) => ({ borderColor: on ? "var(--color-info)" : "var(--color-line)", color: on ? "var(--color-info)" : "var(--color-ink)", background: on ? "color-mix(in srgb, var(--color-info) 12%, var(--color-paper))" : "var(--color-paper)" });
+  const byS = useMemo(() => { const m = new Map<string, Cls[]>(); for (const c of classes) { const a = m.get(c.school) ?? []; a.push(c); m.set(c.school, a); } return [...m.entries()]; }, [classes]);
+  const modTitle = mods.find((m) => m.code === mod)?.title;
+  return (<div className="space-y-4 pb-10">
     <h1 className="text-2xl">Play with friends</h1>
-    <section className="space-y-4 rounded-3xl border-2 border-b-4 border-line bg-paper p-4"><h2 className="text-lg font-black">Open a lobby</h2>
-      <div className="grid grid-cols-2 gap-2">{FORMATS.map((x) => <button key={x.id} type="button" onClick={() => setFmt(x.id)} aria-pressed={fmt === x.id} className="rounded-2xl border-2 p-3 text-left" style={chip(fmt === x.id)}><span className="block font-black leading-tight">{x.name}</span><span className="block text-xs font-semibold text-muted">{x.sub}</span></button>)}</div>
-      {!f.game && <div><div className="text-sm font-bold text-muted mb-2">Choose a game</div>
-        <ul className="grid grid-cols-2 gap-3">{SOLO_GAMES.map((x) => (<li key={x.id}><button type="button" onClick={() => setGame(x.id)} aria-pressed={game === x.id} className="relative w-full overflow-hidden rounded-2xl border-2 border-b-4 bg-paper text-left" style={{ borderColor: game === x.id ? "var(--color-info)" : "var(--color-line)" }}>
-          <span className="block aspect-[8/5] overflow-hidden"><GamePreview id={x.id} /></span>
-          <span className="block p-2.5"><span className="block font-black leading-tight">{x.name}</span><span className="mt-0.5 block text-[11px] font-semibold leading-snug text-muted line-clamp-2">{x.rule}</span></span>
-          {game === x.id && <span className="absolute right-2 top-2 grid size-6 place-items-center rounded-full text-white" style={{ background: "var(--color-info)" }}><Icon name="check" size={16} /></span>}
-        </button></li>))}</ul></div>}
-      {f.game && <div className="overflow-hidden rounded-2xl border-2 border-line"><div className="aspect-[8/3] overflow-hidden"><GamePreview id={f.game} /></div></div>}
-      <p className="rounded-xl bg-snow px-3 py-2 text-sm font-semibold text-muted">{gameOf(g).rule}</p>
-      <div><div className="text-sm font-bold text-muted mb-1">Questions from</div>
-        <button type="button" onClick={() => setModOpen(true)} className="flex w-full items-center gap-3 rounded-2xl border-2 border-b-4 border-line bg-paper p-2 text-left">
-          <span className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-xl" style={{ background: "var(--color-snow)" }}>{mod ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={moduleCover(mod, "anatomy")} alt="" className="size-full object-contain" /> : <Icon name="library" size={24} />}</span>
-          <span className="min-w-0 flex-1"><span className="block font-black">{mod || "Any module"}</span><span className="block truncate text-xs font-semibold text-muted">{mods.find((m) => m.code === mod)?.title ?? "A mix from every module"}</span></span>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="text-muted" aria-hidden><path d="m6 9 6 6 6-6" /></svg></button></div>
-      {(f.id === "ffa" || f.id === "team") && <div><div className="text-sm font-bold text-muted mb-1">Players allowed</div><div className="grid grid-cols-3 gap-2">{[5, 10, 20, 40, 100, 200].map((n) => <button key={n} type="button" onClick={() => setSize(n)} aria-pressed={size === n} className="rounded-xl border-2 min-h-11 font-black" style={chip(size === n)}>{n === 200 ? "Whole class" : n}</button>)}</div></div>}
-      <p className="text-xs font-semibold text-muted">Next you get a code and an invite link. You can also send invites straight to your class or friends.</p>
-      <button type="button" disabled={busy} onClick={make} className="btn btn-info w-full">Open lobby</button></section>
-    <section className="space-y-3 rounded-3xl border-2 border-b-4 border-line bg-paper p-4"><h2 className="text-lg font-black">Join with a code</h2>
-      <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6))} inputMode="text" autoCapitalize="characters" placeholder="ABC123" aria-label="Lobby code" className="input w-full text-center !text-2xl font-black tracking-[0.3em]" />
-      <button type="button" disabled={busy || code.length < 6} onClick={join} className="btn btn-theme w-full">Join</button></section>
-    {modOpen && createPortal(<div className="confirm-back" onClick={() => setModOpen(false)} role="presentation"><div className="confirm-sheet !p-0 flex flex-col" style={{ maxHeight: "82dvh" }} role="dialog" aria-label="Choose a module" onClick={(e) => e.stopPropagation()}>
-      <div className="px-4 pt-4 pb-2"><div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-line" /><h3 className="text-lg font-black">Questions from</h3></div>
-      <ul className="grid grid-cols-2 gap-3 overflow-y-auto px-4 pb-5 overscroll-contain">
-        <li><button type="button" onClick={() => { setMod(""); setModOpen(false); }} className="w-full overflow-hidden rounded-2xl border-2 border-b-4 bg-paper text-left" style={{ borderColor: mod === "" ? "var(--color-info)" : "var(--color-line)" }}><span className="grid aspect-[4/3] place-items-center" style={{ background: "linear-gradient(135deg,#7C5CFF,#4B2FD0)", color: "#fff" }}><Icon name="library" size={44} /></span><span className="block p-2.5"><span className="block font-black">Any module</span><span className="block text-xs font-semibold text-muted">A mix from everything</span></span></button></li>
-        {mods.map((m) => (<li key={m.code}><button type="button" onClick={() => { setMod(m.code); setModOpen(false); }} className="w-full overflow-hidden rounded-2xl border-2 border-b-4 bg-paper text-left" style={{ borderColor: mod === m.code ? "var(--color-info)" : "var(--color-line)" }}>
+    <section className="space-y-3 rounded-3xl border-2 border-b-4 border-line bg-paper p-3.5">
+      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="tablist" aria-label="Who plays">{FORMATS.map((x) => <button key={x.id} type="button" role="tab" onClick={() => setFmt(x.id)} aria-selected={fmt === x.id} className="shrink-0 rounded-full border-2 px-3.5 min-h-10 text-sm font-black" style={chip(fmt === x.id)}>{x.name}</button>)}</div>
+      <p className="text-xs font-semibold text-muted -mt-1">{f.about}</p>
+      <Row label="Game" value={gameOf(g).name} sub={gameOf(g).rule} thumb={<GamePreview id={g} className="h-full w-full" />} onClick={() => !f.game && setSheet("game")} />
+      {isCls && <Row label="Classes playing" value={chosen.length ? `${chosen.length} ${chosen.length === 1 ? "class" : "classes"} from ${nSchools} ${nSchools === 1 ? "school" : "schools"}` : "Pick the classes"} sub={chosen.length ? chosen.map((c) => c.name).join(", ") : fmt === "school" ? "At least two schools" : "At least two classes"} thumb={<span className="grid size-full place-items-center" style={{ background: "linear-gradient(135deg,#FF8A3D,#E5484D)", color: "#fff" }}><Icon name="friends" size={26} /></span>} onClick={() => setSheet("cls")} />}
+      <Row label="Questions from" value={mod || "Any module"} sub={modTitle ?? "A mix from every module"} thumb={mod ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={moduleCover(mod, "anatomy")} alt="" className="size-full object-cover" /> : <AnyArt className="size-full" />} onClick={() => setSheet("mod")} />
+      {(f.id === "ffa" || f.id === "team") && <div className="flex items-center gap-2"><span className="shrink-0 text-xs font-black uppercase tracking-wide text-muted">Players</span><div className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto pb-0.5">{[5, 10, 20, 40, 100].map((n) => <button key={n} type="button" onClick={() => setSize(n)} aria-pressed={size === n} className="shrink-0 rounded-full border-2 px-3 min-h-9 text-sm font-black" style={chip(size === n)}>{n}</button>)}</div></div>}
+      <button type="button" disabled={busy} onClick={make} className="btn btn-info w-full">{isCls && !clsOk ? "Pick the classes" : "Open lobby"}</button>
+      {msg && <p role="status" className="text-center text-sm font-black text-bad">{msg}</p>}</section>
+    <section className="rounded-3xl border-2 border-b-4 border-line bg-paper p-3.5"><h2 className="mb-2 text-sm font-black uppercase tracking-wide text-muted">Join with a code</h2>
+      <div className="flex gap-2"><input value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6))} inputMode="text" autoCapitalize="characters" placeholder="ABC123" aria-label="Lobby code" className="input min-w-0 flex-1 text-center !text-xl font-black tracking-[0.25em]" />
+        <button type="button" disabled={busy || code.length < 6} onClick={join} className="btn btn-theme shrink-0 !px-6">Join</button></div></section>
+
+    {sheet === "game" && <Sheet title="Choose a game" onClose={() => setSheet(null)}>
+      <ul className="space-y-2">{SOLO_GAMES.map((x) => (<li key={x.id}><button type="button" onClick={() => { setGame(x.id); setSheet(null); }} className="flex w-full items-center gap-3 rounded-2xl border-2 p-2 text-left" style={{ borderColor: game === x.id ? "var(--color-info)" : "var(--color-line)" }}>
+        <span className="block h-12 w-[4.5rem] shrink-0 overflow-hidden rounded-xl"><GamePreview id={x.id} className="h-full w-full" /></span>
+        <span className="min-w-0 flex-1"><span className="block font-black leading-tight">{x.name}</span><span className="block text-xs font-semibold leading-snug text-muted line-clamp-2">{x.rule}</span></span>
+        {game === x.id && <span className="grid size-6 shrink-0 place-items-center rounded-full text-white" style={{ background: "var(--color-info)" }}><Icon name="check" size={16} /></span>}</button></li>))}</ul></Sheet>}
+
+    {sheet === "mod" && <Sheet title="Questions from" onClose={() => setSheet(null)}>
+      <ul className="grid grid-cols-2 gap-3">
+        <li><button type="button" onClick={() => { setMod(""); setSheet(null); }} className="w-full overflow-hidden rounded-2xl border-2 border-b-4 bg-paper text-left" style={{ borderColor: mod === "" ? "var(--color-info)" : "var(--color-line)" }}><span className="block aspect-[4/3] overflow-hidden"><AnyArt className="size-full" /></span><span className="block p-2.5"><span className="block font-black">Any module</span><span className="block text-xs font-semibold text-muted">A mix from everything</span></span></button></li>
+        {mods.map((m) => (<li key={m.code}><button type="button" onClick={() => { setMod(m.code); setSheet(null); }} className="w-full overflow-hidden rounded-2xl border-2 border-b-4 bg-paper text-left" style={{ borderColor: mod === m.code ? "var(--color-info)" : "var(--color-line)" }}>
           <span className="block aspect-[4/3] overflow-hidden bg-snow">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={moduleCover(m.code, "anatomy")} alt="" loading="lazy" className="size-full object-cover" /></span>
           <span className="block p-2.5"><span className="block font-black">{m.code}</span><span className="block text-xs font-semibold leading-snug text-muted line-clamp-2">{m.title}</span></span></button></li>))}
-      </ul></div></div>, document.body)}
-    {msg && <p role="status" className="text-center font-black text-bad">{msg}</p>}
+      </ul></Sheet>}
+
+    {sheet === "cls" && <Sheet title={fmt === "school" ? "Pick classes from different schools" : "Pick the classes"} onClose={() => setSheet(null)} footer={<button type="button" disabled={!clsOk} onClick={() => setSheet(null)} className="btn btn-info w-full">{clsOk ? `Done, ${chosen.length} picked` : fmt === "school" ? "Pick classes from two schools" : "Pick at least two classes"}</button>}>
+      <div className="mb-3 flex items-center gap-2 rounded-2xl border-2 border-line bg-snow px-3 min-h-11"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" className="text-muted" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg><input value={cq} onChange={(e) => setCq(e.target.value)} placeholder="Search class or school" aria-label="Search classes" className="min-w-0 flex-1 bg-transparent font-bold text-ink outline-none" /></div>
+      <p className="mb-3 text-xs font-semibold text-muted">One of the classes must be a class you are in. After you open the lobby you invite the players from these classes.</p>
+      {byS.length === 0 && <p className="py-8 text-center font-bold text-muted">No classes found. A class shows here once its owner has set its school.</p>}
+      {byS.map(([school, list]) => (<div key={school} className="mb-4"><div className="mb-1.5 flex items-center gap-2"><SchoolBadge label={school} size={26} /><span className="min-w-0 flex-1 truncate text-sm font-black">{school}</span></div>
+        <ul className="space-y-1.5">{list.map((c) => { const on = !!picked[c.id]; return (<li key={c.id}><button type="button" aria-pressed={on} onClick={() => setPicked((p) => { const n = { ...p }; if (n[c.id]) delete n[c.id]; else n[c.id] = c; return n; })} className="flex w-full items-center gap-3 rounded-2xl border-2 px-3 min-h-14 text-left" style={chip(on)}>
+          <span className="min-w-0 flex-1"><span className="block truncate font-black text-ink">{c.name}{c.mine && <span className="ml-2 text-[11px] font-black uppercase text-gold-deep">Yours</span>}</span><span className="block text-xs font-semibold text-muted">{c.members} {c.members === 1 ? "member" : "members"}</span></span>
+          <span className="grid size-6 shrink-0 place-items-center rounded-full border-2" style={on ? { background: "var(--color-info)", borderColor: "var(--color-info)", color: "#fff" } : { borderColor: "var(--color-line)" }}>{on && <Icon name="check" size={14} />}</span></button></li>); })}</ul></div>))}
+    </Sheet>}
   </div>);
 }

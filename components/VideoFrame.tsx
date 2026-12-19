@@ -95,7 +95,7 @@ export function VideoFrame({ id, title, autoplay, flat, back, prev: prevProp, ne
         videoId: loaded.current, width: "100%", height: "100%",
         playerVars: { cc_load_policy: cc ? 1 : 0, controls: 0, disablekb: 1, fs: 0, rel: 0, modestbranding: 1, playsinline: 1, iv_load_policy: 3, autoplay: autoplay ? 1 : 0, origin: window.location.origin },
         events: {
-          onReady: (e: any) => { if (dead) return; setReady(true); setDur(e.target.getDuration?.() ?? 0); { const sv = savedAt(loaded.current); const d = e.target.getDuration?.() ?? 0; if (sv && (!d || sv < d - 8)) { try { e.target.seekTo(sv, true); setCur(sv); } catch { /* ignore */ } } } if (autoplay) { try { e.target.playVideo(); } catch { /* ignore */ } } },
+          onReady: (e: any) => { if (dead) return; setReady(true); setDur(e.target.getDuration?.() ?? 0); { const sv = savedAt(loaded.current); const d = e.target.getDuration?.() ?? 0; if (sv && (!d || sv < d - 8)) { try { e.target.seekTo(sv, true); setCur(sv); } catch { /* ignore */ } } } if (autoplay || want.current) { try { e.target.playVideo(); } catch { /* ignore */ } } },
           onStateChange: (e: any) => { setState(e.data); if (e.data === 1 || e.data === 3) { applyCc(); setTimeout(() => applyCc(), 400); } if (e.data === 1) { setDur(e.target.getDuration?.() ?? 0); } },
         },
       });
@@ -150,7 +150,13 @@ export function VideoFrame({ id, title, autoplay, flat, back, prev: prevProp, ne
     return () => { document.body.style.overflow = o; window.removeEventListener("resize", f); window.removeEventListener("orientationchange", f); };
   }, [full]);
 
-  const toggle = () => { const p = pl.current; if (!p) return; if (playing) p.pauseVideo(); else p.playVideo(); reveal(); };
+  // What the viewer asked for wins over what the player is doing yet: a tap while the video is still getting going never pauses it.
+  const want = useRef<boolean>(!!autoplay);
+  const toggle = () => {
+    const p = pl.current; reveal();
+    if (!ready || typeof p?.playVideo !== "function") { want.current = true; setState(3); return; }
+    if (state === 1) { want.current = false; p.pauseVideo(); } else { want.current = true; p.playVideo(); if (state !== 3) setState(3); }
+  };
   const seekBy = (d: number) => { setTimeout(() => applyCc(), 300); const p = pl.current; if (!p) return; const t = Math.max(0, Math.min(dur || 1e9, p.getCurrentTime() + d)); p.seekTo(t, true); setCur(t); reveal(); };
   const doPrev = () => { if (cur > 3 || !prev) { pl.current?.seekTo(0, true); setCur(0); reveal(); } else go(prev); };
   const toggleCc = () => { setCc(!cc); applyCc(); setTimeout(() => applyCc(), 600); reveal(); };
@@ -220,7 +226,7 @@ export function VideoFrame({ id, title, autoplay, flat, back, prev: prevProp, ne
     <div className={full ? "" : `sec-vid relative ${flat ? "!rounded-none" : ""}`} style={box} aria-label={title}>
       <div className="absolute inset-0 [&_iframe]:!w-full [&_iframe]:!h-full [&_iframe]:!object-contain pointer-events-none"><div ref={host} /></div>
       {poster && (/* eslint-disable-next-line @next/next/no-img-element */ <img src={`https://i.ytimg.com/vi/${id}/hqdefault.jpg`} alt="" className="absolute inset-0 z-[5] w-full h-full object-cover pointer-events-none" />)}
-      {(poster || state === 3) && state !== 0 && <div className="absolute inset-x-0 bottom-0 z-[6] pointer-events-none" role="status" aria-label="Loading the video"><div className="mx-3 mb-2 flex items-center gap-2 text-xs font-black text-white" style={{ textShadow: "0 1px 3px rgba(0,0,0,.8)" }}><span>Getting your video ready</span></div><div className="vload h-1 w-full bg-black/40" /></div>}
+      {state === 3 && <div className="absolute inset-x-0 bottom-0 z-[6] pointer-events-none" aria-hidden><div className="vload h-0.5 w-full bg-black/30" /></div>}
       <div className="absolute inset-0 z-10 select-none" style={{ touchAction: canSwipe ? "none" : "manipulation", WebkitTouchCallout: "none", WebkitUserSelect: "none" }} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onCancel} onContextMenu={(e) => e.preventDefault()}>
         <div className="absolute inset-0 transition-opacity duration-200 pointer-events-none" style={{ opacity: shown ? 1 : 0, background: "linear-gradient(to bottom,rgba(0,0,0,.55),rgba(0,0,0,.15) 35%,rgba(0,0,0,.15) 60%,rgba(0,0,0,.65))" }} />
         <div className={`absolute inset-0 transition-opacity duration-200 pointer-events-none ${shown ? "[&_button]:pointer-events-auto [&_input]:pointer-events-auto" : ""}`} style={{ opacity: shown ? 1 : 0 }}>

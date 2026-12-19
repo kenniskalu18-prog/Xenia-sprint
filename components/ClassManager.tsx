@@ -4,7 +4,10 @@ import { createPortal } from "react-dom";
 import { Mascot, CHAR_NAMES, type CharName } from "@/components/Mascot";
 import { useRouter } from "next/navigation";
 import { Avatar } from "@/components/Avatar";
-import { classUpdateAction, classSetCodeAction, classRemoveMemberAction, answerRequestAction, classFindUsersAction, classAddMemberAction, classSetAdminAction, classDeleteAction, classSetAvatarAction, leaveClassAction } from "@/app/(app)/actions";
+import { SchoolPicker, schoolValue } from "@/components/SchoolPicker";
+import { supabaseBrowser } from "@/lib/supabase/client";
+import { SCHOOLS } from "@/lib/schools";
+import { classUpdateAction, classSetCodeAction, classSetSchoolAction, classRemoveMemberAction, answerRequestAction, classFindUsersAction, classAddMemberAction, classSetAdminAction, classDeleteAction, classSetAvatarAction, leaveClassAction } from "@/app/(app)/actions";
 
 type M = { id: string; name: string; avatar: string | null; xp: number; admin: boolean; owner: boolean };
 export type Detail = { id: string; name: string; avatar: string | null; join_mode: "open" | "approval"; owner_id: string; me: string; is_admin: boolean; is_owner: boolean; code: string | null; members: M[]; requests: { id: string; name: string; avatar: string | null }[] };
@@ -45,6 +48,8 @@ export function ClassManager({ d }: { d: Detail }) {
   const [name, setName] = useState(d.name);
   const [code, setCode] = useState(d.code ?? "");
   const [approval, setApproval] = useState(d.join_mode === "approval");
+  const [school, setSchool] = useState(""); const [otherSchool, setOtherSchool] = useState("");
+  useEffect(() => { supabaseBrowser().rpc("my_classes").then(({ data }) => { const c = ((data ?? []) as { id: string; school: string | null }[]).find((x) => x.id === d.id); const sc = c?.school ?? ""; if (sc) { if (SCHOOLS.includes(sc)) setSchool(sc); else { setSchool("Other"); setOtherSchool(sc); } } }); }, [d.id]);
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
   const [confirm, setConfirm] = useState<"leave" | "delete" | null>(null);
   const logoIn = useRef<HTMLInputElement>(null);
@@ -115,7 +120,8 @@ export function ClassManager({ d }: { d: Detail }) {
     {tab === "settings" && d.is_admin && <section className="card space-y-4">
       <label className="block text-sm font-black">Class name<input className="input mt-1" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} /></label>
       <label className="flex items-start gap-3 text-sm font-bold"><input type="checkbox" className="mt-1 h-5 w-5 accent-[#6A3DE0]" checked={approval} onChange={(e) => setApproval(e.target.checked)} /><span>Approve new members<span className="block text-xs font-semibold text-muted">People who enter your code wait until an admin accepts them.</span></span></label>
-      <button className="btn btn-gold w-full" disabled={pending} onClick={() => run(() => classUpdateAction(d.id, name, approval), "Saved.")}>Save</button>
+      <div><div className="mb-1 text-sm font-black">School this class belongs to</div><SchoolPicker school={school} other={otherSchool} onSchool={setSchool} onOther={setOtherSchool} /></div>
+      <button className="btn btn-gold w-full" disabled={pending} onClick={() => run(async () => { const r = await classUpdateAction(d.id, name, approval); if (r.error) return r; const sv = schoolValue(school, otherSchool); return sv ? classSetSchoolAction(d.id, sv) : r; }, "Saved.")}>Save</button>
       <div className="border-t border-line pt-4 space-y-2">
         <label className="block text-sm font-black">Class code (invite)<input className="input mt-1 uppercase tracking-widest" value={code} maxLength={20} onChange={(e) => setCode(e.target.value)} autoComplete="off" /></label>
         <div className="flex gap-2"><button className="btn flex-1" onClick={copy}>Copy code</button><button className="btn flex-1" disabled={pending} onClick={() => run(() => classSetCodeAction(d.id, code), "Code changed. The old code no longer works.")}>Change code</button></div>

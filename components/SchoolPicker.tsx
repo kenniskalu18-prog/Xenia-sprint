@@ -11,18 +11,18 @@ export function SchoolBadge({ label, size = 36 }: { label: string; size?: number
 }
 
 /** School chooser: a button that opens a searchable bottom sheet, plus an "Other" box and a leaderboard switch. Controlled by the parent. */
-export function SchoolPicker({ school, other, show, onSchool, onOther, onShow }: { school: string; other: string; show: boolean; onSchool: (v: string) => void; onOther: (v: string) => void; onShow: (v: boolean) => void }) {
+export function SchoolPicker({ school, other, show, onSchool, onOther, onShow }: { school: string; other: string; show?: boolean; onSchool: (v: string) => void; onOther: (v: string) => void; onShow?: (v: boolean) => void }) {
   const [open, setOpen] = useState(false); const [q, setQ] = useState("");
   const list = useMemo(() => { const t = q.trim().toLowerCase(); return t ? SCHOOLS.filter((s) => s.toLowerCase().includes(t)) : SCHOOLS; }, [q]);
   const pick = (s: string) => { onSchool(s); setOpen(false); setQ(""); };
   return (<div className="space-y-3">
-    <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label="Choose your school" className="flex w-full items-center gap-3 rounded-2xl border-2 border-b-4 border-line bg-paper px-3 min-h-14 text-left">
+    <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label="Choose a school" className="flex w-full items-center gap-3 rounded-2xl border-2 border-b-4 border-line bg-paper px-3 min-h-14 text-left">
       {school ? <SchoolBadge label={school} /> : <span className="grid size-9 place-items-center rounded-full bg-snow text-muted"><Icon name="atlas" size={20} /></span>}
       <span className={`min-w-0 flex-1 truncate font-black ${school ? "text-ink" : "text-muted"}`}>{school || "Choose your school"}</span>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="text-muted" aria-hidden><path d="m6 9 6 6 6-6" /></svg>
     </button>
     {school === "Other" && <input value={other} onChange={(e) => onOther(e.target.value)} maxLength={80} className="input w-full" placeholder="Type your school" aria-label="Your school name" />}
-    <label className="flex items-center gap-3 font-bold text-sm"><input type="checkbox" checked={show} onChange={(e) => onShow(e.target.checked)} className="size-5 accent-[var(--color-info)]" />Show my school under my name on leaderboards</label>
+    {onShow && <label className="flex items-center gap-3 font-bold text-sm"><input type="checkbox" checked={!!show} onChange={(e) => onShow(e.target.checked)} className="size-5 accent-[var(--color-info)]" />Show my school under my name on leaderboards</label>}
     {open && typeof document !== "undefined" && createPortal(
       <div className="confirm-back" onClick={() => setOpen(false)} role="presentation">
         <div className="confirm-sheet !p-0 flex flex-col" style={{ maxHeight: "82dvh" }} role="dialog" aria-label="Choose your school" onClick={(e) => e.stopPropagation()}>

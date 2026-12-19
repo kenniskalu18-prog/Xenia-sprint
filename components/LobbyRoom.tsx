@@ -15,7 +15,7 @@ type Q = { index: number; total: number; stem: string; options: { id: string; te
 type Aw = { id: string; name: string; avatar: string | null; score: number; team: string | null; answered: number; correct: number; avgms: number };
 type Who = { id: string; name: string; avatar: string | null; tag: string };
 type S = { ok: boolean; why?: string; code: string; status: string; phase: "lobby" | "countdown" | "q" | "reveal" | "done"; host: boolean; max: number; module: string | null; startsIn: number; players: P[]; question: Q | null; me: string; game: string; teams: T[] | null; hidden: boolean; prize: { xp: number; gold: number; gems: number; win: boolean; streak: number; rank: number; correct: number; answered: number } | null; mine: { out: boolean; lives: number; streak: number; doubled: boolean; team: string | null } };
-const WHY: Record<string, string> = { alone: "Wait for at least one more player", noq: "Not enough questions in that module yet", started: "Already started", host: "Only the host can start" };
+const WHY: Record<string, string> = { alone: "Wait for at least one more player", noq: "Not enough questions in that module yet", started: "Already started", host: "Only the host can start", teams: "Players from at least two of the picked classes (or schools) must join first" };
 
 /** One lobby: waiting room, then a shared quiz on a server clock, then the results. */
 export function LobbyRoom({ code }: { code: string }) {
@@ -24,12 +24,12 @@ export function LobbyRoom({ code }: { code: string }) {
   const joined = useRef(false);
   const [inv, setInv] = useState<Who[] | null>(null); const [pick, setPick] = useState<Set<string>>(new Set()); const [invMsg, setInvMsg] = useState(""); const [invTab, setInvTab] = useState("All");
   const lastKey = useRef("");
-  const openInvite = async () => { setInvMsg(""); const { data } = await sb.rpc("lobby_invitables"); setInv((data as Who[]) ?? []); };
+  const openInvite = async () => { setInvMsg(""); const { data } = await sb.rpc("lobby_invitables", { p_code: code }); setInv((data as Who[]) ?? []); };
   const sendInvites = async () => { const { data } = await sb.rpc("lobby_invite", { p_code: code, p_users: [...pick] }); const d = data as { ok: boolean; sent?: number } | null; setInvMsg(d?.ok ? `Invite sent to ${d.sent ?? 0} ${d.sent === 1 ? "person" : "people"}` : "Could not send"); setPick(new Set()); };
   const team = async (t: string) => { await sb.rpc("lobby_set_team", { p_code: code, p_team: t }); pull(); };
   const pull = useCallback(async () => {
     let { data } = await sb.rpc("lobby_state", { p_code: code }); let d = data as S | null;
-    if (d && !d.ok && d.why === "notin" && !joined.current) { joined.current = true; const j = await sb.rpc("lobby_join", { p_code: code }); const jd = j.data as { ok: boolean; why?: string } | null; if (!jd?.ok) { setErr(jd?.why === "started" ? "That game has already started" : jd?.why === "full" ? "That lobby is full" : "No lobby has that code"); return; } ({ data } = await sb.rpc("lobby_state", { p_code: code })); d = data as S | null; }
+    if (d && !d.ok && d.why === "notin" && !joined.current) { joined.current = true; const j = await sb.rpc("lobby_join", { p_code: code }); const jd = j.data as { ok: boolean; why?: string } | null; if (!jd?.ok) { setErr(jd?.why === "started" ? "That game has already started" : jd?.why === "full" ? "That lobby is full" : jd?.why === "class" ? "This game is only for the classes picked by the host" : "No lobby has that code"); return; } ({ data } = await sb.rpc("lobby_state", { p_code: code })); d = data as S | null; }
     if (d?.ok) setS(d); else if (d?.why === "none") setErr("No lobby has that code");
   }, [sb, code]);
   useEffect(() => { pull(); const t = setInterval(pull, 1200); return () => clearInterval(t); }, [pull]);
@@ -59,7 +59,7 @@ export function LobbyRoom({ code }: { code: string }) {
     {s.host && <button type="button" onClick={openInvite} className="btn w-full">Invite my class or friends</button>}
     <div className="flex items-baseline justify-between"><h2 className="text-lg font-black">Players</h2><span className="text-sm font-black text-muted">{s.players.length} of {s.max}</span></div>
     {roster}
-    {inv && (() => { const tabs = ["All", ...Array.from(new Set(inv.map((x) => x.tag)))]; const shown = inv.filter((x) => invTab === "All" || x.tag === invTab); return (<div className="confirm-back" onClick={() => setInv(null)} role="presentation"><div className="confirm-sheet !p-0 flex flex-col overflow-hidden" style={{ maxHeight: "86dvh" }} role="dialog" aria-label="Invite players" onClick={(e) => e.stopPropagation()}>
+    {inv && (() => { const tabs = ["All", ...Array.from(new Set(inv.map((x) => x.tag)))]; const shown = inv.filter((x) => invTab === "All" || x.tag === invTab); return (<div className="confirm-back" onClick={() => setInv(null)} role="presentation"><div className="confirm-sheet !p-0 flex flex-col overflow-hidden" style={{ maxHeight: "86dvh", display: "flex", flexDirection: "column", gap: 0, textAlign: "left", justifyItems: "stretch" }} role="dialog" aria-label="Invite players" onClick={(e) => e.stopPropagation()}>
       <div className="relative px-5 pt-5 pb-4 text-white" style={{ background: "linear-gradient(135deg,#4AA8FF,#6A3FD0)" }}>
         <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-white/50" />
         <div className="flex items-center gap-3"><span className="grid size-12 place-items-center rounded-2xl bg-white/20"><Icon name="friends" size={28} /></span><div className="min-w-0 flex-1"><h3 className="text-xl font-black leading-tight">Invite players</h3><p className="text-sm font-semibold opacity-90">They get a notification with your code</p></div>
