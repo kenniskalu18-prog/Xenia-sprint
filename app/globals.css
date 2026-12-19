@@ -214,7 +214,7 @@ a.node:active { transform: translateY(7px); box-shadow: 0 1px 0 var(--t-d); }
 .bcard-tag { margin-top: 4px; border-radius: 999px; background: #f1f1f6; padding: 3px 10px; font-size: 10.5px; font-weight: 900; letter-spacing: .05em; text-transform: uppercase; color: #8a8a96; }
 .bcard-tag.on { background: #FFE680; color: #8A6500; }
 .badge-art { overflow: visible; }
-.badge-art.is-earned { filter: drop-shadow(0 10px 10px color-mix(in srgb, var(--glow) 55%, transparent)); }
+.badge-art.is-earned { filter: drop-shadow(0 3px 3px rgba(0,0,0,.22)); }
 .badge-sweep { animation: sweep 3.6s ease-in-out infinite; }
 @keyframes sweep { 0%,55% { transform: translateX(0) skewX(-20deg); } 100% { transform: translateX(190px) skewX(-20deg); } }
 .badge-spark { animation: twinkle 2.2s ease-in-out infinite; }
@@ -617,7 +617,7 @@ html, body, * { scrollbar-width: none; -ms-overflow-style: none; }
 html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display: none; width: 0; height: 0; }
 
 /* Single-screen landing */
-.lp-one { height: 100dvh; min-height: 520px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 18px 24px calc(14px + env(safe-area-inset-bottom)); overflow: hidden; background: #fff; }
+.lp-one { height: 100dvh; min-height: 520px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 18px 24px calc(14px + env(safe-area-inset-bottom)); overflow: hidden; background: var(--page-bg); color: var(--color-ink); }
 .lp-one-top { align-self: flex-start; }
 .lp-one-mid { width: 100%; max-width: 380px; display: grid; justify-items: center; gap: 14px; text-align: center; }
 .lp-one-bee { position: relative; display: grid; place-items: center; }
@@ -1184,3 +1184,9 @@ button.clin-node { background: none; border: 0; padding: 0; cursor: pointer; fon
 .set-top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; display: flex; align-items: center; justify-content: center; min-height: 56px; margin: 0 -16px; padding: 0 16px; background: var(--page-bg); border-bottom: 2px solid var(--color-line); }
 .set-top h1 { font-size: 17px; font-weight: 900; color: var(--color-muted); }
 .set-done { position: absolute; right: 16px; font-size: 15px; font-weight: 900; letter-spacing: .04em; color: var(--color-info); }
+
+/* Landing: readable on light, dark and black */
+.lp-one .btn-gold { color: #3a2a00; }
+.lp-one-h1 { color: var(--color-ink); }
+html[data-theme="dark"] .lp-one .lp-glow, html[data-theme="black"] .lp-one .lp-glow { opacity: .35; }
+.ach-row { display: flex; gap: 14px; overflow-x: auto; padding: 8px 4px 10px; margin: 0 -4px; }
