@@ -280,15 +280,16 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
   const width = Math.round((mode === "page" ? Math.min(aw, ah * asp) : aw) * zoom);
   const n = vis[cur];
   const peek = () => { setShow(true); clearTimeout(hideT.current); hideT.current = setTimeout(() => setShow(false), 3000); };
-  const [orig, setOrig] = useState(false);
-  useEffect(() => { try { const v = localStorage.getItem("xs-pdforig") === "1"; setOrig(v); document.documentElement.toggleAttribute("data-pdf-orig", v); } catch {} return () => document.documentElement.removeAttribute("data-pdf-orig"); }, []);
+  const [dk, setDk] = useState(true);   // dark pages: on by default in the dark and black themes
+  const [themed, setThemed] = useState(false);
+  useEffect(() => { try { const v = localStorage.getItem("xs-pdfdark") !== "0"; setDk(v); document.documentElement.toggleAttribute("data-pdf-orig", !v); setThemed(!!document.documentElement.dataset.theme); } catch {} return () => document.documentElement.removeAttribute("data-pdf-orig"); }, []);
   const tools = (dark: boolean) => (<>
     <IB dark={dark} label={mode === "page" ? "Scroll through pages" : "One page at a time"} d={mode === "page" ? D.scroll : D.page} onClick={() => { const m = mode === "page" ? "scroll" : "page"; setMode(m); if (m === "scroll") setTimeout(() => go(cur), 60); }} />
     {full && <IB dark={dark} label="Rotate" d={D.rotate} onClick={() => { if (rot) { setRot(false); return; } if (window.innerWidth > window.innerHeight) return; setRot(true); }} on={rot} />}
-    <IB dark={dark} label={orig ? "Match theme colours" : "Original page colours"} d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" onClick={() => { const v = !orig; setOrig(v); try { localStorage.setItem("xs-pdforig", v ? "1" : "0"); } catch {} document.documentElement.toggleAttribute("data-pdf-orig", v); }} on={orig} />
+    {themed && <IB dark={dark} label={dk ? "Show original page colours" : "Dark pages"} d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" onClick={() => { const v = !dk; setDk(v); try { localStorage.setItem("xs-pdfdark", v ? "1" : "0"); } catch {} document.documentElement.toggleAttribute("data-pdf-orig", !v); }} on={dk} />}
     <IB dark={dark} label="Contents" d={D.list} onClick={() => setShowToc(true)} disabled={!doc} />
   </>);
-  const ui = (<div ref={wrap} className={full ? "fixed z-[70] bg-neutral-900 flex flex-col" : "flex flex-col"} style={full ? (rot ? { top: 0, left: "100vw", width: "100dvh", height: "100vw", transform: "rotate(90deg)", transformOrigin: "top left" } : { inset: 0, overflow: "hidden", paddingTop: "env(safe-area-inset-top, 0px)" }) : { height: "calc(100dvh - 12rem)", minHeight: 420 }}>
+  const ui = (<div ref={wrap} className={full ? "fixed z-[70] flex flex-col reader-full" : "flex flex-col"} style={full ? (rot ? { top: 0, left: "100vw", width: "100dvh", height: "100vw", transform: "rotate(90deg)", transformOrigin: "top left" } : { inset: 0, overflow: "hidden", paddingTop: "env(safe-area-inset-top, 0px)" }) : { height: "calc(100dvh - 12rem)", minHeight: 420 }}>
     {!full && <div className="flex items-center gap-1.5 pb-2.5 overflow-x-auto">{tools(false)}<span className="flex-1" />{extract && range && <span className="shrink-0 rounded-full bg-snow border-2 border-line px-3 py-1 text-xs font-black text-muted">{range.length === 1 ? `Page ${range[0]}` : `Pages ${range[0]} to ${range[range.length - 1]}`}</span>}<IB label="Full screen" d={D.full} onClick={toggleFull} /></div>}
     <div className="relative flex-1 min-h-0">
       <div ref={scroller} data-scroller="1" className={`absolute inset-0 overflow-auto bg-line ${id.startsWith("own-") ? "pdf-own" : ""} ${full ? "" : "rounded-2xl"}`} style={{ touchAction: turned ? "none" : "pan-x pan-y", padding: full ? 0 : 8, paddingTop: full ? 0 : 8, paddingBottom: full ? "env(safe-area-inset-bottom)" : 8 }} onTouchStart={onTS} onTouchMove={onTM} onTouchEnd={onTE} onClick={() => { if (full) { if (show) setShow(false); else peek(); } }} aria-label={label}>
@@ -307,7 +308,7 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
         <button type="button" aria-label="Previous page" disabled={cur <= 0} onClick={(e) => { e.stopPropagation(); go(cur - 1); }} className="absolute left-3 h-11 w-11 rounded-full bg-black/45 text-white flex items-center justify-center active:scale-95 disabled:opacity-30" style={{ bottom: 12 }}><Ic d={D.prev} /></button>
         <button type="button" aria-label="Next page" disabled={cur >= vis.length - 1} onClick={(e) => { e.stopPropagation(); go(cur + 1); }} className="absolute right-3 h-11 w-11 rounded-full bg-black/45 text-white flex items-center justify-center active:scale-95 disabled:opacity-30" style={{ bottom: 12 }}><Ic d={D.next} /></button>
       </>}
-      {full && <div className="absolute left-0 right-0 top-0 flex items-center gap-1.5 p-2 bg-gradient-to-b from-black/70 to-transparent transition-opacity overflow-x-auto" style={{ paddingTop: 6, ...(rot ? { paddingLeft: "calc(env(safe-area-inset-top, 0px) + 56px)", paddingRight: 30, paddingTop: 14 } : {}), opacity: show ? 1 : 0, pointerEvents: show ? "auto" : "none" }} onClick={(e) => e.stopPropagation()}>
+      {full && <div className="absolute left-0 right-0 top-0 flex items-center gap-1.5 p-2 transition-opacity overflow-x-auto" style={{ background: "linear-gradient(to bottom, rgba(0,0,0,.7), rgba(0,0,0,0))", paddingTop: 6, ...(rot ? { paddingLeft: "calc(env(safe-area-inset-top, 0px) + 56px)", paddingRight: 30, paddingTop: 14 } : {}), opacity: show ? 1 : 0, pointerEvents: show ? "auto" : "none" }} onClick={(e) => e.stopPropagation()}>
         {tools(true)}<span className="flex-1" /><IB dark label="Exit full screen" d={D.close} onClick={toggleFull} />
       </div>}
     </div>

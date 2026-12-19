@@ -1246,13 +1246,20 @@ html[data-theme="black"]:not([data-pdf-orig]) .pdf-pg { background: #000 !import
 @keyframes popout { 0% { transform: none; opacity: 1; } 100% { transform: translateY(-22px) scale(.2, .06); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .node-pop.pop-in, .node-pop.pop-out { animation-duration: .01s; } }
 
-/* Arcs that circle the lesson you are on: an outer ring and an inner ring turning in opposite directions. */
-.node-arcs { width: 144px; height: 144px; animation: none; opacity: 1; }
-.node-arcs .arc-a { transform-origin: 70px 70px; animation: arcspin 7s linear infinite; }
-.node-arcs .arc-b { transform-origin: 70px 70px; animation: arcspin 5s linear infinite reverse; }
-@keyframes arcspin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .node-arcs .arc-a, .node-arcs .arc-b { animation: none; } }
+/* One calm ring around the current lesson that breathes out and back every few seconds. */
+.node-arcs { width: 128px; height: 128px; animation: none; opacity: 1; }
+.node-arcs .arc-a { transform-origin: 70px 70px; animation: ringbreath 3.6s ease-in-out infinite; }
+@keyframes ringbreath { 0%, 55%, 100% { transform: scale(.96); opacity: .85; } 75% { transform: scale(1.1); opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .node-arcs .arc-a { animation: none; } }
+html[data-theme="dark"] img.inv-dark, html[data-theme="black"] img.inv-dark { filter: invert(.9) hue-rotate(180deg); }
+html[data-theme="dark"] .node-pic.node-locked img.inv-dark, html[data-theme="black"] .node-pic.node-locked img.inv-dark { filter: invert(.9) hue-rotate(180deg) grayscale(1) brightness(.7); }
+
 
 /* Handwritten study notes keep their own colours in dark mode, only dimmed: inverting made the photos and diagrams look wrong. */
 html[data-theme="dark"]:not([data-pdf-orig]) .pdf-own .pdf-pg, html[data-theme="black"]:not([data-pdf-orig]) .pdf-own .pdf-pg { background: #fffdf5 !important; border-radius: 12px; box-shadow: 0 0 0 1px rgba(255,255,255,.08) !important; }
 html[data-theme="dark"]:not([data-pdf-orig]) .pdf-own .pdf-pg canvas, html[data-theme="black"]:not([data-pdf-orig]) .pdf-own .pdf-pg canvas { filter: brightness(.78) contrast(1.04) saturate(.95); }
+
+/* Reader surround follows the theme; the full-screen reader is always dark. */
+.reader-full { background: #101114; }
+html[data-theme="dark"] [data-scroller] { background: #0d0f15; }
+html[data-theme="black"] [data-scroller] { background: #000; }
