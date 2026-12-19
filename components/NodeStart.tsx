@@ -26,7 +26,7 @@ export function NodeStart({ href, className, label, title, no, total, xp, state,
       <div className="node-pop-t">{title}</div>
       <div className="node-pop-s">{body ?? (state === "locked" ? "Pass the lesson before it to unlock the quiz" : `Lesson ${no} of ${total}`)}</div>
       {state === "done" ? <>
-        <Link href={`/lesson/${lessonId}/replay?m=review`} className="node-pop-go" onClick={() => sfx.tap()}>REVIEW +5 XP</Link>
+        <Link href={`/lesson/${lessonId}?review=1`} className="node-pop-go" onClick={() => sfx.tap()}>REVIEW +5 XP</Link>
         <Link href={`/lesson/${lessonId}/replay?m=legendary`} className="node-pop-go node-pop-leg" onClick={() => sfx.tap()}>LEGENDARY +40 XP</Link>
       </> : noCta && state === "locked" ? null : <Link href={href} className="node-pop-go" onClick={() => sfx.tap()}>{cta}</Link>}
     </div>}

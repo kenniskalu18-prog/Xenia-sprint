@@ -16,7 +16,7 @@ const ITEMS: { id: string; icon: IconName; tone: string; title: string; body: st
   { id: "xp_boost", icon: "bolt", tone: "--color-gold", title: "Double XP", body: "Double XP on everything for 30 minutes.", cost: 20 },
   { id: "timer_boost", icon: "target", tone: "--color-info", title: "Timer boost", body: "Extra seconds on every timed question for 30 minutes.", cost: 450 },
   { id: "streak_freeze", icon: "fire", tone: "--color-info", title: "Streak freeze", body: "Saves your streak if you miss a day. Hold up to 2.", cost: 15 },
-  { id: "match_round", icon: "target", tone: "--color-info", title: "Extra Match Madness round", body: "One more round today.", cost: 5 },
+  { id: "match_round", icon: "cards", tone: "--color-info", title: "Extra Match Madness round", body: "One more round today.", cost: 5 },
 ];
 const COINS = [{ id: "coins_s", coins: 30, cost: 10 }, { id: "coins_m", coins: 80, cost: 25 }, { id: "coins_l", coins: 220, cost: 60 }];
 type PackIn = { id: string; gems: number; naira: number };
@@ -76,9 +76,7 @@ export function ShopClient({ payReady, packs }: { payReady: boolean; packs: Pack
     <h2 className="text-xl pt-2">Streak</h2>
     {itemList(["streak_freeze"])}
     <h2 className="text-xl pt-2">Power-Ups</h2>
-    {itemList(["timer_boost", "xp_boost", "match_round"])}
-    <h2 className="text-xl pt-2">Hearts</h2>
-    {itemList(["hearts"])}
+    {itemList(["match_round", "hearts", "xp_boost", "timer_boost"])}
     <h2 id="coins" className="text-xl pt-2 scroll-mt-4">Coins</h2>
     <ul className="grid grid-cols-3 gap-3">{COINS.map((c) => (<li key={c.id} className="grid justify-items-center gap-2 rounded-3xl border-2 border-b-4 border-line p-3">
       <Gold size={40} /><span className="font-black">{c.coins}</span>

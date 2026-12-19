@@ -8,6 +8,7 @@ import { BadgeArt } from "@/components/BadgeArt";
 import { MonthBadge } from "@/components/MonthBadge";
 import { LeagueShield } from "@/components/LeagueShield";
 import { LEAGUES } from "@/lib/league";
+import { SchoolSetting } from "@/components/SchoolSetting";
 
 export const metadata = { title: "Profile" };
 export default async function Profile() {
@@ -50,6 +51,10 @@ export default async function Profile() {
       <section aria-label="Achievements" className="space-y-3"><Link href="/achievements" className="flex items-center justify-between" aria-label="See all achievements"><h2 className="prof-h">Achievements</h2><span className="set-chev" aria-hidden /></Link>
         {earned?.length ? <ul className="ach-row">{earned.map((a) => <li key={a.code} className="shrink-0"><BadgeArt code={a.code} earned size={72} /></li>)}</ul> : <p className="text-sm text-muted">Earn your first achievement by finishing a lesson.</p>}</section>
       <Link href="/compete/class" className="card flex items-center gap-3 font-black"><span className="text-info"><Icon name="friends" size={26} /></span><span className="flex-1 text-lg">{profile.cohort_id ? "My class" : "Join or create a class"}</span><span className="set-chev" aria-hidden /></Link>
+      <details className="card xpdrop">
+        <summary><span className="text-lg font-black">My school</span><span className="xp-count">Edit</span><span className="xp-chev" aria-hidden /></summary>
+        <div className="pt-3"><SchoolSetting /></div>
+      </details>
       <details className="card xpdrop">
         <summary><span className="text-lg font-black">Recent XP</span><span className="xp-count">{events?.length ?? 0} entries</span><span className="xp-chev" aria-hidden /></summary>
         {events?.length ? <ul className="xp-list" tabIndex={0} aria-label="Recent XP entries">{events.map((e) => (

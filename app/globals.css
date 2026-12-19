@@ -1385,3 +1385,5 @@ label:focus-within > input:focus-visible { outline: none !important; }
 .note-body h3 { font-size: 1.15rem; font-weight: 900; } .note-body ul { list-style: disc; padding-left: 1.4rem; } .note-body ol { list-style: decimal; padding-left: 1.4rem; }
 .note-body blockquote { border-left: 4px solid var(--color-info); padding-left: .75rem; margin: .4rem 0; font-weight: 600; } .note-body small { display: block; font-size: .72rem; opacity: .7; font-weight: 700; }
 .note-body span[style*="background"] { color: #222; border-radius: 3px; }
+
+.note-body > *, .note-body p, .note-body div, .note-body li { margin: 0; padding-top: 0; padding-bottom: 0; } .note-body h3 { line-height: 32px; font-size: 1.1rem; } .note-body blockquote { margin: 0; }

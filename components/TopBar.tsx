@@ -19,7 +19,7 @@ export async function TopBar() {
         <TopCourse />
         <Link href="/streak" className={`${pill} text-orange-500`} title="Day streak" aria-label={`${s?.current_streak ?? 0} day streak. Open your streak`}><Icon name="fire" size={22} /><span className="text-ink">{s?.current_streak ?? 0}</span></Link>
         <span className="relative inline-flex"><HeartsPill hearts={h.hearts} nextIn={h.next_in} />
-          <Link href="/shop" aria-label="Shop: buy diamonds and coins" className="absolute -top-2.5 left-1/2 -translate-x-1/2 inline-flex items-center rounded-full border border-line px-1 py-px" style={{ background: "var(--color-paper)", boxShadow: "0 1px 2px rgba(0,0,0,.18)" }}><Gem size={12} /><span className="-ml-1"><Gold size={12} /></span></Link></span>
+          <Link href="/shop" aria-label="Shop: buy diamonds and coins" className="absolute -left-2.5 top-1/2 -translate-y-1/2 grid size-5 place-items-center rounded-full border-2" style={{ background: "var(--color-paper)", borderColor: "var(--color-line)", boxShadow: "0 1px 2px rgba(0,0,0,.2)" }}><span className="relative block size-3"><span className="absolute -left-0.5 -top-0.5"><Gem size={9} /></span><span className="absolute -right-0.5 -bottom-0.5"><Gold size={8} /></span></span></Link></span>
         <Bell count={count ?? 0} />
       </div>
     </header>
