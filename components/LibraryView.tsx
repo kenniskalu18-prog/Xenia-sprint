@@ -206,14 +206,22 @@ export function LibraryView({ items: all, code, title = "", diagrams = [], done:
     {tab === "diagrams" ? <CardsTab groups={diagrams} q={q} code={code} items={items} /> : <>
     {groups.length === 0 && <p className="text-center text-muted font-bold py-8">Nothing matches. Try another word.</p>}
     {bookMode && (() => {
-      const books = groups.flatMap((g) => g.list); const cur = books.find((b) => b.key === openTopic);
+      const all0 = groups.flatMap((g) => g.list); const PQ = /^Past questions:\s*/i;
+      const pq = all0.filter((b) => PQ.test(b.title));
+      // All the past-question books sit behind one tile, so the shelf stays short.
+      if (openTopic === "past-questions" && pq.length) return (<section className="space-y-3">
+        <div className="flex items-center gap-2"><button type="button" aria-label="Back to all textbooks" onClick={() => setOpenTopic(null)} className="shrink-0 h-10 w-10 rounded-full border-2 border-line bg-paper grid place-items-center text-ink"><span aria-hidden className="set-chev" style={{ rotate: "135deg", marginLeft: 3 }} /></button><span className="min-w-0 flex-1 font-black leading-tight text-lg">Past questions</span></div>
+        <ul className="space-y-3">{pq.map((b) => (<li key={b.key}><a href={href(b, code)} className="lib-card"><Thumb it={b} /><span className="min-w-0 flex-1"><span className="block font-black">{b.title.replace(PQ, "")}</span>{b.blurb && <span className="block text-xs font-semibold text-muted mt-0.5">{b.blurb}</span>}</span></a></li>))}</ul>
+      </section>);
+      const books = pq.length ? [...all0.filter((b) => !PQ.test(b.title)), { ...pq[0], key: "past-questions", title: "Past questions", blurb: `${pq.length} question book${pq.length === 1 ? "" : "s"}`, pages: [{ label: "", page: 0 }] }] : all0;
+      const cur = books.find((b) => b.key === openTopic && b.key !== "past-questions");
       if (cur) return (<section className="space-y-3">
         <div className="flex items-center gap-2"><button type="button" aria-label="Back to all textbooks" onClick={() => setOpenTopic(null)} className="shrink-0 h-10 w-10 rounded-full border-2 border-line bg-paper grid place-items-center text-ink"><span aria-hidden className="set-chev" style={{ rotate: "135deg", marginLeft: 3 }} /></button><span className="min-w-0 flex-1 font-black leading-tight text-lg">{cur.title}</span></div>
         <a href={href(cur, code)} {...(/^https:\/\//.test(cur.id) ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="lib-card"><Thumb it={cur} /><span className="min-w-0 flex-1"><span className="block font-black">Open the book</span>{cur.blurb && <span className="block text-xs font-semibold text-muted mt-0.5">{cur.blurb}</span>}</span></a>
         <h3 className="text-sm font-black text-muted uppercase tracking-wide">Pages to study</h3>
         <ul className="rounded-2xl border-2 border-line bg-paper divide-y divide-line">{(cur.pages ?? []).map((pg) => <li key={pg.label + pg.page}><a className="flex justify-between gap-3 px-3 py-3 font-bold text-sm" href={href(cur, code, pg.page)}><span>{pg.label}</span><span className="text-info whitespace-nowrap">p. {pg.page}</span></a></li>)}</ul>
       </section>);
-      return (<ul className="lib-grid">{books.map((b, bi) => { const inner = (<><span className="lib-tile-cov lib-tile-book"><Thumb it={b} /></span><span className="lib-tile-tx"><span className="block font-black lib-tile-name">{b.title}</span><span className="block text-xs font-semibold text-muted">{b.pages && b.pages.length ? `${b.pages.length} study section${b.pages.length === 1 ? "" : "s"}` : b.blurb ?? "Open to read"}</span></span></>); const st = { borderTop: `5px solid ${TONES[bi % TONES.length]}` };
+      return (<ul className="lib-grid">{books.map((b, bi) => { const inner = (<><span className="lib-tile-cov lib-tile-book"><Thumb it={b} /></span><span className="lib-tile-tx"><span className="block font-black lib-tile-name">{b.title}</span><span className="block text-xs font-semibold text-muted">{b.key === "past-questions" ? b.blurb : b.pages && b.pages.length ? `${b.pages.length} study section${b.pages.length === 1 ? "" : "s"}` : b.blurb ?? "Open to read"}</span></span></>); const st = { borderTop: `5px solid ${TONES[bi % TONES.length]}` };
         return (<li key={b.key}>{b.pages && b.pages.length ? <button type="button" onClick={() => setOpenTopic(b.key)} className="lib-tile w-full text-left" style={st}>{inner}</button> : <a href={href(b, code)} {...(/^https:\/\//.test(b.id) ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="lib-tile" style={st}>{inner}</a>}</li>); })}</ul>);
     })()}
     {accordion && !groups.some((g) => g.head === openTopic) && (() => {
