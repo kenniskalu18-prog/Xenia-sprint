@@ -60,7 +60,7 @@ export function ShareSheet({ onClose, text, label, children, url: link, bare = f
 export function ShareQuestion({ stem, answer }: { stem: string; answer: string }) {
   const [open, setOpen] = useState(false);
   return (<>
-    <button type="button" aria-label="Share this question" onClick={() => setOpen(true)} className="grid place-items-center size-10 text-ink"><Icon name="share" size={24} /></button>
+    <button type="button" aria-label="Share this question" onClick={() => setOpen(true)} className="fb-icon grid place-items-center size-10"><Icon name="share" size={24} /></button>
     {open && <ShareSheet onClose={() => setOpen(false)} label="Share this question" text={`${stem}\nAnswer: ${answer}\n\nStudying on Xenia Sprint.`}>
       <div className="space-y-4"><div className="rounded-2xl border-2 p-4 space-y-2" style={{ borderColor: "#E5E7EB" }}><div className="font-black text-lg leading-snug">{stem}</div><div className="text-sm font-bold" style={{ color: "#555" }}>{answer}</div></div>
         <div className="flex items-end justify-between"><Wordmark height={30} /><Bee pose="welcome" size={84} /></div></div>
@@ -72,7 +72,7 @@ export function ShareQuestion({ stem, answer }: { stem: string; answer: string }
 export function ExplainAnswer({ stem, answer, explanation, image, onContinue }: { stem: string; answer: string; explanation: string; image?: string | null; onContinue: () => void }) {
   const [open, setOpen] = useState(false);
   return (<>
-    <button type="button" onClick={() => setOpen(true)} className="btn w-full !min-h-12 !bg-transparent border-2 !border-current !shadow-none" aria-label="Explain my answer">EXPLAIN MY ANSWER</button>
+    <button type="button" onClick={() => setOpen(true)} className="btn fb-ghost w-full !min-h-12 !bg-transparent border-2 !shadow-none" aria-label="Explain my answer">EXPLAIN MY ANSWER</button>
     {open && createPortal(<div className="fixed inset-0 z-[80] bg-paper flex flex-col" role="dialog" aria-modal="true" aria-label="Explain my answer">
       <div className="flex items-center gap-3 p-4 pt-[max(1rem,env(safe-area-inset-top))]"><button type="button" aria-label="Back" onClick={() => setOpen(false)} className="text-ink"><Icon name="back" size={26} /></button><h2 className="text-xl font-black">Explain my answer</h2></div>
       <div className="flex-1 overflow-y-auto px-4 pb-4"><div className="max-w-2xl mx-auto space-y-4">

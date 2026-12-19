@@ -1,6 +1,7 @@
 "use client";
 /** Study sounds made in the browser (no files): calm pads, rain, ocean, focus hum, wind, night. Pauses itself while any video or audio plays. */
 import { startAmbient, stopAmbient } from "@/lib/ambient";
+import { getVol } from "@/lib/prefs";
 
 export const SOUNDS = [
   { id: "off", name: "Off" }, { id: "calm", name: "Calm pads" }, { id: "rain", name: "Rain" }, { id: "ocean", name: "Ocean waves" },
@@ -38,7 +39,7 @@ export function playSound(id: SoundId) {
   if (id === "calm") { if (!held) startAmbient(); return; }
   if (typeof window === "undefined") return;
   const C = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext; if (!C) return;
-  try { ctx ??= new C(); if (ctx.state === "suspended") void ctx.resume(); out = ctx.createGain(); out.gain.value = 0.0001; out.connect(ctx.destination); make(id); if (!held) out.gain.setTargetAtTime(0.7, ctx.currentTime, 0.8); } catch { /* audio unavailable */ }
+  try { ctx ??= new C(); if (ctx.state === "suspended") void ctx.resume(); out = ctx.createGain(); out.gain.value = 0.0001; out.connect(ctx.destination); make(id); if (!held) out.gain.setTargetAtTime(0.7 * Math.max(0.02, getVol("xs-vol-music")), ctx.currentTime, 0.8); } catch { /* audio unavailable */ }
 }
 function teardown() {
   stopAmbient();
@@ -53,5 +54,8 @@ export const currentSound = () => active;
 export function holdForMedia(on: boolean) {
   held = on;
   if (active === "calm") { if (on) stopAmbient(); else startAmbient(); return; }
-  if (out && ctx) out.gain.setTargetAtTime(on ? 0.0001 : 0.7, ctx.currentTime, 0.3);
+  if (out && ctx) out.gain.setTargetAtTime(on ? 0.0001 : 0.7 * Math.max(0.02, getVol("xs-vol-music")), ctx.currentTime, 0.3);
 }
+
+/** Apply the music volume to the study sound that is playing now. */
+export function applyStudyVolume() { if (out && ctx && !held) out.gain.setTargetAtTime(0.7 * Math.max(0.02, getVol("xs-vol-music")), ctx.currentTime, 0.1); }

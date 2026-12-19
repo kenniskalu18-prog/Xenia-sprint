@@ -1,4 +1,5 @@
 "use client";
+import { StudySound } from "@/components/StudySound";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { setLibraryDoneAction } from "@/app/(app)/actions";
@@ -85,7 +86,8 @@ export function VideoFrame({ id, title, autoplay, flat, back, prev: prevProp, ne
   const loaded = useRef(id);
   // Switch inside the same player, straight from the tap, so the phone lets it play at once. The page then follows to show the new title.
   const go = useCallback((to: string) => { try { pl.current?.loadVideoById?.({ videoId: to, startSeconds: savedAt(to) }); loaded.current = to; setState(3); setCur(0); } catch { /* ignore */ } if (local) local(to); else router.replace(href(to)); }, [router, href, local]);
-  const reveal = useCallback(() => { clearTimeout(hideT.current); setShow(true); }, []);
+  const playingRef = useRef(false);
+  const reveal = useCallback(() => { clearTimeout(hideT.current); setShow(true); if (playingRef.current) hideT.current = setTimeout(() => setShow(false), 2500); }, []);
 
   useEffect(() => {
     let dead = false;
@@ -109,7 +111,7 @@ export function VideoFrame({ id, title, autoplay, flat, back, prev: prevProp, ne
 
   // Controls clear away once when play starts, then only the viewer's taps show or hide them. They show whenever the video pauses.
   const started = useRef(false);
-  useEffect(() => { clearTimeout(hideT.current); if (!playing) { setShow(true); return; } if (!started.current) { started.current = true; hideT.current = setTimeout(() => setShow(false), 1200); } }, [playing]);
+  useEffect(() => { playingRef.current = playing; clearTimeout(hideT.current); if (!playing) { setShow(true); return; } started.current = true; hideT.current = setTimeout(() => setShow(false), 2500); }, [playing]);
   useEffect(() => { started.current = false; setPoster(true); }, [id]);
   useEffect(() => { if (state === 1) setPoster(false); }, [state]);
   // Keep the clock in step.
@@ -212,7 +214,7 @@ export function VideoFrame({ id, title, autoplay, flat, back, prev: prevProp, ne
     }
     k.t = now; k.side = side; k.seeking = false;
     clearTimeout(k.timer);
-    const flip = () => { clearTimeout(hideT.current); setShow((v) => !v); };
+    const flip = () => { clearTimeout(hideT.current); setShow((v) => { const n = !v; if (n && playingRef.current) hideT.current = setTimeout(() => setShow(false), 2500); return n; }); };
     if (side === 0) flip(); else k.timer = setTimeout(flip, 300);
   };
   const onCancel = () => { sw0.current = null; setSw(0); setSwDrag(false); const k = tap.current; clearTimeout(k.lp); if (k.held) { k.held = false; setFast(false); try { pl.current?.setPlaybackRate(RATES[rate]); } catch { /* ignore */ } } };
@@ -238,6 +240,7 @@ export function VideoFrame({ id, title, autoplay, flat, back, prev: prevProp, ne
             <div className="flex items-center gap-2">
               <button type="button" aria-label="Playback speed" aria-haspopup="dialog" onClick={() => { setSpeedOpen(true); clearTimeout(hideT.current); }} className={`${btn} h-9 min-w-9 px-2 text-xs font-black`}>{RATES[rate]}x</button>
               <button type="button" aria-label="Captions" aria-pressed={cc} onClick={toggleCc} className={`${btn} w-9 h-9`} style={cc ? { background: "#fff", color: "#000" } : undefined}><Ic d={P.cc} s={18} /></button>
+              <StudySound className="!size-9 !bg-black/55 !text-white" />
               {full && <button type="button" aria-label="Rotate" onClick={() => { setRot((r) => !r); reveal(); }} className={`${btn} w-9 h-9`}><Ic d={P.rot} /></button>}
             </div>
           </div>

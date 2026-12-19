@@ -1,5 +1,6 @@
 "use client";
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { StudySound } from "@/components/StudySound";
 import { createPortal } from "react-dom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { openPdfFull, type Prog } from "@/lib/pdf";
@@ -366,6 +367,7 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
     {full && <IB dark={dark} label="Rotate" d={D.rotate} onClick={() => { if (rot) { setRot(false); return; } if (window.innerWidth > window.innerHeight) { if (locked.current) { unlockLandscape(); } return; } void lockLandscape().then((ok) => { if (!ok) setRot(true); }); }} on={rot || locked.current} />}
     {themed && <IB dark={dark} label={dk ? "Show original page colours" : "Dark pages"} d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" onClick={() => { const v = !dk; setDk(v); try { localStorage.setItem("xs-pdfdark", v ? "1" : "0"); } catch {} document.documentElement.toggleAttribute("data-pdf-orig", !v); }} on={dk} />}
     <IB dark={dark} label="Contents" d={D.list} onClick={() => setShowToc(true)} disabled={!doc} />
+    <StudySound className={dark ? "!bg-paper/15 !text-white" : "!bg-paper border-2 border-line !text-ink"} />
   </>);
   const ui = (<div ref={wrap} className={full ? "fixed z-[70] flex flex-col reader-full" : "flex flex-col"} style={full ? (rot ? { top: 0, left: "100vw", width: "100dvh", height: "100vw", transform: "rotate(90deg)", transformOrigin: "top left" } : { top: 0, left: 0, width: vp.w, height: vp.h, overflow: "hidden", paddingTop: "env(safe-area-inset-top, 0px)" }) : { height: "calc(100dvh - 12rem)", minHeight: 420 }}>
     {!full && <div className="flex items-center gap-1.5 pb-2.5 overflow-x-auto">{tools(false)}<span className="flex-1" />{extract && range && <span className="shrink-0 rounded-full bg-snow border-2 border-line px-3 py-1 text-xs font-black text-muted">{range.length === 1 ? `Page ${range[0]}` : `Pages ${range[0]} to ${range[range.length - 1]}`}</span>}<IB label="Full screen" d={D.full} onClick={toggleFull} /></div>}

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { sfx } from "@/lib/sfx";
 import { startAmbient, stopAmbient } from "@/lib/ambient";
+import { currentSound } from "@/lib/studySound";
 
 /** A lesson on the map. Tapping it opens a card with the lesson number, the XP on offer and a Start button. */
 export function NodeStart({ href, className, label, title, no, total, xp, state, off, children, body, noCta }: { body?: string; noCta?: boolean; href: string; className: string; label: string; title: string; no: number; total: number; xp: number; state: "open" | "done" | "locked"; off: number; children: React.ReactNode }) {
@@ -16,7 +17,7 @@ export function NodeStart({ href, className, label, title, no, total, xp, state,
     document.addEventListener("pointerdown", off); return () => document.removeEventListener("pointerdown", off);
   }, [open]);
   // Ambient music plays while the lesson card is open and stops when it closes or you leave.
-  useEffect(() => { if (open) startAmbient(); else stopAmbient(); return () => stopAmbient(); }, [open]);
+  useEffect(() => { if (currentSound() !== "off") return; if (open) startAmbient(); else stopAmbient(); return () => { if (currentSound() === "off") stopAmbient(); }; }, [open]);
   const cta = state === "locked" ? "READ THE NOTES" : `START +${xp} XP`;
   const lessonId = href.split("/").pop();
   return (<div ref={ref} className="node-wrap">

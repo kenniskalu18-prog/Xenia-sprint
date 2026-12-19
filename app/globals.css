@@ -1422,3 +1422,12 @@ input.outline-none:focus, input.outline-none:focus-visible, .searchbar input:foc
 html[data-theme="dark"] .atlas-wait, html[data-theme="black"] .atlas-wait { color: #cfd6ff; }
 .atlas-spin { width: 34px; height: 34px; border-radius: 50%; border: 4px solid color-mix(in srgb, var(--color-info) 25%, transparent); border-top-color: var(--color-info); animation: atlasspin .9s linear infinite; }
 @keyframes atlasspin { to { transform: rotate(360deg); } }
+
+/* Buttons on the answer banner: dark green on light, white on dark and black, so they never turn black. */
+.fb-ok .fb-ghost, .fb-ok .fb-icon, .fb-bad .fb-icon, .fb .fb-ghost { color: var(--color-ok-dark); border-color: var(--color-ok-dark); background: transparent; }
+.fb-ok .fb-icon, .fb-ok button[aria-label="Flag this question"] { color: var(--color-ok-dark); border: 0; }
+.fb-bad .fb-icon, .fb-bad button[aria-label="Flag this question"] { color: var(--color-bad-dark, currentColor); }
+html[data-theme="dark"] .fb-ok .fb-ghost, html[data-theme="black"] .fb-ok .fb-ghost,
+html[data-theme="dark"] .fb-ok .fb-icon, html[data-theme="black"] .fb-ok .fb-icon,
+html[data-theme="dark"] .fb-ok button[aria-label="Flag this question"], html[data-theme="black"] .fb-ok button[aria-label="Flag this question"] { color: #fff !important; border-color: #fff !important; background: transparent !important; }
+html[data-theme="dark"] .fb-ok .fb-icon, html[data-theme="black"] .fb-ok .fb-icon, html[data-theme="dark"] .fb-ok button[aria-label="Flag this question"], html[data-theme="black"] .fb-ok button[aria-label="Flag this question"] { border: 0 !important; }

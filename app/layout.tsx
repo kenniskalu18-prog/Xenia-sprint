@@ -5,6 +5,7 @@ import { BRAND } from "@/lib/brand";
 import RegisterSW from "@/components/RegisterSW";
 import { ImageZoom } from "@/components/ImageZoom";
 import { SafeStrip } from "@/components/SafeStrip";
+import { StudySoundKeeper } from "@/components/StudySound";
 
 const nunito = Nunito({ subsets: ["latin"], variable: "--font-nunito", weight: ["500", "600", "700", "800", "900"], display: "swap" });
 export const metadata: Metadata = { title: { default: `${BRAND.name} | ${BRAND.tagline}`, template: `%s | ${BRAND.name}` }, description: BRAND.tagline, metadataBase: new URL("https://xenia-sprint.vercel.app"), icons: { icon: [{ url: "/icons/favicon-64.png", sizes: "64x64", type: "image/png" }, { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }], apple: "/icons/apple-touch-icon.png" }, openGraph: { title: BRAND.name, description: BRAND.tagline, siteName: BRAND.name, type: "website", images: [{ url: "/og.png", width: 1200, height: 630, alt: "Xenia Sprint: the sprinting bee mascot in a honeycomb badge" }] }, twitter: { card: "summary_large_image", title: BRAND.name, description: BRAND.tagline, images: ["/og.png"] }, appleWebApp: { capable: true, title: "Xenia", statusBarStyle: "black-translucent" }, other: { "mobile-web-app-capable": "yes" } };
@@ -17,6 +18,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <SafeStrip />
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:p-3 focus:bg-white">Skip to content</a>
+        <StudySoundKeeper />
         {children}
         <RegisterSW />
         <ImageZoom />
