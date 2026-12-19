@@ -1318,3 +1318,6 @@ html[data-theme="black"] .atlas-box { background: linear-gradient(160deg, #0F122
 html[data-theme="dark"] .atlas-box iframe, html[data-theme="black"] .atlas-box iframe { filter: invert(.93) hue-rotate(180deg); }
 html[data-theme="dark"] .atlas-box iframe { background: #1B2142; }
 html[data-theme="black"] .atlas-box iframe { background: #0A0A0A; }
+
+/* library Continue card: only the picture tile is purple, the card stays white */
+.lib-cont-item img.lib-modimg[src*="/media/mod-ana"] { background: var(--hero-bg) !important; }

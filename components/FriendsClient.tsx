@@ -42,6 +42,14 @@ const PROMOS: { tag: string; text: string; cta: string; href: string; c: CharNam
   { tag: "CLASS", text: "Join your class or switch between classes from your profile to see classmates and the class board.", cta: "MY CLASSES", href: "/class", c: "helix", tone: "--color-info" },
   { tag: "FLASHCARDS", text: "Diagram cards make labels stick. Five minutes of cards before bed beats an hour of rereading.", cta: "PRACTISE CARDS", href: "/learn", c: "lungo", tone: "--color-ok" },
   { tag: "PROFILE", text: "Add a profile picture so your classmates can recognise you on the board.", cta: "EDIT PROFILE", href: "/profile", c: "mito", tone: "--color-info" },
+  { tag: "OFFLINE", text: "Download a module and study with no data. Try offline mode before your next commute or power cut.", cta: "SET UP OFFLINE", href: "/library", c: "capsule", tone: "--color-info" },
+  { tag: "ATLAS", text: "Rotate the 3D skeleton, tap a bone or muscle and quiz yourself on it.", cta: "OPEN THE ATLAS", href: "/atlas", c: "scopey", tone: "--color-ok" },
+  { tag: "VIDEOS", text: "Watch a short video for the module you are on. Seeing it moving makes it easier to remember.", cta: "WATCH A VIDEO", href: "/library", c: "optic", tone: "--color-bad" },
+  { tag: "PRACTICE", text: "Read past questions or run a quick practice round to find the topics you keep missing.", cta: "PRACTISE", href: "/blitz", c: "beaker", tone: "--color-gold" },
+  { tag: "MATCH MADNESS", text: "Spend coins on a matching round and win XP to climb the leaderboard.", cta: "PLAY MATCH MADNESS", href: "/match", c: "germina", tone: "--color-bad" },
+  { tag: "SHOP", text: "Spend your diamonds on heart refills, double XP and extra Match Madness rounds.", cta: "OPEN THE SHOP", href: "/shop", c: "nephra", tone: "--color-info" },
+  { tag: "PLANNER", text: "Plan your week so the hard topics get a slot before the exam, not after.", cta: "OPEN THE PLANNER", href: "/planner", c: "flexo", tone: "--color-ok" },
+  { tag: "LEADERBOARD", text: "Check the General board and your class board. Everyone starts at the bottom of Bronze.", cta: "CHECK THE BOARD", href: "/compete", c: "lungo", tone: "--color-gold" },
 ];
 /** Changes every 30 minutes, so the feed shows different cards through the day. */
 const slotNow = () => Math.floor(Date.now() / 1800000);

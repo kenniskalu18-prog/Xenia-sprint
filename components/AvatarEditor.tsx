@@ -22,6 +22,7 @@ export function AvatarEditor({ uid, avatar, name, picker = true }: { uid: string
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ kind: "ok" | "bad"; text: string } | null>(null);
   const [cur, setCur] = useState(avatar);
+  const [menu, setMenu] = useState<null | "menu" | "chars">(null);
 
   async function save(value: string, prev: string) {
     const sb = supabaseBrowser();
@@ -56,17 +57,24 @@ export function AvatarEditor({ uid, avatar, name, picker = true }: { uid: string
     <div className="space-y-4">
       <div className="flex flex-col items-center gap-3">
         <div className="relative"><Avatar avatar={cur} name={name} size={120} />
-          <button type="button" onClick={() => file.current?.click()} disabled={busy} aria-label="Upload a profile picture"
+          <button type="button" onClick={() => setMenu("menu")} disabled={busy} aria-label="Edit profile picture"
             className="absolute -bottom-1 -right-1 grid place-items-center size-11 rounded-full bg-gold text-ink border-4 border-white shadow-[0_3px_0_var(--color-gold-dark)]"><Icon name="camera" size={22} /></button></div>
         <input ref={file} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" aria-label="Choose picture file" onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); e.target.value = ""; }} />
-        <button type="button" className="btn !min-h-10" disabled={busy} onClick={() => file.current?.click()}>{busy ? "Saving…" : "Upload photo"}</button>
       </div>
-      {cur && <div className="text-center"><button type="button" className="font-black text-sm text-bad underline" disabled={busy} onClick={() => pickBee("")}>Remove my picture (use my initial)</button></div>}
-      {picker && <div><div className="label text-center">Or pick a Xenia character</div>
-        <div className="grid grid-cols-4 gap-2 max-w-sm mx-auto">
-          {[...AVATAR_POSES, ...CHAR_NAMES].map((p) => (
-            <button key={p} type="button" disabled={busy} onClick={() => pickBee(p)} aria-label={`Use ${p}`} aria-pressed={cur === `bee-${p}`}
-              className={`aspect-square w-full rounded-2xl border-2 grid place-items-center overflow-hidden ${cur === `bee-${p}` ? "border-gold bg-gold-soft" : "border-line"}`}>{(CHAR_NAMES as string[]).includes(p) ? <Mascot name={p as never} size={60} label="" still /> : <Bee pose={p as never} size={72} label="" still />}</button>))}
+      {menu && <div className="fixed inset-0 z-[90] flex flex-col justify-end" role="dialog" aria-modal="true" aria-label="Edit profile picture" style={{ background: "rgba(0,0,0,.55)" }} onClick={() => setMenu(null)}>
+        <div className="mx-auto w-full max-w-md rounded-t-3xl bg-paper px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-2" onClick={(e) => e.stopPropagation()}>
+          {menu === "menu" ? (<>
+            <button type="button" className="btn w-full !min-h-14" onClick={() => { setMenu(null); file.current?.click(); }}>Upload photo</button>
+            {picker && <button type="button" className="btn w-full !min-h-14" onClick={() => setMenu("chars")}>Choose a character</button>}
+            {cur && <button type="button" className="btn w-full !min-h-14 text-bad" onClick={() => { setMenu(null); void pickBee(""); }}>Remove photo</button>}
+            <button type="button" className="w-full py-3 font-black text-muted" onClick={() => setMenu(null)}>Cancel</button></>)
+          : (<><div className="font-black text-center">Choose a character</div>
+            <div className="grid grid-cols-4 gap-2 max-h-[55vh] overflow-y-auto">
+              {[...AVATAR_POSES, ...CHAR_NAMES].map((p) => (
+                <button key={p} type="button" disabled={busy} onClick={() => { setMenu(null); void pickBee(p); }} aria-label={`Use ${p}`} aria-pressed={cur === `bee-${p}`}
+                  className={`aspect-square w-full rounded-2xl border-2 grid place-items-center overflow-hidden ${cur === `bee-${p}` ? "border-gold bg-gold-soft" : "border-line"}`}>{(CHAR_NAMES as string[]).includes(p) ? <Mascot name={p as never} size={60} label="" still /> : <Bee pose={p as never} size={72} label="" still />}</button>))}
+            </div>
+            <button type="button" className="w-full py-3 font-black text-muted" onClick={() => setMenu("menu")}>Back</button></>)}
         </div></div>}
       {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
     </div>);

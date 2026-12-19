@@ -65,6 +65,7 @@ export function HeartsPill({ hearts: h0, nextIn: n0 }: { hearts: number; nextIn:
         </div>}
         {msg && <p className="text-sm font-bold text-muted">{msg}</p>}
         {hearts < 5 && <Link href="/practice" className="btn btn-theme w-full" onClick={() => setOpen(false)}>Practice to earn a heart</Link>}
+        <Link href="/shop" className="btn w-full" onClick={() => setOpen(false)}>Spend diamonds in the shop</Link>
         <button className="btn w-full" onClick={() => setOpen(false)}>Close</button>
       </div>
     </div>, document.body)}

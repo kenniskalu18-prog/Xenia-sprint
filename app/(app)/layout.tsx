@@ -12,6 +12,7 @@ import { PushPrompt } from "@/components/PushPrompt";
 import { UsagePing } from "@/components/UsagePing";
 import { ReminderRunner } from "@/components/ReminderRunner";
 import OfflineSync from "@/components/OfflineSync";
+import { StreakNudge } from "@/components/StreakNudge";
 import { AppTour } from "@/components/AppTour";
 import { GlobalHaptics } from "@/components/GlobalHaptics";
 import { StreakCelebration } from "@/components/StreakCelebration";
@@ -34,6 +35,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <Snow />
       <main id="main" className="max-w-5xl mx-auto p-4 pb-28 md:pb-10 space-y-5">
         {profile.status === "suspended" && <Notice kind="bad">Your account is paused. Contact your course team.</Notice>}
+        <StreakNudge />
         {children}
       </main>
     </div>

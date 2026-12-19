@@ -71,7 +71,7 @@ export function MatchGame() {
     } else { setBad(id); setPickL(null); setTimeout(() => setBad(null), 450); }
   };
 
-  const coinsBar = (<div className="flex items-center gap-4 font-black"><span className="inline-flex items-center gap-1.5"><Gem size={24} />{gems}</span><span className="inline-flex items-center gap-1.5"><Gold size={24} />{st?.coins ?? 0}</span></div>);
+  const coinsBar = (<div className="flex items-center gap-4 font-black"><Link href="/shop" className="inline-flex items-center gap-1.5" aria-label="Open the shop"><Gem size={24} />{gems}</Link><span className="inline-flex items-center gap-1.5"><Gold size={24} />{st?.coins ?? 0}</span></div>);
   const top = (<div className="flex items-center justify-between">
     <Link href="/compete" aria-label="Close" className="grid size-10 place-items-center rounded-full text-muted"><Icon name="close" size={26} /></Link>{coinsBar}</div>);
 
@@ -85,9 +85,9 @@ export function MatchGame() {
       <div className="rounded-2xl border-2 border-line p-4 text-center"><div className="text-xs font-black uppercase text-muted">Level</div><div className="text-2xl font-black">1 of {st?.levels ?? 9}</div></div>
       <div className="rounded-2xl border-2 border-line p-4 text-center"><div className="text-xs font-black uppercase text-muted">Earn</div><div className="text-2xl font-black">+{st?.xp_per ?? 20} XP</div></div>
     </div>
-    <p className="text-sm font-semibold text-muted text-center">Coins come from the treasure chests on your learning map. {st ? `${st.left} of 3 rounds left today.` : ""}</p>
+    <p className="text-sm font-semibold text-muted text-center">Coins come from the treasure chests on your learning map. Diamonds buy extra rounds in the shop. {st ? `${st.left} of 3 rounds left today.` : ""}</p>
     {err && <p role="alert" className="text-center font-bold text-bad">{err}</p>}
-    <button className="btn btn-theme w-full" disabled={busy || !st || st.left < 1} onClick={start}>
+    <button className="w-full rounded-2xl font-black uppercase tracking-wide text-white min-h-14 px-6 active:translate-y-[4px] transition-transform disabled:opacity-50" style={{ background: "#FFC800", boxShadow: "0 5px 0 #D9A600" }} disabled={busy || !st || st.left < 1} onClick={start}>
       <span className="inline-flex items-center gap-2">Start for <Gold size={22} />{st?.cost ?? 15}</span></button>
     <p className="text-center font-black text-sm" style={{ color: "var(--color-ok)" }}>Prize: up to +{(st?.levels ?? 9) * (st?.xp_per ?? 20)} XP ({st?.xp_per ?? 20} per level)</p>
   </div>);

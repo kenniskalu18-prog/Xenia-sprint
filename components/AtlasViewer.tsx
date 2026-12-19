@@ -31,6 +31,8 @@ export function AtlasViewer({ parts }: { parts: PartInfo[] }) {
   const [q, setQ] = useState("");
   const [openList, setOpenList] = useState(false);
   const [state, setState] = useState<"idle" | "loading" | "ready" | "noapi">("idle");
+  const [hint, setHint] = useState(true);
+  useEffect(() => { if (state !== "ready") return; setHint(true); const t = setTimeout(() => setHint(false), 4500); return () => clearTimeout(t); }, [state, layer]);
   const [sel, setSel] = useState<{ id: number; name: string } | null>(null);
   const [hiddenN, setHiddenN] = useState(0);
   const frame = useRef<HTMLIFrameElement>(null);
@@ -106,7 +108,7 @@ export function AtlasViewer({ parts }: { parts: PartInfo[] }) {
           <img src={m.thumb} alt="" /><span>Tap to explore in 3D</span></button>}
       {on && state === "loading" && <div className="atlas-hint">Loading the model…</div>}
       {on && state === "noapi" && <div className="atlas-hint">The 3D viewer could not start. Check your connection.</div>}
-      {on && state === "ready" && !sel && <div className="atlas-hint">Drag to rotate · pinch to zoom · tap a part</div>}
+      {on && state === "ready" && !sel && hint && <div className="atlas-hint">Drag to rotate · pinch to zoom · tap a part</div>}
       {hiddenN > 0 && <button type="button" className="atlas-reset" onClick={showAll}>Show all ({hiddenN})</button>}
       {sel && <div className="atlas-sheet">
         <div className="nm"><small>Selected</small>{pretty(sel.name)}</div>
