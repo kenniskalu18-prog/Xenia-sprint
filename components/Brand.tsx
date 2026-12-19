@@ -5,6 +5,7 @@ export function Emblem({ size = 64 }: { size?: number; flat?: boolean }) {
   // eslint-disable-next-line @next/next/no-img-element
   return <img src={BRAND.emblem} alt="Xenia Sprint badge" width={size} height={size} className="shrink-0 object-contain" style={{ width: size, height: size }} />;
 }
-export function Wordmark() {
-  return <span className="font-black tracking-wider text-lg italic">XENIA <span className="text-gold-dark">SPRINT</span></span>;
+export function Wordmark({ height = 28 }: { height?: number }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src="/brand/wordmark.svg" alt="xenia sprint" style={{ height, width: "auto" }} draggable={false} />;
 }

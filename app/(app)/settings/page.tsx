@@ -1,11 +1,7 @@
-import { PrivacyToggle } from "@/components/PrivacyToggle";
 import Link from "next/link";
-import { requireUser, getHearts } from "@/lib/session";
-import { updateProfileAction } from "../actions";
+import { requireUser } from "@/lib/session";
 import { signOut } from "../../(auth)/actions";
 import { Icon, type IconName } from "@/components/Icons";
-import { ThemePicker } from "@/components/ThemePicker";
-import { SoundSettings } from "@/components/SoundSettings";
 import { TourButton } from "@/components/AppTour";
 import { ResetAccount } from "@/components/ResetAccount";
 
@@ -21,8 +17,7 @@ function Row({ href, icon, title, hint }: { href: string; icon: IconName; title:
 }
 
 export default async function Settings() {
-  const { profile, isStaff } = await requireUser();
-  const hearts = await getHearts();
+  const { isStaff } = await requireUser();
   return (
     <div className="max-w-xl mx-auto space-y-6">
       <div className="flex items-center gap-3">
@@ -30,49 +25,17 @@ export default async function Settings() {
         <h1 className="text-2xl">Settings</h1>
       </div>
 
-      <section className="set-group" aria-labelledby="s-look">
-        <h2 id="s-look" className="set-h">Appearance</h2>
-        <div className="set-card space-y-3">
-          <ThemePicker />
-          <p className="text-xs text-muted">Saved on this device. Black uses a pure black background and saves battery on OLED screens.</p>
-        </div>
-      </section>
-
-      <section className="set-group" aria-labelledby="s-sound">
-        <h2 id="s-sound" className="set-h">Sound</h2>
-        <div className="set-card"><SoundSettings /></div>
-      </section>
-
-      <form action={updateProfileAction}>
-        <section className="set-group" aria-labelledby="s-account">
-          <h2 id="s-account" className="set-h">Account</h2>
-          <div className="set-card space-y-4">
-            <div><label className="label" htmlFor="name">Display name</label>
-              <input id="name" name="name" defaultValue={profile.display_name} minLength={2} maxLength={40} required className="input" />
-              <p className="text-xs text-muted mt-1">Classmates see this name and your picture.</p></div>
-            <div><label className="label" htmlFor="goal">Daily goal</label>
-              <select id="goal" name="goal" defaultValue={profile.daily_goal_lessons} className="input">{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n} {n === 1 ? "lesson" : "lessons"} a day</option>)}</select>
-              <p className="text-xs text-muted mt-1">You have {hearts.hearts} of 5 hearts. One comes back every 20 minutes.</p></div>
-            <button className="btn btn-gold w-full">Save</button>
-          </div>
-        </section>
-      </form>
-
-      <section className="set-group" aria-labelledby="s-privacy">
-        <h2 id="s-privacy" className="set-h">Privacy</h2>
-        <div className="set-card"><PrivacyToggle initial={profile.show_on_leaderboards} /></div>
-      </section>
-
-      <section className="set-group" aria-labelledby="s-support">
-        <h2 id="s-support" className="set-h">Support</h2>
-        <div className="set-card"><TourButton /></div>
-        <div className="set-card !p-0 overflow-hidden">
-          <Row href="/offline" icon="library" title="Offline mode" hint="Blitz, flashcards and notes with data off" />
-          <Row href="/help" icon="bulb" title="Help centre" hint="Answers about lessons, XP, hearts and badges" />
-          <Row href="/privacy" icon="lock" title="Privacy policy" hint="What we store and who can see it" />
-          <Row href="/terms" icon="book" title="Terms of use" hint="Rules for using Xenia Sprint" />
-        </div>
-      </section>
+      <div className="set-card !p-0 overflow-hidden">
+        <Row href="/settings/preferences" icon="gear" title="Preferences" hint="Theme, sound and daily goal" />
+        <Row href="/settings/profile" icon="profile" title="Profile" hint="Name, username and picture" />
+        <Row href="/settings/notifications" icon="speaker" title="Notifications" hint="Study reminders" />
+        <Row href="/subjects" icon="book" title="Courses" hint="Add or change what you study" />
+        <Row href="/settings/privacy" icon="lock" title="Privacy" hint="Who can find you and see your progress" />
+        <Row href="/help" icon="bulb" title="Help Center" hint="Answers about lessons, XP, hearts and achievements" />
+        <Row href="/settings/feedback" icon="flag" title="Feedback" hint="Tell us what to improve" />
+      </div>
+      <div className="set-card !p-0 overflow-hidden"><Row href="/offline" icon="library" title="Offline mode" hint="Blitz, flashcards and notes with data off" /></div>
+      <div className="set-card"><TourButton /></div>
 
       {isStaff && (
         <section className="set-group" aria-labelledby="s-admin">

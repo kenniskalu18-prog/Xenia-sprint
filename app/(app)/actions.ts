@@ -314,3 +314,13 @@ export async function saveLibraryTotalAction(code: string, total: number): Promi
   if (!uid) return;
   await sb.from("library_totals").upsert({ user_id: uid, module_code: code, total: Math.floor(total) }, { onConflict: "user_id,module_code" });
 }
+
+export async function sendFeedbackAction(_: unknown, fd: FormData): Promise<{ ok?: boolean; error?: string }> {
+  const sb = await supabaseServer();
+  const { data: { user } } = await sb.auth.getUser();
+  if (!user) return { error: "Sign in first." };
+  const message = String(fd.get("message") ?? "").trim();
+  if (message.length < 3) return { error: "Write a few words first." };
+  const { error } = await sb.from("app_feedback").insert({ message: message.slice(0, 2000) });
+  return error ? { error: "Could not send. Try again." } : { ok: true };
+}

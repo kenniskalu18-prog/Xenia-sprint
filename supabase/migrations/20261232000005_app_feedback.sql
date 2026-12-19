@@ -1,0 +1,1 @@
+-- Applied through the database connector: app_feedback table (insert own, staff read).
