@@ -7,7 +7,7 @@ import { Avatar } from "@/components/Avatar";
 import { Wordmark } from "@/components/Brand";
 
 /** QR code of your follow link, with copy and share. Icon buttons. */
-export function QrCard({ username, name, avatar, trigger = "qr" }: { username: string; name: string; avatar?: string | null; trigger?: "qr" | "share" }) {
+export function QrCard({ username, name, avatar, trigger = "qr" }: { username: string; name: string; avatar?: string | null; trigger?: "qr" | "share" | "row" }) {
   const [open, setOpen] = useState(false);
   const [svg, setSvg] = useState("");
   const [copied, setCopied] = useState(false);
@@ -18,8 +18,8 @@ export function QrCard({ username, name, avatar, trigger = "qr" }: { username: s
     try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch {}
   };
   return (<>
-    <button type="button" aria-label={trigger === "qr" ? "Your QR code" : "Share your follow link"} onClick={() => setOpen(true)} className={trigger === "qr" ? "grid place-items-center size-12 rounded-2xl border-2 border-line text-info" : "btn w-full"}>
-      <Icon name={trigger === "qr" ? "qr" : "share"} size={24} />{trigger === "share" && <span className="ml-2">Share follow link</span>}
+    <button type="button" aria-label={trigger === "qr" ? "Your QR code" : "Share your follow link"} onClick={() => setOpen(true)} className={trigger === "qr" ? "grid place-items-center size-12 rounded-2xl border-2 border-line text-info" : trigger === "row" ? "w-full flex items-center gap-3 rounded-2xl border-2 border-b-4 border-line px-4 h-16 font-black text-left" : "btn w-full"}>
+      {trigger === "row" ? <><span className="relative"><Avatar avatar={avatar ?? null} name={name} size={40} /><span className="absolute -right-1 -bottom-1 grid place-items-center size-5 rounded-full bg-paper border border-line text-info"><Icon name="share" size={12} /></span></span><span>Share follow link</span></> : <><Icon name={trigger === "qr" ? "qr" : "share"} size={24} />{trigger === "share" && <span className="ml-2">Share follow link</span>}</>}
     </button>
     {open && createPortal(<div className="hearts-sheet" role="dialog" aria-modal="true" aria-label="Your QR code" onClick={() => setOpen(false)}>
       <div onClick={(e) => e.stopPropagation()} className="text-center space-y-3">
