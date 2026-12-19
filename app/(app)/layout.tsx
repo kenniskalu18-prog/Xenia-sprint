@@ -12,6 +12,7 @@ import { UsagePing } from "@/components/UsagePing";
 import { ReminderRunner } from "@/components/ReminderRunner";
 import OfflineSync from "@/components/OfflineSync";
 import { AppTour } from "@/components/AppTour";
+import { GlobalHaptics } from "@/components/GlobalHaptics";
 import { StreakCelebration } from "@/components/StreakCelebration";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -23,6 +24,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <UsagePing />
       <OfflineSync />
       <AppTour userId={profile.id} fresh={Date.now() - new Date((profile as { created_at?: string }).created_at ?? 0).getTime() < 3 * 86400000} />
+      <GlobalHaptics />
       <StreakCelebration />
       <PushPrompt userId={profile.id} />
       <ReminderRunner userId={profile.id} />

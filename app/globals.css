@@ -1190,3 +1190,6 @@ button.clin-node { background: none; border: 0; padding: 0; cursor: pointer; fon
 .lp-one-h1 { color: var(--color-ink); }
 html[data-theme="dark"] .lp-one .lp-glow, html[data-theme="black"] .lp-one .lp-glow { opacity: .35; }
 .ach-row { display: flex; gap: 14px; overflow-x: auto; padding: 8px 4px 10px; margin: 0 -4px; }
+
+/* Banner: no purple underline, snow cap sits above the top bar */
+.unit-banner { border-bottom: 0 !important; z-index: 24; }

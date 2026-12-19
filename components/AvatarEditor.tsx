@@ -15,7 +15,7 @@ async function squareJpeg(file: File, px = 256): Promise<Blob> {
   return await new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("encode"))), "image/jpeg", 0.85));
 }
 
-export function AvatarEditor({ uid, avatar, name }: { uid: string; avatar: string; name: string }) {
+export function AvatarEditor({ uid, avatar, name, picker = true }: { uid: string; avatar: string; name: string; picker?: boolean }) {
   const router = useRouter();
   const file = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -60,12 +60,12 @@ export function AvatarEditor({ uid, avatar, name }: { uid: string; avatar: strin
         <input ref={file} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" aria-label="Choose picture file" onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); e.target.value = ""; }} />
         <button type="button" className="btn !min-h-10" disabled={busy} onClick={() => file.current?.click()}>{busy ? "Saving…" : "Upload photo"}</button>
       </div>
-      <div><div className="label text-center">Or pick a Xenia Bee</div>
+      {picker && <div><div className="label text-center">Or pick a Xenia Bee</div>
         <div className="grid grid-cols-6 gap-1.5 sm:gap-2 max-w-sm mx-auto">
           {AVATAR_POSES.map((p) => (
             <button key={p} type="button" disabled={busy} onClick={() => pickBee(p)} aria-label={`Use the ${p} bee`} aria-pressed={cur === `bee-${p}`}
               className={`aspect-square w-full rounded-xl sm:rounded-2xl border-2 grid place-items-center overflow-hidden ${cur === `bee-${p}` ? "border-gold bg-gold-soft" : "border-line"}`}><Bee pose={p} size={44} label="" /></button>))}
-        </div></div>
+        </div></div>}
       {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
     </div>);
 }

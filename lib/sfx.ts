@@ -1,8 +1,9 @@
 "use client";
+import { haptic } from "@/lib/prefs";
 /** Tiny synthesised sound effects (no audio files). Honour the "Sound effects" setting. */
 let ctx: AudioContext | null = null;
 let lastBuzz = 0;
-function buzz() { const n = Date.now(); if (n - lastBuzz < 150) return; lastBuzz = n; try { if (localStorage.getItem("xs-haptic") !== "off") navigator.vibrate?.(10); } catch { /* ignore */ } }
+function buzz() { const n = Date.now(); if (n - lastBuzz < 150) return; lastBuzz = n; haptic(10); }
 export const sfxOn = () => { try { return localStorage.getItem("xs-sfx") !== "off"; } catch { return true; } };
 function ac() {
   if (typeof window === "undefined") return null;
