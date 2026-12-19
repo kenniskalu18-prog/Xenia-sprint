@@ -278,7 +278,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
       : hasQuiz ? <div className="w-full space-y-1.5">
         {rules && <QuizRules onClose={() => setRules(false)} onGo={() => { setRules(false); begin(false); }} />}
         {checksLeft > 0 && <button type="button" className="btn w-full !min-h-14 !text-base" onClick={() => document.getElementById("check-yourself")?.scrollIntoView({ behavior: "smooth", block: "start" })}>Tick “Check yourself” first · {checksLeft} left</button>}
-        {checksLeft === 0 && <button className="btn btn-theme w-full !min-h-14 !text-base relative overflow-hidden" disabled={pending} onClick={() => (answeredN > 0 ? begin(false) : setRules(true))}>
+        {checksLeft === 0 && <button className="btn btn-theme w-full !min-h-14 !text-base relative overflow-hidden" disabled={pending} onClick={() => setRules(true)}>
           {answeredN > 0 && <span className="absolute inset-y-0 left-0 bg-black/20 transition-all" style={{ width: `${pct}%` }} aria-hidden />}
           <span className="relative">{pending ? "Loading…" : answeredN > 0 ? `Continue quiz · ${pct}% complete` : alreadyDone ? "Retake quiz" : "Start quiz"}</span></button>}
         {answeredN > 0 && <button type="button" className="w-full rounded-xl border-2 border-bad/40 py-2 text-sm font-black text-bad-dark" onClick={startOver}>Restart quiz</button>}{overModal}</div>

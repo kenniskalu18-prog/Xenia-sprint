@@ -6,10 +6,12 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 export function UsagePing() {
   useEffect(() => {
     const sb = supabaseBrowser();
-    const ping = () => { if (document.visibilityState === "visible") void sb.rpc("ping_usage"); };
+    const ping = () => { if (document.visibilityState === "visible") sb.rpc("ping_usage").then(() => {}, () => {}); };
     ping();
     const t = setInterval(ping, 60_000);
-    return () => clearInterval(t);
+    const vis = () => ping();
+    document.addEventListener("visibilitychange", vis);
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", vis); };
   }, []);
   return null;
 }

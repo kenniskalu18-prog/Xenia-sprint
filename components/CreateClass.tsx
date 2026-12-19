@@ -1,17 +1,32 @@
 "use client";
-import { useActionState } from "react";
+import { useState, useTransition } from "react";
 import { createClassAction } from "@/app/(app)/actions";
 import { Notice } from "@/components/ui";
 
+const ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const makeCode = () => { const b = crypto.getRandomValues(new Uint8Array(8)); return Array.from(b, (x) => ALPHA[x % ALPHA.length]).join(""); };
+
+/** Name, code and whether you approve joiners. What you typed stays put if something goes wrong. */
 export function CreateClass({ bare = false }: { bare?: boolean }) {
-  const [s, act, pending] = useActionState(createClassAction, undefined);
+  const [name, setName] = useState(""); const [code, setCode] = useState(""); const [approval, setApproval] = useState(false);
+  const [s, setS] = useState<{ error?: string; ok?: boolean } | undefined>();
+  const [pending, start] = useTransition();
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault(); setS(undefined);
+    const fd = new FormData(); fd.set("name", name); fd.set("code", code); if (approval) fd.set("approval", "on");
+    start(async () => { const r = await createClassAction(undefined, fd); setS(r); if (r.ok) window.dispatchEvent(new Event("xs-classes")); });
+  };
   return (
-    <form action={act} className={`${bare ? "" : "card"} space-y-3`}>
+    <form onSubmit={submit} className={`${bare ? "" : "card"} space-y-3`}>
       {!bare && <h2 className="text-lg">Create your own class</h2>}
-      <p className="text-sm text-muted font-semibold">Pick a name and a code, then share the code with your classmates.</p>
-      <input name="name" className="input" placeholder="Class name" maxLength={60} required />
-      <input name="code" className="input uppercase tracking-widest" placeholder="Class code (4 to 20 letters or numbers)" maxLength={20} required autoComplete="off" />
-      <label className="flex items-start gap-3 text-sm font-bold"><input type="checkbox" name="approval" className="mt-1 h-5 w-5 accent-[#6A3DE0]" /><span>I approve every request to join<span className="block text-xs font-semibold text-muted">When ticked, people who enter your code wait until you accept them. You get a notification for each request.</span></span></label>
+      <p className="text-sm text-muted font-semibold">Pick a name and a code, then share the code with your classmates. No two classes can share a code.</p>
+      <input name="name" className="input" placeholder="Class name" maxLength={60} required value={name} onChange={(e) => setName(e.target.value)} />
+      <div className="flex gap-2">
+        <input name="code" className="input uppercase tracking-widest flex-1 min-w-0" placeholder="Class code" maxLength={20} required autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} />
+        <button type="button" className="btn shrink-0 !px-4" onClick={() => setCode(makeCode())} aria-label="Make a random code">Random</button>
+      </div>
+      <p className="-mt-1 text-xs font-semibold text-muted">4 to 20 letters, numbers or symbols such as - _ . ! @ # $ %</p>
+      <label className="flex items-start gap-3 text-sm font-bold"><input type="checkbox" name="approval" className="mt-1 h-5 w-5 accent-[#6A3DE0]" checked={approval} onChange={(e) => setApproval(e.target.checked)} /><span>I approve every request to join<span className="block text-xs font-semibold text-muted">When ticked, people who enter your code wait until you accept them. You get a notification for each request.</span></span></label>
       <button className="btn btn-gold w-full" disabled={pending}>{pending ? "Creating…" : "Create class"}</button>
       {s?.error && <Notice kind="bad">{s.error}</Notice>}
       {s?.ok && <Notice kind="ok">Class created and you are in it. Share your code.</Notice>}

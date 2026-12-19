@@ -19,7 +19,7 @@ export function BonusChar({ id, lessonId, char, side }: { id: string; lessonId: 
   return (<>
     <button type="button" onClick={() => setOpen(true)} aria-label="Bonus round. Pay 15 coins to earn up to 10 XP" className="grid justify-items-center active:scale-95 transition-transform" style={{ filter: "drop-shadow(0 6px 6px rgba(0,0,0,.18))" }}>
       <span className="bonus-glow"><Mascot name={char} size={74} motion={side === "l" ? "sway" : "hop"} /></span>
-      <span className="-mt-1 flex gap-0.5">{[1, 2, 3].map((n) => <Star key={n} on={n <= stars} />)}</span>
+      <span className="-mt-1 flex gap-0.5">{[1, 2, 3].map((n) => <span key={n} className="bstar"><Star on={n <= stars} /></span>)}</span>
     </button>
     {open && <Round lessonId={lessonId} char={char} onClose={() => setOpen(false)} onStars={saved} />}
   </>);
@@ -61,9 +61,12 @@ function Round({ lessonId, char, onClose, onStars }: { lessonId: string; char: C
     <div className="mx-auto w-full max-w-md flex-1 flex flex-col px-5 pt-3 overflow-y-auto" style={{ paddingBottom: "max(1.25rem, env(safe-area-inset-bottom))" }}>
       <button type="button" aria-label="Close" onClick={onClose} className="self-start grid size-10 place-items-center text-muted"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg></button>
       {phase === "intro" && <div className="flex-1 flex flex-col items-center text-center">
-        <div className="flex items-end gap-3 mt-2" aria-hidden><span style={{ transform: "translateY(10px) rotate(-8deg)" }}><Star on={false} size={54} /></span><span><Star on={false} size={64} /></span><span style={{ transform: "translateY(10px) rotate(8deg)" }}><Star on={false} size={54} /></span></div>
-        <div className="bonus-glow mt-6"><Mascot name={char} size={190} motion="bob" /></div>
-        <h2 className="mt-6 text-2xl max-w-xs">Match all the pairs to collect stars!</h2>
+        <div className="bonus-stage mt-2">
+          <div className="flex items-end gap-4 relative z-10" aria-hidden>{[0, 1, 2].map((n) => <span key={n} className="bstar big" style={{ marginBottom: n === 1 ? 14 : 0 }}><Star on={false} size={n === 1 ? 70 : 58} /></span>)}</div>
+          <div className="bonus-glow relative z-10 mt-4"><Mascot name={char} size={200} motion="bob" /></div>
+          <span className="bonus-ground" aria-hidden />
+        </div>
+        <h2 className="mt-5 text-2xl max-w-xs">Match all the pairs to collect stars!</h2>
         <div className="mt-5 grid grid-cols-2 rounded-2xl border-2 border-line overflow-hidden w-full max-w-sm">
           <div className="py-3 border-r-2 border-line"><div className="text-xs font-black uppercase text-muted">Pairs</div><div className="text-xl font-black text-info">5</div></div>
           <div className="py-3"><div className="text-xs font-black uppercase text-muted">Earn up to</div><div className="text-xl font-black text-gold-deep">10 XP</div></div></div>

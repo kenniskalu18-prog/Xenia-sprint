@@ -2,7 +2,8 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { Avatar } from "@/components/Avatar";
-import { setRole, setUserStatus, removeFromClass, resetUser } from "@/app/admin/actions";
+import Link from "next/link";
+import { setRole, setUserStatus, removeFromClass, resetUserSafe } from "@/app/admin/actions";
 
 export type Person = { id: string; name: string; avatar: string | null; status: string; cohort: string | null; roles: string[]; me: boolean };
 const ROLE_INFO: Record<string, string> = {
@@ -38,13 +39,25 @@ export function PeopleManager({ people, isSuper }: { people: Person[]; isSuper: 
             {roles.map((r) => { const has = open.roles.includes(r); return (<form key={r} action={setRole} onSubmit={() => setOpen(null)}><input type="hidden" name="user" value={open.id} /><input type="hidden" name="role" value={r} /><input type="hidden" name="op" value={has ? "revoke" : "grant"} />
               <button className={act}><span className="min-w-0"><span className="block font-black">{has ? "Remove" : "Make"} {label(r)}</span><span className="block text-xs font-semibold text-muted normal-case tracking-normal whitespace-normal">{ROLE_INFO[r]}</span></span></button></form>); })}</div>
           <div className="space-y-2"><h3 className="text-xs font-black uppercase tracking-widest text-muted">Account</h3>
+            <Link href={`/admin/activity/${open.id}`} className={act}>See full progress and activity</Link>
             {open.cohort && <form action={removeFromClass} onSubmit={() => setOpen(null)}><input type="hidden" name="user" value={open.id} /><button className={act}>Remove from {open.cohort}</button></form>}
             <form action={setUserStatus} onSubmit={() => setOpen(null)}><input type="hidden" name="user" value={open.id} /><input type="hidden" name="status" value={open.status === "active" ? "suspended" : "active"} /><button className={act}>{open.status === "active" ? "Suspend this person" : "Reactivate this person"}</button></form>
-            <details className="rounded-2xl border-2 border-line"><summary className="px-4 py-3 font-black cursor-pointer list-none">Reset progress</summary>
-              <div className="px-3 pb-3 space-y-2"><p className="text-xs font-semibold text-muted">Clears this person&apos;s data. It cannot be undone.</p>
-                <form action={resetUser} onSubmit={() => setOpen(null)}><input type="hidden" name="user" value={open.id} /><input type="hidden" name="what" value="xp" /><button className={act}>Reset XP and streak</button></form>
-                <form action={resetUser} onSubmit={() => setOpen(null)}><input type="hidden" name="user" value={open.id} /><input type="hidden" name="what" value="all" /><button className={`${act} !text-bad`}>Reset everything</button></form></div></details></div></>}
+            <ResetBox key={open.id} id={open.id} name={open.name} onDone={() => setOpen(null)} />
+          </div></>}
         <button type="button" className="w-full py-3 font-black text-muted" onClick={() => setOpen(null)}>Close</button>
       </div></div>, document.body)}
   </>);
+}
+
+function ResetBox({ id, name, onDone }: { id: string; name: string; onDone: () => void }) {
+  const [what, setWhat] = useState<"xp" | "all">("xp"); const [nm, setNm] = useState(""); const [pw, setPw] = useState(""); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
+  return (<details className="rounded-2xl border-2 border-line"><summary className="px-4 py-3 font-black cursor-pointer list-none">Reset progress</summary>
+    <div className="px-3 pb-3 space-y-2">
+      <p className="text-xs font-semibold text-muted">This cannot be undone. They get a notification. Type their name and your admin password to confirm.</p>
+      <div className="flex gap-2"><button type="button" onClick={() => setWhat("xp")} className={`flex-1 rounded-xl border-2 py-2 text-sm font-black ${what === "xp" ? "border-info" : "border-line"}`}>XP and streak</button><button type="button" onClick={() => setWhat("all")} className={`flex-1 rounded-xl border-2 py-2 text-sm font-black ${what === "all" ? "border-bad text-bad" : "border-line"}`}>Everything</button></div>
+      <input className="input w-full" placeholder={`Type: ${name}`} value={nm} onChange={(e) => setNm(e.target.value)} autoComplete="off" />
+      <input className="input w-full" type="password" placeholder="Your admin password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="current-password" />
+      {err && <p className="text-sm font-bold text-bad" role="alert">{err}</p>}
+      <button type="button" disabled={busy || !nm || !pw} className="btn w-full !text-bad" onClick={async () => { setBusy(true); setErr(""); const r = await resetUserSafe(id, what, nm, pw); setBusy(false); if (r.ok) onDone(); else setErr(r.error ?? "Could not reset."); }}>{busy ? "Checking…" : what === "all" ? "Reset everything" : "Reset XP and streak"}</button>
+    </div></details>);
 }

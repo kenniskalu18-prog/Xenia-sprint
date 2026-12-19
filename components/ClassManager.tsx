@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, useTransition } from "react";
+import { createPortal } from "react-dom";
+import { Mascot, CHAR_NAMES, type CharName } from "@/components/Mascot";
 import { useRouter } from "next/navigation";
 import { Avatar } from "@/components/Avatar";
 import { classUpdateAction, classSetCodeAction, classRemoveMemberAction, answerRequestAction, classFindUsersAction, classAddMemberAction, classSetAdminAction, classDeleteAction, classSetAvatarAction, leaveClassAction } from "@/app/(app)/actions";
@@ -15,6 +17,15 @@ async function squareDataUrl(file: File, px = 192): Promise<string> {
   const c = document.createElement("canvas"); c.width = c.height = px;
   c.getContext("2d")!.drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, px, px);
   return c.toDataURL("image/jpeg", 0.8);
+}
+/** A mascot drawn onto a white square, saved the same way as an uploaded photo. */
+async function charDataUrl(name: CharName, px = 192): Promise<string> {
+  const img = new Image(); img.src = `/mascot/chars/${name}.webp`; await img.decode();
+  const c = document.createElement("canvas"); c.width = c.height = px; const g = c.getContext("2d")!;
+  g.fillStyle = "#ffffff"; g.fillRect(0, 0, px, px);
+  const k = Math.min((px * 0.86) / img.width, (px * 0.86) / img.height); const w = img.width * k, h = img.height * k;
+  g.drawImage(img, (px - w) / 2, (px - h) / 2 + px * 0.02, w, h);
+  return c.toDataURL("image/jpeg", 0.85);
 }
 export function ClassLogo({ avatar, name, size }: { avatar: string | null; name: string; size: number }) {
   // eslint-disable-next-line @next/next/no-img-element
@@ -37,6 +48,7 @@ export function ClassManager({ d }: { d: Detail }) {
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
   const [confirm, setConfirm] = useState<"leave" | "delete" | null>(null);
   const logoIn = useRef<HTMLInputElement>(null);
+  const [logoMenu, setLogoMenu] = useState<null | "menu" | "chars">(null);
   const [pw, setPw] = useState("");
   const [pending, start] = useTransition();
   const run = (f: () => Promise<{ ok?: boolean; error?: string }>, ok: string, after?: () => void) => start(async () => { const r = await f(); setMsg(r.ok ? { ok: true, t: ok } : { ok: false, t: r.error ?? "Something went wrong." }); if (r.ok) { after?.(); router.refresh(); } });
@@ -48,9 +60,22 @@ export function ClassManager({ d }: { d: Detail }) {
     <div className="text-center space-y-1">
       <div className="relative mx-auto h-24 w-24">
         <ClassLogo avatar={d.avatar} name={d.name} size={96} />
-        {d.is_admin && <><button type="button" aria-label="Change class logo" onClick={() => logoIn.current?.click()} className="absolute -bottom-1 -right-1 grid place-items-center size-9 rounded-full bg-gold text-ink border-4 border-white"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z" /></svg></button>
-          <input ref={logoIn} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" aria-label="Choose class logo" onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; try { const url = await squareDataUrl(f); run(() => classSetAvatarAction(d.id, url), "Class logo updated."); } catch { setMsg({ ok: false, t: "Could not use that picture." }); } }} /></>}
+        {d.is_admin && <><button type="button" aria-label="Change class picture" onClick={() => setLogoMenu("menu")} className="absolute -bottom-1 -right-1 grid place-items-center size-9 rounded-full bg-gold text-ink border-4 border-white"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z" /></svg></button>
+          <input ref={logoIn} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" aria-label="Choose class picture" onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (!f) return; try { const url = await squareDataUrl(f); run(() => classSetAvatarAction(d.id, url), "Class picture updated."); } catch { setMsg({ ok: false, t: "Could not use that picture." }); } }} /></>}
       </div>
+      {logoMenu && createPortal(<div className="fixed inset-0 z-[90] flex flex-col justify-end" role="dialog" aria-modal="true" aria-label="Class picture" style={{ background: "rgba(0,0,0,.55)" }} onClick={() => setLogoMenu(null)}>
+        <div className="mx-auto w-full max-w-md rounded-t-3xl bg-paper px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-2 max-h-[85vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+          {logoMenu === "menu" ? (<>
+            <button type="button" className="btn w-full !min-h-14" onClick={() => { setLogoMenu(null); logoIn.current?.click(); }}>Upload photo</button>
+            <button type="button" className="btn w-full !min-h-14" onClick={() => setLogoMenu("chars")}>Choose a character</button>
+            {d.avatar && <button type="button" className="btn w-full !min-h-14 !text-bad" onClick={() => { setLogoMenu(null); run(() => classSetAvatarAction(d.id, null), "Class picture removed."); }}>Remove photo</button>}
+            <button type="button" className="w-full py-3 font-black text-muted" onClick={() => setLogoMenu(null)}>Close</button>
+          </>) : (<>
+            <h2 className="text-xl font-black">Choose a character</h2>
+            <div className="grid grid-cols-4 gap-3 py-2">{CHAR_NAMES.map((c) => <button key={c} type="button" aria-label={c} className="rounded-2xl border-2 border-line p-1.5 active:scale-95" style={{ background: "#ffffff" }} onClick={async () => { setLogoMenu(null); try { const url = await charDataUrl(c); run(() => classSetAvatarAction(d.id, url), "Class picture updated."); } catch { setMsg({ ok: false, t: "Could not use that character." }); } }}><Mascot name={c} size={64} /></button>)}</div>
+            <button type="button" className="w-full py-3 font-black text-muted" onClick={() => setLogoMenu("menu")}>Back</button>
+          </>)}
+        </div></div>, document.body)}
       <h1 className="text-2xl font-black">{d.name}</h1>
       <p className="text-sm font-semibold text-muted">Class · {d.members.length} member{d.members.length === 1 ? "" : "s"}</p>
     </div>

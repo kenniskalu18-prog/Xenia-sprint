@@ -16,7 +16,7 @@ export async function GET(req: Request) {
     if (r.today >= r.goal) continue; // already did today's goal
     const first = r.name.split(" ")[0];
     const body = r.streak > 0 ? `${first ? first + ", y" : "Y"}our ${r.streak}-day streak is waiting. Finish a lesson today to keep it.` : `${first ? first + ", t" : "T"}oday's lesson is ready. A few minutes is all it takes.`;
-    try { await webpush.sendNotification({ endpoint: r.endpoint, keys: { p256dh: r.p256dh, auth: r.auth } }, JSON.stringify({ title: "Xenia Sprint", body, url: "/learn" })); sent++; }
+    try { await webpush.sendNotification({ endpoint: r.endpoint, keys: { p256dh: r.p256dh, auth: r.auth } }, JSON.stringify({ title: "Xenia Sprint", body, url: "/learn", tag: "daily" })); sent++; }
     catch (e) { const code = (e as { statusCode?: number }).statusCode; if (code === 404 || code === 410) { await sb.rpc("push_drop", { p_secret: secret, p_endpoint: r.endpoint }); dropped++; } }
   }
   return Response.json({ sent, dropped });

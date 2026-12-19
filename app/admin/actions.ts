@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@/lib/supabase/server";
 import { clampPrize } from "@/lib/logic";
+import { createClient } from "@supabase/supabase-js";
 
 const TABLES = ["courses", "modules", "lessons", "questions"] as const;
 const STATUSES = ["draft", "in_review", "approved", "published", "archived"];
@@ -72,8 +73,20 @@ export async function setRole(fd: FormData) {
 export async function setUserStatus(fd: FormData) {
   const { sb } = await ctx(); await sb.from("profiles").update({ status: s(fd, "status") }).eq("id", s(fd, "user")); done();
 }
-export async function resetUser(fd: FormData) {
-  const { sb } = await ctx(); await sb.rpc("admin_reset_user", { p_user: s(fd, "user"), p_what: s(fd, "what") === "xp" ? "xp" : "all" }); done();
+/** Resetting someone is checked twice: type their name exactly as listed, and your own admin password. */
+export async function resetUserSafe(user: string, what: "xp" | "all", typedName: string, password: string): Promise<{ ok?: boolean; error?: string }> {
+  const { sb, user: me } = await ctx();
+  if (!me.email || !password) return { error: "Enter your admin password." };
+  const { data: target } = await sb.from("profiles").select("display_name").eq("id", user).maybeSingle();
+  if (!target) return { error: "That person was not found." };
+  if (typedName.trim().toLowerCase() !== String(target.display_name ?? "").trim().toLowerCase()) return { error: "The name does not match. Type it exactly as it is in the list." };
+  // Check the password on a separate, throwaway client so the admin's own session is untouched.
+  const chk = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { error: pe } = await chk.auth.signInWithPassword({ email: me.email, password });
+  if (pe) return { error: "That password is not right." };
+  const { error } = await sb.rpc("admin_reset_user", { p_user: user, p_what: what });
+  if (error) return { error: "Could not reset. " + error.message };
+  done(); return { ok: true };
 }
 export async function removeFromClass(fd: FormData) {
   const { sb } = await ctx(); await sb.rpc("remove_from_class", { p_user: s(fd, "user") }); done();

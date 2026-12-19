@@ -307,7 +307,7 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
   // Full screen: trust the real window size, so a turn to landscape never leaves a half-width page.
   const bw = full && typeof window !== "undefined" ? (rot ? window.innerHeight : window.innerWidth) : box.w, bh = full && typeof window !== "undefined" ? (rot ? window.innerWidth : window.innerHeight) : box.h;
   const aw = Math.max(200, bw - pad), ah = Math.max(200, bh - pad);
-  const landscape = aw > ah * 1.15 && asp < 1.2;   // a wide screen: fill its width and scroll down, rather than shrinking a tall page into a strip
+  const landscape = aw > ah * 1.15 && asp < 0.85;   // a wide screen: fill its width and scroll down, rather than shrinking a tall page into a strip
   const width = Math.round((mode === "page" && !landscape ? Math.min(aw, ah * asp) : aw) * zoom);
   const n = vis[cur];
   const peek = () => { setShow(true); clearTimeout(hideT.current); hideT.current = setTimeout(() => setShow(false), 3000); };

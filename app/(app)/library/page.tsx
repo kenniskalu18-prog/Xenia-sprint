@@ -1,3 +1,4 @@
+import { PracticeButton } from "@/components/PracticeButton";
 import Link from "next/link";
 import { requireUser } from "@/lib/session";
 import { LibrarySearch, type SItem } from "@/components/LibrarySearch";
@@ -34,7 +35,7 @@ export default async function LibraryHome() {
     <div className="space-y-3"><header className="lib-top">
       <h1 className="text-2xl font-black flex-1 min-w-0">Library</h1>
       {list.length > 0 && <ProgressRing pct={overall} done={allD} total={allT} />}
-      {list.length > 0 && <Link href="/blitz" className="lib-blitz" aria-label="Blitz: mix topics from any modules"><Icon name="bolt" size={22} /></Link>}
+      {list.length > 0 && <PracticeButton label="all modules" blitzHref="/blitz" flashHref="/flashcards" />}
     </header>
     {list.length > 0 && <LibrarySearch items={items} />}</div>
     {list.length === 0 && <p className="card text-center font-bold text-muted">Enrol in a course to see its library.</p>}

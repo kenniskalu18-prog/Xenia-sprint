@@ -1295,10 +1295,10 @@ html[data-theme="black"] .atlas-box { background: linear-gradient(160deg, #0F122
 .atlas-ghost { color: var(--color-ink); background: var(--color-snow); }
 
 /* module backdrops: faint repeating watermark */
-:has(> img[src$="/media/mod-ana201a"]):not(.cb-tile):not(.lib-cont-item) { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cg fill='white' fill-opacity='.2' font-family='Arial Black,Arial,sans-serif' font-weight='900' font-size='38' transform='rotate(-24 150 150)'%3E%3Ctext x='-20' y='90'%3EUPPER LIMB%3C/text%3E%3Ctext x='-90' y='170'%3EUPPER LIMB%3C/text%3E%3Ctext x='-20' y='250'%3EUPPER LIMB%3C/text%3E%3Ctext x='-90' y='330'%3EUPPER LIMB%3C/text%3E%3C/g%3E%3C/svg%3E") center/auto 100%, var(--hero-bg) !important; }
-:has(> img[src$="/media/mod-ana201b"]):not(.cb-tile):not(.lib-cont-item) { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cg fill='white' fill-opacity='.2' font-family='Arial Black,Arial,sans-serif' font-weight='900' font-size='38' transform='rotate(-24 150 150)'%3E%3Ctext x='-20' y='90'%3ELOWER LIMB%3C/text%3E%3Ctext x='-90' y='170'%3ELOWER LIMB%3C/text%3E%3Ctext x='-20' y='250'%3ELOWER LIMB%3C/text%3E%3Ctext x='-90' y='330'%3ELOWER LIMB%3C/text%3E%3C/g%3E%3C/svg%3E") center/auto 100%, var(--hero-bg) !important; }
-:has(> img[src$="/media/mod-ana203"]):not(.cb-tile):not(.lib-cont-item) { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cg fill='white' fill-opacity='.2' font-family='Arial Black,Arial,sans-serif' font-weight='900' font-size='38' transform='rotate(-24 150 150)'%3E%3Ctext x='-20' y='90'%3EHISTOLOGY%3C/text%3E%3Ctext x='-90' y='170'%3EHISTOLOGY%3C/text%3E%3Ctext x='-20' y='250'%3EHISTOLOGY%3C/text%3E%3Ctext x='-90' y='330'%3EHISTOLOGY%3C/text%3E%3C/g%3E%3C/svg%3E") center/auto 100%, var(--hero-bg) !important; }
-:has(> img[src$="/media/mod-ana205"]):not(.cb-tile):not(.lib-cont-item) { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cg fill='white' fill-opacity='.2' font-family='Arial Black,Arial,sans-serif' font-weight='900' font-size='38' transform='rotate(-24 150 150)'%3E%3Ctext x='-20' y='90'%3EEMBRYOLOGY%3C/text%3E%3Ctext x='-90' y='170'%3EEMBRYOLOGY%3C/text%3E%3Ctext x='-20' y='250'%3EEMBRYOLOGY%3C/text%3E%3Ctext x='-90' y='330'%3EEMBRYOLOGY%3C/text%3E%3C/g%3E%3C/svg%3E") center/auto 100%, var(--hero-bg) !important; }
+:has(> img[src$="/media/mod-ana201a"]):not(.cb-tile):not(.lib-cont-item) { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='130' viewBox='0 0 200 130'%3E%3Cg fill='white' fill-opacity='.24' font-family='Arial Black%2CImpact%2CArial%2Csans-serif' font-weight='900' text-anchor='middle' letter-spacing='-2'%3E%3Ctext x='100' y='62' font-size='64' textLength='186' lengthAdjust='spacingAndGlyphs'%3EUPPER%3C/text%3E%3Ctext x='100' y='122' font-size='64' textLength='186' lengthAdjust='spacingAndGlyphs'%3ELIMB%3C/text%3E%3C/g%3E%3C/svg%3E") center/100% 100% no-repeat, var(--hero-bg) !important; }
+:has(> img[src$="/media/mod-ana201b"]):not(.cb-tile):not(.lib-cont-item) { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='130' viewBox='0 0 200 130'%3E%3Cg fill='white' fill-opacity='.24' font-family='Arial Black%2CImpact%2CArial%2Csans-serif' font-weight='900' text-anchor='middle' letter-spacing='-2'%3E%3Ctext x='100' y='62' font-size='64' textLength='186' lengthAdjust='spacingAndGlyphs'%3ELOWER%3C/text%3E%3Ctext x='100' y='122' font-size='64' textLength='186' lengthAdjust='spacingAndGlyphs'%3ELIMB%3C/text%3E%3C/g%3E%3C/svg%3E") center/100% 100% no-repeat, var(--hero-bg) !important; }
+:has(> img[src$="/media/mod-ana203"]):not(.cb-tile):not(.lib-cont-item) { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='130' viewBox='0 0 200 130'%3E%3Cg fill='white' fill-opacity='.24' font-family='Arial Black%2CImpact%2CArial%2Csans-serif' font-weight='900' text-anchor='middle' letter-spacing='-2'%3E%3Ctext x='100' y='62' font-size='64' textLength='186' lengthAdjust='spacingAndGlyphs'%3EHISTO%3C/text%3E%3Ctext x='100' y='122' font-size='64' textLength='186' lengthAdjust='spacingAndGlyphs'%3ELOGY%3C/text%3E%3C/g%3E%3C/svg%3E") center/100% 100% no-repeat, var(--hero-bg) !important; }
+:has(> img[src$="/media/mod-ana205"]):not(.cb-tile):not(.lib-cont-item) { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='130' viewBox='0 0 200 130'%3E%3Cg fill='white' fill-opacity='.24' font-family='Arial Black%2CImpact%2CArial%2Csans-serif' font-weight='900' text-anchor='middle' letter-spacing='-2'%3E%3Ctext x='100' y='62' font-size='64' textLength='186' lengthAdjust='spacingAndGlyphs'%3EEMBRYO%3C/text%3E%3Ctext x='100' y='122' font-size='64' textLength='186' lengthAdjust='spacingAndGlyphs'%3ELOGY%3C/text%3E%3C/g%3E%3C/svg%3E") center/100% 100% no-repeat, var(--hero-bg) !important; }
 
 .promo-fade { animation: promofade .45s ease both; }
 @keyframes promofade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
@@ -1332,3 +1332,23 @@ html[data-theme="black"] .atlas-box iframe { background: #0A0A0A; }
 @keyframes snowspin { to { rotate: 360deg; } }
 .lib-practice { background: linear-gradient(135deg, #F8D748 0%, #FF9A3C 100%) !important; color: #4A2A00 !important; box-shadow: 0 3px 0 #C77418 !important; border: 0; }
 .lib-practice:active { box-shadow: 0 1px 0 #C77418 !important; }
+
+/* Lesson card opens above the map characters */
+.track-row:has(.node-pop) > div.relative { z-index: 6; }
+.track-row:has(.node-pop) .decor { z-index: 1; }
+/* Bonus stars hop in turn: 1, 2, 3, up */
+@keyframes bstar { 0%, 55%, 100% { transform: translateY(0) scale(1); } 22% { transform: translateY(-6px) scale(1.15); } }
+.bstar { display: inline-block; animation: bstar 1.6s ease-in-out infinite; }
+.bstar:nth-child(2) { animation-delay: .18s; } .bstar:nth-child(3) { animation-delay: .36s; }
+
+.bonus-stage { position: relative; display: grid; justify-items: center; padding: 6px 28px 0; }
+.bonus-stage::before { content: ""; position: absolute; inset: -10px -30px 14px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--color-gold) 26%, transparent), transparent 72%); animation: bpulse 3.2s ease-in-out infinite; }
+.bonus-ground { width: 150px; height: 16px; margin-top: -8px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.28), transparent); }
+@keyframes bpulse { 0%, 100% { opacity: .75; transform: scale(1); } 50% { opacity: 1; transform: scale(1.07); } }
+.bstar.big { animation-duration: 1.5s; }
+
+/* If the 3D viewer will not take a dark background, key the white stage out so the themed box shows through. */
+html[data-theme="dark"] .atlas-box iframe.sk-knock, html[data-theme="black"] .atlas-box iframe.sk-knock { filter: url(#sk-knock); }
+
+@keyframes toastin { from { opacity: 0; transform: translate(-50%, -16px); } to { opacity: 1; transform: translate(-50%, 0); } }
+.notif-toast { animation: toastin .28s ease-out both; }

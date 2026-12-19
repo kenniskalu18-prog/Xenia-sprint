@@ -71,7 +71,10 @@ self.addEventListener("fetch", (e) => {
 self.addEventListener("push", (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch {}
-  e.waitUntil(self.registration.showNotification(d.title || "Xenia Sprint", { body: d.body || "", icon: "/icons/icon-192.png", badge: "/icons/favicon-64.png", data: { url: d.url || "/learn" }, tag: "daily" }));
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((cs) => {
+    if (d.tag !== "daily" && cs.some((c) => c.visibilityState === "visible")) return;   // the app is open: it shows its own banner
+    return self.registration.showNotification(d.title || "Xenia Sprint", { body: d.body || "", icon: "/icons/icon-192.png", badge: "/icons/favicon-64.png", data: { url: d.url || "/learn" }, tag: d.tag || ("n-" + Date.now()) });
+  }));
 });
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();

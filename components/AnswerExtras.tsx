@@ -108,9 +108,10 @@ export function QuizRules({ onGo, onClose }: { onGo: () => void; onClose: () => 
     <div onClick={(e) => e.stopPropagation()} className="mx-auto w-full max-w-md rounded-t-3xl bg-paper px-5 pt-5 space-y-3" style={{ paddingBottom: "max(1.25rem, env(safe-area-inset-bottom))" }}>
       <div className="flex items-center gap-3"><Mascot name={ch} size={88} motion="bob" /><h2 className="text-xl font-black">Before you start</h2></div>
       <ul className="space-y-2 text-[15px] font-bold">
-        <li className="flex gap-2"><span aria-hidden>1.</span>Try not to make too many mistakes. If your hearts run out, you are sent back 10 questions.</li>
-        <li className="flex gap-2"><span aria-hidden>2.</span>If you leave the quiz or close the page, you are sent back 10 questions.</li>
-        <li className="flex gap-2"><span aria-hidden>3.</span>The better you do, the harder the next questions get.</li>
+        <li className="flex gap-2"><span aria-hidden>1.</span>If your hearts run out, you are sent back 10 questions.</li>
+        <li className="flex gap-2"><span aria-hidden>2.</span>If you switch to another tab or app, you are sent back 10 questions.</li>
+        <li className="flex gap-2"><span aria-hidden>3.</span>If you press the X or leave the quiz for any reason, you are sent back 10 questions.</li>
+        <li className="flex gap-2"><span aria-hidden>4.</span>The better you do, the harder the next questions get.</li>
       </ul>
       <button type="button" className="btn btn-theme w-full !min-h-14 !text-base" onClick={onGo}>I am ready</button>
       <button type="button" className="w-full py-2 font-black text-muted" onClick={onClose}>Not yet</button>

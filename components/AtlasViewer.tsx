@@ -52,6 +52,12 @@ export function AtlasViewer({ parts }: { parts: PartInfo[] }) {
           api.current = a; a.start();
           a.addEventListener("viewerready", () => {
             if (dead) return; setState("ready");
+            // Match the app theme: a dark stage in dark and black, the usual light stage otherwise.
+            const th = document.documentElement.getAttribute("data-theme");
+            if (th === "dark" || th === "black") {
+              const col = th === "black" ? [0.03, 0.03, 0.04, 1] : [0.1, 0.12, 0.24, 1];
+              try { a.setBackground({ color: col }, (e: unknown) => { if (e) frame.current?.classList.add("sk-knock"); }); } catch { frame.current?.classList.add("sk-knock"); }
+            }
             a.getNodeMap((err: unknown, map: Record<string, any>) => {
               if (err || !map) return; nodes.current = map;
               const seen = new Set<string>(); const out: { id: number; name: string; key: string }[] = [];
@@ -98,6 +104,7 @@ export function AtlasViewer({ parts }: { parts: PartInfo[] }) {
   const pretty = (n: string) => n.replace(/\.(l|r)$/i, (x) => (x.toLowerCase() === ".l" ? " (left)" : " (right)"));
 
   return (<div className="space-y-4">
+    <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden><filter id="sk-knock" colorInterpolationFilters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  -40 -40 -40 0 115" /></filter></svg>
     <div className="atlas-tabs" role="tablist" aria-label="Body systems">
       {LAYERS.map((l) => <button key={l.key} role="tab" aria-selected={layer === l.key} title={l.hint} className={`atlas-tab ${layer === l.key ? "on" : ""}`} onClick={() => setLayer(l.key)}>{l.label}</button>)}
     </div>

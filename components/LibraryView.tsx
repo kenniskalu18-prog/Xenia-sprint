@@ -1,4 +1,5 @@
 "use client";
+import { PracticeButton } from "@/components/PracticeButton";
 import Link from "next/link";
 import { Icon } from "@/components/Icons";
 import { ProgressRing } from "@/components/ProgressRing";
@@ -123,7 +124,6 @@ export function LibraryView({ items: all, code, title = "", diagrams = [], done:
   const pctOf = (list: LibItem[]) => list.length ? Math.round((list.reduce((a, i) => a + share(i), 0) / list.length) * 100) : 0;
   const [q, setQ] = useState("");
   const [hide, setHide] = useState(false);
-  const [practice, setPractice] = useState(false);
   const last = useRef(0); const acc = useRef(0); const focused = useRef(false); const inputRef = useRef<HTMLInputElement>(null);
   // The tabs and search bar slide away when you read down and come back as soon as you pull up. Small moves are summed so a slow drag still counts.
   useEffect(() => {
@@ -196,14 +196,7 @@ export function LibraryView({ items: all, code, title = "", diagrams = [], done:
     <header className="lib-top">
       <div className="min-w-0 flex-1"><Link href="/library" className="text-sm font-black text-info">← Libraries</Link><h1 className="text-2xl font-black truncate">{code} library</h1>{title && <p className="text-sm font-semibold text-muted truncate">{title}</p>}</div>
       <ProgressRing pct={modPct} done={modDone} total={allList.length} code={code} />
-      <button type="button" className="lib-blitz lib-practice" aria-label={`Practise ${code}: Blitz or flashcards`} onClick={() => setPractice(true)}><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="3" y="7" width="13" height="13" rx="2.5" /><path d="M8 4h11a2 2 0 0 1 2 2v10" /><path d="m11 10-2 3.500h3L10 17" fill="currentColor" stroke="none" /></svg></button>
-      {practice && createPortal(<div className="fixed inset-0 z-[95] flex flex-col justify-end" role="dialog" aria-modal="true" aria-label="Practise" style={{ background: "rgba(0,0,0,.55)" }} onClick={() => setPractice(false)}>
-        <div onClick={(e) => e.stopPropagation()} className="mx-auto w-full max-w-md rounded-t-3xl bg-paper px-5 pt-5 space-y-3" style={{ paddingBottom: "max(1.25rem, env(safe-area-inset-bottom))" }}>
-          <h2 className="text-xl font-black">Practise {code}</h2>
-          <Link href={`/blitz/${encodeURIComponent(code)}`} className="flex items-center gap-4 rounded-2xl border-2 border-b-4 border-line px-4 py-3 active:translate-y-0.5"><span className="grid size-12 place-items-center rounded-full" style={{ background: "#FFF3C4", color: "#8A6100" }}><Icon name="bolt" size={26} /></span><span><span className="block font-black text-lg">Blitz</span><span className="block text-sm font-semibold text-muted">Mixed questions from {code}</span></span></Link>
-          <Link href={`/flashcards?m=${encodeURIComponent(code)}`} className="flex items-center gap-4 rounded-2xl border-2 border-b-4 border-line px-4 py-3 active:translate-y-0.5"><span className="grid size-12 place-items-center rounded-full" style={{ background: "#FFE6C7", color: "#B35A00" }}><Icon name="cards" size={26} /></span><span><span className="block font-black text-lg">Flashcards</span><span className="block text-sm font-semibold text-muted">Flip through every card in {code}</span></span></Link>
-          <button type="button" className="w-full py-2 font-black text-muted" onClick={() => setPractice(false)}>Close</button>
-        </div></div>, document.body)}
+      <PracticeButton label={code} blitzHref={`/blitz/${encodeURIComponent(code)}`} flashHref={`/flashcards?m=${encodeURIComponent(code)}`} />
     </header>
     <div className={`lib-sticky ${hide ? "away" : ""}`}>
       <div className="lib-tabs" role="tablist">{TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}<span>{counts[k]}</span></button>)}</div>

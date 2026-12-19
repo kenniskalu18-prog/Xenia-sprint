@@ -184,8 +184,9 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
                           const u0 = activeMod.lessons[sts[secOfAll[i]]]; const unitOpen = !u0.prerequisite_lesson_id || doneIds.has(u0.prerequisite_lesson_id);
                           if (clin || boss || !unitOpen || (loc !== 1 && loc !== 3) || i >= activeMod.lessons.length - 1) return null;
                           const ch = CHAR_NAMES.filter((n) => n !== "blitz")[(secOfAll[i] * 2 + (loc === 3 ? 1 : 0) + activeMod.code.length) % (CHAR_NAMES.length - 1)];
-                          const onLeft = (secOfAll[i] * 2 + (loc === 3 ? 1 : 0)) % 2 === 0;
-                          return <span className="decor" style={{ left: onLeft ? -62 : 122, top: loc === 1 ? 64 : 96 }}><BonusChar id={`${activeMod.id}-${i}`} lessonId={l.id} char={ch} side={onLeft ? "l" : "r"} /></span>;
+                          const onLeft = off > 0 ? true : off < 0 ? false : (secOfAll[i] * 2 + (loc === 3 ? 1 : 0)) % 2 === 0;
+                          // Sits on the side away from the path, in the gap below the lesson label, never over the text.
+                          return <span className="decor" style={{ left: 160 - off + (onLeft ? -128 : 128) - 37, top: loc === 1 ? 86 : 112 }}><BonusChar id={`${activeMod.id}-${i}`} lessonId={l.id} char={ch} side={onLeft ? "l" : "r"} /></span>;
                         })()}
                       </li>);
                   })}
