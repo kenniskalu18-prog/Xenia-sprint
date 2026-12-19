@@ -6,15 +6,17 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { Avatar } from "@/components/Avatar";
 import { gameOf } from "@/lib/lobbyGames";
 import { sfx } from "@/lib/sfx";
+import { startGameMusic, stopGameMusic } from "@/lib/ambient";
+import { prefOn, setPref } from "@/lib/prefs";
 import { Gem, Gold } from "@/components/Currency";
 import { Icon } from "@/components/Icons";
 
 type P = { id: string; name: string; avatar: string | null; score: number | null; host: boolean; answered: boolean; out: boolean; lives: number; team: string | null };
 type T = { team: string; members: number; total: number; avg: number };
-type Q = { index: number; total: number; stem: string; options: { id: string; text: string }[]; left: number; win: number; correct: string | null; mine: string | null; tf: boolean; tfTruth: boolean | null; seat: string | null; last: boolean; got: number | null; did: boolean; spot: { name: string; avatar: string | null; ms: number } | null; acc: number | null };
+type Q = { index: number; total: number; stem: string; image?: string | null; options: { id: string; text: string }[]; left: number; win: number; correct: string | null; mine: string | null; tf: boolean; tfTruth: boolean | null; seat: string | null; last: boolean; got: number | null; did: boolean; spot: { name: string; avatar: string | null; ms: number } | null; acc: number | null };
 type Aw = { id: string; name: string; avatar: string | null; score: number; team: string | null; answered: number; correct: number; avgms: number };
 type Who = { id: string; name: string; avatar: string | null; tag: string };
-type S = { ok: boolean; why?: string; code: string; status: string; phase: "lobby" | "countdown" | "q" | "reveal" | "done"; host: boolean; max: number; module: string | null; startsIn: number; players: P[]; question: Q | null; me: string; game: string; teams: T[] | null; hidden: boolean; prize: { xp: number; gold: number; gems: number; win: boolean; streak: number; rank: number; correct: number; answered: number } | null; mine: { out: boolean; lives: number; streak: number; doubled: boolean; team: string | null } };
+type S = { ok: boolean; why?: string; code: string; status: string; phase: "lobby" | "countdown" | "q" | "reveal" | "done"; host: boolean; max: number; module: string | null; startsIn: number; players: P[]; question: Q | null; me: string; game: string; teams: T[] | null; hidden: boolean; format?: string; prize: { xp: number; gold: number; gems: number; win: boolean; streak: number; rank: number; correct: number; answered: number } | null; mine: { out: boolean; lives: number; streak: number; doubled: boolean; team: string | null } };
 const WHY: Record<string, string> = { alone: "Wait for at least one more player", noq: "Not enough questions in that module yet", started: "Already started", host: "Only the host can start", teams: "Players from at least two of the picked classes (or schools) must join first" };
 
 /** One lobby: waiting room, then a shared quiz on a server clock, then the results. */
@@ -39,24 +41,44 @@ export function LobbyRoom({ code }: { code: string }) {
     else if (s.phase === "done") { if (s.prize?.win) sfx.win(); else sfx.finish(); setTimeout(() => sfx.unlock(), 900); }
   }, [s]);
   useEffect(() => { if (s?.phase === "done" && aw.length === 0) sb.rpc("lobby_awards", { p_code: code }).then(({ data }) => setAw((data as Aw[]) ?? [])); }, [s?.phase, aw.length, sb, code]);
+  const leave = async () => { await sb.rpc("lobby_leave", { p_code: code }); router.push("/lobby"); };
+  // Sound controls: music and sound effects can each be switched off, here or in settings.
+  const [mu, setMu] = useState(true); const [fx, setFx] = useState(true); const [leaving, setLeaving] = useState(false);
+  useEffect(() => { setMu(prefOn("xs-music")); setFx(prefOn("xs-sfx")); }, []);
+  const ph = s?.phase;
+  useEffect(() => {
+    const live = ph === "countdown" || ph === "q" || ph === "reveal";
+    if (live && mu) { startGameMusic(); const again = () => startGameMusic(); window.addEventListener("pointerdown", again, { once: true }); return () => { window.removeEventListener("pointerdown", again); }; }
+    stopGameMusic();
+  }, [ph, mu]);
+  useEffect(() => () => stopGameMusic(), []);
+  const flipMu = () => { const v = !mu; setPref("xs-music", v); setMu(v); if (!v) stopGameMusic(); };
+  const flipFx = () => { const v = !fx; setPref("xs-sfx", v); setFx(v); if (v) sfx.pop(); };
+  const sIcon = (d: string, off: boolean) => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} />{off && <path d="M4 4l16 16" />}</svg>;
+  const bar = s ? (<div className="flex items-center justify-between pb-1">
+    <button type="button" aria-label="Back" onClick={() => (s.phase === "done" ? router.push("/lobby") : s.phase === "lobby" ? leave() : setLeaving(true))} className="grid size-11 place-items-center rounded-full border-2 border-line bg-paper text-ink active:scale-95"><Icon name="back" size={22} /></button>
+    <div className="flex gap-2">
+      <button type="button" aria-label={mu ? "Turn music off" : "Turn music on"} aria-pressed={mu} onClick={flipMu} className="grid size-11 place-items-center rounded-full border-2 border-line bg-paper active:scale-95" style={{ color: mu ? "var(--color-info)" : "var(--color-muted)" }}>{sIcon("M9 18V6l10-2v12M9 18a3 3 0 1 1-3-3 3 3 0 0 1 3 3zM19 16a3 3 0 1 1-3-3 3 3 0 0 1 3 3z", !mu)}</button>
+      <button type="button" aria-label={fx ? "Turn sound effects off" : "Turn sound effects on"} aria-pressed={fx} onClick={flipFx} className="grid size-11 place-items-center rounded-full border-2 border-line bg-paper active:scale-95" style={{ color: fx ? "var(--color-info)" : "var(--color-muted)" }}>{sIcon("M4 9v6h4l5 4V5L8 9H4zM16.5 8.5a5 5 0 0 1 0 7", !fx)}</button></div>
+    {leaving && <div className="confirm-back" onClick={() => setLeaving(false)} role="presentation"><div className="confirm-sheet" role="dialog" aria-label="Leave this game" onClick={(e) => e.stopPropagation()}><h3 className="text-xl font-black">Leave this game?</h3><p className="font-semibold text-muted">The others carry on without you.</p><div className="grid w-full grid-cols-2 gap-3"><button type="button" className="btn" onClick={() => setLeaving(false)}>Stay</button><button type="button" className="btn btn-gold" onClick={leave}>Leave</button></div></div></div>}
+  </div>) : null;
   const link = typeof window !== "undefined" ? `${window.location.origin}/lobby/${code}` : "";
   const share = async () => { try { if (navigator.share) { await navigator.share({ title: "Join my Xenia Sprint lobby", text: `Join my lobby with code ${code}`, url: link }); return; } await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* cancelled */ } };
   const start = async () => { const { data } = await sb.rpc("lobby_start", { p_code: code }); const d = data as { ok: boolean; why?: string } | null; setMsg(d?.ok ? "" : WHY[d?.why ?? ""] ?? "Could not start"); pull(); };
   const answer = async (id: string, tf: boolean | null = null) => { sfx.pop(); if (s?.question) setS({ ...s, question: { ...s.question, mine: id, did: true } }); await sb.rpc("lobby_answer", { p_code: code, p_option: id, p_tf: tf, p_double: dbl }); setDbl(false); pull(); };
-  const leave = async () => { await sb.rpc("lobby_leave", { p_code: code }); router.push("/lobby"); };
   if (err) return (<div className="space-y-4 pt-8 text-center"><p className="text-lg font-black">{err}</p><Link href="/lobby" className="btn btn-theme w-full">Back</Link></div>);
   if (!s) return <p className="pt-10 text-center font-bold text-muted">Opening the lobby...</p>;
   const roster = (<ul className="space-y-2">{s.players.map((p, i) => (<li key={p.id} className="flex items-center gap-3 rounded-2xl border-2 border-line bg-paper px-3 py-2" style={p.id === s.me ? { borderColor: "var(--color-info)" } : undefined}>
     {s.phase !== "lobby" && <span className="w-5 text-center font-black text-muted tabular-nums">{i + 1}</span>}
-    <Avatar avatar={p.avatar} name={p.name} size={36} /><span className="min-w-0 flex-1 truncate font-black">{p.name}{p.host && <span className="ml-2 text-[11px] font-black uppercase text-gold-deep">Host</span>}{p.team && (s.game === "team_battle") && <span className="ml-2 rounded-full px-2 py-0.5 text-[10px] font-black uppercase text-white" style={{ background: p.team === "Red" ? "#E5484D" : "#1B6EC2" }}>{p.team}</span>}</span>
+    <Avatar avatar={p.id === "bot" ? "bee-beaker" : p.avatar} name={p.name} size={36} /><span className="min-w-0 flex-1 truncate font-black">{p.name}{p.host && <span className="ml-2 text-[11px] font-black uppercase text-gold-deep">Host</span>}{p.team && (s.game === "team_battle") && <span className="ml-2 rounded-full px-2 py-0.5 text-[10px] font-black uppercase text-white" style={{ background: p.team === "Red" ? "#E5484D" : "#1B6EC2" }}>{p.team}</span>}</span>
     {s.phase !== "lobby" && <span className="font-black tabular-nums">{p.out ? "Out" : p.score ?? "?"}</span>}
     {s.phase === "q" && <span className={`size-2.5 rounded-full ${p.answered ? "bg-ok" : "bg-line"}`} aria-label={p.answered ? "Answered" : "Thinking"} />}</li>))}</ul>);
 
-  if (s.phase === "lobby") return (<div className="space-y-5 pb-10">
+  if (s.phase === "lobby") return (<div className="space-y-5 pb-10">{bar}
     <div className="text-center space-y-1"><p className="text-sm font-black uppercase tracking-wide text-muted">Lobby code</p><p className="text-5xl font-black tracking-[0.25em] tabular-nums">{code}</p><p className="text-lg font-black">{gameOf(s.game).name}</p><p className="text-sm font-semibold text-muted">{gameOf(s.game).rule}</p><p className="text-sm font-bold text-muted">{s.module ?? "Any module"} · up to {s.max} players</p></div>
     {s.game === "team_battle" && <div className="grid grid-cols-2 gap-2">{(["Red", "Blue"] as const).map((t) => <button key={t} type="button" onClick={() => team(t)} aria-pressed={s.mine.team === t} className="rounded-2xl border-2 min-h-12 font-black text-white" style={{ background: t === "Red" ? "#E5484D" : "#1B6EC2", borderColor: s.mine.team === t ? "var(--color-ink)" : "transparent", opacity: s.mine.team === t ? 1 : 0.55 }}>{s.mine.team === t ? `You are on ${t}` : `Join ${t}`}</button>)}</div>}
-    <button type="button" onClick={share} className="btn btn-info w-full">{copied ? "Link copied" : "Share the invite link"}</button>
-    {s.host && <button type="button" onClick={openInvite} className="btn w-full">Invite my class or friends</button>}
+    {s.format !== "solo" && <button type="button" onClick={share} className="btn btn-info w-full">{copied ? "Link copied" : "Share the invite link"}</button>}
+    {s.host && s.format !== "solo" && <button type="button" onClick={openInvite} className="btn w-full">Invite players</button>}
     <div className="flex items-baseline justify-between"><h2 className="text-lg font-black">Players</h2><span className="text-sm font-black text-muted">{s.players.length} of {s.max}</span></div>
     {roster}
     {inv && (() => { const tabs = ["All", ...Array.from(new Set(inv.map((x) => x.tag)))]; const shown = inv.filter((x) => invTab === "All" || x.tag === invTab); return (<div className="confirm-back" onClick={() => setInv(null)} role="presentation"><div className="confirm-sheet !p-0 flex flex-col overflow-hidden" style={{ maxHeight: "86dvh", display: "flex", flexDirection: "column", gap: 0, textAlign: "left", justifyItems: "stretch" }} role="dialog" aria-label="Invite players" onClick={(e) => e.stopPropagation()}>
@@ -74,12 +96,13 @@ export function LobbyRoom({ code }: { code: string }) {
     {msg && <p role="status" className="text-center font-black text-bad">{msg}</p>}
     <button type="button" onClick={leave} className="w-full min-h-11 font-black text-muted">Leave</button></div>);
 
-  if (s.phase === "countdown") return (<div className="grid place-items-center gap-3 pt-24 text-center"><p className="text-lg font-black text-muted">Get ready</p><p className="text-8xl font-black tabular-nums">{Math.max(1, s.startsIn)}</p></div>);
+  if (s.phase === "countdown") return (<div className="space-y-3">{bar}<div className="grid place-items-center gap-3 pt-20 text-center"><p className="text-lg font-black text-muted">Get ready</p><p className="text-8xl font-black tabular-nums">{Math.max(1, s.startsIn)}</p></div></div>);
 
   if (s.phase === "done") {
-    const top = aw.slice(0, 3); const acc = aw.filter((x) => x.answered >= 3).sort((x, y) => y.correct / y.answered - x.correct / x.answered || x.avgms - y.avgms)[0];
+    const awx: Aw[] = s.format === "solo" ? s.players.map((p) => ({ id: p.id, name: p.name, avatar: p.id === "bot" ? "bee-beaker" : p.avatar, score: p.score ?? 0, team: null, answered: 0, correct: 0, avgms: 0 })) : aw;
+    const top = awx.slice(0, 3); const acc = aw.filter((x) => x.answered >= 3).sort((x, y) => y.correct / y.answered - x.correct / x.answered || x.avgms - y.avgms)[0];
     const fast = aw.filter((x) => x.correct >= 2).sort((x, y) => x.avgms - y.avgms)[0]; const order = [top[1], top[0], top[2]]; const hts = [96, 130, 72]; const cols = ["#B8C2CC", "#F5B700", "#CD7F32"]; const place = [2, 1, 3];
-    return (<div className="relative space-y-5 pb-10 overflow-hidden">
+    return (<div className="relative space-y-5 pb-10 overflow-hidden">{bar}
       {s.prize?.win && <div className="lob-confetti" aria-hidden>{Array.from({ length: 28 }).map((_, i) => <i key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i % 9) * 0.18}s`, background: ["#FFC800", "#4AA8FF", "#FF4B91", "#58CC02", "#A560FF"][i % 5] }} />)}</div>}
       <h1 className="text-3xl text-center lob-pop">{s.prize?.win ? "You won!" : "Game over"}</h1>
       {top.length > 0 && <div className="flex items-end justify-center gap-3 pt-2">{order.map((x, i) => x ? (<div key={x.id} className="flex w-[30%] flex-col items-center gap-1 lob-rise" style={{ animationDelay: `${i * 0.15}s` }}>
@@ -96,7 +119,7 @@ export function LobbyRoom({ code }: { code: string }) {
 
   const q = s.question!; const m = s.mine; const spectator = m.out; const notMyTurn = s.game === "hot_seat" && q.seat !== s.me; const seatName = s.players.find((p) => p.id === q.seat)?.name;
   const canAnswer = s.phase === "q" && !q.did && !spectator && !notMyTurn;
-  return (<div className="space-y-4 pb-10">
+  return (<div className="space-y-4 pb-10">{bar}
     <div className="flex items-center justify-between text-sm font-black text-muted"><span>{gameOf(s.game).name} · {q.index + 1} of {q.total}{q.last && s.game === "jackpot" ? " · triple points" : ""}</span><span className="tabular-nums">{s.phase === "q" ? `${Math.ceil(q.left)} s` : "Time"}</span></div>
     <div className="h-2 rounded-full bg-line overflow-hidden"><div className="h-full rounded-full bg-info" style={{ width: `${s.phase === "q" ? (q.left / q.win) * 100 : 0}%`, transition: "width 1s linear" }} /></div>
     <div className="flex flex-wrap gap-2 text-xs font-black">
@@ -107,12 +130,13 @@ export function LobbyRoom({ code }: { code: string }) {
       {spectator && <span className="rounded-full px-3 py-1" style={{ background: "color-mix(in srgb, var(--color-bad) 18%, var(--color-paper))" }}>You are out. Watch the rest.</span>}
     </div>
     <h2 className="text-xl font-black leading-snug">{q.stem}</h2>
-    {q.tf ? (<div className="space-y-3"><p className="rounded-2xl border-2 border-line bg-paper px-4 py-3 font-bold">Proposed answer: {q.options[0]?.text}</p>
+    {q.image && <figure className="grid place-items-center rounded-2xl p-2" style={{ backgroundColor: "#ffffff" }}>{/* eslint-disable-next-line @next/next/no-img-element */}<img key={q.image} src={`/media/${q.image}`} alt="Diagram for this question" className="max-h-64 w-auto max-w-full object-contain" loading="eager" decoding="async" /></figure>}
+    {q.tf ? (<div className="space-y-3"><p className="rounded-2xl border-2 border-line bg-paper px-4 py-3 font-bold">Proposed answer: {q.options[0]?.text.startsWith("img:") ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={`/media/${q.options[0].text.slice(4)}`} alt="Proposed answer" className="mt-2 max-h-40 w-full rounded-xl object-contain" style={{ backgroundColor: "#ffffff" }} /> : q.options[0]?.text}</p>
       <div className="grid grid-cols-2 gap-3">{[true, false].map((v) => { const mine = q.did && q.mine === q.options[0]?.id; return <button key={String(v)} type="button" disabled={!canAnswer} onClick={() => answer(q.options[0].id, v)} className="rounded-2xl border-2 border-b-4 border-line bg-paper px-4 py-4 text-lg font-black disabled:opacity-60" style={{ color: "var(--color-ink)", outline: mine ? "2px solid var(--color-info)" : undefined }}>{v ? "True" : "False"}</button>; })}</div>
       {s.phase === "reveal" && q.tfTruth !== null && <p className="text-center font-black">{q.tfTruth ? "That answer was right." : "That answer was wrong."}</p>}</div>)
     : (<ul className="space-y-2">{q.options.map((o, oi) => { const mine = q.mine === o.id; const rev = s.phase === "reveal"; const right = rev && q.correct === o.id; const wrong = rev && mine && !right;
       return (<li key={o.id}><button type="button" disabled={!canAnswer} onClick={() => answer(o.id)} className="w-full rounded-2xl border-2 border-b-4 px-4 py-3 text-left font-bold disabled:opacity-100"
-        style={{ background: right ? "color-mix(in srgb, var(--color-ok) 20%, var(--color-paper))" : wrong ? "color-mix(in srgb, var(--color-bad) 18%, var(--color-paper))" : "var(--color-paper)", borderColor: right ? "var(--color-ok)" : wrong ? "var(--color-bad)" : mine ? "var(--color-info)" : "var(--color-line)", color: "var(--color-ink)" }}><span className="flex items-center gap-3"><span className="grid size-7 shrink-0 place-items-center rounded-lg text-sm font-black" style={{ background: right ? "var(--color-ok)" : wrong ? "var(--color-bad)" : "var(--color-snow)", color: right || wrong ? "#fff" : "var(--color-muted)" }}>{"ABCDEF"[oi]}</span><span className="min-w-0 flex-1">{o.text}</span></span></button></li>); })}</ul>)}
+        style={{ background: right ? "color-mix(in srgb, var(--color-ok) 20%, var(--color-paper))" : wrong ? "color-mix(in srgb, var(--color-bad) 18%, var(--color-paper))" : "var(--color-paper)", borderColor: right ? "var(--color-ok)" : wrong ? "var(--color-bad)" : mine ? "var(--color-info)" : "var(--color-line)", color: "var(--color-ink)" }}><span className="flex items-center gap-3"><span className="grid size-7 shrink-0 place-items-center rounded-lg text-sm font-black" style={{ background: right ? "var(--color-ok)" : wrong ? "var(--color-bad)" : "var(--color-snow)", color: right || wrong ? "#fff" : "var(--color-muted)" }}>{"ABCDEF"[oi]}</span><span className="min-w-0 flex-1">{o.text.startsWith("img:") ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={`/media/${o.text.slice(4)}`} alt={`Option ${"ABCDEF"[oi]}`} className="max-h-40 w-full rounded-xl object-contain" style={{ backgroundColor: "#ffffff" }} loading="eager" decoding="async" /> : o.text}</span></span></button></li>); })}</ul>)}
     {s.game === "double_down" && !m.doubled && canAnswer && <button type="button" onClick={() => setDbl((v) => !v)} aria-pressed={dbl} className="w-full rounded-2xl border-2 min-h-11 font-black" style={{ borderColor: dbl ? "var(--color-gold)" : "var(--color-line)", color: dbl ? "var(--color-gold-deep, var(--color-ink))" : "var(--color-muted)", background: "var(--color-paper)" }}>{dbl ? "Doubling this question" : "Double this question (once only)"}</button>}
     {s.phase === "q" && q.did && <p className="text-center font-black text-muted">Locked in. Waiting for the others...</p>}
     {s.phase === "reveal" && q.spot && (<div className="flex items-center gap-3 rounded-2xl border-2 px-3 py-2" style={{ borderColor: "var(--color-gold)", background: "color-mix(in srgb, var(--color-gold) 12%, var(--color-paper))" }}><Avatar avatar={q.spot.avatar} name={q.spot.name} size={40} /><div className="min-w-0 flex-1"><div className="text-[11px] font-black uppercase tracking-wide text-gold-deep">Fastest correct</div><div className="truncate font-black">{q.spot.name}</div></div><div className="text-right"><div className="font-black tabular-nums">{(q.spot.ms / 1000).toFixed(1)} s</div>{q.acc !== null && <div className="text-xs font-bold text-muted">{q.acc}% got it</div>}</div></div>)}

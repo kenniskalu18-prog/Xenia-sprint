@@ -11,8 +11,9 @@ import { Icon } from "@/components/Icons";
 
 const WHY: Record<string, string> = { none: "No lobby has that code", started: "That game has already started", full: "That lobby is full", slow: "You opened too many lobbies. Try again later", auth: "Sign in first", pick: "Pick at least two classes", schools: "Pick classes from at least two different schools", notmine: "One of the classes must be a class you are in", class: "Your class is not in this game" };
 const FORMATS = [
+  { id: "solo", name: "Single player", about: "You against the computer. No one else needed.", game: "vs_computer", size: 2 },
   { id: "duel", name: "One on one", about: "You and one other player.", game: null, size: 2 },
-  { id: "ffa", name: "Everyone", about: "Everyone plays for themselves.", game: null, size: 40 },
+  { id: "ffa", name: "Free for all", about: "Anyone with the code can join. Everyone plays for themselves and the best score wins.", game: null, size: 40 },
   { id: "team", name: "Teams", about: "Red against Blue.", game: "team_battle", size: 40 },
   { id: "class", name: "Class vs class", about: "Pick the classes. Each class is a team.", game: "class_vs_class", size: 200 },
   { id: "school", name: "School vs school", about: "Pick classes from different schools. Each school is a team.", game: "school_vs_school", size: 200 },
@@ -56,7 +57,7 @@ const Row = ({ label, value, sub, thumb, onClick }: { label: string; value: stri
 /** Open a lobby (one on one, everyone, teams, classes, schools) or join one with a code. */
 export function LobbyHome() {
   const router = useRouter(); const sb = useMemo(() => supabaseBrowser(), []);
-  const [mods, setMods] = useState<{ code: string; title: string }[]>([]); const [mod, setMod] = useState(""); const [fmt, setFmt] = useState<(typeof FORMATS)[number]["id"]>("duel"); const [size, setSize] = useState(40);
+  const [mods, setMods] = useState<{ code: string; title: string }[]>([]); const [mod, setMod] = useState(""); const [fmt, setFmt] = useState<(typeof FORMATS)[number]["id"]>("solo"); const [size, setSize] = useState(40);
   const [sheet, setSheet] = useState<null | "mod" | "game" | "cls">(null); const [game, setGame] = useState("quick_quiz"); const [code, setCode] = useState(""); const [msg, setMsg] = useState(""); const [busy, setBusy] = useState(false);
   const [classes, setClasses] = useState<Cls[]>([]); const [cq, setCq] = useState(""); const [picked, setPicked] = useState<Record<string, Cls>>({});
   useEffect(() => { sb.from("modules").select("code,title").eq("status", "published").neq("code", "").order("code").then(({ data }) => setMods((data ?? []) as { code: string; title: string }[])); }, [sb]);
@@ -68,14 +69,16 @@ export function LobbyHome() {
     if (isCls && !clsOk) { setSheet("cls"); return; }
     setBusy(true); setMsg("");
     const { data } = await sb.rpc("lobby_create", { p_game: g, p_module: mod, p_max: f.id === "duel" ? 2 : f.id === "ffa" ? size : f.size === 200 ? 200 : size, p_format: f.id, p_classes: isCls ? chosen.map((c) => c.id) : [] });
-    const d = data as { ok: boolean; code?: string; why?: string } | null; setBusy(false); if (d?.ok) router.push(`/lobby/${d.code}`); else setMsg(WHY[d?.why ?? ""] ?? "Could not open a lobby");
+    const d = data as { ok: boolean; code?: string; why?: string } | null;
+    if (d?.ok && fmt === "solo") { const st = await sb.rpc("lobby_start", { p_code: d.code }); const sd = st.data as { ok: boolean; why?: string } | null; if (!sd?.ok) { setBusy(false); setMsg(sd?.why === "noq" ? "Not enough questions in that module yet" : "Could not start"); return; } }
+    setBusy(false); if (d?.ok) router.push(`/lobby/${d.code}`); else setMsg(WHY[d?.why ?? ""] ?? "Could not open a lobby");
   };
   const join = async () => { setBusy(true); setMsg(""); const { data } = await sb.rpc("lobby_join", { p_code: code }); const d = data as { ok: boolean; code?: string; why?: string } | null; setBusy(false); if (d?.ok) router.push(`/lobby/${d.code}`); else setMsg(WHY[d?.why ?? ""] ?? "Could not join"); };
   const chip = (on: boolean) => ({ borderColor: on ? "var(--color-info)" : "var(--color-line)", color: on ? "var(--color-info)" : "var(--color-ink)", background: on ? "color-mix(in srgb, var(--color-info) 12%, var(--color-paper))" : "var(--color-paper)" });
   const byS = useMemo(() => { const m = new Map<string, Cls[]>(); for (const c of classes) { const a = m.get(c.school) ?? []; a.push(c); m.set(c.school, a); } return [...m.entries()]; }, [classes]);
   const modTitle = mods.find((m) => m.code === mod)?.title;
   return (<div className="space-y-4 pb-10">
-    <h1 className="text-2xl">Play with friends</h1>
+    <div className="flex items-center gap-3"><button type="button" aria-label="Back" onClick={() => router.push("/compete")} className="grid size-11 shrink-0 place-items-center rounded-full border-2 border-line bg-paper text-ink active:scale-95"><Icon name="back" size={22} /></button><h1 className="text-2xl">Play with friends</h1></div>
     <section className="space-y-3 rounded-3xl border-2 border-b-4 border-line bg-paper p-3.5">
       <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="tablist" aria-label="Who plays">{FORMATS.map((x) => <button key={x.id} type="button" role="tab" onClick={() => setFmt(x.id)} aria-selected={fmt === x.id} className="shrink-0 rounded-full border-2 px-3.5 min-h-10 text-sm font-black" style={chip(fmt === x.id)}>{x.name}</button>)}</div>
       <p className="text-xs font-semibold text-muted -mt-1">{f.about}</p>
@@ -83,7 +86,7 @@ export function LobbyHome() {
       {isCls && <Row label="Classes playing" value={chosen.length ? `${chosen.length} ${chosen.length === 1 ? "class" : "classes"} from ${nSchools} ${nSchools === 1 ? "school" : "schools"}` : "Pick the classes"} sub={chosen.length ? chosen.map((c) => c.name).join(", ") : fmt === "school" ? "At least two schools" : "At least two classes"} thumb={<span className="grid size-full place-items-center" style={{ background: "linear-gradient(135deg,#FF8A3D,#E5484D)", color: "#fff" }}><Icon name="friends" size={26} /></span>} onClick={() => setSheet("cls")} />}
       <Row label="Questions from" value={mod || "Any module"} sub={modTitle ?? "A mix from every module"} thumb={mod ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={moduleCover(mod, "anatomy")} alt="" className="size-full object-cover" /> : <AnyArt className="size-full" />} onClick={() => setSheet("mod")} />
       {(f.id === "ffa" || f.id === "team") && <div className="flex items-center gap-2"><span className="shrink-0 text-xs font-black uppercase tracking-wide text-muted">Players</span><div className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto pb-0.5">{[5, 10, 20, 40, 100].map((n) => <button key={n} type="button" onClick={() => setSize(n)} aria-pressed={size === n} className="shrink-0 rounded-full border-2 px-3 min-h-9 text-sm font-black" style={chip(size === n)}>{n}</button>)}</div></div>}
-      <button type="button" disabled={busy} onClick={make} className="btn btn-info w-full">{isCls && !clsOk ? "Pick the classes" : "Open lobby"}</button>
+      <button type="button" disabled={busy} onClick={make} className="btn btn-info w-full">{isCls && !clsOk ? "Pick the classes" : fmt === "solo" ? "Start" : "Open lobby"}</button>
       {msg && <p role="status" className="text-center text-sm font-black text-bad">{msg}</p>}</section>
     <section className="rounded-3xl border-2 border-b-4 border-line bg-paper p-3.5"><h2 className="mb-2 text-sm font-black uppercase tracking-wide text-muted">Join with a code</h2>
       <div className="flex gap-2"><input value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6))} inputMode="text" autoCapitalize="characters" placeholder="ABC123" aria-label="Lobby code" className="input min-w-0 flex-1 text-center !text-xl font-black tracking-[0.25em]" />

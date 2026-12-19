@@ -12,7 +12,7 @@ export const LEAGUES = [
   { key: "diamond", name: "Diamond", min: 15000, c1: "#E2F9FF", c2: "#5ED3F3", c3: "#1383A8" },
 ] as const;
 /** Weekly XP needed to stay in (and be able to leave) a league. Matches league_target() in the database. */
-export const leagueTarget = (tier: number) => 40 + 25 * tier + 5 * tier * tier;
+export const leagueTarget = (tier: number) => 300 + 200 * tier + 50 * tier * tier;
 export type League = (typeof LEAGUES)[number];
 export function leagueFor(xp: number) {
   let i = 0;
