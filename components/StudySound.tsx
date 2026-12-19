@@ -27,7 +27,6 @@ export function StudySound({ className = "" }: { className?: string }) {
       <div className="confirm-sheet" onClick={(e) => e.stopPropagation()} style={{ justifyItems: "stretch", textAlign: "left" }}>
         <h2 className="text-xl text-center">Study sounds</h2>
         <ul className="grid gap-2">{SOUNDS.map((s) => (<li key={s.id}><button type="button" onClick={() => pick(s.id)} className="w-full flex items-center justify-between rounded-2xl border-2 px-4 min-h-12 font-black" style={{ borderColor: cur === s.id ? "var(--color-info)" : "var(--color-line)", background: cur === s.id ? "color-mix(in srgb, var(--color-info) 12%, var(--color-paper))" : "var(--color-paper)", color: "var(--color-ink)" }}>{s.name}{cur === s.id && <span className="text-info">On</span>}</button></li>))}</ul>
-        <p className="text-xs font-bold text-muted text-center">The sound stops while a video plays and comes back when it ends.</p>
         <button type="button" onClick={() => setOpen(false)} className="w-full min-h-12 font-black text-muted">Close</button>
       </div></div>, document.body)}
   </>);

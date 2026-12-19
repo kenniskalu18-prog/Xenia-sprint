@@ -1389,3 +1389,10 @@ label:focus-within > input:focus-visible { outline: none !important; }
 .note-body > *, .note-body p, .note-body div, .note-body li { margin: 0; padding-top: 0; padding-bottom: 0; } .note-body h3 { line-height: 32px; font-size: 1.1rem; } .note-body blockquote { margin: 0; }
 
 .vload { position: relative; overflow: hidden; } .vload::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 40%; background: var(--color-info, #1b6ec2); animation: vload 1.1s ease-in-out infinite; } @keyframes vload { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } } @media (prefers-reduced-motion: reduce) { .vload::after { animation: none; width: 100%; opacity: .6; } }
+
+.lob-pop { animation: lobpop .6s cubic-bezier(.2,1.6,.4,1) both; } @keyframes lobpop { 0% { transform: scale(.4); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+.lob-rise { animation: lobrise .7s cubic-bezier(.2,1.2,.4,1) both; } @keyframes lobrise { 0% { transform: translateY(60px); opacity: 0; } 100% { transform: none; opacity: 1; } }
+.lob-confetti { position: absolute; inset: 0; pointer-events: none; z-index: 5; overflow: hidden; }
+.lob-confetti i { position: absolute; top: -14px; width: 9px; height: 14px; border-radius: 2px; animation: lobfall 2.8s linear infinite; }
+@keyframes lobfall { 0% { transform: translateY(0) rotate(0); opacity: 1; } 100% { transform: translateY(105vh) rotate(540deg); opacity: .9; } }
+@media (prefers-reduced-motion: reduce) { .lob-pop, .lob-rise, .lob-confetti i { animation: none; } .lob-confetti { display: none; } }
