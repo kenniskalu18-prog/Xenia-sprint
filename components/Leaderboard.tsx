@@ -4,7 +4,6 @@ import { Bee } from "@/components/Bee";
 import { Avatar } from "@/components/Avatar";
 import { themeFor } from "@/lib/theme";
 import { supabaseBrowser } from "@/lib/supabase/client";
-import { LeagueCard } from "@/components/LeagueCard";
 
 const MEDAL = [["#FFE58A", "#F5B800", "#B98300"], ["#F1F4F8", "#B8C2CF", "#7C8896"], ["#FFD2A8", "#E08A3C", "#A55A1C"]];
 /** Gold, silver or bronze medal with the rank on it. */
@@ -49,15 +48,7 @@ export function Leaderboard({ totalXp, idle = 0, courses, modules, initial }: { 
 
   return (
     <div className="max-w-xl mx-auto space-y-4 themed" style={themeFor(cur?.slug)}>
-      <header className="lb-hero">
-        <div className="relative"><h1 className="text-2xl text-white">Leaderboard</h1>
-          <p className="text-sm font-bold text-white/85">{sel.scope === "week" ? "Resets Monday 00:00 (Lagos)" : "Lifetime XP"} · your class</p>
-          {me && <p className="mt-2 inline-flex rounded-full bg-white/20 px-3 py-1 text-sm font-black text-white">You are #{me.rank} · {me.xp} XP</p>}</div>
-        <span className="mascot3d"><span className="m-body"><Bee pose="congrats" size={112} /></span></span>
-      </header>
-
-      <LeagueCard xp={totalXp} idle={idle} />
-
+      <h2 className="text-2xl">Class leaderboard</h2>
       <div className="seg" role="tablist" aria-label="Period">
         {(["week", "all"] as const).map((p) => <button key={p} type="button" role="tab" aria-selected={sel.scope === p} className={sel.scope === p ? "on" : ""} onClick={() => pick({ ...sel, scope: p })}>{p === "week" ? "This week" : "All time"}</button>)}
       </div>

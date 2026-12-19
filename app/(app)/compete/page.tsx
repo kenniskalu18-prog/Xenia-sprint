@@ -3,7 +3,7 @@ import { PrivacyToggle } from "@/components/PrivacyToggle";
 import { Leaderboard, type LbRow } from "@/components/Leaderboard";
 import { ClassFolds } from "@/components/ClassFolds";
 import { Bee } from "@/components/Bee";
-import { LeagueCard } from "@/components/LeagueCard";
+import { LeagueBoard } from "@/components/LeagueBoard";
 
 export const metadata = { title: "Compete" };
 export default async function Compete({ searchParams }: { searchParams: Promise<{ scope?: string; course?: string; module?: string }> }) {
@@ -16,9 +16,9 @@ export default async function Compete({ searchParams }: { searchParams: Promise<
   const owns = Array.isArray(mc) && mc.length > 0;
   if (!profile.cohort_id) return (
     <div className="max-w-xl mx-auto space-y-4 text-center">
-      <div className="text-left"><LeagueCard xp={st?.total_xp ?? 0} idle={idle} /></div>
-      <Bee pose="sprint" size={130} />
-      <h1 className="text-2xl">Class leaderboard</h1>
+      <div className="text-left"><LeagueBoard /></div>
+      <Bee pose="sprint" size={110} />
+      <h2 className="text-2xl">Class leaderboard</h2>
       <p className="text-muted font-semibold">You are learning on your own, and that is fine. You have <b className="text-ink">{st?.total_xp ?? 0} XP</b> so far. Leaderboards compare you with your classmates, so join a class to see them.</p>
       <div className="text-left"><ClassFolds inClass={false} owns={owns} /></div>
     </div>);
@@ -29,5 +29,5 @@ export default async function Compete({ searchParams }: { searchParams: Promise<
   const course = courses?.find((c) => c.id === sp.course)?.id ?? null;
   const mod = mods?.find((m) => m.id === sp.module && m.course_id === course)?.id ?? null;
   const { data } = await sb.rpc("leaderboard", { p_scope: scope, p_course: course, p_module: mod });
-  return (<><Leaderboard totalXp={st?.total_xp ?? 0} idle={idle} courses={courses ?? []} modules={mods ?? []} initial={{ scope, course, module: mod, rows: (data ?? []) as LbRow[] }} /><div className="max-w-xl mx-auto mt-6 space-y-4"><div className="card"><PrivacyToggle initial={profile.show_on_leaderboards} /></div><ClassFolds inClass owns={owns} /></div></>);
+  return (<><div className="max-w-xl mx-auto mb-8"><LeagueBoard /></div><Leaderboard totalXp={st?.total_xp ?? 0} idle={idle} courses={courses ?? []} modules={mods ?? []} initial={{ scope, course, module: mod, rows: (data ?? []) as LbRow[] }} /><div className="max-w-xl mx-auto mt-6 space-y-4"><div className="card"><PrivacyToggle initial={profile.show_on_leaderboards} /></div><ClassFolds inClass owns={owns} /></div></>);
 }
