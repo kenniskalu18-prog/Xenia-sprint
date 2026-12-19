@@ -1103,3 +1103,21 @@ input, textarea, [contenteditable="true"], [contenteditable="true"] * { -webkit-
 .unit-banner-n { font-size: 17px; font-weight: 900; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .jump-now { position: fixed; right: 16px; bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); z-index: 25; width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; background: var(--color-paper); color: #6A3DE0; border: 2px solid var(--color-line); box-shadow: 0 4px 0 var(--color-line); }
 .jump-now:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--color-line); }
+
+/* Lesson start card, arcs around the current lesson, round action buttons. */
+.node-wrap { position: relative; }
+.node-pop { position: absolute; left: 50%; top: calc(100% + 16px); z-index: 30; width: 250px; padding: 14px; border-radius: 18px; background: var(--t, #58CC02); color: #fff; box-shadow: 0 5px 0 var(--t-d, #46A302); text-align: left; }
+.node-pop.locked { background: #6b7280; box-shadow: 0 5px 0 #4b5563; }
+.node-pop-tip { position: absolute; top: -8px; left: calc(50% - 9px); width: 18px; height: 18px; background: inherit; transform: rotate(45deg); border-radius: 4px; }
+.node-pop-t { font-size: 17px; font-weight: 900; line-height: 1.2; }
+.node-pop-s { font-size: 14px; font-weight: 700; opacity: .9; margin: 2px 0 12px; }
+.node-pop-go { display: block; text-align: center; padding: 13px; border-radius: 14px; background: #fff; color: var(--t-d, #46A302); font-weight: 900; letter-spacing: .04em; box-shadow: 0 4px 0 rgba(0,0,0,.18); }
+.node-pop.locked .node-pop-go { color: #4b5563; }
+.node-pop-go:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(0,0,0,.18); }
+.node-arcs { position: absolute; width: 124px; height: 124px; left: 50%; top: 50%; translate: -50% -52%; z-index: -1; pointer-events: none; animation: arcpulse 1.8s ease-in-out infinite; }
+@keyframes arcpulse { 0%, 100% { transform: scale(.94); opacity: .95; } 50% { transform: scale(1.1); opacity: .5; } }
+.mod-fabs { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+.mod-fab { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; color: #fff; }
+.mod-fab svg { fill: currentColor; }
+.mod-fab:active { transform: translateY(2px); }
+.track-row:has(.node-pop) { z-index: 40; }

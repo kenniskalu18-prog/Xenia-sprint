@@ -1,0 +1,25 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { sfx } from "@/lib/sfx";
+
+/** A lesson on the map. Tapping it opens a card with the lesson number, the XP on offer and a Start button. */
+export function NodeStart({ href, className, label, title, no, total, xp, state, off, children }: { href: string; className: string; label: string; title: string; no: number; total: number; xp: number; state: "open" | "done" | "locked"; off: number; children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const off = (e: Event) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener("pointerdown", off); return () => document.removeEventListener("pointerdown", off);
+  }, [open]);
+  const cta = state === "locked" ? "READ THE NOTES" : state === "done" ? "REVIEW" : `START +${xp} XP`;
+  return (<div ref={ref} className="node-wrap">
+    <button type="button" aria-label={label} aria-expanded={open} className={className} onClick={() => { setOpen((v) => !v); if (!open) sfx.pop(); }}>{children}</button>
+    {open && <div className={`node-pop ${state}`} style={{ translate: `calc(-50% - ${off}px) 0` }} role="dialog" aria-label={title}>
+      <span className="node-pop-tip" style={{ marginLeft: off }} aria-hidden />
+      <div className="node-pop-t">{title}</div>
+      <div className="node-pop-s">{state === "locked" ? "Pass the lesson before it to unlock the quiz" : `Lesson ${no} of ${total}`}</div>
+      <Link href={href} className="node-pop-go" onClick={() => sfx.tap()}>{cta}</Link>
+    </div>}
+  </div>);
+}

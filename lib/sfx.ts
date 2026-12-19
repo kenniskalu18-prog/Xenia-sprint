@@ -25,6 +25,7 @@ function bell(c: AudioContext, f: number, t: number, vol = 0.2, len = 1.1) {
   tone(c, f * 5.4, t, len * 0.28, "sine", vol * 0.14);
 }
 export const sfx = {
+  pop: () => play((c, t) => { bell(c, 880, t, 0.12, 0.7); bell(c, 1320, t + 0.07, 0.1, 0.9); }),
   tap: () => play((c, t) => tone(c, 520, t, 0.06, "triangle", 0.12)),
   correct: () => play((c, t) => { bell(c, 1318.5, t, 0.2, 1.0); bell(c, 1975.5, t + 0.11, 0.2, 1.3); }),
   wrong: () => play((c, t) => { tone(c, 220, t, 0.28, "sawtooth", 0.16, 140); tone(c, 165, t + 0.1, 0.3, "square", 0.08, 100); }),

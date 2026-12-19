@@ -1,4 +1,6 @@
 "use client";
+import { cheerFor } from "@/lib/cheer";
+import { FlagButton } from "@/components/FlagButton";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Md } from "@/components/ui";
 import { Model3D } from "@/components/Model3D";
@@ -71,7 +73,7 @@ export function Practice({ qs, extra = [], count = 20 }: { qs: SecQ[]; extra?: S
       <label key={o.id} className={`flex items-center gap-3 rounded-2xl border-2 border-b-4 p-3 font-bold ${fb ? "cursor-default" : "cursor-pointer"} ${right ? "opt-ok" : wrong ? "opt-bad" : on ? "border-info bg-info-soft text-info-dark" : "border-line"}`}>
         <input type="radio" className="sr-only" name={`sp-${q.id}`} checked={on} disabled={!!fb} onChange={() => setChosen(o.id)} />
         <span className="grid place-items-center size-6 rounded-md border-2 text-xs font-black border-line text-muted">{String.fromCharCode(65 + k)}</span><OptText t={o.text} /></label>); })}</div>}
-    {fb && <div className={`rounded-2xl p-3 text-sm font-bold ${fb.correct ? "fb-ok" : "fb-bad"}`}><b>{fb.correct ? "Correct!" : "Not quite."}</b>{!fb.correct && x ? ` Answer: ${xAnswerText(q, fb.key)}.` : ""} {fb.explanation}</div>}
+    {fb && <div className={`rounded-2xl p-3 text-sm font-bold ${fb.correct ? "fb-ok" : "fb-bad"}`}><span className="flex items-start justify-between gap-2"><b>{fb.correct ? cheerFor(q.id, good) : "Not quite."}</b><FlagButton questionId={q.id} /></span>{!fb.correct && x ? ` Answer: ${xAnswerText(q, fb.key)}.` : ""} {fb.explanation}</div>}
     {fb ? <button className="btn btn-theme w-full" onClick={() => { setI(i + 1); setChosen(null); setFb(null); }}>{i + 1 < set.length ? "Next" : "See result"}</button>
       : <button className="btn btn-theme w-full" disabled={!ready || busy} onClick={check}>{busy ? "Checking" : "Check"}</button>}
   </div>);

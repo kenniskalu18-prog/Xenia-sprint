@@ -9,6 +9,8 @@ import { Icon } from "@/components/Icons";
 import { ChestButton } from "@/components/ChestButton";
 import { ScrollToNode } from "@/components/ScrollToNode";
 import { UnitBanner, JumpToNow } from "@/components/UnitBanner";
+import { NodeStart } from "@/components/NodeStart";
+import { Fabs } from "@/components/Fabs";
 import { Avatar } from "@/components/Avatar";
 import { ProgressBar, Notice } from "@/components/ui";
 import { themeFor } from "@/lib/theme";
@@ -95,17 +97,10 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
                       <div className="mod-hero-prog" role="progressbar" aria-label="Module progress" aria-valuenow={mdone} aria-valuemin={0} aria-valuemax={mtot}><span style={{ width: `${mtot ? (mdone / mtot) * 100 : 0}%` }} /></div>
                       <div className="mod-hero-count">{mdone} of {mtot} lessons</div>
                     </div>
-                    <div className="mod-hero-art" aria-hidden>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      {pics.map((src, i) => <img key={src} src={src} alt="" className={`mod-pic mod-pic-${i}`} decoding="async" draggable={false} />)}
-                    </div>
+                    <Fabs code={activeMod.code} />
                   </header>);
               })()}
-              <nav className="mod-dock" aria-label={`Practise ${activeMod.code}`}>
-                <Link href={`/library/${encodeURIComponent(activeMod.code)}`} className="mod-tile mod-tile-lib"><span className="mod-tile-ic"><Icon name="library" size={24} /></span><span className="mod-tile-t">Library</span><span className="mod-tile-s">Slides and videos</span></Link>
-                <Link href={`/flashcards?m=${encodeURIComponent(activeMod.code)}`} className="mod-tile mod-tile-fc"><span className="mod-tile-ic"><Icon name="cards" size={24} /></span><span className="mod-tile-t">Flashcards</span><span className="mod-tile-s">This module</span></Link>
-                <Link href={`/blitz/${encodeURIComponent(activeMod.code)}`} className="mod-tile mod-tile-bz"><span className="mod-tile-ic"><Icon name="bolt" size={24} /></span><span className="mod-tile-t">Blitz</span><span className="mod-tile-s">Quick quiz</span></Link>
-              </nav>
+              
               <div className="track">
                 {(() => {
                   const ls = activeMod.lessons; const { secOf, starts } = sectionsOf(ls.map((x) => x.title));
@@ -150,6 +145,7 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
                         {clin ? null : boss && !done && !locked ? <span className="bubble boss-bubble" style={{ top: -22 }}>BOSS</span> : current && <span className="bubble" style={{ top: -22 }}>{quizPct.get(l.id) ? "Continue" : "Start"}</span>}
                         <div className={`relative ${!locked ? `float float-${(i % 3) + 1}` : ""}`}>
                           {current && <span className="halo" aria-hidden />}
+                          {current && <svg className="node-arcs" viewBox="0 0 120 120" aria-hidden><g fill="none" stroke="var(--t)" strokeWidth="5" strokeLinecap="round"><path d="M18 40 A46 46 0 0 1 44 16" /><path d="M76 16 A46 46 0 0 1 102 40" /><path d="M60 106 A46 46 0 0 1 36 100" opacity=".0" /><path d="M30 96 A46 46 0 0 0 90 96" /></g></svg>}
                           {(() => {
                             const pic = l.thumb ? `/media/${l.thumb}` : moduleCover(activeMod.code, course.slug);
                             const inner = (<>
@@ -170,7 +166,7 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
                               <span className="clin-medal">{done ? <span className="np-tick" aria-hidden><Icon name="check" size={46} /></span> : <img className="np-img" src={pic} alt="" loading="lazy" decoding="async" draggable={false} />}</span>
                               {locked && <span className="clin-lock" aria-hidden><Icon name="lock" size={15} /></span>}
                             </Link>);
-                            return <Link href={`/lesson/${l.id}`} aria-label={locked ? `${label}. You can read the notes, but the quiz unlocks after the previous lesson` : label} className={`node node-pic ${cls}`}>{inner}</Link>;
+                            return <NodeStart href={`/lesson/${l.id}`} label={locked ? `${label}. You can read the notes, but the quiz unlocks after the previous lesson` : label} className={`node node-pic ${cls}`} title={l.title} no={num} total={activeMod.lessons.filter((x) => !x.title.startsWith("Clinical Level")).length} xp={15} state={locked ? "locked" : done ? "done" : "open"} off={off}>{inner}</NodeStart>;
                           })()}
                         </div>
                         <span className="node-label">{l.title}</span>
