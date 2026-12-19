@@ -1147,3 +1147,6 @@ html[data-xmas="1"] header.sticky.top-0::after { content: ""; position: absolute
 .snowfall i { position: absolute; top: -12px; width: var(--s); height: var(--s); border-radius: 50%; background: #fff; opacity: var(--o); left: var(--x); filter: drop-shadow(0 0 2px rgba(120,160,220,.6)); animation: snowdrop var(--d) linear var(--w) infinite; }
 @keyframes snowdrop { 0% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(var(--dx), 55vh, 0); } 100% { transform: translate3d(0, 110vh, 0); } }
 @media (prefers-reduced-motion: reduce) { .snowfall { display: none; } }
+.row-jump { animation: rowjump .9s cubic-bezier(.3,.7,.4,1) 2 alternate; }
+@keyframes rowjump { 0% { transform: translateY(24px) scale(.92); } 100% { transform: translateY(-26px) scale(1.04); } }
+@media (prefers-reduced-motion: reduce) { .row-jump { animation: none; } }

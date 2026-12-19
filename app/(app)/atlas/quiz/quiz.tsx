@@ -7,6 +7,7 @@ import { isX, keepOrder, xInit, xReady, xAnswerText, timeFactor } from "@/lib/xq
 import { Icon } from "@/components/Icons";
 import { Bee } from "@/components/Bee";
 import { sfx } from "@/lib/sfx";
+import { ShareQuestion, ExplainAnswer } from "@/components/AnswerExtras";
 import type { SecQ } from "@/components/Sections";
 import { gradeLocal, type OQ } from "@/lib/offline";
 
@@ -130,7 +131,8 @@ export function PartQuiz({ qs, count, title = "Quiz", timed = true, limit = 20, 
           <span className={`grid place-items-center size-10 rounded-full text-white text-xl font-black shrink-0 ${fb.correct ? "bg-ok" : "bg-bad"}`} aria-hidden>{fb.correct ? "✓" : "✗"}</span>
           <div className="min-w-0"><div className="text-xl font-black">{fb.correct ? "Correct!" : timedOut ? "Time is up" : "Not quite"}</div>
             {!fb.correct && <div className="text-sm font-black">Right answer: {x ? xAnswerText(q, fb.key) : <AnsText t={q.options.find((o) => o.id === fb.correct_option_id)?.text} />}</div>}
-            {fb.explanation && <p className="text-sm font-bold mt-1 leading-snug">{fb.explanation}</p>}</div></div>
+            {fb.explanation && !fb.correct && <p className="text-sm font-bold mt-1 leading-snug">{fb.explanation}</p>}</div><span className="ml-auto"><ShareQuestion stem={q.stem} answer={(x ? xAnswerText(q, fb.key) : (q.options.find((o) => o.id === fb.correct_option_id)?.text ?? ""))} /></span></div>
+        {fb.correct && fb.explanation && <ExplainAnswer stem={q.stem} answer={(x ? xAnswerText(q, fb.key) : (q.options.find((o) => o.id === fb.correct_option_id)?.text ?? ""))} explanation={fb.explanation} onContinue={next} />}
         <button type="button" className={`btn w-full !min-h-14 !text-base ${fb.correct ? "btn-ok" : "btn-bad"}`} onClick={next}>{i + 1 < set.length ? "Continue" : "Finish"}</button>
       </div></div>)
       : foot(<button type="button" className="btn btn-theme flex-1 !min-h-14 !text-base" disabled={!ready || busy} onClick={check}>{busy ? "Checking" : "Check"}</button>)}

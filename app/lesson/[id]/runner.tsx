@@ -1,6 +1,7 @@
 "use client";
 import { cheerFor } from "@/lib/cheer";
 import { FlagButton } from "@/components/FlagButton";
+import { ShareQuestion, ExplainAnswer, RowCelebration } from "@/components/AnswerExtras";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
@@ -74,6 +75,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
   const [pop, setPop] = useState<{ xp: number; n: number; fast: boolean } | null>(null);
   const router = useRouter();
   const [streakN, setStreakN] = useState(0);
+  const [cele, setCele] = useState<{ n: number; xp: number } | null>(null);
   const streakStep = (ok: boolean, q: { time_limit?: number }) => {
     const r = run.current;
     if (!ok) { r.n = 0; r.slow = 0; setStreakN(0); return; }
@@ -149,6 +151,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
   useEffect(() => { if (stage === "read" && checksLeft === 0 && !pre.current) pre.current = quizStartAction(lessonId, false); }, [stage, checksLeft, lessonId]);
   const next = () => {
     if (!cur || !fb) return;
+    if (fb.correct && firstTrial && streakN > 0 && streakN % 5 === 0) setCele({ n: streakN, xp: Number((fb as { streak_xp?: number }).streak_xp ?? 0) });
     let rest = queue.slice(1);
     if (!fb.correct) rest = [...rest, cur.id];
     setFb(null); setChosen(null); setTimedOut(false); setQueue(rest);
@@ -262,6 +265,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
     const urgent = left <= 5;
     return (<div className="themed" style={themeFor(courseSlug)}>
       {bar}
+      {cele && <RowCelebration n={cele.n} xp={cele.xp} onDone={() => setCele(null)} />}
       {pop && <div style={{ top: "calc(env(safe-area-inset-top, 0px) + 5rem)" }} className="fixed inset-x-0 z-30 flex justify-center pointer-events-none" role="status" aria-live="polite"><div className="xp-pop rounded-2xl border-2 border-gold bg-gold-soft text-gold-deep px-5 py-3 shadow-lg text-center"><div className="text-3xl font-black flex items-center justify-center gap-1"><Icon name="bolt" size={28} />+{pop.xp} XP</div><div className="text-xs font-black uppercase tracking-widest">{(pop as { streak?: boolean }).streak ? `${pop.n} in a row bonus` : "Correct answer"}</div></div></div>}
       <section className="max-w-2xl mx-auto px-4 pt-6 pb-56 space-y-5 select-none" style={{ WebkitUserSelect: "none", WebkitTouchCallout: "none" }} aria-label="Practice quiz">
         <div className="flex items-center justify-between gap-3">
@@ -288,9 +292,10 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
                 {!fb.correct && <div className="text-sm font-black">Right answer: {x ? xAnswerText(q, fb.key) : <AnsText t={q.options.find((o) => o.id === fb.correct_option_id)?.text} />}</div>}
                 {!fb.correct && hl > 0 && <div className="text-xs font-bold mt-0.5">You will see this question again before the end.</div>}
                 {!fb.correct && hl <= 0 && <div className="text-xs font-bold mt-0.5">Out of hearts. Your progress is saved, so you can pick up where you stopped.</div>}
-                {fb.explanation && <p className="text-sm font-bold mt-1 leading-snug">{fb.explanation}</p>}</div>
-              <span className="ml-auto"><FlagButton questionId={q.id} /></span>
+                {fb.explanation && !fb.correct && <p className="text-sm font-bold mt-1 leading-snug">{fb.explanation}</p>}</div>
+              <span className="ml-auto flex items-center"><ShareQuestion stem={q.stem} answer={(x ? xAnswerText(q, fb.key) : (q.options.find((o) => o.id === fb.correct_option_id)?.text ?? ""))} /><FlagButton questionId={q.id} /></span>
             </div>
+            {fb.correct && fb.explanation && <ExplainAnswer stem={q.stem} answer={(x ? xAnswerText(q, fb.key) : (q.options.find((o) => o.id === fb.correct_option_id)?.text ?? ""))} explanation={fb.explanation} onContinue={next} />}
             <button className={`btn w-full !min-h-14 !text-base ${fb.correct ? "btn-ok" : "btn-bad"}`} disabled={pending} onClick={next}>{pending ? "Finishing…" : !fb.correct && hl <= 0 ? "Continue" : queue.length > 1 || !fb.correct ? "Continue" : "Finish"}</button>
           </div>
         </div>)
