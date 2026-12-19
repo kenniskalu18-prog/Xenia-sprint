@@ -97,7 +97,6 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
   const { data: pr } = await sb.from("library_progress").select("item_key").eq("user_id", user.id);
   const done = (pr ?? []).map((r) => r.item_key as string);
   return (<>
-    <header><Link href="/library" className="text-sm font-black text-info">← Libraries</Link><h1 className="text-2xl font-black">{mod.code} library</h1><p className="text-sm font-semibold text-muted">{mod.title}</p></header>
-    <LibraryView items={items} code={code} diagrams={diagrams} done={done} />
+    <LibraryView items={items} code={code} title={mod.title as string} diagrams={diagrams} done={done} />
   </>);
 }
