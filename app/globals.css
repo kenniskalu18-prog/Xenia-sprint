@@ -1348,7 +1348,7 @@ html[data-theme="black"] .atlas-box iframe { background: #0A0A0A; }
 .bstar.big { animation-duration: 1.5s; }
 
 /* If the 3D viewer will not take a dark background, key the white stage out so the themed box shows through. */
-html[data-theme="dark"] .atlas-box iframe.sk-knock, html[data-theme="black"] .atlas-box iframe.sk-knock { filter: url(#sk-knock); }
+html[data-theme="dark"] iframe.sk-knock, html[data-theme="black"] iframe.sk-knock { filter: url(#sk-knock); }
 
 @keyframes toastin { from { opacity: 0; transform: translate(-50%, -16px); } to { opacity: 1; transform: translate(-50%, 0); } }
 .notif-toast { animation: toastin .28s ease-out both; }
@@ -1402,15 +1402,23 @@ html[data-theme="dark"] .gear-btn svg, html[data-theme="black"] .gear-btn svg { 
 
 /* Shop badge: jingle at intervals, then a "Shop" tag drops down and goes away. */
 .shop-badge { transform-origin: 70% 30%; }
-.shop-gem, .shop-coin { display: inline-block; transform-origin: 50% 20%; animation: shopjingle 9s ease-in-out infinite; }
-.shop-coin { animation-delay: .08s; }
-.shop-tag { position: absolute; left: 50%; top: 100%; margin-top: 4px; transform: translate(-50%, -8px); opacity: 0; pointer-events: none; white-space: nowrap; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 900; letter-spacing: .02em; background: var(--color-ink); color: var(--color-paper); box-shadow: 0 2px 6px rgba(0,0,0,.25); animation: shoptag 9s ease-in-out infinite; }
+.shop-gem, .shop-coin { display: inline-block; transform-origin: 50% 20%; animation: shopjingle 60s ease-in-out 25s infinite; }
+.shop-coin { animation-delay: 25.08s; }
+.shop-tag { position: absolute; left: 50%; top: 100%; margin-top: 4px; transform: translate(-50%, -8px); opacity: 0; pointer-events: none; white-space: nowrap; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 900; letter-spacing: .02em; background: var(--color-ink); color: var(--color-paper); box-shadow: 0 2px 6px rgba(0,0,0,.25); animation: shoptag 60s ease-in-out 25s infinite; }
 .shop-tag::before { content: ""; position: absolute; left: 50%; top: -4px; width: 8px; height: 8px; background: inherit; transform: translateX(-50%) rotate(45deg); border-radius: 2px; }
-@keyframes shopjingle { 0%, 14%, 100% { transform: rotate(0) scale(1); } 2% { transform: rotate(-16deg) scale(1.12); } 4% { transform: rotate(14deg) scale(1.12); } 6% { transform: rotate(-11deg) scale(1.08); } 8% { transform: rotate(8deg) scale(1.05); } 10% { transform: rotate(-4deg); } 12% { transform: rotate(2deg); } }
-@keyframes shoptag { 0%, 3% { opacity: 0; transform: translate(-50%, -10px); } 8%, 28% { opacity: 1; transform: translate(-50%, 0); } 34%, 100% { opacity: 0; transform: translate(-50%, -8px); } }
+@keyframes shopjingle { 0%, 2.4%, 100% { transform: rotate(0) scale(1); } 0.3% { transform: rotate(-16deg) scale(1.12); } 0.6% { transform: rotate(14deg) scale(1.12); } 0.9% { transform: rotate(-11deg) scale(1.08); } 1.2% { transform: rotate(8deg) scale(1.05); } 1.6% { transform: rotate(-4deg) scale(1.02); } }
+@keyframes shoptag { 0%, 0.4% { opacity: 0; transform: translate(-50%, -10px); } 1.2%, 6% { opacity: 1; transform: translate(-50%, 0); } 7.5%, 100% { opacity: 0; transform: translate(-50%, -8px); } }
 @media (prefers-reduced-motion: reduce) { .shop-gem, .shop-coin, .shop-tag { animation: none; } }
 html[data-noanim] .shop-gem, html[data-noanim] .shop-coin, html[data-noanim] .shop-tag { animation: none; }
 
 /* One outline only on search bars: the bar draws it, never the field inside it. */
 .searchbar:focus-within { border-color: var(--color-info); }
 input.outline-none:focus, input.outline-none:focus-visible, .searchbar input:focus, .searchbar input:focus-visible { outline: none !important; box-shadow: none !important; }
+
+/* Atlas: dark loading stage (Sketchfab's own loader is white) and the page-level overlay that sits above the kept-alive viewer. */
+.atlas-ov > * { pointer-events: auto; }
+.atlas-ov .atlas-hint { pointer-events: none; }
+.atlas-wait { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: .7rem; font-weight: 900; font-size: .9rem; color: var(--color-muted); }
+html[data-theme="dark"] .atlas-wait, html[data-theme="black"] .atlas-wait { color: #cfd6ff; }
+.atlas-spin { width: 34px; height: 34px; border-radius: 50%; border: 4px solid color-mix(in srgb, var(--color-info) 25%, transparent); border-top-color: var(--color-info); animation: atlasspin .9s linear infinite; }
+@keyframes atlasspin { to { transform: rotate(360deg); } }

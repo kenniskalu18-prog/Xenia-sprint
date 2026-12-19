@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { Avatar } from "@/components/Avatar";
-import { gameOf } from "@/lib/lobbyGames";
+import { gameOf, howOf } from "@/lib/lobbyGames";
 import { sfx } from "@/lib/sfx";
 import { startGameMusic, stopGameMusic } from "@/lib/ambient";
 import { prefOn, setPref } from "@/lib/prefs";
@@ -24,6 +24,7 @@ export function LobbyRoom({ code }: { code: string }) {
   const router = useRouter(); const sb = supabaseBrowser();
   const [s, setS] = useState<S | null>(null); const [dbl, setDbl] = useState(false); const [aw, setAw] = useState<Aw[]>([]); const [err, setErr] = useState(""); const [msg, setMsg] = useState(""); const [copied, setCopied] = useState(false);
   const joined = useRef(false);
+  const [rules, setRules] = useState(false);
   const [inv, setInv] = useState<Who[] | null>(null); const [pick, setPick] = useState<Set<string>>(new Set()); const [invMsg, setInvMsg] = useState(""); const [invTab, setInvTab] = useState("All");
   const lastKey = useRef("");
   const openInvite = async () => { setInvMsg(""); const { data } = await sb.rpc("lobby_invitables", { p_code: code }); setInv((data as Who[]) ?? []); };
@@ -55,6 +56,15 @@ export function LobbyRoom({ code }: { code: string }) {
   const flipMu = () => { const v = !mu; setPref("xs-music", v); setMu(v); if (!v) stopGameMusic(); };
   const flipFx = () => { const v = !fx; setPref("xs-sfx", v); setFx(v); if (v) sfx.pop(); };
   const sIcon = (d: string, off: boolean) => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} />{off && <path d="M4 4l16 16" />}</svg>;
+  // The rules open by themselves the first time someone enters a lobby, so nobody starts without knowing how to play.
+  useEffect(() => { if (s?.phase !== "lobby") return; try { const k = `xs-rules:${code}`; if (!sessionStorage.getItem(k)) { sessionStorage.setItem(k, "1"); setRules(true); } } catch { /* ignore */ } }, [s?.phase, code]);
+  const rulesSheet = s && rules ? (<div className="fixed inset-0 z-[80] grid items-end" style={{ background: "rgba(0,0,0,.5)" }} onClick={() => setRules(false)} role="presentation">
+    <div role="dialog" aria-label="How to play" onClick={(e) => e.stopPropagation()} style={{ background: "var(--color-paper)", color: "var(--color-ink)", borderRadius: "28px 28px 0 0", width: "100%", maxWidth: 520, margin: "0 auto", padding: "16px 20px calc(20px + env(safe-area-inset-bottom, 0px))", animation: "sheetup .22s ease-out", maxHeight: "86dvh", overflowY: "auto" }}>
+      <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-line" />
+      <p className="text-xs font-black uppercase tracking-wide text-muted">How to play</p><h3 className="text-2xl font-black">{gameOf(s.game).name}</h3>
+      <ol className="mt-3 space-y-2.5">{howOf(s.game).map((t, i) => (<li key={i} className="flex gap-3"><span className="grid size-6 shrink-0 place-items-center rounded-full text-xs font-black text-white" style={{ background: "var(--color-info)" }}>{i + 1}</span><span className="font-semibold leading-snug">{t}</span></li>))}</ol>
+      <button type="button" onClick={() => setRules(false)} className="btn btn-info mt-5 w-full">Got it</button>
+    </div></div>) : null;
   const bar = s ? (<div className="flex items-center justify-between pb-1">
     <button type="button" aria-label="Back" onClick={() => (s.phase === "done" ? router.push("/lobby") : s.phase === "lobby" ? leave() : setLeaving(true))} className="grid size-11 place-items-center rounded-full border-2 border-line bg-paper text-ink active:scale-95"><Icon name="back" size={22} /></button>
     <div className="flex gap-2">
@@ -74,8 +84,8 @@ export function LobbyRoom({ code }: { code: string }) {
     {s.phase !== "lobby" && <span className="font-black tabular-nums">{p.out ? "Out" : p.score ?? "?"}</span>}
     {s.phase === "q" && <span className={`size-2.5 rounded-full ${p.answered ? "bg-ok" : "bg-line"}`} aria-label={p.answered ? "Answered" : "Thinking"} />}</li>))}</ul>);
 
-  if (s.phase === "lobby") return (<div className="space-y-5 pb-10">{bar}
-    <div className="text-center space-y-1"><p className="text-sm font-black uppercase tracking-wide text-muted">Lobby code</p><p className="text-5xl font-black tracking-[0.25em] tabular-nums">{code}</p><p className="text-lg font-black">{gameOf(s.game).name}</p><p className="text-sm font-semibold text-muted">{gameOf(s.game).rule}</p><p className="text-sm font-bold text-muted">{s.module ?? "Any module"} · up to {s.max} players</p></div>
+  if (s.phase === "lobby") return (<div className="space-y-5 pb-10">{bar}{rulesSheet}
+    <div className="text-center space-y-1"><p className="text-sm font-black uppercase tracking-wide text-muted">Lobby code</p><p className="text-5xl font-black tracking-[0.25em] tabular-nums">{code}</p><p className="text-lg font-black">{gameOf(s.game).name}</p><p className="text-sm font-semibold text-muted">{gameOf(s.game).rule}</p><button type="button" onClick={() => setRules(true)} className="mt-1 inline-flex items-center gap-1.5 rounded-full border-2 border-line px-4 min-h-9 text-sm font-black text-info">How to play</button><p className="text-sm font-bold text-muted">{s.module ?? "Any module"} · up to {s.max} players</p></div>
     {s.game === "team_battle" && <div className="grid grid-cols-2 gap-2">{(["Red", "Blue"] as const).map((t) => <button key={t} type="button" onClick={() => team(t)} aria-pressed={s.mine.team === t} className="rounded-2xl border-2 min-h-12 font-black text-white" style={{ background: t === "Red" ? "#E5484D" : "#1B6EC2", borderColor: s.mine.team === t ? "var(--color-ink)" : "transparent", opacity: s.mine.team === t ? 1 : 0.55 }}>{s.mine.team === t ? `You are on ${t}` : `Join ${t}`}</button>)}</div>}
     {s.format !== "solo" && <button type="button" onClick={share} className="btn btn-info w-full">{copied ? "Link copied" : "Share the invite link"}</button>}
     {s.host && s.format !== "solo" && <button type="button" onClick={openInvite} className="btn w-full">Invite players</button>}
@@ -96,7 +106,7 @@ export function LobbyRoom({ code }: { code: string }) {
     {msg && <p role="status" className="text-center font-black text-bad">{msg}</p>}
     <button type="button" onClick={leave} className="w-full min-h-11 font-black text-muted">Leave</button></div>);
 
-  if (s.phase === "countdown") return (<div className="space-y-3">{bar}<div className="grid place-items-center gap-3 pt-20 text-center"><p className="text-lg font-black text-muted">Get ready</p><p className="text-8xl font-black tabular-nums">{Math.max(1, s.startsIn)}</p></div></div>);
+  if (s.phase === "countdown") return (<div className="space-y-3">{bar}<div className="grid place-items-center gap-3 pt-20 text-center"><p className="text-lg font-black text-muted">Get ready</p><p className="text-8xl font-black tabular-nums">{Math.max(1, s.startsIn)}</p><div className="w-full max-w-sm rounded-3xl border-2 border-line bg-paper p-4 text-left"><p className="text-xs font-black uppercase tracking-wide text-muted">How to play</p><p className="text-lg font-black">{gameOf(s.game).name}</p><ul className="mt-2 space-y-1.5 text-sm font-semibold leading-snug">{howOf(s.game).map((t, i) => <li key={i} className="flex gap-2"><span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-info" />{t}</li>)}</ul></div></div></div>);
 
   if (s.phase === "done") {
     const awx: Aw[] = s.format === "solo" ? s.players.map((p) => ({ id: p.id, name: p.name, avatar: p.id === "bot" ? "bee-beaker" : p.avatar, score: p.score ?? 0, team: null, answered: 0, correct: 0, avgms: 0 })) : aw;

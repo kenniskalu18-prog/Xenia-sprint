@@ -1,4 +1,5 @@
 "use client";
+import { getVol } from "@/lib/prefs";
 /** Soft ambient pad and a few bell notes, synthesised in the browser (no audio file). Starts and stops with a fade. */
 export const musicOn = () => { try { return localStorage.getItem("xs-music") !== "off"; } catch { return true; } };
 const CHORDS = [[261.63, 329.63, 392, 493.88], [220, 261.63, 329.63, 392], [174.61, 220, 261.63, 329.63], [196, 246.94, 293.66, 392]];
@@ -25,13 +26,15 @@ function bell(c: AudioContext, notes: number[]) {
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.05, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + 2.4);
   o.connect(g).connect(master!); o.start(t); o.stop(t + 2.5);
 }
+/** Apply a new music volume at once to whatever is playing. */
+export function applyMusicVolume() { if (!ctx) return; const v = getVol("xs-vol-music"), t = ctx.currentTime; try { if (master && timer) { master.gain.cancelScheduledValues(t); master.gain.setTargetAtTime(Math.max(0.0001, 0.9 * v), t, 0.1); } if (gMaster && gTimer) { gMaster.gain.cancelScheduledValues(t); gMaster.gain.setTargetAtTime(Math.max(0.0001, 0.55 * v), t, 0.1); } } catch { /* ignore */ } }
 export function startAmbient() {
   if (!musicOn() || typeof window === "undefined" || timer) return;
   const C = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext; if (!C) return;
   try {
     ctx ??= new C(); if (ctx.state === "suspended") void ctx.resume();
     if (!master) build(ctx);
-    master!.gain.cancelScheduledValues(ctx.currentTime); master!.gain.setTargetAtTime(0.9, ctx.currentTime, 1.2);
+    master!.gain.cancelScheduledValues(ctx.currentTime); master!.gain.setTargetAtTime(Math.max(0.0001, 0.9 * getVol("xs-vol-music")), ctx.currentTime, 1.2);
     const tick = () => { if (!ctx) return; const ch = CHORDS[step % CHORDS.length]; chord(ctx, ch); step++; setTimeout(() => ctx && bell(ctx, ch), 1500); setTimeout(() => ctx && bell(ctx, ch), 4200); };
     tick(); timer = setInterval(tick, 8000);
   } catch { /* audio unavailable */ }
@@ -58,7 +61,7 @@ export function startGameMusic() {
   try {
     ctx ??= new C(); if (ctx.state === "suspended") void ctx.resume();
     if (!gMaster) { gMaster = ctx.createGain(); gMaster.gain.value = 0.0001; const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 2400; gMaster.connect(lp).connect(ctx.destination); }
-    gMaster.gain.cancelScheduledValues(ctx.currentTime); gMaster.gain.setTargetAtTime(0.55, ctx.currentTime, 0.4);
+    gMaster.gain.cancelScheduledValues(ctx.currentTime); gMaster.gain.setTargetAtTime(Math.max(0.0001, 0.55 * getVol("xs-vol-music")), ctx.currentTime, 0.4);
     gTimer = setInterval(() => {
       if (!ctx || !gMaster) return; const t = ctx.currentTime + 0.04, k = gStep++, bar = Math.floor(k / 2) % 8;
       if (k % 2 === 0) gNote(ctx, G_BASS[bar], t, 0.36, "triangle", 0.16);

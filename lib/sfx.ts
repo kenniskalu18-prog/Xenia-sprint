@@ -1,5 +1,5 @@
 "use client";
-import { haptic } from "@/lib/prefs";
+import { haptic, getVol } from "@/lib/prefs";
 /** Tiny synthesised sound effects (no audio files). Honour the "Sound effects" setting. */
 let ctx: AudioContext | null = null;
 let lastBuzz = 0;
@@ -17,7 +17,7 @@ function tone(c: AudioContext, f0: number, t0: number, dur: number, type: Oscill
   const o = c.createOscillator(), g = c.createGain();
   o.type = type; o.frequency.setValueAtTime(f0, t0);
   if (f1) o.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
-  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol * getVol("xs-vol-sfx")), t0 + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
   o.connect(g).connect(c.destination); o.start(t0); o.stop(t0 + dur + 0.02);
 }
 function play(fn: (c: AudioContext, t: number) => void) { buzz(); if (!sfxOn()) return; const c = ac(); if (c) { try { fn(c, c.currentTime + 0.01); } catch {} } }

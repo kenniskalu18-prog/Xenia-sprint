@@ -272,7 +272,25 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
     f(); window.addEventListener("resize", f); window.addEventListener("orientationchange", f);
     return () => { window.removeEventListener("resize", f); window.removeEventListener("orientationchange", f); };
   }, [full]);
-  function toggleFull() { if (full) userOff.current = true; if (!full) { setRot(mode === "page" && window.innerHeight > window.innerWidth); peek(); } else { setRot(false); } setFull(!full); }
+  // Android Chrome can really turn the screen: ask for browser full screen and lock it to landscape. Where that is refused (iPhone), the page is turned by CSS instead.
+  const locked = useRef(false);
+  const lockLandscape = async () => {
+    try {
+      const el = wrap.current ?? document.documentElement;
+      if (!document.fullscreenElement && el.requestFullscreen) await el.requestFullscreen({ navigationUI: "hide" });
+      await (screen.orientation as unknown as { lock: (o: string) => Promise<void> }).lock("landscape");
+      locked.current = true; return true;
+    } catch { return false; }
+  };
+  const unlockLandscape = () => { if (!locked.current && !document.fullscreenElement) return; try { (screen.orientation as unknown as { unlock?: () => void }).unlock?.(); } catch { /* ignore */ } locked.current = false; if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); };
+  useEffect(() => () => { try { (screen.orientation as unknown as { unlock?: () => void }).unlock?.(); if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); } catch { /* ignore */ } }, []);
+  useEffect(() => { const f = () => { if (!document.fullscreenElement && locked.current) { locked.current = false; try { (screen.orientation as unknown as { unlock?: () => void }).unlock?.(); } catch { /* ignore */ } userOff.current = true; setRot(false); setFull(false); } }; document.addEventListener("fullscreenchange", f); return () => document.removeEventListener("fullscreenchange", f); }, []);
+  function toggleFull() {
+    if (full) { userOff.current = true; unlockLandscape(); setRot(false); setFull(false); return; }
+    const portrait = window.innerHeight > window.innerWidth;
+    setRot(false); peek(); setFull(true);
+    if (portrait) void lockLandscape().then((ok) => { if (!ok && window.innerHeight > window.innerWidth) setRot(true); });
+  }
   // Pinch to zoom: the page follows the fingers with a CSS transform, and is sharpened once on release.
   const content = useRef<HTMLDivElement>(null);
   const pinch = useRef<{ d: number; z: number; fx: number; fy: number; mx: number; my: number; s: number } | null>(null); const sx = useRef<number | null>(null);
@@ -345,7 +363,7 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
   useEffect(() => { try { const v = localStorage.getItem("xs-pdfdark") !== "0"; setDk(v); document.documentElement.toggleAttribute("data-pdf-orig", !v); setThemed(!!document.documentElement.dataset.theme); } catch {} return () => document.documentElement.removeAttribute("data-pdf-orig"); }, []);
   const tools = (dark: boolean) => (<>
     <IB dark={dark} label={mode === "page" ? "Scroll through pages" : "One page at a time"} d={mode === "page" ? D.scroll : D.page} onClick={() => { const m = mode === "page" ? "scroll" : "page"; setMode(m); if (m === "scroll") setTimeout(() => go(cur), 60); }} />
-    {full && <IB dark={dark} label="Rotate" d={D.rotate} onClick={() => { if (rot) { setRot(false); return; } if (window.innerWidth > window.innerHeight) return; setRot(true); }} on={rot} />}
+    {full && <IB dark={dark} label="Rotate" d={D.rotate} onClick={() => { if (rot) { setRot(false); return; } if (window.innerWidth > window.innerHeight) { if (locked.current) { unlockLandscape(); } return; } void lockLandscape().then((ok) => { if (!ok) setRot(true); }); }} on={rot || locked.current} />}
     {themed && <IB dark={dark} label={dk ? "Show original page colours" : "Dark pages"} d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" onClick={() => { const v = !dk; setDk(v); try { localStorage.setItem("xs-pdfdark", v ? "1" : "0"); } catch {} document.documentElement.toggleAttribute("data-pdf-orig", !v); }} on={dk} />}
     <IB dark={dark} label="Contents" d={D.list} onClick={() => setShowToc(true)} disabled={!doc} />
   </>);

@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import { sfx } from "@/lib/sfx";
-import { prefOn, setPref, haptic, type PrefKey } from "@/lib/prefs";
+import { prefOn, setPref, haptic, getVol, setVol, type PrefKey } from "@/lib/prefs";
+import { applyMusicVolume } from "@/lib/ambient";
 
 function Toggle({ on, onChange, label, hint }: { on: boolean; onChange: (v: boolean) => void; label: string; hint: string }) {
   return (
@@ -19,12 +20,20 @@ const ROWS: { k: PrefKey; label: string; hint: string }[] = [
   { k: "xs-snow", label: "Seasonal effects", hint: "Snow on the map in December and early January." },
   { k: "xs-events", label: "Post-lesson event screens", hint: "The finish screen, XP claim and daily streak screen after a lesson." },
 ];
+function Slider({ label, k, onSet }: { label: string; k: "xs-vol-sfx" | "xs-vol-music"; onSet: () => void }) {
+  const [v, setV] = useState(100);
+  useEffect(() => { setV(Math.round(getVol(k) * 100)); }, [k]);
+  return (<div className="py-3.5 border-t-2 border-line"><div className="flex items-center justify-between"><span className="font-black">{label}</span><span className="text-sm font-black text-muted tabular-nums">{v}%</span></div>
+    <input type="range" min={0} max={100} step={5} value={v} aria-label={label} onChange={(e) => { const n = Number(e.target.value); setV(n); setVol(k, n / 100); applyMusicVolume(); }} onPointerUp={onSet} onKeyUp={onSet} className="mt-2 w-full" style={{ accentColor: "var(--color-info)" }} /></div>);
+}
 /** Lesson-experience switches. Saved on this device. */
 export function SoundSettings() {
   const [v, setV] = useState<Record<string, boolean>>({});
   useEffect(() => { setV(Object.fromEntries(ROWS.map((r) => [r.k, prefOn(r.k)]))); }, []);
   return (
     <div className="-my-1">
+      <Slider label="Sound effects volume" k="xs-vol-sfx" onSet={() => sfx.correct()} />
+      <Slider label="Music volume" k="xs-vol-music" onSet={() => {}} />
       {ROWS.map((r) => <Toggle key={r.k} on={v[r.k] ?? true} label={r.label} hint={r.hint} onChange={(x) => { setV((p) => ({ ...p, [r.k]: x })); setPref(r.k, x); if (x && r.k === "xs-sfx") sfx.correct(); if (x && r.k === "xs-haptic") haptic(30); }} />)}
     </div>);
 }
