@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Md } from "@/components/ui";
 import { Model3D } from "@/components/Model3D";
 import { sfx } from "@/lib/sfx";
-import { VideoFrame } from "@/components/VideoFrame";
+import { VideoFrame, warmVideo } from "@/components/VideoFrame";
 import { sectionCheckAction, gradeXAction, setSectionDoneAction, saveChecksAction, type Checked } from "@/app/(app)/actions";
 import { XAnswer, OptText } from "@/components/XQuestion";
 import { isX, xInit, xReady, xAnswerText } from "@/lib/xq";
@@ -19,6 +19,7 @@ const SRC = { slides: "From class slides", textbook: "From the textbook", both: 
 /** All the videos of one section in one player: next and previous step through them, and next fades out on the last one. */
 function SectionVideos({ vids }: { vids: Sec["videos"] }) {
   const [on, setOn] = useState(false); const [i, setI] = useState(0);
+  useEffect(() => { warmVideo(); }, []);
   const v = vids[Math.min(i, vids.length - 1)];
   const prev = i > 0 ? vids[i - 1].id : null, next = i < vids.length - 1 ? vids[i + 1].id : null;
   const step = (to: string) => { const k = vids.findIndex((x) => x.id === to); if (k >= 0) setI(k); };

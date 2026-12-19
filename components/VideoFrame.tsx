@@ -13,6 +13,13 @@ const loadApi = () => (apiReady ??= new Promise<void>((res) => {
   const s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(s);
 }));
 
+/** Load the YouTube player code and open the connections early, so a video starts the moment it is tapped. */
+export function warmVideo() {
+  if (typeof document === "undefined") return;
+  for (const h of ["https://www.youtube.com", "https://i.ytimg.com", "https://s.ytimg.com", "https://www.google.com"]) { if (!document.querySelector(`link[data-warm="${h}"]`)) { const l = document.createElement("link"); l.rel = "preconnect"; l.href = h; l.dataset.warm = h; document.head.appendChild(l); } }
+  void loadApi();
+}
+
 const P = {
   full: "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5",
   exit: "M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5",
@@ -213,6 +220,7 @@ export function VideoFrame({ id, title, autoplay, flat, back, prev: prevProp, ne
     <div className={full ? "" : `sec-vid relative ${flat ? "!rounded-none" : ""}`} style={box} aria-label={title}>
       <div className="absolute inset-0 [&_iframe]:!w-full [&_iframe]:!h-full [&_iframe]:!object-contain pointer-events-none"><div ref={host} /></div>
       {poster && (/* eslint-disable-next-line @next/next/no-img-element */ <img src={`https://i.ytimg.com/vi/${id}/hqdefault.jpg`} alt="" className="absolute inset-0 z-[5] w-full h-full object-cover pointer-events-none" />)}
+      {(poster || state === 3) && state !== 0 && <div className="absolute inset-x-0 bottom-0 z-[6] pointer-events-none" role="status" aria-label="Loading the video"><div className="mx-3 mb-2 flex items-center gap-2 text-xs font-black text-white" style={{ textShadow: "0 1px 3px rgba(0,0,0,.8)" }}><span>Getting your video ready</span></div><div className="vload h-1 w-full bg-black/40" /></div>}
       <div className="absolute inset-0 z-10 select-none" style={{ touchAction: canSwipe ? "none" : "manipulation", WebkitTouchCallout: "none", WebkitUserSelect: "none" }} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onCancel} onContextMenu={(e) => e.preventDefault()}>
         <div className="absolute inset-0 transition-opacity duration-200 pointer-events-none" style={{ opacity: shown ? 1 : 0, background: "linear-gradient(to bottom,rgba(0,0,0,.55),rgba(0,0,0,.15) 35%,rgba(0,0,0,.15) 60%,rgba(0,0,0,.65))" }} />
         <div className={`absolute inset-0 transition-opacity duration-200 pointer-events-none ${shown ? "[&_button]:pointer-events-auto [&_input]:pointer-events-auto" : ""}`} style={{ opacity: shown ? 1 : 0 }}>

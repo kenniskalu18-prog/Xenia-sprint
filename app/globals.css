@@ -1387,3 +1387,5 @@ label:focus-within > input:focus-visible { outline: none !important; }
 .note-body span[style*="background"] { color: #222; border-radius: 3px; }
 
 .note-body > *, .note-body p, .note-body div, .note-body li { margin: 0; padding-top: 0; padding-bottom: 0; } .note-body h3 { line-height: 32px; font-size: 1.1rem; } .note-body blockquote { margin: 0; }
+
+.vload { position: relative; overflow: hidden; } .vload::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 40%; background: var(--color-info, #1b6ec2); animation: vload 1.1s ease-in-out infinite; } @keyframes vload { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } } @media (prefers-reduced-motion: reduce) { .vload::after { animation: none; width: 100%; opacity: .6; } }
