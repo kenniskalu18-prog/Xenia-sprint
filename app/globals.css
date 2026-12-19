@@ -1269,3 +1269,10 @@ html[data-theme="black"] [data-scroller] { background: #000; }
 /* photos on reader pages keep their real colours in dark mode */
 .pdf-keep { filter: none !important; }
 html[data-pdf-orig] .pdf-keep { display: none; }
+
+/* Anatomy module covers: one picture on a theme-aware backdrop. The picture's black blends away so the backdrop shows through. */
+:root { --hero-bg: linear-gradient(135deg, #9BCBFF 0%, #4C8DFF 55%, #2F56D9 100%); }
+html[data-theme="dark"] { --hero-bg: linear-gradient(135deg, #24366E 0%, #151D45 60%, #0C1130 100%); }
+html[data-theme="black"] { --hero-bg: linear-gradient(135deg, #131A3A 0%, #090C1E 60%, #000 100%); }
+:has(> img[src$="/media/module-hero"]) { background: var(--hero-bg) !important; }
+img[src$="/media/module-hero"] { mix-blend-mode: screen; object-fit: cover; object-position: center; }

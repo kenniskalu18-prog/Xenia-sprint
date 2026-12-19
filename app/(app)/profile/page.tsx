@@ -2,7 +2,6 @@ import Link from "next/link";
 import { requireUser, getStats } from "@/lib/session";
 import { AvatarEditor } from "@/components/AvatarEditor";
 import { Icon, type IconName } from "@/components/Icons";
-import { MyBadge } from "@/components/StatusBadge";
 import { UsernameEditor } from "@/components/UsernameEditor";
 import { QrCard } from "@/components/QrCard";
 import { BadgeArt } from "@/components/BadgeArt";
@@ -15,7 +14,6 @@ export default async function Profile() {
   const { sb, user, profile } = await requireUser();
     const { data: uname } = await sb.rpc("ensure_username");
   const username = (uname as string) ?? "";
-  const { data: myBadge } = await sb.rpc("my_badge");
   const [{ data: card }, { data: earned }] = await Promise.all([sb.rpc("person_card", { p_username: username }), sb.from("user_achievements").select("code,earned_at").order("earned_at", { ascending: false }).limit(8)]);
   const soc = card as { followers: number; following: number } | null;
   const [s, { data: events }, { count }] = await Promise.all([
@@ -38,7 +36,6 @@ export default async function Profile() {
         <AvatarEditor uid={user.id} avatar={profile.avatar} name={profile.display_name} picker={false} />
         <h1 className="text-2xl pt-2">{profile.display_name}</h1>
         {username && <UsernameEditor initial={username} />}
-        <div className="flex justify-center pt-1"><MyBadge avatar={profile.avatar} name={profile.display_name} initial={(myBadge as string | null) ?? null} size={44} /></div>
         <p className="text-sm text-muted">Joined {new Date(profile.created_at).toLocaleDateString("en-GB", { month: "long", year: "numeric" })}</p>
         <div className="flex justify-center gap-10 font-black pt-2"><Link href="/friends"><div className="text-xl">{soc?.following ?? 0}</div><div className="text-xs text-muted">Following</div></Link><Link href="/friends"><div className="text-xl">{soc?.followers ?? 0}</div><div className="text-xs text-muted">Followers</div></Link></div>
         <div className="flex items-center gap-2 pt-2"><Link href="/friends" className="btn flex-1" aria-label="Add friends"><Icon name="friends" size={22} /><span className="ml-2">Add friends</span></Link>{username && <QrCard username={username} name={profile.display_name} avatar={profile.avatar} />}</div>
