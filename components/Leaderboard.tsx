@@ -6,6 +6,12 @@ import { themeFor } from "@/lib/theme";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { LeagueCard } from "@/components/LeagueCard";
 
+const MEDAL = [["#FFE58A", "#F5B800", "#B98300"], ["#F1F4F8", "#B8C2CF", "#7C8896"], ["#FFD2A8", "#E08A3C", "#A55A1C"]];
+/** Gold, silver or bronze medal with the rank on it. */
+function Medal({ rank }: { rank: number }) {
+  const [a, b, c] = MEDAL[rank - 1];
+  return (<svg width="34" height="40" viewBox="0 0 34 40" role="img" aria-label={`Rank ${rank}`}><path d="M8 0h8l3 14h-8zM26 0h-8l-3 14h8z" fill={c} opacity=".55" /><circle cx="17" cy="25" r="13" fill={c} /><circle cx="17" cy="24" r="12" fill={b} /><circle cx="17" cy="24" r="9" fill={a} /><text x="17" y="29" textAnchor="middle" fontSize="14" fontWeight="900" fill={c}>{rank}</text></svg>);
+}
 export type LbRow = { rank: number; display_name: string; avatar: string; xp: number; accuracy: number; is_me: boolean };
 type Course = { id: string; slug: string; title: string };
 type Mod = { id: string; title: string; code: string; course_id: string };
@@ -37,8 +43,6 @@ export function Leaderboard({ totalXp, idle = 0, courses, modules, initial }: { 
 
   const cur = courses.find((c) => c.id === sel.course) ?? null;
   const mods = modules.filter((m) => m.course_id === sel.course);
-  const top = rows.slice(0, 3), rest = rows.slice(3);
-  const order = [top[1], top[0], top[2]];
   const maxXp = Math.max(1, ...rows.map((r) => r.xp));
   const me = rows.find((r) => r.is_me);
   const short = (t: string) => t.replace(/^(\w{4}).*/, "$1");
@@ -70,19 +74,10 @@ export function Leaderboard({ totalXp, idle = 0, courses, modules, initial }: { 
         {rows.length === 0 ? (
           <section className="card text-center py-8 space-y-2"><Bee pose="sprint" size={110} /><p className="text-muted font-bold">No XP yet for this period. Be the first on the board!</p></section>
         ) : (<>
-          <section aria-label="Top three" className="podium">
-            {order.map((r, i) => r ? (
-              <div key={r.rank} className={`pod pod-${r.rank}`} style={{ ["--d" as string]: `${i * -0.8}s` }}>
-                <div className="pod-av"><Avatar avatar={r.avatar} name={r.display_name} size={r.rank === 1 ? 84 : 66} live={r.is_me || r.rank === 1} crown={r.rank === 1} /></div>
-                <div className="pod-name">{r.display_name}{r.is_me ? " (you)" : ""}</div>
-                <div className="pod-xp">{r.xp} XP</div>
-                <div className="pod-step"><span>{r.rank}</span></div>
-              </div>) : <div key={`e${i}`} className="pod" />)}
-          </section>
-          {rest.length > 0 && <ol className="space-y-2.5 mt-4" aria-label="Rankings">
-            {rest.map((r) => (
+          <ol className="space-y-2.5" aria-label="Rankings">
+            {rows.map((r) => (
               <li key={r.rank} className={`lb-row ${r.is_me ? "me" : ""}`}>
-                <span className="lb-rank">{r.rank}</span>
+                <span className="lb-rank-slot">{r.rank <= 3 ? <Medal rank={r.rank} /> : <span className="lb-rank">{r.rank}</span>}</span>
                 <Avatar avatar={r.avatar} name={r.display_name} size={46} live={r.is_me} />
                 <span className="flex-1 min-w-0">
                   <span className="block truncate font-extrabold">{r.display_name}{r.is_me ? " (you)" : ""}</span>
@@ -91,7 +86,7 @@ export function Leaderboard({ totalXp, idle = 0, courses, modules, initial }: { 
                 </span>
                 <span className="lb-xp">{r.xp}<small>XP</small></span>
               </li>))}
-          </ol>}
+          </ol>
         </>)}
       </div>
       <details className="card text-sm"><summary className="font-black cursor-pointer">How ranking works</summary>

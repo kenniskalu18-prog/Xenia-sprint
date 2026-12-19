@@ -1,12 +1,14 @@
 "use client";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
+import { applyAnim } from "@/lib/prefs";
 
 const inSeason = () => { const d = new Date(), m = d.getMonth(), day = d.getDate(); return m === 11 || (m === 0 && day <= 6); };
 /** Winter theme from 1 December to 6 January: snow caps (CSS) and a light snowfall. Can be switched off in settings. */
 export function Snow({ falling = true }: { falling?: boolean }) {
   const [on, setOn] = useState(false);
   const onMap = (usePathname() ?? "").startsWith("/learn");
+  useEffect(() => { applyAnim(); }, []);
   useEffect(() => {
     let off = false; try { off = localStorage.getItem("xs-snow") === "off"; } catch { /* ignore */ }
     const v = inSeason() && !off; setOn(v);

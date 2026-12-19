@@ -1,6 +1,8 @@
 "use client";
 /** Tiny synthesised sound effects (no audio files). Honour the "Sound effects" setting. */
 let ctx: AudioContext | null = null;
+let lastBuzz = 0;
+function buzz() { const n = Date.now(); if (n - lastBuzz < 150) return; lastBuzz = n; try { if (localStorage.getItem("xs-haptic") !== "off") navigator.vibrate?.(10); } catch { /* ignore */ } }
 export const sfxOn = () => { try { return localStorage.getItem("xs-sfx") !== "off"; } catch { return true; } };
 function ac() {
   if (typeof window === "undefined") return null;
@@ -17,7 +19,7 @@ function tone(c: AudioContext, f0: number, t0: number, dur: number, type: Oscill
   g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
   o.connect(g).connect(c.destination); o.start(t0); o.stop(t0 + dur + 0.02);
 }
-function play(fn: (c: AudioContext, t: number) => void) { if (!sfxOn()) return; const c = ac(); if (c) { try { fn(c, c.currentTime + 0.01); } catch {} } }
+function play(fn: (c: AudioContext, t: number) => void) { buzz(); if (!sfxOn()) return; const c = ac(); if (c) { try { fn(c, c.currentTime + 0.01); } catch {} } }
 /** A struck-bell note: a sine fundamental with two inharmonic partials that fade at different speeds. */
 function bell(c: AudioContext, f: number, t: number, vol = 0.2, len = 1.1) {
   tone(c, f, t, len, "sine", vol);
