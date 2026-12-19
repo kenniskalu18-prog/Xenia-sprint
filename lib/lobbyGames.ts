@@ -23,3 +23,6 @@ export const LOBBY_GAMES: LobbyGame[] = [
   { id: "school_vs_school", name: "School vs School", group: "Teams", rule: "Each school is a team. The best school average wins." },
 ];
 export const gameOf = (id: string) => LOBBY_GAMES.find((g) => g.id === id) ?? LOBBY_GAMES[0];
+
+export const TEAM_GAMES = ["team_battle", "class_vs_class", "school_vs_school"];
+export const SOLO_GAMES = LOBBY_GAMES.filter((g) => !TEAM_GAMES.includes(g.id));

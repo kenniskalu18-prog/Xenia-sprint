@@ -34,5 +34,13 @@ export const sfx = {
   correct: () => play((c, t) => { bell(c, 1318.5, t, 0.2, 1.0); bell(c, 1975.5, t + 0.11, 0.2, 1.3); }),
   wrong: () => play((c, t) => { tone(c, 220, t, 0.28, "sawtooth", 0.16, 140); tone(c, 165, t + 0.1, 0.3, "square", 0.08, 100); }),
   finish: () => play((c, t) => [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => tone(c, f, t + i * 0.1, 0.32, "triangle", 0.22))),
+  // Big win: two bright "pom pom" hits, then a rising run.
+  win: () => play((c, t) => { [523.25, 659.25].forEach((f, i) => { tone(c, f, t + i * 0.22, 0.3, "triangle", 0.3); tone(c, f / 2, t + i * 0.22, 0.3, "sine", 0.2); }); [783.99, 987.77, 1174.66, 1567.98, 2093].forEach((f, i) => tone(c, f, t + 0.55 + i * 0.1, 0.45, "triangle", 0.24)); }),
+  // Something new opens: level, chest, prize.
+  unlock: () => play((c, t) => { [392, 523.25, 659.25].forEach((f, i) => tone(c, f, t + i * 0.12, 0.26, "square", 0.12)); bell(c, 1318.5, t + 0.4, 0.22, 1.2); bell(c, 1760, t + 0.5, 0.2, 1.3); }),
+  // A run of right answers.
+  streak: () => play((c, t) => [880, 1108.7, 1318.5].forEach((f, i) => tone(c, f, t + i * 0.07, 0.2, "sine", 0.22))),
+  // A hard hit for a spotlight moment.
+  boom: () => play((c, t) => { tone(c, 110, t, 0.35, "sine", 0.4, 40); tone(c, 70, t, 0.4, "triangle", 0.3, 35); }),
   badge: () => play((c, t) => [783.99, 987.77, 1174.66, 1567.98].forEach((f, i) => tone(c, f, t + i * 0.12, 0.4, "sine", 0.22))),
 };
