@@ -24,6 +24,15 @@ function TopicPic({ it }: { it: LibItem }) {
   // eslint-disable-next-line @next/next/no-img-element
   return <span className="shrink-0 overflow-hidden rounded-xl bg-snow" style={{ width: 56, height: 56 }}>{i < srcs.length && <img src={srcs[i]} alt="" width={56} height={56} loading="lazy" referrerPolicy="no-referrer" onError={() => setI(i + 1)} style={{ width: 56, height: 56, objectFit: "cover" }} />}</span>;
 }
+function TopicCover({ it }: { it: LibItem }) {
+  const srcs = (it.kind === "video" ? [`https://i.ytimg.com/vi/${it.id}/mqdefault.jpg`, it.fallback] : [it.fallback, `/api/thumb/${it.id}`]).filter(Boolean) as string[];
+  const [i, setI] = useState(0);
+  // eslint-disable-next-line @next/next/no-img-element
+  return i < srcs.length ? <img src={srcs[i]} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setI(i + 1)} /> : <span className="lib-tile-ph" aria-hidden />;
+}
+function Ring({ pct }: { pct: number }) {
+  return <span className="lib-ring" style={{ ["--p" as string]: pct }} role="img" aria-label={`${pct} percent done`}><span>{pct}%</span></span>;
+}
 const CLIN = "1sh9I1BJHdGMv9B0dSc1Fm4hDUpYhj2sq";
 function TextbookThumb({ it }: { it: LibItem }) {
   const [own, setOwn] = useState(true);
@@ -115,6 +124,8 @@ export function LibraryView({ items: all, code, diagrams = [], done: doneProp = 
   // Hand the video player the exact order shown on screen, so Next and Previous follow the library.
   useEffect(() => { if (tab !== "video") return; try { sessionStorage.setItem("vorder", JSON.stringify(groups.flatMap((g) => g.list.map((i) => i.id)))); } catch {} }, [groups, tab]);
   const [openTopic, setOpenTopic] = useState<string | null>(null);
+  const [flt, setFlt] = useState<"all" | "progress" | "done">("all");
+  const topicPct = (g: { list: LibItem[] }) => { const t = g.list.filter(tickable); return t.length ? pctOf(t) : -1; };
   // Remember tab, open dropdown and scroll position, so coming back from a file lands where the learner left.
   const sk = `lib:${code}`; const restored = useRef(false);
   useEffect(() => {
@@ -128,6 +139,7 @@ export function LibraryView({ items: all, code, diagrams = [], done: doneProp = 
   useEffect(() => { if (restored.current) try { sessionStorage.setItem(sk, JSON.stringify({ tab, open: openTopic, y: window.scrollY })); } catch {} }, [tab, openTopic, sk]);
   useEffect(() => { const f = () => { try { const v = JSON.parse(sessionStorage.getItem(sk) ?? "{}"); sessionStorage.setItem(sk, JSON.stringify({ ...v, y: window.scrollY })); } catch {} }; window.addEventListener("scroll", f, { passive: true }); return () => window.removeEventListener("scroll", f); }, [sk]);
   const accordion = (tab === "video" || tab === "slides") && !q.trim();
+  const bookMode = tab === "textbook" && !q.trim();
   return (<div className="space-y-4">
     <div className={`lib-sticky ${hide ? "away" : ""}`}>
       <div className="lib-tabs" role="tablist">{TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}<span>{counts[k]}</span></button>)}</div>
@@ -139,12 +151,41 @@ export function LibraryView({ items: all, code, diagrams = [], done: doneProp = 
     {tab !== "diagrams" && (() => { const list = items.filter((i) => i.kind === tab && tickable(i)); const p = pctOf(list); return list.length ? (<div className="flex items-center gap-3" aria-label={`${p} percent done`}><div className="flex-1 h-2.5 rounded-full bg-line overflow-hidden"><div className="h-full rounded-full" style={{ width: `${p}%`, background: "var(--color-ok)", transition: "width .3s" }} /></div><span className="text-xs font-black tabular-nums text-muted">{list.filter((i) => done.has(i.key)).length}/{list.length} · {p}%</span></div>) : null; })()}
     {tab === "diagrams" ? <CardsTab groups={diagrams} q={q} /> : <>
     {groups.length === 0 && <p className="text-center text-muted font-bold py-8">Nothing matches. Try another word.</p>}
-    {groups.map((g, gi) => { const tone = TONES[gi % TONES.length]; const open = !accordion || openTopic === g.head; return (<section key={g.head} className="space-y-2">
-      {accordion ? <button type="button" aria-expanded={open} onClick={() => setOpenTopic(open ? null : g.head)} className="w-full flex items-center gap-3 rounded-2xl border-2 border-line bg-white p-3 text-left" style={{ borderLeft: `8px solid ${tone}` }}>
-        <TopicPic it={g.list[0]} />
-        <span className="flex-1 min-w-0"><span className="block font-black leading-tight">{g.head}</span><span className="block text-xs font-semibold text-muted">{(() => { const t = g.list.filter(tickable); return t.length ? `${t.filter((x) => done.has(x.key)).length} of ${t.length} ${tab === "video" ? "watched" : "read"}` : `${g.list.length} to browse`; })()}</span></span>
-        <span aria-hidden className="set-chev" style={{ rotate: open ? "135deg" : "45deg", transition: "rotate .2s" }} />
-      </button> : <h2 className="lib-head">{g.head}</h2>}
+    {bookMode && (() => {
+      const books = groups.flatMap((g) => g.list); const cur = books.find((b) => b.key === openTopic);
+      if (cur) return (<section className="space-y-3">
+        <div className="flex items-center gap-2"><button type="button" aria-label="Back to all textbooks" onClick={() => setOpenTopic(null)} className="shrink-0 h-10 w-10 rounded-full border-2 border-line bg-paper grid place-items-center text-ink"><span aria-hidden className="set-chev" style={{ rotate: "135deg", marginLeft: 3 }} /></button><span className="min-w-0 flex-1 font-black leading-tight text-lg">{cur.title}</span></div>
+        <a href={href(cur, code)} {...(/^https:\/\//.test(cur.id) ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="lib-card"><Thumb it={cur} /><span className="min-w-0 flex-1"><span className="block font-black">Open the book</span>{cur.blurb && <span className="block text-xs font-semibold text-muted mt-0.5">{cur.blurb}</span>}</span></a>
+        <h3 className="text-sm font-black text-muted uppercase tracking-wide">Pages to study</h3>
+        <ul className="rounded-2xl border-2 border-line bg-paper divide-y divide-line">{(cur.pages ?? []).map((pg) => <li key={pg.label + pg.page}><a className="flex justify-between gap-3 px-3 py-3 font-bold text-sm" href={href(cur, code, pg.page)}><span>{pg.label}</span><span className="text-info whitespace-nowrap">p. {pg.page}</span></a></li>)}</ul>
+      </section>);
+      return (<ul className="lib-grid">{books.map((b, bi) => { const inner = (<><span className="lib-tile-cov lib-tile-book"><Thumb it={b} /></span><span className="lib-tile-tx"><span className="block font-black lib-tile-name">{b.title}</span><span className="block text-xs font-semibold text-muted">{b.pages && b.pages.length ? `${b.pages.length} study section${b.pages.length === 1 ? "" : "s"}` : b.blurb ?? "Open to read"}</span></span></>); const st = { borderTop: `5px solid ${TONES[bi % TONES.length]}` };
+        return (<li key={b.key}>{b.pages && b.pages.length ? <button type="button" onClick={() => setOpenTopic(b.key)} className="lib-tile w-full text-left" style={st}>{inner}</button> : <a href={href(b, code)} {...(/^https:\/\//.test(b.id) ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="lib-tile" style={st}>{inner}</a>}</li>); })}</ul>);
+    })()}
+    {accordion && !groups.some((g) => g.head === openTopic) && (() => {
+      const stats = groups.map((g, gi) => ({ g, gi, p: topicPct(g) }));
+      const cont = stats.filter((x) => x.p > 0 && x.p < 100).slice(0, 4);
+      const vis = stats.filter((x) => flt === "all" || (flt === "progress" ? x.p > 0 && x.p < 100 : x.p === 100));
+      return (<>
+        {flt === "all" && cont.length > 0 && <section className="space-y-2" aria-label="Continue where you left off"><h2 className="text-base font-black">Continue</h2><div className="lib-cont">{cont.map(({ g, p }) => (
+          <button key={g.head} type="button" onClick={() => setOpenTopic(g.head)} className="lib-card items-center lib-cont-item text-left">
+            <span className="shrink-0 overflow-hidden rounded-xl bg-snow" style={{ width: 56, height: 56 }}><span className="lib-mini"><TopicCover it={g.list[0]} /></span></span>
+            <span className="min-w-0 flex-1"><span className="block font-black leading-tight truncate">{g.head}</span><span className="mt-1.5 flex items-center gap-2"><span className="flex-1 h-2 rounded-full bg-line overflow-hidden"><span className="block h-full rounded-full" style={{ width: `${p}%`, background: "var(--color-ok)" }} /></span><span className="text-xs font-black tabular-nums text-muted">{p}%</span></span></span>
+          </button>))}</div></section>}
+        {groups.length > 4 && <div className="lib-chips" role="group" aria-label="Filter topics">{([["all", "All"], ["progress", "In progress"], ["done", "Done"]] as const).map(([k, l]) => <button key={k} type="button" className="lib-chip" aria-pressed={flt === k} onClick={() => setFlt(k)}>{l}</button>)}</div>}
+        {vis.length === 0 && <p className="card text-center font-bold text-muted">{flt === "done" ? "Nothing finished yet." : "Nothing in progress yet. Open a topic to get started."}</p>}
+        <ul className="lib-grid">{vis.map(({ g, gi, p }) => (
+          <li key={g.head}><button type="button" onClick={() => setOpenTopic(g.head)} className="lib-tile w-full text-left" style={{ borderTop: `5px solid ${TONES[gi % TONES.length]}` }}>
+            <span className="lib-tile-cov"><TopicCover it={g.list[0]} />{p >= 0 && <Ring pct={p} />}</span>
+            <span className="lib-tile-tx"><span className="block font-black lib-tile-name">{g.head}</span><span className="block text-xs font-semibold text-muted">{(() => { const t = g.list.filter(tickable); return t.length ? `${t.filter((x) => done.has(x.key)).length} of ${t.length} ${tab === "video" ? "watched" : "read"}` : `${g.list.length} to browse`; })()}</span></span>
+          </button></li>))}</ul>
+      </>);
+    })()}
+    {groups.filter((g) => !bookMode && (!accordion || g.head === openTopic)).map((g, gi) => { const tone = TONES[gi % TONES.length]; const open = !accordion || openTopic === g.head; return (<section key={g.head} className="space-y-2">
+      {accordion ? <div className="flex items-center gap-2">
+        <button type="button" aria-label="Back to all topics" onClick={() => setOpenTopic(null)} className="shrink-0 h-10 w-10 rounded-full border-2 border-line bg-paper grid place-items-center text-ink"><span aria-hidden className="set-chev" style={{ rotate: "135deg", marginLeft: 3 }} /></button>
+        <span className="min-w-0 flex-1"><span className="block font-black leading-tight text-lg">{g.head}</span><span className="block text-xs font-semibold text-muted">{(() => { const t = g.list.filter(tickable); return t.length ? `${t.filter((x) => done.has(x.key)).length} of ${t.length} ${tab === "video" ? "watched" : "read"}` : `${g.list.length} to browse`; })()}</span></span>
+      </div> : <h2 className="lib-head">{g.head}</h2>}
       {open && <div className="grid gap-2 sm:grid-cols-2">{g.list.map((i, ii) => (
         <div key={i.key} className="lib-card !block">
           <div className="flex items-center gap-2">
