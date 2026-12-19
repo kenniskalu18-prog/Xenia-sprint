@@ -32,7 +32,7 @@ const keepAt = (v: string, t: number, d?: number) => { try { if (t > 5) { localS
  * tap the picture to show or hide them, previous and next follow the library order, and full screen is drawn by the app itself
  * (turned to landscape when the phone is upright) with the full-screen button at the bottom right.
  */
-export function VideoFrame({ id, title, autoplay, flat, back, prev: prevProp, next: nextProp }: { id: string; title: string; autoplay?: boolean; flat?: boolean; back?: string; prev?: string | null; next?: string | null }) {
+export function VideoFrame({ id, title, autoplay, flat, back, prev: prevProp, next: nextProp, local }: { local?: (to: string) => void; id: string; title: string; autoplay?: boolean; flat?: boolean; back?: string; prev?: string | null; next?: string | null }) {
   const router = useRouter();
   const host = useRef<HTMLDivElement>(null);
   const pl = useRef<any>(null);
@@ -69,7 +69,7 @@ export function VideoFrame({ id, title, autoplay, flat, back, prev: prevProp, ne
   const [order, setOrder] = useState<string[] | null>(null);
   useEffect(() => { try { const o = JSON.parse(sessionStorage.getItem("vorder") ?? "null"); if (Array.isArray(o)) setOrder(o); } catch { /* ignore */ } }, []);
   // The library's own order wins: the next video is the one listed after this one in the library.
-  const at = order ? order.indexOf(id) : -1;
+  const at = order && !local ? order.indexOf(id) : -1;
   const prev = at >= 0 ? (at > 0 ? order![at - 1] : null) : prevProp;
   const next = at >= 0 ? (at < order!.length - 1 ? order![at + 1] : null) : nextProp;
   const nav = prev !== undefined || next !== undefined;
@@ -77,7 +77,7 @@ export function VideoFrame({ id, title, autoplay, flat, back, prev: prevProp, ne
   const href = useCallback((to: string) => `/view?k=video&id=${to}&b=${encodeURIComponent(back ?? "/library")}&a=1`, [back]);
   const loaded = useRef(id);
   // Switch inside the same player, straight from the tap, so the phone lets it play at once. The page then follows to show the new title.
-  const go = useCallback((to: string) => { try { pl.current?.loadVideoById?.({ videoId: to, startSeconds: savedAt(to) }); loaded.current = to; setState(3); setCur(0); } catch { /* ignore */ } router.replace(href(to)); }, [router, href]);
+  const go = useCallback((to: string) => { try { pl.current?.loadVideoById?.({ videoId: to, startSeconds: savedAt(to) }); loaded.current = to; setState(3); setCur(0); } catch { /* ignore */ } if (local) local(to); else router.replace(href(to)); }, [router, href, local]);
   const reveal = useCallback(() => { clearTimeout(hideT.current); setShow(true); }, []);
 
   useEffect(() => {

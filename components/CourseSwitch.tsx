@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
 
@@ -9,7 +9,7 @@ export type SwCourse = { slug: string; title: string; mods: SwMod[] };
 
 /** The module you are on, as a picture button in the top bar. Tap it for a grid of your modules with progress. */
 export function CourseSwitch({ code, cover, courses, activeMod, pct }: { code: string; cover: string; courses: SwCourse[]; activeMod: string; pct: number }) {
-  const router = useRouter();
+  const router = useRouter(); const drag = useRef(-1);
   const [open, setOpen] = useState(false);
   const [sel, setSel] = useState<string>(() => courses.find((c) => c.mods.some((m) => m.id === activeMod))?.slug ?? courses[0]?.slug ?? "");
   const pick = (id: string, slug: string) => { document.cookie = `xs_mod=${id}; path=/; max-age=31536000; samesite=lax`; document.cookie = `xs_learn=${slug}.1; path=/; max-age=31536000; samesite=lax`; setOpen(false); setTimeout(() => router.refresh(), 150); };
@@ -23,7 +23,10 @@ export function CourseSwitch({ code, cover, courses, activeMod, pct }: { code: s
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M6 9l6 6 6-6" /></svg>
     </button>
     {open && createPortal(<div className="hearts-sheet" role="dialog" aria-modal="true" aria-label="Choose what to study" onClick={() => setOpen(false)}>
-      <div onClick={(e) => e.stopPropagation()} className="space-y-4 text-left max-h-[78vh] overflow-y-auto">
+      <div onClick={(e) => e.stopPropagation()} className="space-y-4 text-left max-h-[78vh] overflow-y-auto"
+        onTouchStart={(e) => { drag.current = e.currentTarget.scrollTop <= 0 ? e.touches[0].clientY : -1; }}
+        onTouchEnd={(e) => { if (drag.current >= 0 && e.changedTouches[0].clientY - drag.current > 80) setOpen(false); drag.current = -1; }}>
+        <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="mx-auto grid h-6 w-20 place-items-center text-muted"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m6 9 6 6 6-6" /></svg></button>
         <div className="flex items-center justify-between gap-3"><h2 className="text-xl font-black">Your modules</h2><span className="text-sm font-black text-muted tabular-nums">{td} of {tn} lessons · {pc(td, tn)}%</span></div>
         <div className="flex gap-2 overflow-x-auto -mx-1 px-1 pb-1" role="tablist" aria-label="Your subjects">
           {courses.map((c) => { const on = c.slug === sel; const n = c.mods.reduce((s, m) => s + m.n, 0), d = c.mods.reduce((s, m) => s + m.d, 0); return (

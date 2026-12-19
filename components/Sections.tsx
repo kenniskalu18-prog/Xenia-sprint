@@ -16,16 +16,20 @@ export type Sec = { id: string; position: number; title: string; body: string; s
 export const SEC_COLORS = ["#1CB0F6", "#CE82FF", "#FF9600", "#FF4B4B", "#00B894", "#FF6FB5", "#4C6EF5", "#8E5BD9", "#F2B100", "#0FA3A3"];
 const SRC = { slides: "From class slides", textbook: "From the textbook", both: "Slides and textbook" } as const;
 
-function Video({ v }: { v: Sec["videos"][number] }) {
-  const [on, setOn] = useState(false);
+/** All the videos of one section in one player: next and previous step through them, and next fades out on the last one. */
+function SectionVideos({ vids }: { vids: Sec["videos"] }) {
+  const [on, setOn] = useState(false); const [i, setI] = useState(0);
+  const v = vids[Math.min(i, vids.length - 1)];
+  const prev = i > 0 ? vids[i - 1].id : null, next = i < vids.length - 1 ? vids[i + 1].id : null;
+  const step = (to: string) => { const k = vids.findIndex((x) => x.id === to); if (k >= 0) setI(k); };
   return (<div className="space-y-1.5">
     <div className={on ? "" : "sec-vid"}>{on
-      ? <VideoFrame id={v.id} title={v.title} autoplay />
+      ? <VideoFrame id={v.id} title={v.title} autoplay local={step} prev={prev} next={next} />
       : <button type="button" className="play" onClick={() => setOn(true)} aria-label={`Play video: ${v.title}`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={`https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`} alt="" loading="lazy" style={{ position: "absolute", inset: 0 }} /><span style={{ position: "relative" }}>▶</span></button>}</div>
-    <div className="text-sm font-bold leading-snug">{v.title}{v.channel ? <span className="text-muted font-semibold"> · {v.channel}</span> : null}
-</div>
+    <div className="text-sm font-bold leading-snug">{v.title}{v.channel ? <span className="text-muted font-semibold"> · {v.channel}</span> : null}</div>
+    {vids.length > 1 && <div className="text-xs font-black text-muted">Video {i + 1} of {vids.length}</div>}
   </div>);
 }
 
@@ -153,7 +157,7 @@ export function Sections({ lessonId, sections, done: doneIds, ticks: savedTicks 
           <Md text={s.body} />
           {(s.models ?? []).map((mm, k) => <Model3D key={k} modelKey={mm.key} focus={mm.focus} caption={mm.caption} />)}
           {s.source !== "slides" && s.textbook_ref && <p className="text-xs font-bold text-muted border-l-4 border-ok pl-3">Textbook reference: {s.textbook_ref}</p>}
-          {s.videos.length > 0 && <div className="space-y-3"><div className="font-black text-lg">Watch to understand it better</div>{s.videos.map((v) => <Video key={v.id} v={v} />)}</div>}
+          {s.videos.length > 0 && <div className="space-y-3"><div className="font-black text-lg">Watch to understand it better</div><SectionVideos vids={s.videos} /></div>}
           {(s.slides ?? []).length > 0 && <div className="space-y-2"><div className="font-black text-lg">Study the slides and textbook</div>{(s.slides ?? []).map((x) => <SlideLink key={`${x.id}-${x.page ?? 0}`} x={x} />)}</div>}
           {(() => { const mine = cards.filter((c) => c.section_id === s.id).slice(0, 50); return (<div className="flex flex-col gap-2 pt-1">
             <button type="button" className={`btn w-full ${d ? "btn-ok" : ""}`} aria-pressed={d} onClick={() => toggle(s.id)}>{d ? "Section finished ✓" : "I finished this section"}</button>
