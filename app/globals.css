@@ -1219,3 +1219,6 @@ html[data-noanim="1"] .mx { animation: none !important; }
 .vd .vd-less { display: none; }
 .vd[open] .vd-less { display: inline-block; }
 .vs-bar { box-shadow: none !important; border: 0 !important; }
+
+/* Profile section labels: small, muted, capitals */
+.prof-h { font-size: .8rem; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: var(--color-muted); }

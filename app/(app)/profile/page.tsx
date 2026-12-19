@@ -5,6 +5,9 @@ import { Icon, type IconName } from "@/components/Icons";
 import { UsernameEditor } from "@/components/UsernameEditor";
 import { QrCard } from "@/components/QrCard";
 import { BadgeArt } from "@/components/BadgeArt";
+import { MonthBadge } from "@/components/MonthBadge";
+import { LeagueShield } from "@/components/LeagueShield";
+import { LEAGUES } from "@/lib/league";
 
 export const metadata = { title: "Profile" };
 export default async function Profile() {
@@ -16,11 +19,15 @@ export default async function Profile() {
   const [s, { data: events }, { count }] = await Promise.all([
     getStats(), sb.from("xp_events").select("id,amount,reason,created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(40),
     sb.from("user_achievements").select("code", { count: "exact", head: true })]);
-  const tiles: { label: string; value: number; icon: IconName; color: string }[] = [
-    { label: "Streak", value: s?.current_streak ?? 0, icon: "fire", color: "text-orange-500" },
-    { label: "XP", value: s?.total_xp ?? 0, icon: "bolt", color: "text-gold-dark" },
-    { label: "Best", value: s?.best_streak ?? 0, icon: "fire", color: "text-bad" },
-    { label: "Badges", value: count ?? 0, icon: "badges", color: "text-info" },
+  const { data: lg } = await sb.rpc("league_me"); const tier = Math.max(0, Math.min(LEAGUES.length - 1, ((lg as { tier?: number } | null)?.tier ?? 0)));
+  const { data: mx } = await sb.rpc("my_month_xp"); const mxp = new Map(((mx as { ym: string; xp: number }[] | null) ?? []).map((r) => [r.ym, r.xp]));
+  const nowD = new Date(); const months = [0, 1, 2, 3].map((d) => { const dt = new Date(nowD.getFullYear(), nowD.getMonth() - d, 1); return { m: dt.getMonth(), y: dt.getFullYear(), k: `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}`, xp: 0 }; }).map((o) => ({ ...o, xp: mxp.get(o.k) ?? 0 }));
+  const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
+  const tiles: { label: string; value: string | number; color: string; node: React.ReactNode }[] = [
+    { label: "Day streak", value: days(s?.current_streak ?? 0), color: "text-orange-500", node: <Icon name="fire" size={34} /> },
+    { label: "Best streak", value: days(s?.best_streak ?? 0), color: "text-bad", node: <Icon name="fire" size={34} /> },
+    { label: "League", value: LEAGUES[tier].name, color: "", node: <LeagueShield league={LEAGUES[tier]} size={30} /> },
+    { label: "Total XP", value: `${s?.total_xp ?? 0} XP`, color: "text-gold-dark", node: <Icon name="bolt" size={34} /> },
   ];
   return (
     <div className="max-w-xl mx-auto space-y-5 relative">
@@ -33,11 +40,14 @@ export default async function Profile() {
         <div className="flex justify-center gap-10 font-black pt-2"><Link href="/friends"><div className="text-xl">{soc?.following ?? 0}</div><div className="text-xs text-muted">Following</div></Link><Link href="/friends"><div className="text-xl">{soc?.followers ?? 0}</div><div className="text-xs text-muted">Followers</div></Link></div>
         <div className="flex items-center gap-2 pt-2"><Link href="/friends" className="btn flex-1" aria-label="Add friends"><Icon name="friends" size={22} /><span className="ml-2">Add friends</span></Link>{username && <QrCard username={username} name={profile.display_name} avatar={profile.avatar} />}</div>
       </section>
-      <section aria-label="Overview" className="grid grid-cols-4 gap-2">
-        {tiles.map((t) => (<div key={t.label} className="card !p-2 flex flex-col items-center text-center gap-0.5"><span className={t.color}><Icon name={t.icon} size={20} /></span>
-          <div className="text-base font-black leading-none">{t.value}</div><div className="text-[10px] font-extrabold uppercase tracking-wide text-muted leading-tight">{t.label}</div></div>))}
-      </section>
-      <section aria-label="Achievements" className="space-y-2"><div className="flex items-center justify-between"><h2 className="text-lg">Achievements</h2><Link href="/achievements" className="text-sm font-black text-info" aria-label="See all achievements">See all</Link></div>
+      <section aria-label="Overview" className="space-y-3"><h2 className="prof-h">Overview</h2>
+        <div className="grid grid-cols-2 gap-x-6 gap-y-5">
+          {tiles.map((t) => (<div key={t.label} className="flex items-center gap-3 min-w-0"><span className={`shrink-0 ${t.color}`}>{t.node}</span>
+            <div className="min-w-0"><div className="text-xl font-black leading-tight truncate">{t.value}</div><div className="text-xs font-bold text-muted leading-tight">{t.label}</div></div></div>))}
+        </div></section>
+      <section aria-label="Monthly badges" className="space-y-3"><Link href="/profile/badges" className="flex items-center justify-between"><h2 className="prof-h">Monthly badges</h2><span className="set-chev" aria-hidden /></Link>
+        <ul className="flex gap-4 overflow-x-auto pb-1">{months.map((m) => <li key={m.k} className="shrink-0"><MonthBadge month={m.m} year={m.y} xp={m.xp} size={76} /></li>)}</ul></section>
+      <section aria-label="Achievements" className="space-y-3"><Link href="/achievements" className="flex items-center justify-between" aria-label="See all achievements"><h2 className="prof-h">Achievements</h2><span className="set-chev" aria-hidden /></Link>
         {earned?.length ? <ul className="ach-row">{earned.map((a) => <li key={a.code} className="shrink-0"><BadgeArt code={a.code} earned size={72} /></li>)}</ul> : <p className="text-sm text-muted">Earn your first achievement by finishing a lesson.</p>}</section>
       <Link href="/compete/class" className="card flex items-center gap-3 font-black"><span className="text-info"><Icon name="friends" size={26} /></span><span className="flex-1 text-lg">{profile.cohort_id ? "My class" : "Join or create a class"}</span><span className="set-chev" aria-hidden /></Link>
       <details className="card xpdrop">

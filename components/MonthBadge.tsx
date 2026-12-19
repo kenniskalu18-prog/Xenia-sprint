@@ -1,20 +1,20 @@
-import { Char, CHARS } from "@/components/Characters";
+import { Mascot, type CharName } from "@/components/Mascot";
 
-const TONES = ["#58CC02", "#1CB0F6", "#CE82FF", "#FF9600", "#FF4B4B", "#FFC800"];
-/** A monthly medal: the month, one of the characters, and a ring that fills as the month's XP goal is reached. */
-export function MonthBadge({ month, year, pct, size = 84 }: { month: number; year: number; pct: number; size?: number }) {
-  const tone = TONES[month % TONES.length], earned = pct >= 100;
-  const r = 46, C = 2 * Math.PI * r;
-  const name = new Date(year, month, 1).toLocaleDateString("en-GB", { month: "short" });
-  return (<div className="grid justify-items-center gap-1" style={{ width: size }} role="img" aria-label={`${name} ${year}: ${earned ? "badge earned" : `${pct} percent of the goal`}`}>
-    <div className="relative" style={{ width: size, height: size }}>
-      <svg viewBox="0 0 100 100" width={size} height={size} aria-hidden>
-        <circle cx="50" cy="50" r={r} fill="none" stroke="var(--color-line)" strokeWidth="6" />
-        <circle cx="50" cy="50" r={r} fill="none" stroke={tone} strokeWidth="6" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - Math.min(100, pct) / 100)} transform="rotate(-90 50 50)" />
-        <circle cx="50" cy="50" r="37" fill={earned ? tone : "var(--color-snow)"} fillOpacity={earned ? 0.22 : 1} />
-      </svg>
-      <div className="absolute inset-0 grid place-items-center" style={{ opacity: earned ? 1 : 0.45, filter: earned ? "none" : "grayscale(1)" }}><Char kind={CHARS[month % CHARS.length]} size={size * 0.56} /></div>
+export const MONTH_GOAL = 500;
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const CHAR: CharName[] = ["helix", "heartley", "femo", "scopey", "flexo", "mito", "lungo", "beaker", "neura", "cranio", "nephra", "germina"];
+const TONE: [string, string][] = [["#CFE0FF", "#2F6BFF"], ["#FFD0D6", "#EF4B5A"], ["#D6F5C8", "#58CC02"], ["#C8F1F5", "#1AA6B7"], ["#FFD9EC", "#E86AB0"], ["#FFF0A8", "#FFB020"],
+  ["#FFE0D6", "#F08A70"], ["#D8F8B0", "#7ACC1F"], ["#E3D4FF", "#8B5CF6"], ["#FFE0B8", "#FF8A1F"], ["#FFD2C4", "#B5432E"], ["#E8FFB0", "#86D420"]];
+
+/** A monthly medal: coloured with the month's character once that month's XP goal is reached, grey until then. */
+export function MonthBadge({ month, year, xp, size = 84, label = true, future = false }: { month: number; year: number; xp: number; size?: number; label?: boolean; future?: boolean }) {
+  const earned = xp >= MONTH_GOAL; const [lo, hi] = TONE[month % 12];
+  const face = earned ? `radial-gradient(circle at 32% 24%, ${lo}, ${hi} 85%)` : "radial-gradient(circle at 32% 24%, var(--color-snow), var(--color-line) 90%)";
+  return (<div className="grid justify-items-center gap-1" style={{ width: size }} role="img" aria-label={`${MONTHS[month]} ${year}: ${earned ? "badge earned" : future ? "not yet" : `${xp} of ${MONTH_GOAL} XP`}`}>
+    <div className="relative rounded-full" style={{ width: size, height: size, background: face, boxShadow: earned ? `0 3px 0 ${hi}` : "0 3px 0 var(--color-line)", border: `${Math.max(3, size * 0.06)}px solid ${earned ? "rgba(255,255,255,.55)" : "var(--color-line)"}` }}>
+      <span className="absolute left-1/2 grid place-items-center" style={{ top: size * 0.08, marginLeft: -(size * 0.62) / 2, opacity: earned ? 1 : future ? 0.2 : 0.4, filter: earned ? "none" : "grayscale(1)" }}><Mascot name={CHAR[month % 12]} size={size * 0.62} label="" still /></span>
     </div>
-    <div className="text-[11px] font-black uppercase tracking-wide text-muted">{name}</div>
+    {label && <div className="text-xs font-black text-muted">{MONTHS[month]}</div>}
   </div>);
 }
+export const monthName = (m: number) => MONTHS[m];
