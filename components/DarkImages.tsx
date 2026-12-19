@@ -16,11 +16,12 @@ function isLight(img: HTMLImageElement): boolean | null {
       if (a < 40) continue; tot++;
       if (r > 225 && g > 225 && b > 215) light++;
     }
-    return tot > 20 && light / tot > 0.6;
+    return tot > 20 && light / tot > 0.35;
   } catch { return null; }
 }
 function judge(img: HTMLImageElement) {
-  if (!img.complete || img.naturalWidth < 40 || SKIP.test(img.currentSrc || img.src) || img.closest(".pdf-pg, .avatar, .mascot")) return;
+  if (!img.complete || img.naturalWidth < 40 || SKIP.test(img.currentSrc || img.src) || img.closest(".pdf-pg, .avatar, .mascot, [data-keep]")) return;
+  if (img.clientWidth > 0 && img.clientWidth <= 72 && !img.closest(".node-pic")) { img.classList.remove("inv-dark"); return; }   // logos and small pictures never change
   const dark = document.documentElement.dataset.theme;
   if (dark !== "dark" && dark !== "black") { img.classList.remove("inv-dark"); return; }
   const l = isLight(img); if (l === null) return;

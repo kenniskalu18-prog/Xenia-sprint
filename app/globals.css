@@ -1251,8 +1251,7 @@ html[data-theme="black"]:not([data-pdf-orig]) .pdf-pg { background: #000 !import
 .node-arcs .arc-a { transform-origin: 70px 70px; animation: ringbreath 3.6s ease-in-out infinite; }
 @keyframes ringbreath { 0%, 55%, 100% { transform: scale(.96); opacity: .85; } 75% { transform: scale(1.1); opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .node-arcs .arc-a { animation: none; } }
-html[data-theme="dark"] img.inv-dark, html[data-theme="black"] img.inv-dark { filter: invert(.9) hue-rotate(180deg); }
-html[data-theme="dark"] .node-pic.node-locked img.inv-dark, html[data-theme="black"] .node-pic.node-locked img.inv-dark { filter: invert(.9) hue-rotate(180deg) grayscale(1) brightness(.7); }
+html[data-theme="dark"] img.inv-dark, html[data-theme="black"] img.inv-dark { filter: brightness(.78) contrast(1.06) saturate(1.05); }
 
 
 /* Handwritten study notes keep their own colours in dark mode, only dimmed: inverting made the photos and diagrams look wrong. */

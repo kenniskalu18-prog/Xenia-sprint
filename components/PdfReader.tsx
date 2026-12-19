@@ -277,7 +277,8 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
   if (missing) return <div className="rounded-2xl border-2 border-line bg-snow p-6 text-center space-y-2"><p className="font-black text-lg">These pages are not in {extract?.name ?? "this book"}</p><p className="text-sm text-muted">The book has no section on this topic.</p></div>;
   const pad = full ? 0 : 16;
   const aw = Math.max(200, box.w - pad), ah = Math.max(200, box.h - pad);
-  const width = Math.round((mode === "page" ? Math.min(aw, ah * asp) : aw) * zoom);
+  const landscape = aw > ah * 1.15 && asp < 1.2;   // a wide screen: fill its width and scroll down, rather than shrinking a tall page into a strip
+  const width = Math.round((mode === "page" && !landscape ? Math.min(aw, ah * asp) : aw) * zoom);
   const n = vis[cur];
   const peek = () => { setShow(true); clearTimeout(hideT.current); hideT.current = setTimeout(() => setShow(false), 3000); };
   const [dk, setDk] = useState(true);   // dark pages: on by default in the dark and black themes
@@ -299,7 +300,7 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
           <div className="text-xs font-bold text-muted">{pc != null ? `${pc}%${left != null ? ` · about ${left >= 60 ? `${Math.round(left / 60)} min` : `${left} s`} left` : ""}` : "Getting the file ready"}</div>
         </div>); })()}
         <div ref={content} style={{ width: "max-content", minWidth: "100%", height: mode === "page" ? "100%" : undefined, ...(zoom < 1 && mode === "scroll" ? { display: "flex", flexDirection: "column", alignItems: "center" } : {}) }}>
-        {doc && mode === "page" && n && <div style={{ display: "flex", minHeight: "100%" }}><Pg key={`${n}-${width}`} doc={doc} n={n} width={width} eager center asp={asp} /></div>}
+        {doc && mode === "page" && n && <div style={{ display: "flex", justifyContent: "center", alignItems: landscape ? "flex-start" : "center", minHeight: "100%" }}><Pg key={`${n}-${width}`} doc={doc} n={n} width={width} eager center asp={asp} /></div>}
         {doc && mode === "scroll" && vis.map((p) => <Pg key={`${p}-${width}`} doc={doc} n={p} width={width} asp={asp} eager={Math.abs(p - (n ?? 1)) < 3} />)}
         </div>
       </div>

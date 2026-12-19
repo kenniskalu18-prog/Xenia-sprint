@@ -18,7 +18,7 @@ async function squareDataUrl(file: File, px = 192): Promise<string> {
 }
 export function ClassLogo({ avatar, name, size }: { avatar: string | null; name: string; size: number }) {
   // eslint-disable-next-line @next/next/no-img-element
-  if (avatar) return <img src={avatar} alt="" width={size} height={size} style={{ width: size, height: size }} className="rounded-full object-cover border-2 border-line" />;
+  if (avatar) return <img src={avatar} alt="" data-keep="1" width={size} height={size} style={{ width: size, height: size, backgroundColor: "#ffffff" }} className="rounded-full object-cover border-2 border-line" />;
   return <span style={{ width: size, height: size, fontSize: size * 0.4 }} className="rounded-full bg-gold-soft border-2 border-line inline-flex items-center justify-center font-black text-gold-deep">{name.slice(0, 1).toUpperCase()}</span>;
 }
 const Tag = ({ children }: { children: React.ReactNode }) => <span className="text-xs font-black text-muted border border-line rounded-full px-2 py-0.5">{children}</span>;
