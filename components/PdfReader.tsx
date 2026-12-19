@@ -33,7 +33,7 @@ function Pg({ doc, n, width, eager, center, asp }: { doc: any; n: number; width:
     })();
     return () => { dead = true; try { task?.cancel(); } catch { /* ignore */ } };
   }, [on, doc, n, width]);
-  return (<div ref={box} id={`pg-${n}`} style={{ width, minHeight: h ?? width / asp, background: "#fff", margin: center ? "auto" : "0 auto 10px", boxShadow: "0 1px 6px rgba(0,0,0,.18)" }}><canvas ref={cv} style={{ display: "block" }} /></div>);
+  return (<div ref={box} id={`pg-${n}`} className="pdf-pg" style={{ width, minHeight: h ?? width / asp, background: "#fff", margin: center ? "auto" : "0 auto 10px", boxShadow: "0 1px 6px rgba(0,0,0,.18)" }}><canvas ref={cv} style={{ display: "block" }} /></div>);
 }
 
 
@@ -280,9 +280,12 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
   const width = Math.round((mode === "page" ? Math.min(aw, ah * asp) : aw) * zoom);
   const n = vis[cur];
   const peek = () => { setShow(true); clearTimeout(hideT.current); hideT.current = setTimeout(() => setShow(false), 3000); };
+  const [orig, setOrig] = useState(false);
+  useEffect(() => { try { const v = localStorage.getItem("xs-pdforig") === "1"; setOrig(v); document.documentElement.toggleAttribute("data-pdf-orig", v); } catch {} return () => document.documentElement.removeAttribute("data-pdf-orig"); }, []);
   const tools = (dark: boolean) => (<>
     <IB dark={dark} label={mode === "page" ? "Scroll through pages" : "One page at a time"} d={mode === "page" ? D.scroll : D.page} onClick={() => { const m = mode === "page" ? "scroll" : "page"; setMode(m); if (m === "scroll") setTimeout(() => go(cur), 60); }} />
     {full && <IB dark={dark} label="Rotate" d={D.rotate} onClick={() => { if (rot) { setRot(false); return; } if (window.innerWidth > window.innerHeight) return; setRot(true); }} on={rot} />}
+    <IB dark={dark} label={orig ? "Match theme colours" : "Original page colours"} d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" onClick={() => { const v = !orig; setOrig(v); try { localStorage.setItem("xs-pdforig", v ? "1" : "0"); } catch {} document.documentElement.toggleAttribute("data-pdf-orig", v); }} on={orig} />
     <IB dark={dark} label="Contents" d={D.list} onClick={() => setShowToc(true)} disabled={!doc} />
   </>);
   const ui = (<div ref={wrap} className={full ? "fixed z-[70] bg-neutral-900 flex flex-col" : "flex flex-col"} style={full ? (rot ? { top: 0, left: "100vw", width: "100dvh", height: "100vw", transform: "rotate(90deg)", transformOrigin: "top left" } : { top: 0, left: 0, width: "100vw", height: "100dvh", overflow: "hidden", paddingTop: "env(safe-area-inset-top, 0px)" }) : { height: "calc(100dvh - 12rem)", minHeight: 420 }}>

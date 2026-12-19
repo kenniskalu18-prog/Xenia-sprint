@@ -6,7 +6,7 @@ import { ShareQuestion, ExplainAnswer, RowCelebration } from "@/components/Answe
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { completeLessonAction, lessonPreviewAction, reportQuestionAction, quizStartAction, quizAnswerAction, quizTimeoutAction, gradeXAction, quizFinishAction, type QuizState, type Answered } from "../../(app)/actions";
+import { completeLessonAction, lessonPreviewAction, reportQuestionAction, quizStartAction, quizSetbackAction, quizHarderAction, quizAnswerAction, quizTimeoutAction, gradeXAction, quizFinishAction, type QuizState, type Answered } from "../../(app)/actions";
 import { UnlockScene } from "@/components/UnlockScene";
 import { sfx } from "@/lib/sfx";
 import { prefOn } from "@/lib/prefs";
@@ -187,22 +187,63 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
       </div></div>) : null;
   /* Leaving the quiz screen closes it at once. Answers are saved as they are given, so progress is kept, and the
      question that was on screen is swapped for another one from the pool when the learner comes back. */
+  const applyState = (st: QuizState | null | undefined) => {
+    setFb(null); setChosen(null); setTimedOut(false); setQueue([]); pre.current = null;
+    setState(st ?? null); setStage("read"); window.scrollTo({ top: 0 });
+  };
+  const leaveKey = `xs-left:${lessonId}`;
   violateRef.current = (_why, _msg) => {
     if (stage !== "quiz") return;
-    setToast("You left the quiz. Your progress is saved.");
-    setFb(null); setChosen(null); setTimedOut(false); setState(null); setQueue([]);
-    pre.current = null; setStage("read"); window.scrollTo({ top: 0 });
+    try { localStorage.setItem(leaveKey, String(Date.now())); } catch {}
+    setToast("You left the quiz, so you were moved back 10 questions.");
+    quizSetbackAction(lessonId, "left-page").then((r) => { if (!r.error) { try { localStorage.removeItem(leaveKey); } catch {} applyState(r.state); } });
+    setFb(null); setChosen(null); setQueue([]); setStage("read"); window.scrollTo({ top: 0 });
   };
+  /* If the app was closed before the penalty reached the server, apply it on the next visit. */
+  useEffect(() => {
+    let f: string | null = null; try { f = localStorage.getItem(leaveKey); } catch {}
+    if (!f) return;
+    quizSetbackAction(lessonId, "left-app").then((r) => { try { localStorage.removeItem(leaveKey); } catch {} if (!r.error && r.state) { setState(r.state); setToast("You left the quiz last time, so you were moved back 10 questions."); } });
+  }, [leaveKey, lessonId]);
+  const [exitSheet, setExitSheet] = useState(false);
+  const pressN = useRef(0);
+  const keepLearning = () => {
+    setExitSheet(false);
+    if (!cur) return;
+    pressN.current += 1;
+    quizHarderAction(lessonId, cur.id).then((r) => {
+      if (r.error || !r.state) return;
+      setState(r.state);
+      const qu = buildQueue(r.state);
+      if (!qu.length) return;
+      setQueue(qu); setFb(null); setChosen(null); setTimedOut(false);
+      setOpts(keepOrder(pool[qu[0]].options) ? pool[qu[0]].options : shuffle(pool[qu[0]].options));
+      setToast("Harder question. Stay with it.");
+    });
+  };
+  const quitQuiz = () => {
+    setExitSheet(false);
+    try { localStorage.removeItem(leaveKey); } catch {}
+    quizSetbackAction(lessonId, "quit").finally(() => router.push(backHref));
+  };
+  const exitUi = exitSheet ? (
+    <div className="fixed inset-0 z-[90] flex flex-col justify-end" role="dialog" aria-modal="true" aria-label="Leave quiz" style={{ background: "rgba(0,0,0,.55)" }} onClick={() => setExitSheet(false)}>
+      <div className="mx-auto w-full max-w-2xl rounded-t-3xl bg-paper px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-4" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center gap-4"><Bee pose="encourage" size={96} /><div><div className="text-xl font-black">Wait, do not leave now</div><p className="text-sm font-bold text-muted mt-1">If you leave now you will be moved back 10 questions, and the next ones will be harder.</p></div></div>
+        <button type="button" className="btn btn-theme w-full !min-h-14" onClick={keepLearning}>Keep learning</button>
+        <button type="button" className="w-full rounded-xl border-2 border-line py-3 font-black text-bad-dark" onClick={quitQuiz}>Quit</button>
+      </div></div>) : null;
   const complete = () => start(async () => {
     const r = await completeLessonAction(lessonId);
     if (r.error) setError(r.error); else { setXp((r.data as { xp_awarded: number }).xp_awarded); setStage("result"); setBadges(r.badges ?? []); }
   });
 
   const bar = (<>
+    {exitUi}
     {toast && <div role="alert" className="fixed inset-x-0 bottom-28 z-50 flex justify-center px-6 pointer-events-none"><div className="rounded-2xl bg-black/60 backdrop-blur-sm text-white text-sm font-black text-center px-5 py-3 max-w-sm">{toast}</div></div>}
     <header className="sticky top-0 z-10 bg-paper border-b-2 border-line" >
       <div className="max-w-2xl mx-auto flex items-center gap-4 px-4 h-16">
-        <Link href={backHref} aria-label="Leave lesson" className="text-[#afafaf] hover:text-ink"><Icon name="close" size={28} /></Link>
+        {stage === "quiz" ? <button type="button" aria-label="Leave lesson" className="text-[#afafaf] hover:text-ink" onClick={() => setExitSheet(true)}><Icon name="close" size={28} /></button> : <Link href={backHref} aria-label="Leave lesson" className="text-[#afafaf] hover:text-ink"><Icon name="close" size={28} /></Link>}
         <div role="progressbar" aria-label="Lesson progress" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} className="flex-1 h-4 rounded-full bg-line overflow-hidden">
           <div className="h-full rounded-full bar-theme transition-all duration-300 relative" style={{ width: `${progress}%` }}><span className="absolute inset-x-2 top-1 h-1 rounded-full" style={{ background: "rgba(255,255,255,.35)" }} /></div></div>
         {lessonNo && lessonTotal ? <span className="lesson-no" aria-label={`Lesson ${lessonNo} of ${lessonTotal}`}>Lesson {lessonNo}<span className="of"> of {lessonTotal}</span></span> : null}

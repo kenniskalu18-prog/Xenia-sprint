@@ -1233,3 +1233,8 @@ html[data-noanim="1"] .mx { animation: none !important; }
 .admin-sub a { white-space: nowrap; padding: 6px 14px; border-radius: 999px; font-weight: 800; font-size: .85rem; color: var(--color-muted); background: var(--color-snow); }
 .admin-sub a.on { background: var(--color-info); color: #fff; }
 .admin-exit { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px 8px 8px; border-radius: 999px; border: 2px solid var(--color-line); font-weight: 900; font-size: .85rem; color: var(--color-ink); white-space: nowrap; }
+
+/* Reader pages follow the theme: in dark and black the white paper is inverted so it does not glare. */
+html[data-theme="dark"]:not([data-pdf-orig]) .pdf-pg, html[data-theme="black"]:not([data-pdf-orig]) .pdf-pg { background: #15171f !important; box-shadow: none !important; }
+html[data-theme="dark"]:not([data-pdf-orig]) .pdf-pg canvas, html[data-theme="black"]:not([data-pdf-orig]) .pdf-pg canvas { filter: invert(.9) hue-rotate(180deg) brightness(.95); }
+html[data-theme="black"]:not([data-pdf-orig]) .pdf-pg { background: #000 !important; }

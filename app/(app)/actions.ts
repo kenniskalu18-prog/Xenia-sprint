@@ -16,12 +16,22 @@ async function withNewBadges<T>(sb: Sb, run: () => Promise<{ data: T | null; err
   revalidatePath("/", "layout");
   return { data, badges };
 }
-export type QuizState = { qids: string[]; status: Record<string, "ok" | "bad">; total: number; correct: number; setback?: { moved: number; from_pct: number; to_pct: number } | null };
+export type QuizState = { qids: string[]; status: Record<string, "ok" | "bad">; total: number; correct: number; setback?: { moved: number; harder?: number; from_pct: number; to_pct: number } | null };
 /** Start a quiz, or pick up the saved one. fresh = discard saved progress and draw a new deck. */
 export async function quizStartAction(lessonId: string, fresh = false): Promise<{ state?: QuizState; error?: string }> {
   const sb = await supabaseServer();
   const { data, error } = await sb.rpc("quiz_start", { p_lesson: lessonId, p_fresh: fresh });
   return error || !data ? { error: error?.message ?? "Could not start the quiz." } : { state: data as QuizState };
+}
+export async function quizSetbackAction(lessonId: string, reason: string): Promise<{ state?: QuizState | null; error?: string }> {
+  const sb = await supabaseServer();
+  const { data, error } = await sb.rpc("quiz_setback", { p_lesson: lessonId, p_n: 10, p_reason: reason });
+  return error ? { error: error.message } : { state: (data as QuizState | null) ?? null };
+}
+export async function quizHarderAction(lessonId: string, questionId: string): Promise<{ state?: QuizState | null; error?: string }> {
+  const sb = await supabaseServer();
+  const { data, error } = await sb.rpc("quiz_harder", { p_lesson: lessonId, p_question: questionId });
+  return error ? { error: error.message } : { state: (data as QuizState | null) ?? null };
 }
 export type Answered = { correct: boolean; correct_option_id: string; explanation: string; hearts?: number; next_in?: number; state: QuizState; xp?: number; streak_xp?: number };
 export async function quizAnswerAction(lessonId: string, questionId: string, optionId: string): Promise<{ data?: Answered; error?: string; outOfHearts?: boolean }> {
