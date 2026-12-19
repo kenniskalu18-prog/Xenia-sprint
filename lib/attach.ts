@@ -1,4 +1,4 @@
-import { OWN_DECKS, OWN_KEY, BOOKS, BOOK_WORDS, BOOK_PAGES, pageText, DEAD_TITLE } from "@/lib/ownSlides";
+import { OWN_DECKS, OWN_KEY, BOOKS, BOOK_WORDS, BOOK_PAGES, HISTO_BOOKS, HISTO_EXTRACTS, pageText, DEAD_TITLE } from "@/lib/ownSlides";
 
 export type Study = { id: string; title: string; kind?: string; note?: string; curated?: boolean; [k: string]: unknown };
 
@@ -26,6 +26,9 @@ export function studyFor(code: string | undefined, lessonTitle: string, titles: 
   const here = keep.filter((y) => y.kind !== "textbook" && !mine.some((m) => m.id === y.id)).filter((y) => { const { b, bs } = best(y); return bs > 0 && b === i; });
   const near = (t: string) => { const w = [...stems(t)]; return w.length > 0 && overlap(t, lessonTitle) / w.length >= 0.5; };
   const pages = bks.filter((bk) => !blocked.has(bk.id)).flatMap((bk) => Object.entries(BOOK_WORDS).filter(([t]) => !!BOOK_PAGES[bk.id]?.[t]).filter(([t]) => OWN_KEY[t]?.test(title) || (near(t) && orphan(OWN_KEY[t] ?? /^$/))).map(([t, w]) => ({ id: bk.id, title: `${t}: ${bk.name}`, kind: "textbook", note: pageText(BOOK_PAGES[bk.id]?.[t]) ? `${pageText(BOOK_PAGES[bk.id]?.[t])} of ${bk.name}` : `Textbook pages from ${bk.name}`, x: w.join(","), n: bk.name, r: BOOK_PAGES[bk.id]?.[t]?.join("-") })));
+  // ANA 203: spread the lesson's textbook pages over its sections, so each stretch of the map has pages to read.
+  const hx = code === "ANA 203" ? (HISTO_EXTRACTS[lessonTitle] ?? []).map(([b, label, a, z, w]) => ({ id: HISTO_BOOKS[b].id, title: label, kind: "textbook", note: `${pageText([a, z])} of ${HISTO_BOOKS[b].name}`, x: w, n: HISTO_BOOKS[b].name, r: `${a}-${z}` })).filter((_, xi, all) => Math.min(xi, titles.length - 1) === i && all.length > 0) : [];
+  const pages2 = code === "ANA 203" ? hx : pages;
   const books = keep.filter((y) => y.kind === "textbook" && best(y).bs > 0 && best(y).b === i);
-  return [...mine, ...here, ...pages, ...books];
+  return [...mine, ...here, ...pages2, ...books];
 }

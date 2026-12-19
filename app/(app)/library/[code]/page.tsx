@@ -5,7 +5,7 @@ import { LibraryView, type LibItem } from "@/components/LibraryView";
 import type { DiagramGroup } from "@/components/DiagramDeck";
 import { moduleCover } from "@/lib/moduleArt";
 import { blockedIds } from "@/lib/driveProbe";
-import { OWN_DECKS, OWN_KEY, BOOKS, BOOK_WORDS, BOOK_PAGES, BOOK_SEARCH, pageText, DEAD_TITLE } from "@/lib/ownSlides";
+import { OWN_DECKS, OWN_KEY, BOOKS, BOOK_WORDS, BOOK_PAGES, BOOK_SEARCH, HISTO_BOOKS, HISTO_EXTRACTS, pageText, DEAD_TITLE } from "@/lib/ownSlides";
 
 export const metadata = { title: "Library" };
 type Slide = { id: string; title: string; kind?: "slides" | "textbook"; note?: string; page?: number };
@@ -76,8 +76,13 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
   // Textbook pages on each topic, found by searching the class textbook, shown beside the slides.
   for (const [bi, bk] of (BOOKS[code] ?? []).entries()) for (const [topic, words] of Object.entries(BOOK_WORDS)) {
     const re = OWN_KEY[topic]; const home = re ? [...(lessons ?? [])].find((l) => re.test(l.title as string) && (!/bone/i.test(l.title as string) || /bone|clavicle|scapula|humer/.test(re.source))) : undefined;
-    if (!home || (!BOOK_PAGES[bk.id]?.[topic] && !BOOK_SEARCH[bk.id]?.includes(topic))) continue;
+    if (code === "ANA 203" || !home || (!BOOK_PAGES[bk.id]?.[topic] && !BOOK_SEARCH[bk.id]?.includes(topic))) continue;
     map.set(`slides-bk-${bi}-${topic}`, { key: `slides-bk-${bi}-${topic}`, kind: "slides", title: `${topic}: ${bk.name}`, id: bk.id, topic: home.title as string, sort: (home.position as number) + 0.9 + bi * 0.01, where: "", blurb: pageText(BOOK_PAGES[bk.id]?.[topic]) ? `${pageText(BOOK_PAGES[bk.id]?.[topic])} of ${bk.name}` : `Textbook pages from ${bk.name}`, x: words.join(","), n: bk.name, r: BOOK_PAGES[bk.id]?.[topic]?.join("-") });
+  }
+  // ANA 203: every lesson gets textbook pages that open straight at the right page.
+  if (code === "ANA 203") for (const l of lessons ?? []) for (const [xi, [b, label, a, z, w]] of (HISTO_EXTRACTS[l.title as string] ?? []).entries()) {
+    const bk = HISTO_BOOKS[b]; const key = `slides-hx-${l.id}-${xi}`;
+    map.set(key, { key, kind: "slides", title: label, id: bk.id, topic: l.title as string, sort: (l.position as number) + 0.9 + xi * 0.01, where: "", blurb: `${pageText([a, z])} of ${bk.name}`, x: w, n: bk.name, r: `${a}-${z}`, fallback: fb(l.thumb as string | null, l.title as string) });
   }
   for (const [k, v] of [...map]) if (DEAD_TITLE.test(v.title)) map.delete(k);
   // Anything a learner could not open is left out.

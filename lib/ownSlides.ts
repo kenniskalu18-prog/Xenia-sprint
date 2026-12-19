@@ -917,3 +917,33 @@ export const BOOK_WORDS: Record<string, string[]> = {
   "Nerves of the lower limb": ["femoral nerve", "sciatic nerve", "common peroneal nerve"], "The lumbar plexus": ["lumbar plexus", "obturator nerve"], "The sacral plexus": ["sacral plexus", "sciatic nerve"], "Anterior and lateral compartments of the leg": ["anterior compartment of the leg", "tibialis anterior", "peroneal"], "The posterior compartment of the leg": ["gastrocnemius", "soleus", "calcaneal tendon"], "The tibiofibular joints and the ankle joint": ["ankle joint", "tibiofibular", "deltoid ligament"], "The arches of the foot": ["arches of the foot", "plantar aponeurosis", "flat foot"], "The sole of the foot": ["sole of the foot", "plantar nerve"], "Dermatomes and cutaneous nerves of the lower limb": ["dermatome", "cutaneous nerve", "saphenous nerve"], "Surface and radiological anatomy of the lower limb": ["surface anatomy", "radiograph", "femoral pulse"],
   "Femoral region": ["femoral triangle", "femoral sheath", "femoral canal", "adductor canal"], "Vessels of the lower limb": ["femoral artery", "great saphenous vein", "inguinal lymph nodes"], "Fascia lata, iliotibial tract and saphenous opening": ["fascia lata", "iliotibial tract", "saphenous opening"], "Anastomoses of the lower limb": ["cruciate anastomosis", "genicular anastomosis", "collateral circulation"],
 };
+
+/** ANA 203: textbook pages for each lesson, so no lesson has fewer than three slides. S = Inderbir Singh (PDF pages from its contents list), G = the general histology notes (slide numbers). */
+export const HISTO_BOOKS = { S: { id: "1Nf67k7kYD8FsOGJmxbjejynb7LzrdVCa", name: "Inderbir Singh: Histology" }, G: { id: "1_LI2pFJYFduE8xvZD4UMag1t-oHTgX8K", name: "General histology notes" } } as const;
+type Ex = [keyof typeof HISTO_BOOKS, string, number, number, string];
+export const HISTO_EXTRACTS: Record<string, Ex[]> = {
+  "Introduction to histology and the four basic tissues": [["S", "Microscopy and preparing slides", 32, 39, "microscope"], ["G", "Tissues and the four tissue classes", 1, 7, "tissues"]],
+  "Cell theory and the cytoplasm": [["S", "Components of a cell and the plasma membrane", 40, 54, "cell"], ["S", "Staining of a cell and applied histology", 77, 78, "staining"]],
+  "Cytoskeleton, centrioles, cilia and microvilli": [["S", "Cytoskeleton and microtubules", 63, 66, "microtubule"], ["S", "Cilia and microvilli", 72, 75, "cilia"]],
+  "Ribosomes, ER and Golgi apparatus": [["S", "Endoplasmic reticulum and ribosomes", 55, 58, "ribosome"], ["S", "Golgi apparatus", 59, 61, "golgi"]],
+  "Mitochondria and lysosomes": [["S", "Mitochondria", 58, 60, "mitochondria"], ["S", "Lysosomes", 61, 63, "lysosome"]],
+  "The cell nucleus": [["S", "Nucleus and chromatin", 66, 69, "chromatin"], ["S", "Chromatin and the nucleolus", 69, 72, "nucleolus"]],
+  "Cell inclusions and the plasma membrane": [["S", "The plasma membrane", 41, 49, "plasma membrane"], ["S", "Membrane proteins and cell adhesion molecules", 49, 54, "adhesion"]],
+  "Epithelial tissue: features and classification": [["S", "General features and classification of epithelia", 81, 87, "epithelium"], ["G", "Epithelial tissue notes", 6, 10, "epithelial"]],
+  "Simple epithelia": [["S", "Simple epithelium", 82, 90, "simple epithelium"], ["G", "Simple and pseudostratified epithelium", 8, 11, "simple"]],
+  "Stratified epithelia and transitional epithelium": [["S", "Stratified and transitional epithelium", 91, 98, "stratified"], ["G", "Stratified epithelia notes", 11, 16, "stratified"]],
+  "Glandular epithelium": [["S", "Classification of glands", 107, 113, "glands"], ["S", "Acini, development and applied histology of glands", 114, 121, "acini"]],
+  "Cell junctions and surface specialisations": [["S", "Basement membrane", 98, 99, "basement membrane"], ["S", "Cell surface projections and junctions", 100, 106, "junction"]],
+  "Connective tissue: cells, fibres and ground substance": [["S", "Connective tissue: general features and cells", 123, 134, "connective tissue"], ["S", "Fibres and ground substance", 135, 141, "collagen"], ["G", "Connective tissue notes", 18, 23, "connective"]],
+  "Connective tissue proper and adipose tissue": [["S", "Different forms of connective tissue", 142, 148, "adipose"], ["S", "Functions, special connective tissue and applied histology", 149, 155, "connective"], ["G", "Fibrous connective tissue notes", 24, 32, "areolar"]],
+  "Cartilage": [["S", "Cartilage: structure and types", 156, 165, "cartilage"], ["S", "Cartilage: applied histology", 166, 169, "cartilage"], ["G", "Cartilage notes", 34, 37, "cartilage"]],
+  "Bone": [["S", "Bone: composition and structure", 170, 188, "bone"], ["S", "Bone formation and growth", 189, 203, "ossification"], ["G", "Bone notes", 38, 40, "bone"]],
+  "Blood and blood cells": [["G", "Blood notes", 40, 41, "blood"], ["S", "Connective tissue classification: blood in context", 123, 125, "blood"]],
+  "Skeletal muscle: light microscopy": [["S", "Skeletal muscle", 206, 215, "skeletal muscle"], ["G", "Muscle tissue notes", 42, 50, "muscle"]],
+  "Skeletal muscle: ultrastructure and contraction": [["S", "Sarcomere, T tubules and contraction", 211, 219, "sarcomere"], ["G", "Myofibrils, sarcoplasmic reticulum and the sarcomere", 50, 54, "sarcomere"]],
+  "Cardiac muscle": [["S", "Cardiac muscle", 220, 223, "cardiac muscle"], ["G", "Cardiac muscle notes", 58, 59, "cardiac"]],
+  "Smooth muscle": [["S", "Smooth muscle", 224, 232, "smooth muscle"], ["G", "Smooth muscle notes", 59, 61, "smooth"]],
+  "Muscle spindles, tendon organs and clinical muscle histology": [["G", "Muscle tissue overview", 42, 47, "muscle"], ["G", "Neuromuscular junction", 55, 57, "neuromuscular"]],
+  "Nervous tissue: neurons and neuroglia": [["S", "Neurons", 266, 271, "neuron"], ["S", "Neuroglia", 272, 281, "neuroglia"], ["G", "Neuron notes", 62, 70, "neuron"]],
+  "Nerves, ganglia and synapses": [["S", "Peripheral nerves", 282, 286, "nerve"], ["S", "Ganglia and applied histology", 287, 295, "ganglia"]],
+};
