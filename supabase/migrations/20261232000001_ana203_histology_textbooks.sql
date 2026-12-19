@@ -19,3 +19,7 @@ update public.library_items set title = 'Atlas of Histology, 13th edition (Erosc
 insert into public.library_items (kind, drive_id, title, module_code, topic, sort, blurb) values
 ('textbook','1EX-WvNSn-g7Z3o-ZEvZO0N5vtQxWsro1','Netter: Atlas of Human Anatomy','ANA 201a','Textbooks',20,'Gross anatomy atlas with plates of the upper limb.'),
 ('textbook','1EX-WvNSn-g7Z3o-ZEvZO0N5vtQxWsro1','Netter: Atlas of Human Anatomy','ANA 201b','Textbooks',20,'Gross anatomy atlas with plates of the lower limb.');
+
+insert into public.library_items (kind, drive_id, title, module_code, topic, sort, blurb) values
+('textbook','19ONYaD6geW2actFFzTiV9GhE9rAcMD7-','High-Yield Gross Anatomy (Dudek and Louis)','ANA 201a','Textbooks',21,'Concise gross anatomy review with clinical points. Chapter 20 covers the upper limb.'),
+('textbook','19ONYaD6geW2actFFzTiV9GhE9rAcMD7-','High-Yield Gross Anatomy (Dudek and Louis)','ANA 201b','Textbooks',21,'Concise gross anatomy review with clinical points. Chapter 21 covers the lower limb.');

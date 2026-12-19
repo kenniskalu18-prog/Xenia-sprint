@@ -857,14 +857,20 @@ export const OWN_KEY: Record<string, RegExp> = { "Introduction to histology and 
 /** Pages of a class textbook that cover a topic. The reader finds them by searching the book, so no page numbers are stored. */
 export const BOOKS: Record<string, { id: string; name: string }[]> = {
   "ANA 201a": [
+    { id: "19ONYaD6geW2actFFzTiV9GhE9rAcMD7-", name: "High-Yield Gross Anatomy (Dudek and Louis)" },
     { id: "1pZVLKcu21pph9qTYd0VSmdprw7TYOpzi", name: "Textbook of Anatomy: Upper Limb and Thorax" },
     { id: "1sh9I1BJHdGMv9B0dSc1Fm4hDUpYhj2sq", name: "Clinical Anatomy: Applied Anatomy for Students and Junior Doctors" },
   ],
   "ANA 201b": [
+    { id: "19ONYaD6geW2actFFzTiV9GhE9rAcMD7-", name: "High-Yield Gross Anatomy (Dudek and Louis)" },
     { id: "1sh9I1BJHdGMv9B0dSc1Fm4hDUpYhj2sq", name: "Clinical Anatomy: Applied Anatomy for Students and Junior Doctors" },
   ],  "ANA 203": [
     { id: "1Nf67k7kYD8FsOGJmxbjejynb7LzrdVCa", name: "Inderbir Singh: Histology" },
   ],
+};
+/** Books whose pages for these topics are found by searching the text (page numbers not yet verified). */
+export const BOOK_SEARCH: Record<string, string[]> = {
+  "19ONYaD6geW2actFFzTiV9GhE9rAcMD7-": ["Shoulder and pectoral region", "Shoulder joints", "Axilla", "Brachial plexus", "Elbow and cubital fossa", "Forearm, wrist and hand", "Upper limb nerve injuries", "Arteries, veins and lymphatics of the upper limb", "The hip joint", "The gluteal region: muscles", "Femoral region", "Vessels of the lower limb", "Nerves of the lower limb", "The lumbar plexus", "The knee joint: bones and cartilage", "The popliteal fossa", "The tibiofibular joints and the ankle joint"],
 };
 /** Slides that were never openable and are removed everywhere. */
 export const DEAD_TITLE = /^human anatomy:?\s*(an\s+)?introduction/i;
