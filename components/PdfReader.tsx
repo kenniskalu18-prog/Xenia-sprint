@@ -6,9 +6,34 @@ import { openPdfFull, type Prog } from "@/lib/pdf";
 
 type Toc = { title: string; dest: any; depth: number };
 
+/** Finds the photographic parts of a rendered page (many mid-tones, real variation) and copies them to a second canvas that dark mode leaves untouched. */
+function keepPhotos(src: HTMLCanvasElement, dst: HTMLCanvasElement) {
+  const W = src.width, H = src.height; dst.width = W; dst.height = H;
+  const g = dst.getContext("2d"); const sg = src.getContext("2d", { willReadFrequently: true }); if (!g || !sg || W < 40 || H < 40) return;
+  g.clearRect(0, 0, W, H);
+  const T = 14, cols = Math.ceil(W / T), rows = Math.ceil(H / T); let data: Uint8ClampedArray;
+  try { data = sg.getImageData(0, 0, W, H).data; } catch { return; }
+  const f = new Uint8Array(cols * rows);
+  for (let ty = 0; ty < rows; ty++) for (let tx = 0; tx < cols; tx++) {
+    let n = 0, mid = 0, sum = 0, sq = 0;
+    for (let y = ty * T; y < Math.min(H, ty * T + T); y += 2) for (let x = tx * T; x < Math.min(W, tx * T + T); x += 2) {
+      const i = (y * W + x) * 4; const l = 0.3 * data[i] + 0.59 * data[i + 1] + 0.11 * data[i + 2]; n++; sum += l; sq += l * l; if (l > 35 && l < 220) mid++;
+    }
+    const m = sum / n, sd = Math.sqrt(Math.max(0, sq / n - m * m));
+    f[ty * cols + tx] = n && mid / n > 0.55 && sd > 16 ? 1 : 0;
+  }
+  const g2 = new Uint8Array(f.length);
+  for (let ty = 0; ty < rows; ty++) for (let tx = 0; tx < cols; tx++) {
+    let c = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; const x = tx + dx, y = ty + dy; if (x >= 0 && y >= 0 && x < cols && y < rows) c += f[y * cols + x]; }
+    g2[ty * cols + tx] = f[ty * cols + tx] ? (c >= 2 ? 1 : 0) : (c >= 6 ? 1 : 0);
+  }
+  for (let ty = 0; ty < rows; ty++) { let tx = 0; while (tx < cols) { if (!g2[ty * cols + tx]) { tx++; continue; } let e = tx; while (e < cols && g2[ty * cols + e]) e++; g.drawImage(src, tx * T, ty * T, (e - tx) * T, T, tx * T, ty * T, (e - tx) * T, T); tx = e; } }
+}
+
 function Pg({ doc, n, width, eager, center, asp }: { doc: any; n: number; width: number; eager?: boolean; center?: boolean; asp: number }) {
   const box = useRef<HTMLDivElement>(null);
   const cv = useRef<HTMLCanvasElement>(null);
+  const ov = useRef<HTMLCanvasElement>(null);
   const [seen, setSeen] = useState(false);
   const on = !!eager || seen;
   const [h, setH] = useState<number | null>(null);
@@ -30,10 +55,11 @@ function Pg({ doc, n, width, eager, center, asp }: { doc: any; n: number; width:
       c.width = vp.width; c.height = vp.height; c.style.width = "100%"; c.style.height = "auto"; setH(vp.height / dpr);
       task = p.render({ canvas: c, canvasContext: c.getContext("2d")!, viewport: vp });
       try { await task.promise; } catch { /* cancelled */ }
+      if (!dead && ov.current) { try { keepPhotos(c, ov.current); } catch { /* keep the page as it is */ } }
     })();
     return () => { dead = true; try { task?.cancel(); } catch { /* ignore */ } };
   }, [on, doc, n, width]);
-  return (<div ref={box} id={`pg-${n}`} className="pdf-pg" style={{ width, minHeight: h ?? width / asp, overflow: "hidden", background: "#fff", margin: center ? "auto" : "0 auto 10px", boxShadow: "0 1px 6px rgba(0,0,0,.18)" }}><canvas ref={cv} style={{ display: "block", width: "100%", height: "auto", maxWidth: "100%" }} /></div>);
+  return (<div ref={box} id={`pg-${n}`} className="pdf-pg" style={{ width, minHeight: h ?? width / asp, overflow: "hidden", background: "#fff", margin: center ? "auto" : "0 auto 10px", boxShadow: "0 1px 6px rgba(0,0,0,.18)", position: "relative" }}><canvas ref={cv} style={{ display: "block", width: "100%", height: "auto", maxWidth: "100%" }} /><canvas ref={ov} className="pdf-keep" aria-hidden style={{ position: "absolute", left: 0, top: 0, width: "100%", height: "100%", pointerEvents: "none" }} /></div>);
 }
 
 

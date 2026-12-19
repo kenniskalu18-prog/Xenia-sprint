@@ -344,10 +344,10 @@ html, body { overflow-x: clip; touch-action: manipulation; overscroll-behavior: 
 .league-ladder li.is-done { color: var(--color-ink); }
 .league-ladder li.is-cur { background: color-mix(in srgb, var(--color-gold) 18%, transparent); color: var(--color-ink); outline: 2px solid var(--color-gold); }
 /* ---------- picture nodes on the map ---------- */
-.node-pic { width: 88px; height: 88px; border-radius: 50%; padding: 0; background: var(--color-paper); border: 5px solid var(--t); box-shadow: 0 8px 0 var(--t-d), 0 14px 22px color-mix(in srgb, var(--t) 35%, transparent); color: #fff; }
-.node-pic.node-current { width: 100px; height: 100px; border-color: var(--t); box-shadow: 0 9px 0 var(--t-d), 0 0 0 6px color-mix(in srgb, var(--t) 28%, transparent), 0 18px 30px color-mix(in srgb, var(--t) 50%, transparent); }
+.node-pic { width: 88px; height: 88px; border-radius: 50%; padding: 0; background: var(--color-paper); border: 5px solid var(--t); box-shadow: 0 8px 0 var(--t-d); color: #fff; }
+.node-pic.node-current { width: 100px; height: 100px; border-color: var(--t); box-shadow: 0 9px 0 var(--t-d); }
 .node-pic.node-done { border-color: var(--t); background: var(--color-paper); }
-.node-pic.node-boss { border-color: #EF4B5A; box-shadow: 0 8px 0 #B5202F, 0 14px 24px rgba(239,75,90,.45); animation: bosspulse 1.8s ease-in-out infinite; width: 96px; height: 96px; }
+.node-pic.node-boss { border-color: #EF4B5A; box-shadow: 0 8px 0 #B5202F; animation: bosspulse 1.8s ease-in-out infinite; width: 96px; height: 96px; }
 .node-pic.node-locked { border-color: #CFCFD8; box-shadow: 0 8px 0 #BDBDC6; }
 .node-pic .np-img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; border-radius: 50%; object-fit: cover; object-position: center; display: block; background: #FFFBEA; }
 .node-pic.node-locked .np-img { filter: grayscale(1) opacity(.5) blur(.4px); }
@@ -1262,3 +1262,10 @@ html[data-theme="dark"]:not([data-pdf-orig]) .pdf-own .pdf-pg canvas, html[data-
 .reader-full { background: #101114; }
 html[data-theme="dark"] [data-scroller] { background: #0d0f15; }
 html[data-theme="black"] [data-scroller] { background: #000; }
+
+.halo { display: none !important; }
+.node-pic.node-current, .node-current { filter: none; }
+
+/* photos on reader pages keep their real colours in dark mode */
+.pdf-keep { filter: none !important; }
+html[data-pdf-orig] .pdf-keep { display: none; }

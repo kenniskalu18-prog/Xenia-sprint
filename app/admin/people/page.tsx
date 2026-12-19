@@ -1,6 +1,6 @@
 import { requireUser } from "@/lib/session";
 import { AForm, F } from "@/components/AdminForm";
-import { createInvite, toggleInvite, setRole, setUserStatus, removeFromClass } from "../actions";
+import { createInvite, toggleInvite, setRole, setUserStatus, removeFromClass, resetUser } from "../actions";
 
 export const metadata = { title: "People & invites" };
 const ROLES = ["editor", "moderator", "admin", "super_admin"];
@@ -31,5 +31,9 @@ export default async function People() {
               <form key={r} action={setRole}><input type="hidden" name="user" value={p.id} /><input type="hidden" name="role" value={r} /><input type="hidden" name="op" value={has ? "revoke" : "grant"} />
                 <button className="btn !min-h-8 !py-0.5 text-xs">{has ? "Remove" : "Make"} {r.replace("_", " ")}</button></form>); })}
             {p.cohort_id && <form action={removeFromClass}><input type="hidden" name="user" value={p.id} /><button className="btn !min-h-8 !py-0.5 text-xs">Remove from class</button></form>}
+            <details className="w-full"><summary className="btn !min-h-8 !py-0.5 text-xs inline-flex cursor-pointer list-none">Reset progress</summary>
+              <div className="mt-2 flex flex-wrap items-center gap-2 rounded-xl bg-snow p-2"><span className="text-xs text-muted">Clears this person&apos;s data. It cannot be undone.</span>
+                <form action={resetUser}><input type="hidden" name="user" value={p.id} /><input type="hidden" name="what" value="xp" /><button className="btn !min-h-8 !py-0.5 text-xs">Reset XP and streak only</button></form>
+                <form action={resetUser}><input type="hidden" name="user" value={p.id} /><input type="hidden" name="what" value="all" /><button className="btn !min-h-8 !py-0.5 text-xs !text-bad">Reset everything</button></form></div></details>
             <form action={setUserStatus}><input type="hidden" name="user" value={p.id} /><input type="hidden" name="status" value={p.status === "active" ? "suspended" : "active"} /><button className="btn !min-h-8 !py-0.5 text-xs">{p.status === "active" ? "Suspend" : "Reactivate"}</button></form></div>}</li>); })}</ul></section></>);
 }

@@ -72,6 +72,9 @@ export async function setRole(fd: FormData) {
 export async function setUserStatus(fd: FormData) {
   const { sb } = await ctx(); await sb.from("profiles").update({ status: s(fd, "status") }).eq("id", s(fd, "user")); done();
 }
+export async function resetUser(fd: FormData) {
+  const { sb } = await ctx(); await sb.rpc("admin_reset_user", { p_user: s(fd, "user"), p_what: s(fd, "what") === "xp" ? "xp" : "all" }); done();
+}
 export async function removeFromClass(fd: FormData) {
   const { sb } = await ctx(); await sb.rpc("remove_from_class", { p_user: s(fd, "user") }); done();
 }
