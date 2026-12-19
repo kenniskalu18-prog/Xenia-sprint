@@ -102,6 +102,9 @@ export async function toggleAnnouncement(fd: FormData) {
 export async function resolveReport(fd: FormData) {
   const { sb } = await ctx(); await sb.from("reports").update({ resolved: true }).eq("id", s(fd, "id")); done();
 }
+export async function resolveUserReport(fd: FormData) {
+  const { sb } = await ctx(); await sb.from("user_reports").update({ resolved: s(fd, "on") !== "0" }).eq("id", s(fd, "id")); done();
+}
 export async function saveAward(_: R, fd: FormData): Promise<R> {
   const { sb } = await ctx();
   const type = s(fd, "prize_type"); const requested = n(fd, "value");
