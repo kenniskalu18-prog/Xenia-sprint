@@ -203,7 +203,19 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
   }
   // Full screen is a page-level overlay (portalled to <body> so no parent transform can trap it).
   useEffect(() => { if (!full) return; const o = document.body.style.overflow; document.body.style.overflow = "hidden"; return () => { document.body.style.overflow = o; }; }, [full]);
-  function toggleFull() { if (!full) { setRot(mode === "page" && window.innerHeight > window.innerWidth); peek(); } else { setRot(false); } setFull(!full); }
+  // Phones turned sideways: the page would be squeezed into a narrow column and cut off, so the reader takes the whole screen instead.
+  const autoFull = useRef(false); const userOff = useRef(false);
+  useEffect(() => {
+    const f = () => {
+      const land = window.innerWidth > window.innerHeight && window.innerHeight <= 560;
+      if (!land) userOff.current = false;
+      if (land && !full && !userOff.current) { autoFull.current = true; setRot(false); setFull(true); }
+      else if (!land && full && autoFull.current) { autoFull.current = false; setRot(false); setFull(false); }
+    };
+    f(); window.addEventListener("resize", f); window.addEventListener("orientationchange", f);
+    return () => { window.removeEventListener("resize", f); window.removeEventListener("orientationchange", f); };
+  }, [full]);
+  function toggleFull() { if (full) userOff.current = true; if (!full) { setRot(mode === "page" && window.innerHeight > window.innerWidth); peek(); } else { setRot(false); } setFull(!full); }
   // Pinch to zoom: the page follows the fingers with a CSS transform, and is sharpened once on release.
   const content = useRef<HTMLDivElement>(null);
   const pinch = useRef<{ d: number; z: number; fx: number; fy: number; mx: number; my: number; s: number } | null>(null); const sx = useRef<number | null>(null);
