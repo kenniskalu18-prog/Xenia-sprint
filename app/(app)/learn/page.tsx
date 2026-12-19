@@ -15,7 +15,6 @@ import { Avatar } from "@/components/Avatar";
 import { ProgressBar, Notice } from "@/components/ui";
 import { themeFor } from "@/lib/theme";
 import { moduleCover } from "@/lib/moduleArt";
-import { LearnPicker, type PCourse } from "@/components/LearnPicker";
 
 export const metadata = { title: "Learn" };
 const OFFSETS = [0, 62, 92, 62, 0, -62, -92, -62];
@@ -59,11 +58,6 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
   const scoped = course && activeMod ? { ...course, modules: [activeMod] } : course;
   const next = scoped ? nextLesson(scoped, doneIds) : null;
   const sem = [1, 2, 3].includes(Number(sParam)) ? Number(sParam) : (activeMod?.semester ?? 1);
-  const pickerList = course && !mine.some((x) => x.id === course.id) ? [...mine, course] : mine;
-  const pickerCourses: PCourse[] = pickerList.map((x) => ({
-    id: x.id, slug: x.slug, title: x.title, enrolled: x.enrolled, total: x.total, done: x.done,
-    mods: x.modules.map((m) => ({ id: m.id, code: m.code, title: m.title, summary: m.summary, semester: m.semester, n: m.lessons.length, d: m.lessons.filter((l) => doneIds.has(l.id)).length, locked: false, lockedBy: "" })),
-  }));
   const goal = s?.daily_goal ?? 1, today = s?.today_lessons ?? 0;
 
   return (
@@ -78,12 +72,9 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
             <Link href="/subjects" className="btn btn-gold">Choose subjects</Link></div>)}
 
         {course && (<>
-          {!activeMod && <section className="card !py-3 space-y-2" aria-label="Daily goal">
-            <div className="flex items-center justify-between"><h2 className="text-lg">Daily goal</h2><span className="font-black text-gold-deep">{Math.min(today, goal)}/{goal}</span></div>
-            <ProgressBar value={today} max={goal} label="Daily goal progress" />
-            <p className="text-xs text-muted">{s?.goal_met ? "Goal done. Nicely paced!" : "Finish a lesson to keep your streak alive."}</p>
-          </section>}
-          {!activeMod && <LearnPicker courses={pickerCourses} initialSlug={course.slug} initialSem={sem} />}
+          {!activeMod && <div className="text-center space-y-3 py-10"><Bee pose="laptop" size={150} />
+            <h1 className="text-2xl">{course.title}</h1><p className="text-muted">Lessons for this subject are not ready yet. Check back soon, or open the picture at the top to switch subject.</p>
+            <Link href="/subjects" className="btn">Add or change subjects</Link></div>}
 
           {activeMod && (<>
             <section aria-label={activeMod.title} className="learn-bleed">
@@ -127,7 +118,7 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
                     const cls = clin ? (done ? "node-done node-clin-done" : locked ? "node-locked node-clin-locked" : "node-clinical") : boss ? (done ? "node-done" : locked ? "node-locked" : "node-boss") : done ? "node-done" : current ? "node-current" : locked ? "node-locked" : "node-open";
                     const label = `${l.title}${done ? ", completed" : current ? ", up next" : locked ? ", locked" : ""}`;
                     return (
-                      <li key={l.id} id={`node-${l.id}`} className="track-row" style={{ top: i * ROW + 10 + (secOfAll[i] + 1) * GAP, transform: `translateX(${off}px)`, "--t": PALETTE[secOfAll[i] % PALETTE.length].t, "--t-d": PALETTE[secOfAll[i] % PALETTE.length].d, "--t-hi": PALETTE[secOfAll[i] % PALETTE.length].h } as React.CSSProperties}>
+                      <li key={l.id} id={`node-${l.id}`} className="track-row" style={{ top: i * ROW + 10 + (secOfAll[i] + 1) * GAP, left: off, "--t": PALETTE[secOfAll[i] % PALETTE.length].t, "--t-d": PALETTE[secOfAll[i] % PALETTE.length].d, "--t-hi": PALETTE[secOfAll[i] % PALETTE.length].h } as React.CSSProperties}>
                         {!clin && <span className={`row-num ${off > 0 ? "r" : "l"}`} aria-hidden>{num}</span>}
                         {clin ? null : boss && !done && !locked ? <span className="bubble boss-bubble" style={{ top: -22 }}>BOSS</span> : current && <span className="bubble" style={{ top: -22 }}>{quizPct.get(l.id) ? "Continue" : "Start"}</span>}
                         <div className={`relative ${!locked ? `float float-${(i % 3) + 1}` : ""}`}>

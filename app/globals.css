@@ -95,19 +95,19 @@ h1, h2, h3 { font-weight: 900; }
 a.node:active { transform: translateY(7px); box-shadow: 0 1px 0 var(--t-d); }
 /* holographic halo behind the current node */
 .halo { position: absolute; width: 132px; height: 132px; border-radius: 50%; left: 50%; top: 50%; translate: -50% -52%; z-index: -1;
-  background: conic-gradient(from 0deg, var(--t-hi), #fff, var(--t), #fff, var(--t-hi)); filter: blur(10px); opacity: .75; animation: spin 7s linear infinite; }
+  background: conic-gradient(from 0deg, var(--t-hi), #fff, var(--t), #fff, var(--t-hi)); opacity: .55; animation: spin 7s linear infinite; }
 .halo::after { content: ""; position: absolute; inset: 14px; border-radius: 50%; border: 3px dashed color-mix(in srgb, var(--t) 70%, #fff); animation: spin 14s linear infinite reverse; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes floaty { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
-.float { animation: floaty 3.4s ease-in-out infinite; }
+.float { animation: none; }
 .float-2 { animation-delay: -1.1s; } .float-3 { animation-delay: -2.2s; }
 @keyframes shine { 0% { background-position: -140% 0; } 100% { background-position: 240% 0; } }
 .holo-text { background: linear-gradient(100deg, var(--t-deep) 30%, var(--t) 45%, #fff 50%, var(--t) 55%, var(--t-deep) 70%); background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shine 3.6s linear infinite; }
 
 /* Mascot standing on the track: idle bob, tilt, squash shadow */
 .mascot { position: absolute; display: flex; flex-direction: column; align-items: center; pointer-events: none; z-index: 5; }
-.mascot img { transform-origin: 50% 100%; animation: idle 3.2s ease-in-out infinite; filter: drop-shadow(0 6px 6px rgba(0,0,0,.18)); }
-.mascot-shadow { width: 54px; height: 10px; border-radius: 50%; background: rgba(0,0,0,.22); margin-top: -4px; filter: blur(2px); animation: shadow 3.2s ease-in-out infinite; }
+.mascot img { transform-origin: 50% 100%; animation: idle 3.2s ease-in-out infinite; }
+.mascot-shadow { display: none; }
 @keyframes idle { 0%,100% { transform: translateY(0) scale(1,1) rotate(-2deg); } 25% { transform: translateY(-9px) scale(.99,1.02) rotate(0deg); } 50% { transform: translateY(0) scale(1.02,.97) rotate(2deg); } 75% { transform: translateY(-5px) scale(1,1.01) rotate(0deg); } }
 @keyframes shadow { 0%,100% { transform: scaleX(1); opacity: .35; } 25% { transform: scaleX(.8); opacity: .22; } 50% { transform: scaleX(1.08); opacity: .4; } 75% { transform: scaleX(.9); opacity: .28; } }
 .bubble { position: absolute; z-index: 6; border-radius: 14px; border: 2px solid var(--t); background: var(--color-paper); padding: .25rem .7rem; font-size: .7rem; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: var(--t-d); box-shadow: 0 3px 0 var(--t-d); }
@@ -406,7 +406,7 @@ html[data-theme="dark"] .track-svg path:nth-child(2), html[data-theme="black"] .
 html[data-theme="dark"] .track-svg path:nth-child(3), html[data-theme="black"] .track-svg path:nth-child(3) { stroke: #fff; stroke-opacity: .28; }
 .decor { position: absolute; z-index: 3; pointer-events: none; }
 .decor button { pointer-events: auto; }
-.decor .chest { filter: drop-shadow(0 6px 6px rgba(0,0,0,.4)); }
+.decor .chest { }
 .mascot-decor img { filter: drop-shadow(0 6px 8px rgba(0,0,0,.45)); animation: idle 3.6s ease-in-out infinite; transform-origin: 50% 100%; }
 
 /* ---- colour themes: light (default) / dark / black ---- */
@@ -925,7 +925,7 @@ html[data-theme="dark"] .atlas-tabs, html[data-theme="black"] .atlas-tabs { back
 .book-cover i { font-style: normal; font-size: 6.5px; line-height: 1.15; font-weight: 800; opacity: .85; display: block; margin-top: 2px; }
 .book-cover s { text-decoration: none; display: block; height: 3px; width: 28px; border-radius: 2px; background: #ffd84a; }
 /* map bottom: fade the track backdrop itself into the page */
-.learn-bleed .track { padding-bottom: 72px; -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 150px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 150px), transparent); }
+.learn-bleed .track { padding-bottom: 72px; }
 .learn-bleed .track::after { display: none !important; }
 /* the answer sheet runs to the very bottom of the screen, under the home indicator */
 .fb.fixed::after, .fb.shrink-0::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 160px; background: inherit; pointer-events: none; }
@@ -1146,7 +1146,7 @@ input, textarea, [contenteditable="true"], [contenteditable="true"] * { -webkit-
 /* Winter theme (December to early January): snow caps and falling snow on the map. */
 html[data-xmas="1"] .unit-banner::before { content: ""; position: absolute; left: 6px; right: 6px; top: -15px; height: 34px; pointer-events: none; background: url(/snow-cap.png) center bottom / 100% 100% no-repeat; z-index: 1; }
 .snowfall { position: fixed; inset: 0; pointer-events: none; z-index: 8; overflow: hidden; }
-.snowfall i { position: absolute; top: -12px; width: var(--s); height: var(--s); border-radius: 50%; background: #fff; opacity: var(--o); left: var(--x); filter: drop-shadow(0 0 2px rgba(120,160,220,.6)); animation: snowdrop var(--d) linear var(--w) infinite; }
+.snowfall i { position: absolute; top: -12px; width: var(--s); height: var(--s); border-radius: 50%; background: #fff; opacity: var(--o); left: var(--x); animation: snowdrop var(--d) linear var(--w) infinite; }
 @keyframes snowdrop { 0% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(var(--dx), 55vh, 0); } 100% { transform: translate3d(0, 110vh, 0); } }
 @media (prefers-reduced-motion: reduce) { .snowfall { display: none; } }
 .row-jump { animation: rowjump .9s cubic-bezier(.3,.7,.4,1) 2 alternate; }
