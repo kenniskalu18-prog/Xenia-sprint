@@ -44,6 +44,8 @@ function trackPath(offs: number[], ys: number[], upto: number, from = 0) {
   return d;
 }
 
+/** Lessons whose first slide is from an unrelated deck: they keep their own picture instead. */
+const NO_SLIDE_COVER = new Set(["214b184b-3565-438c-92d8-99efef1ba033"]);
 export default async function Learn({ searchParams }: { searchParams: Promise<{ c?: string; m?: string; s?: string; l?: string; welcome?: string }> }) {
   const sp = await searchParams;
   const saved = ((await cookies()).get("xs_learn")?.value ?? "").split(".");
@@ -63,7 +65,7 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
   if (activeMod?.lessons.length) {
     const { data: srows } = await sb.from("lesson_sections").select("lesson_id,position,slides").in("lesson_id", activeMod.lessons.map((l) => l.id)).order("position");
     for (const r of (srows ?? []) as { lesson_id: string; slides: { id?: string }[] | null }[]) {
-      if (cover.has(r.lesson_id)) continue;
+      if (cover.has(r.lesson_id) || NO_SLIDE_COVER.has(r.lesson_id)) continue;
       const id = (r.slides ?? []).map((x) => x?.id).find((x): x is string => !!x && !x.startsWith("own-") && !x.startsWith("https://"));
       if (id) cover.set(r.lesson_id, id);
     }

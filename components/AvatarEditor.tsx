@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { Avatar, AVATAR_POSES } from "@/components/Avatar";
+import { Bee } from "@/components/Bee";
 import { Mascot, CHAR_NAMES } from "@/components/Mascot";
 import { Icon } from "@/components/Icons";
 import { Notice } from "@/components/ui";
@@ -48,7 +49,7 @@ export function AvatarEditor({ uid, avatar, name, picker = true }: { uid: string
   }
   async function pickBee(pose: string) {
     setBusy(true); setMsg(null);
-    try { await save(`bee-${pose}`, cur); setMsg({ kind: "ok", text: "Profile picture updated." }); } catch { setMsg({ kind: "bad", text: "Could not update your picture." }); }
+    try { await save(pose ? `bee-${pose}` : "", cur); setMsg({ kind: "ok", text: pose ? "Profile picture updated." : "Picture removed. Your initial shows instead." }); } catch { setMsg({ kind: "bad", text: "Could not update your picture." }); }
     setBusy(false);
   }
   return (
@@ -60,11 +61,12 @@ export function AvatarEditor({ uid, avatar, name, picker = true }: { uid: string
         <input ref={file} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" aria-label="Choose picture file" onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); e.target.value = ""; }} />
         <button type="button" className="btn !min-h-10" disabled={busy} onClick={() => file.current?.click()}>{busy ? "Saving…" : "Upload photo"}</button>
       </div>
+      {cur && <div className="text-center"><button type="button" className="font-black text-sm text-bad underline" disabled={busy} onClick={() => pickBee("")}>Remove my picture (use my initial)</button></div>}
       {picker && <div><div className="label text-center">Or pick a Xenia character</div>
         <div className="grid grid-cols-4 gap-2 max-w-sm mx-auto">
-          {CHAR_NAMES.map((p) => (
+          {[...AVATAR_POSES, ...CHAR_NAMES].map((p) => (
             <button key={p} type="button" disabled={busy} onClick={() => pickBee(p)} aria-label={`Use ${p}`} aria-pressed={cur === `bee-${p}`}
-              className={`aspect-square w-full rounded-2xl border-2 grid place-items-center overflow-hidden ${cur === `bee-${p}` ? "border-gold bg-gold-soft" : "border-line"}`}><Mascot name={p} size={60} label="" still /></button>))}
+              className={`aspect-square w-full rounded-2xl border-2 grid place-items-center overflow-hidden ${cur === `bee-${p}` ? "border-gold bg-gold-soft" : "border-line"}`}>{(CHAR_NAMES as string[]).includes(p) ? <Mascot name={p as never} size={60} label="" still /> : <Bee pose={p as never} size={72} label="" still />}</button>))}
         </div></div>}
       {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
     </div>);

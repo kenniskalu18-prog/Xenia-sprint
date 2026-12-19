@@ -21,6 +21,7 @@ export function LeagueBoard() {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [scrolled, setScrolled] = useState(false);
   const [pick, setPick] = useState(false);
+  const [cap, setCap] = useState(15);
   const router = useRouter();
   useEffect(() => { const f = () => setScrolled(window.scrollY > 4); f(); window.addEventListener("scroll", f, { passive: true }); return () => window.removeEventListener("scroll", f); }, []);
   useEffect(() => { let on = true; const sb = supabaseBrowser();
@@ -42,7 +43,7 @@ export function LeagueBoard() {
     </div>
     </div>
     <ol className="-mx-1 pt-2" aria-label="League standings">
-      {rows.map((r) => (<li key={r.rank}>
+      {rows.slice(0, cap).map((r) => (<li key={r.rank}>
         {n >= 3 && r.rank === promo + 1 && <div className="my-3 flex items-center justify-center gap-2 font-black uppercase tracking-wide text-ok"><Arrow up />Promotion zone<Arrow up /></div>}
         {dem > 0 && r.rank === n - dem + 1 && r.rank > promo + 1 && <div className="my-3 flex items-center justify-center gap-2 font-black uppercase tracking-wide text-bad"><Arrow up={false} />Demotion zone<Arrow up={false} /></div>}
         <div id={r.is_me ? "lb-me" : undefined} className="flex items-center gap-3 px-3 py-2.5 rounded-2xl cursor-pointer active:scale-[.99] transition-transform" onClick={() => router.push(r.is_me ? "/profile" : `/u/${r.username}`)} role="link" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter") router.push(r.is_me ? "/profile" : `/u/${r.username}`); }} aria-label={`Open ${r.is_me ? "your" : r.name + "'s"} profile`} style={r.is_me ? { background: "color-mix(in srgb, var(--color-info) 16%, transparent)", boxShadow: "inset 0 0 0 2px color-mix(in srgb, var(--color-info) 45%, transparent)" } : undefined}>
@@ -52,6 +53,7 @@ export function LeagueBoard() {
           <span className="font-black tabular-nums text-muted">{r.xp} XP</span>
         </div></li>))}
     </ol>
+    {n > cap && <button type="button" className="btn w-full" onClick={() => setCap((c) => c + 15)}>Show 15 more ({n - cap} left)</button>}
     {n === 0 && <p className="text-center font-bold text-muted py-6">No one in your league has earned XP yet this week.</p>}
     {pick && mine && <StatusSheet avatar={mine.avatar} name={mine.name} current={mine.status ?? null} onClose={() => setPick(false)} onSaved={(s) => setRows((o) => (o ?? []).map((x) => x.is_me ? { ...x, status: s } : x))} />}
   </section>);
