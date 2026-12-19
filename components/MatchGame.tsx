@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { Gem, Gold } from "@/components/Currency";
+import { ConfirmPay } from "@/components/ConfirmPay";
 import { Icon } from "@/components/Icons";
 
 type Pair = { id: string; q: string; a: string };
@@ -21,6 +22,7 @@ export function MatchGame() {
   const [left, setLeft] = useState<Pair[]>([]); const [right, setRight] = useState<Pair[]>([]); const [done, setDone] = useState<string[]>([]);
   const [pickL, setPickL] = useState<string | null>(null); const [bad, setBad] = useState<string | null>(null); const [secs, setSecs] = useState(SECS);
   const started = useRef(0);
+  const [sure, setSure] = useState(false);
 
   const refresh = useCallback(async () => {
     const [s, w] = await Promise.all([sb.rpc("match_status"), sb.rpc("my_wallet")]);
@@ -87,8 +89,9 @@ export function MatchGame() {
     </div>
     <p className="text-sm font-semibold text-muted text-center">Coins come from the treasure chests on your learning map. Diamonds buy extra rounds in the shop. {st ? `${st.left} of 3 rounds left today.` : ""}</p>
     {err && <p role="alert" className="text-center font-bold text-bad">{err}</p>}
-    <button className="w-full rounded-2xl font-black uppercase tracking-wide text-white min-h-14 px-6 active:translate-y-[4px] transition-transform disabled:opacity-50" style={{ background: "#FFC800", boxShadow: "0 5px 0 #D9A600" }} disabled={busy || !st || st.left < 1} onClick={start}>
+    <button className="w-full rounded-2xl font-black uppercase tracking-wide text-white min-h-14 px-6 active:translate-y-[4px] transition-transform disabled:opacity-50" style={{ background: "#FFC800", boxShadow: "0 5px 0 #D9A600" }} disabled={busy || !st || st.left < 1} onClick={() => setSure(true)}>
       <span className="inline-flex items-center gap-2">Start for <Gold size={22} />{st?.cost ?? 15}</span></button>
+    {sure && <ConfirmPay title="Start Match Madness?" body="Nine levels of pairs against the clock." cost={st?.cost ?? 15} currency="gold" have={st?.coins ?? null} busy={busy} confirmLabel="Start" onCancel={() => setSure(false)} onConfirm={() => { setSure(false); start(); }} />}
     <p className="text-center font-black text-sm" style={{ color: "var(--color-ok)" }}>Prize: up to +{(st?.levels ?? 9) * (st?.xp_per ?? 20)} XP ({st?.xp_per ?? 20} per level)</p>
   </div>);
 

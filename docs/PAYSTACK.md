@@ -18,3 +18,8 @@ Settings > API Keys & Webhooks > Test Webhook URL: `https://xenia-sprint.vercel.
 3. Abandoned: open the Paystack page, close it. Purchase stays pending; after 1 hour it shows expired; no gems.
 4. Webhook twice: in the dashboard, Transactions > the test payment > resend webhook. Gems must not change; /admin/purchases log shows `already`.
 5. Check /admin/purchases lists the rows and the payment log.
+
+## Sharing one Paystack account with another app (sub-account)
+- Use the same API keys as the other app. In Paystack: Subaccounts > Create, with your Xenia bank account and a percentage charge of 0 (the whole amount goes to the sub-account). Put its code (`ACCT_...`) in Vercel as `PAYSTACK_SUBACCOUNT`.
+- The webhook URL is per Paystack account, and the other app already uses it. This app does not need its own: the callback page makes the server ask Paystack directly about the payment a few seconds after the player returns, and credits it once.
+- Paystack pays sub-accounts out to the bank account on the sub-account by itself on its normal settlement schedule. There is no balance to withdraw inside this app.

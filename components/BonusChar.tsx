@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { Mascot, type CharName } from "@/components/Mascot";
 import { Gold } from "@/components/Currency";
+import { ConfirmPay } from "@/components/ConfirmPay";
 
 type Pair = { id: string; q: string; a: string };
 const shuffle = <T,>(a: T[]) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
@@ -25,11 +26,16 @@ export function BonusChar({ id, lessonId, char, side }: { id: string; lessonId: 
   </>);
 }
 
-function Round({ lessonId, char, onClose, onStars }: { lessonId: string; char: CharName; onClose: () => void; onStars: (n: number) => void }) {
+function Round({ lessonId, char, onClose: closeIt, onStars }: { lessonId: string; char: CharName; onClose: () => void; onStars: (n: number) => void }) {
   const sb = supabaseBrowser();
+  // The phone's Back button closes the round and returns to the map, instead of leaving the page.
+  const pushed = useRef(false);
+  const closeRef = useRef(closeIt); closeRef.current = closeIt;
+  useEffect(() => { history.pushState({ xsBonus: 1 }, ""); pushed.current = true; const pop = () => { pushed.current = false; closeRef.current(); }; window.addEventListener("popstate", pop); return () => window.removeEventListener("popstate", pop); }, []);
+  const onClose = () => { if (pushed.current) { pushed.current = false; history.back(); } else closeIt(); };
   const [phase, setPhase] = useState<"intro" | "play" | "done">("intro");
   const [coins, setCoins] = useState<number | null>(null);
-  const [busy, setBusy] = useState(false); const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false); const [err, setErr] = useState(""); const [sure, setSure] = useState(false);
   const [round, setRound] = useState(""); const [left, setLeft] = useState<Pair[]>([]); const [right, setRight] = useState<Pair[]>([]);
   const [done, setDone] = useState<string[]>([]); const [pickL, setPickL] = useState<string | null>(null); const [bad, setBad] = useState<string | null>(null);
   const [mist, setMist] = useState(0); const [res, setRes] = useState<{ stars: number; xp: number } | null>(null);
@@ -72,8 +78,9 @@ function Round({ lessonId, char, onClose, onStars }: { lessonId: string; char: C
           <div className="py-3"><div className="text-xs font-black uppercase text-muted">Earn up to</div><div className="text-xl font-black text-gold-deep">10 XP</div></div></div>
         {err && <p className="mt-3 font-bold text-bad" role="alert">{err}</p>}
         <div className="flex-1" />
-        <button type="button" className="btn btn-ok w-full max-w-sm !min-h-14 mt-6" disabled={busy || (coins !== null && coins < 15)} onClick={start}><span className="inline-flex items-center gap-2 text-base">PLAY FOR <Gold size={22} />15</span></button>
+        <button type="button" className="btn btn-ok w-full max-w-sm !min-h-14 mt-6" disabled={busy} onClick={() => setSure(true)}><span className="inline-flex items-center gap-2 text-base">PLAY FOR <Gold size={22} />15</span></button>
         <p className="mt-2 text-xs font-bold text-muted">You have {coins ?? "..."} coins</p>
+        {sure && <ConfirmPay title="Play this round?" body="Match five pairs to collect stars and XP." cost={15} currency="gold" have={coins} busy={busy} confirmLabel="Play" onCancel={() => setSure(false)} onConfirm={() => { setSure(false); start(); }} />}
       </div>}
       {phase === "play" && <div className="space-y-3">
         <div className="flex items-center justify-between font-black"><span>Match each pair</span><span className="inline-flex items-center gap-1 text-muted">{mist} {mist === 1 ? "mistake" : "mistakes"}</span></div>

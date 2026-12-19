@@ -1,4 +1,5 @@
 "use client";
+import { StudySound } from "@/components/StudySound";
 import { FbMascot } from "@/components/Mascot";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -85,6 +86,7 @@ export function PartQuiz({ qs, count, title = "Quiz", timed = true, limit = 20, 
         <Link href={leave} aria-label="Leave quiz" className="grid place-items-center size-10 -ml-2 rounded-full text-muted hover:text-ink"><Icon name="close" size={26} /></Link>
         <div role="progressbar" aria-label="Quiz progress" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} className="flex-1 h-4 rounded-full bg-line overflow-hidden">
           <div className="h-full rounded-full bar-theme transition-all duration-300 relative" style={{ width: `${pct}%` }}><span className="absolute inset-x-2 top-1 h-1 rounded-full" style={{ background: "rgba(255,255,255,.35)" }} /></div></div>
+        <StudySound />
         <span className="text-xs font-black uppercase tracking-widest text-muted tabular-nums min-w-[3.2rem] text-right">{Math.min(i + 1, set.length)}/{set.length}</span>
       </div>
       {timedE && !done && (<div className="max-w-2xl mx-auto flex items-center gap-3 px-4 pb-3 h-8" role="timer" aria-label={fb ? "Answered" : `${left} seconds left`}>

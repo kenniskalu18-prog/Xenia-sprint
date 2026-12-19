@@ -1352,3 +1352,23 @@ html[data-theme="dark"] .atlas-box iframe.sk-knock, html[data-theme="black"] .at
 
 @keyframes toastin { from { opacity: 0; transform: translate(-50%, -16px); } to { opacity: 1; transform: translate(-50%, 0); } }
 .notif-toast { animation: toastin .28s ease-out both; }
+
+/* the search label already draws the focus border; do not draw a second ring on the input inside it */
+label:focus-within > input:focus-visible { outline: none !important; }
+
+/* animated profile frames */
+@keyframes frgold { 0%, 100% { filter: brightness(1); } 45% { filter: brightness(1.35) saturate(1.2); } 60% { filter: brightness(1); } }
+@keyframes fraurora { to { filter: hue-rotate(360deg); } }
+@keyframes frflame { 0%, 100% { box-shadow: 0 4px 14px -3px rgba(239,68,68,.55); } 50% { box-shadow: 0 0 16px 2px rgba(255,138,31,.85), 0 -6px 14px -2px rgba(255,210,63,.8); } }
+@keyframes frburst { 0%, 70% { opacity: 0; transform: scale(.9); } 82% { opacity: .95; transform: scale(1.1); } 100% { opacity: 0; transform: scale(1.32); } }
+@keyframes frwave { 0%, 55% { opacity: 0; transform: scale(1); } 65% { opacity: .85; } 100% { opacity: 0; transform: scale(1.38); } }
+.avatar-ring.frame-gold { animation: frgold 3.4s ease-in-out infinite; }
+.avatar-ring.frame-aurora { animation: fraurora 5s linear infinite; }
+.avatar-ring.frame-flame { animation: frflame 2.2s ease-in-out infinite; }
+.avatar-ring.frame-flame::after { content: ""; position: absolute; inset: -14%; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, rgba(255,210,63,0) 52%, rgba(255,138,31,.9) 66%, rgba(239,68,68,.55) 78%, rgba(239,68,68,0) 92%); animation: frburst 4.4s ease-out infinite; }
+.avatar-ring.frame-ocean::after { content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; border: 3px solid rgba(34,211,238,.9); animation: frwave 4s ease-out infinite; }
+.avatar-ring.frame-ocean::before { content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; border: 2px solid rgba(99,102,241,.8); animation: frwave 4s ease-out 1.6s infinite; }
+@media (prefers-reduced-motion: reduce) { .avatar-ring.frame-gold, .avatar-ring.frame-aurora, .avatar-ring.frame-flame, .avatar-ring.frame-flame::after, .avatar-ring.frame-ocean::after, .avatar-ring.frame-ocean::before { animation: none; } }
+.confirm-back { position: fixed; inset: 0; z-index: 130; display: grid; align-items: end; background: rgba(0,0,0,.5); }
+.confirm-sheet { background: var(--color-paper); color: var(--color-ink); border-radius: 28px 28px 0 0; padding: 22px 20px calc(22px + env(safe-area-inset-bottom, 0px)); max-width: 520px; width: 100%; margin: 0 auto; display: grid; gap: 14px; justify-items: center; text-align: center; animation: sheetup .22s ease-out; }
+@keyframes sheetup { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }

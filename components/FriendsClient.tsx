@@ -185,7 +185,7 @@ export function FriendsClient({ me, suggestions, feed, following, followers }: {
     <div className="space-y-3">
       <label className="flex items-center gap-3 rounded-2xl border-2 border-b-4 border-line px-4 h-16 focus-within:border-info">
         <span className="text-info"><Icon name="atlas" size={26} /></span>
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name" aria-label="Search by name or username" className="flex-1 bg-transparent font-black text-base outline-none" /></label>
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name" aria-label="Search by name or username" className="flex-1 bg-transparent font-black text-base !outline-none focus:!outline-none focus-visible:!outline-none" style={{ outline: "none", boxShadow: "none" }} /></label>
       <QrCard username={me.username} name={me.name} avatar={me.avatar} trigger="row" />
     </div>
     {res && <section aria-label="Search results"><ul className="divide-y divide-line">{res.map((p) => <Row key={p.id} p={p} />)}</ul>{!res.length && <p className="text-sm font-bold text-muted">No one found.</p>}</section>}

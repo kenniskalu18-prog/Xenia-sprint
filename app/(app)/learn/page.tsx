@@ -186,7 +186,8 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
                           const ch = CHAR_NAMES.filter((n) => n !== "blitz")[(secOfAll[i] * 2 + (loc === 3 ? 1 : 0) + activeMod.code.length) % (CHAR_NAMES.length - 1)];
                           const onLeft = off > 0 ? true : off < 0 ? false : (secOfAll[i] * 2 + (loc === 3 ? 1 : 0)) % 2 === 0;
                           // Sits on the side away from the path, in the gap below the lesson label, never over the text.
-                          return <span className="decor" style={{ left: 160 - off + (onLeft ? -128 : 128) - 37, top: loc === 1 ? 86 : 112 }}><BonusChar id={`${activeMod.id}-${i}`} lessonId={l.id} char={ch} side={onLeft ? "l" : "r"} /></span>;
+                          if (loc === 1) { const right = off >= 0; return <span className="decor" style={{ left: (right ? 246 : 0) - off, top: -104 }}><BonusChar id={`${activeMod.id}-${i}`} lessonId={l.id} char={ch} side={right ? "r" : "l"} /></span>; }
+                          return <span className="decor" style={{ left: 160 - off + (onLeft ? -128 : 128) - 37, top: 112 }}><BonusChar id={`${activeMod.id}-${i}`} lessonId={l.id} char={ch} side={onLeft ? "l" : "r"} /></span>;
                         })()}
                       </li>);
                   })}

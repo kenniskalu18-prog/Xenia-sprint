@@ -1,3 +1,4 @@
+import { StudySound } from "@/components/StudySound";
 import Link from "next/link";
 import { requireUser } from "@/lib/session";
 import { Flashcards, type Card } from "@/components/Sections";
@@ -16,7 +17,7 @@ export default async function FlashPlay({ searchParams }: { searchParams: Promis
   const cards = (data as Card[] | null) ?? [];
   const back = `/flashcards${sp.m ? `?m=${encodeURIComponent(sp.m.split(",")[0])}` : ""}`;
   return (<div className="space-y-4">
-    <Link href={back} className="text-sm font-black text-info">‹ Back to Flashcards</Link>
+    <div className="flex items-center justify-between"><Link href={back} className="text-sm font-black text-info">‹ Back to Flashcards</Link><StudySound /></div>
     {cards.length === 0 ? <p className="text-muted font-bold">{error ? "The deck could not load. Go back and try again." : "No cards match those choices."}</p> : <Flashcards key={cards.map((c) => c.id).join()} cards={cards} />}
   </div>);
 }

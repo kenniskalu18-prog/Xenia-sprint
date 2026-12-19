@@ -26,7 +26,7 @@ export async function POST(req: Request) {
   const origin = new URL(req.url).origin;
   const r = await fetch("https://api.paystack.co/transaction/initialize", {
     method: "POST", headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ email: user.email, amount: kobo, currency: "NGN", reference, callback_url: `${origin}/shop/paid?ref=${reference}`, metadata: { player_id: user.id, pack_id: pack.id } }),
+    body: JSON.stringify({ email: user.email, amount: kobo, currency: "NGN", reference, callback_url: `${origin}/shop/paid?ref=${reference}`, metadata: { app: "xenia-sprint", player_id: user.id, pack_id: pack.id }, ...(process.env.PAYSTACK_SUBACCOUNT ? { subaccount: process.env.PAYSTACK_SUBACCOUNT } : {}) }),
   }).catch(() => null);
   const j = r ? ((await r.json().catch(() => null)) as { status?: boolean; data?: { authorization_url?: string } } | null) : null;
   if (!r || !r.ok || !j?.status || !j.data?.authorization_url) {
