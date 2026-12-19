@@ -30,10 +30,12 @@ export default async function LibraryHome() {
   const groups: Group[] = list.map((c) => ({ id: c.id as string, title: c.title as string, tiles: (mods ?? []).filter((m) => m.course_id === c.id && m.code && m.status !== "archived").map((m) => ({ code: m.code as string, title: m.title as string, cover: moduleCover(m.code as string, c.slug as string), pct: pct(m.code as string) })) })).filter((g) => g.tiles.length > 0);
   const items: SItem[] = (li ?? []).map((e) => ({ kind: e.kind as SItem["kind"], title: e.title as string, id: e.drive_id as string, code: e.module_code as string, topic: (e.topic as string) ?? "" }));
   return (<>
-    <header><h1 className="text-2xl font-black">Library</h1><p className="text-sm font-semibold text-muted">Choose a course, then a module. Each module has its own slides, textbooks and videos.</p></header>
-    {list.length > 0 && <Link href="/blitz" className="blitz-banner" aria-label="Blitz: mix topics from any modules"><span className="blitz-ic"><Icon name="bolt" size={28} /></span><span className="min-w-0 flex-1"><span className="blitz-t">Blitz</span><span className="blitz-s">Mix topics from any modules, or pick just one</span></span><span className="blitz-go" aria-hidden="true"><Icon name="back" size={20} /></span></Link>}
-    {list.length > 0 && <LibrarySearch items={items} />}
-    {list.length > 0 && <section className="card flex items-center gap-4" aria-label={`Overall progress ${overall} percent`}><div className="min-w-0 flex-1"><div className="font-black">Your progress</div><div className="text-xs font-semibold text-muted">{allD} of {allT} slides, textbooks and videos done across your modules</div><div className="mt-2 h-3 rounded-full bg-line overflow-hidden"><div className="h-full rounded-full" style={{ width: `${overall}%`, background: "var(--color-ok)" }} /></div></div><div className="text-2xl font-black tabular-nums">{overall}%</div></section>}
+    <div className="space-y-3"><header className="lib-top">
+      <h1 className="text-2xl font-black flex-1 min-w-0">Library</h1>
+      {list.length > 0 && <span className="lib-hring" style={{ ["--p" as string]: overall }} role="img" aria-label={`Overall progress: ${allD} of ${allT} slides, textbooks and videos done, ${overall} percent`} title={`${allD} of ${allT} done`}><span>{overall}%</span></span>}
+      {list.length > 0 && <Link href="/blitz" className="lib-blitz" aria-label="Blitz: mix topics from any modules"><Icon name="bolt" size={22} /></Link>}
+    </header>
+    {list.length > 0 && <LibrarySearch items={items} />}</div>
     {list.length === 0 && <p className="card text-center font-bold text-muted">Enrol in a course to see its library.</p>}
     {list.length > 0 && <LibraryModules groups={groups} recent={recent} />}
   </>);
