@@ -40,7 +40,8 @@ decks, slide/textbook extraction and Drive slides for BCH, then the same for PHS
 - Every lesson has 4 sections (about 24 cards each, 94 or more section cards per lesson); Final Boss refilled with `_fill_boss`.
 - New lessons: 232 (week 4), 241 to 244 (weeks 5 to 8), 251 to 256 (fetal weeks 9 to 38). Clinical Level lessons (80, 150, 240, 310, 360) now hold case-set sections.
 - Rebuild method: `_reset_sections(mod, pos)` (keeps picture cards), then `_gen_many` with 12 facts per section. Helpers live in `20261232000080_anatomy_rebuild_helpers.sql`.
-- Still open: videos per section, slides and textbook page attachments, real slide images in cards, Clinical Levels for weeks 5 to 8 and the fetal weeks.
+- Done after: 48 sections carry YouTube videos found by search (titles from search results, nothing watched, channels only where stated); Clinical Levels 245 (weeks 5 to 8) and 257 (fetal period) added with 4 case sections each; `OWN_KEY` extended so the week 4 and fetal-week lessons get the matching handwritten decks.
+- Still open: textbook page ranges for the embryology books (needs verified PDF pages, Drive gives no text), real slide images in cards (the own decks are handwritten), spermatogenesis-to-implantation and week 5 to 8 videos not found.
 
 ## Locking, class board, swipe (Dec 2026)
 - Every new lesson must chain `prerequisite_lesson_id` to the lesson before it (null only for the first), or it shows unlocked. ANA 205 and PHS 201 were re-chained.
