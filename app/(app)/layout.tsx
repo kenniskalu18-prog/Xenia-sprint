@@ -28,7 +28,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div className="md:pl-64">
       <Suspense fallback={null}><NavProgress /></Suspense>
-      <UsagePing />
+      <Suspense fallback={null}><UsagePing /></Suspense>
       <NotifyWatcher /><SchoolPrompt /><AnnouncementPop />
       <OfflineSync />
       <AppTour userId={profile.id} fresh={Date.now() - new Date((profile as { created_at?: string }).created_at ?? 0).getTime() < 3 * 86400000} />

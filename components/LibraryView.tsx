@@ -19,7 +19,7 @@ const href = (it: LibItem, code: string, page?: number) => /^https:\/\//.test(it
 const TONES = ["#7C3AED", "#0EA5E9", "#F59E0B", "#10B981", "#EF4444", "#EC4899"];
 const COVERS = [["#0F766E", "#14B8A6"], ["#1E3A8A", "#3B82F6"], ["#B91C1C", "#F87171"], ["#166534", "#4ADE80"], ["#6D28D9", "#A78BFA"], ["#C2410C", "#FB923C"]];
 /** Front covers of the class textbooks, kept as small files in the app so they are always there. */
-const BOOK_COVERS: [RegExp, string][] = [[/yogesh/i, "yogesh"], [/textbook of clinical embryology/i, "clinical-embryology"], [/developing human/i, "developing-human"], [/langman/i, "langman"]];
+const BOOK_COVERS: [RegExp, string][] = [[/guyton/i, "guyton"], [/yogesh/i, "yogesh"], [/textbook of clinical embryology/i, "clinical-embryology"], [/developing human/i, "developing-human"], [/langman/i, "langman"]];
 const bookCover = (title: string) => { const h = BOOK_COVERS.find(([r]) => r.test(title)); return h ? `/books/${h[1]}.jpg` : undefined; };
 function BookCover({ it }: { it: LibItem }) {
   // eslint-disable-next-line @next/next/no-img-element

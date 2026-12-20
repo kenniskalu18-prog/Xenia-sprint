@@ -39,7 +39,7 @@ export function NotesBook({ book: bookIn, books, openNote, onBack, onDeleted }: 
     const [sel, setSel] = useState<Set<string> | null>(null); const [sheet, setSheet] = useState<Target | null>(null); const [picker, setPicker] = useState<null | { act: "copy" | "move"; t: Target }>(null);
   const [send, setSend] = useState<null | { title: string; build: () => unknown }>(null);
   const [msg, setMsg] = useState(""); const [prog, setProg] = useState<{ pct: number; label: string } | null>(null); const [menu, setMenu] = useState(false);
-  const active = useRef<string | null>(null); const editors = useRef(new Map<string, Ed>());
+  const active = useRef<string | null>(null); const [actId, setActId] = useState<string | null>(null); const editors = useRef(new Map<string, Ed>());
   const wrap = useRef<HTMLDivElement>(null);
   const load = useCallback(async () => { const { data } = await sb.from("notes").select(COLS).eq("book_id", book.id).order("created_at", { ascending: true }); setNotes((data ?? []) as Note[]); setLoaded(true); }, [sb, book.id]);
   useEffect(() => { load(); }, [load]);
@@ -106,7 +106,7 @@ export function NotesBook({ book: bookIn, books, openNote, onBack, onDeleted }: 
     {prog && <MakingBar pct={prog.pct} label={prog.label} />}
     {!loaded ? <p className="text-center font-bold text-muted py-8">Loading...</p> : <>
       {pages.map((n, k) => <PageEditor key={n.id} note={n} num={k + 1} paper={book.paper} dark={false} selecting={sel ? sel.has(n.id) : null} onSelect={() => tog(n.id)} onMenu={() => setSheet({ kind: "page", note: n })}
-        onSticky={(idx, color, text) => setSheet({ kind: "sticky", note: n, idx, color, text })} onDrop={dropSticky} onActive={() => { active.current = n.id; }} register={(e) => { if (e) editors.current.set(n.id, e); else editors.current.delete(n.id); }} />)}
+        onSticky={(idx, color, text) => setSheet({ kind: "sticky", note: n, idx, color, text })} onDrop={dropSticky} isActive={(actId ?? pages[0]?.id) === n.id} onActive={() => { active.current = n.id; setActId(n.id); }} register={(e) => { if (e) editors.current.set(n.id, e); else editors.current.delete(n.id); }} />)}
       <button type="button" onClick={addPage} className="w-full rounded-2xl border-2 border-dashed border-line min-h-14 font-black text-info inline-flex items-center justify-center gap-2"><Icon name="plus" size={18} />Add page</button>
       <button type="button" onClick={delBook} className="w-full min-h-11 font-black text-bad">Delete notebook</button>
       <div className="h-16" /></>}
@@ -176,7 +176,7 @@ function StickyZoom({ t, many, onSave, onSend, onCopy, onMove, onDelete }: { t: 
 
 type SR = { start(): void; stop(): void; continuous: boolean; interimResults: boolean; lang: string; onresult: ((e: { resultIndex: number; results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null; onend: (() => void) | null; onerror: ((e: { error: string }) => void) | null };
 
-function PageEditor({ note, num, paper, dark, selecting, onSelect, onMenu, onSticky, onDrop, onActive, register }: { note: Note; num: number; paper: Book["paper"]; dark: boolean; selecting: boolean | null; onSelect: () => void; onMenu: () => void; onSticky: (idx: number, color: string, text: string) => void; onDrop: (id: string, idx: number, x: number, y: number) => void; onActive: () => void; register: (e: Ed | null) => void }) {
+function PageEditor({ note, num, paper, dark, selecting, onSelect, onMenu, onSticky, onDrop, onActive, isActive, register }: { note: Note; num: number; paper: Book["paper"]; dark: boolean; selecting: boolean | null; onSelect: () => void; onMenu: () => void; onSticky: (idx: number, color: string, text: string) => void; onDrop: (id: string, idx: number, x: number, y: number) => void; onActive: () => void; isActive: boolean; register: (e: Ed | null) => void }) {
   const sb = supabaseBrowser(); const ref = useRef<HTMLDivElement>(null); const stage = useRef<HTMLDivElement>(null); const [title, setTitle] = useState(note.title); const [state, setState] = useState<"saved" | "saving">("saved");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null); const titleRef = useRef(title); titleRef.current = title;
   const [focus, setFocus] = useState(false); const [live, setLive] = useState(""); const [listening, setListening] = useState(false); const rec = useRef<SR | null>(null);
@@ -187,8 +187,17 @@ function PageEditor({ note, num, paper, dark, selecting, onSelect, onMenu, onSti
   const save = () => { setState("saving"); if (timer.current) clearTimeout(timer.current); timer.current = setTimeout(doSave, 700); };
   const spot = () => ({ x: 82, y: 9 + (stkRef.current.length % 7) * 12 });
   const api: Ed = { save: doSave, html: fullHtml, add: (s) => { setS([...stkRef.current, { ...spot(), ...s }]); save(); return stkRef.current.length - 1; }, take: (i) => { const s = stkRef.current[i]; if (!s) return undefined; setS(stkRef.current.filter((_, k) => k !== i)); save(); return s; }, update: (i, p) => { setS(stkRef.current.map((s, k) => (k === i ? { ...s, ...p } : s))); save(); } };
-  useEffect(() => { const sp = splitStickies(cleanHtml(note.html)); if (ref.current) ref.current.innerHTML = sp.text; setS(sp.stickies.filter((x) => x.t.trim())); register(api); return () => { rec.current?.stop(); if (timer.current) void doSave(); register(null); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const insertHere = (html: string) => { ref.current?.focus(); const s = window.getSelection(); if (!s || !s.rangeCount || !ref.current?.contains(s.anchorNode)) { const r = document.createRange(); r.selectNodeContents(ref.current!); r.collapse(false); s?.removeAllRanges(); s?.addRange(r); } document.execCommand("insertHTML", false, html); save(); };
+  useEffect(() => { const sp = splitStickies(cleanHtml(note.html)); if (ref.current) ref.current.innerHTML = sp.text; setS(sp.stickies.filter((x) => x.t.trim())); register(api); return () => { want.current = false; rec.current?.stop(); void doSave(); register(null); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Where the cursor was last, kept so dictation lands there even when the keyboard is down and the page is not focused.
+  const lastR = useRef<Range | null>(null);
+  useEffect(() => { const f = () => { const sl = window.getSelection(); if (sl && sl.rangeCount && ref.current?.contains(sl.anchorNode)) lastR.current = sl.getRangeAt(0).cloneRange(); }; document.addEventListener("selectionchange", f); return () => document.removeEventListener("selectionchange", f); }, []);
+  const rangeNow = () => { const el = ref.current!; const r = lastR.current && el.contains(lastR.current.startContainer) ? lastR.current : (() => { const x = document.createRange(); x.selectNodeContents(el); x.collapse(false); return x; })(); return r; };
+  const insertHere = (html: string) => {
+    const el = ref.current; if (!el) return; dropGhost(); const r = rangeNow(); r.deleteContents();
+    const t = document.createElement("template"); t.innerHTML = html; const frag = t.content; const last = frag.lastChild; r.insertNode(frag);
+    if (last) { const n = document.createRange(); n.setStartAfter(last); n.collapse(true); lastR.current = n; if (document.activeElement === el) { const sl = window.getSelection(); sl?.removeAllRanges(); sl?.addRange(n); } }
+    save();
+  };
   const addSticky = (text: string) => { api.add({ c: "yellow", t: text, ...spot() }); };
   const pasteSticky = () => onSticky(-1, "yellow", "");
   const chipDown = (e: React.PointerEvent<HTMLElement>, i: number) => { e.stopPropagation(); e.currentTarget.setPointerCapture(e.pointerId); drag.current = { i, sx: e.clientX, sy: e.clientY, moved: false }; };
@@ -197,7 +206,7 @@ function PageEditor({ note, num, paper, dark, selecting, onSelect, onMenu, onSti
     if (e.clientY < 120) window.scrollBy(0, -18); else if (e.clientY > window.innerHeight - 180) window.scrollBy(0, 18);
   };
   const chipUp = (e: React.PointerEvent<HTMLElement>) => { const d = drag.current; drag.current = null; setDragging(null); if (!d) return; if (!d.moved) { const s = stkRef.current[d.i]; if (s) onSticky(d.i, s.c, s.t); return; } onDrop(note.id, d.i, e.clientX, e.clientY); };
-  const cmd = (c: string, v?: string) => { ref.current?.focus(); document.execCommand(c, false, v); save(); };
+  const cmd = (c: string, v?: string) => { ref.current?.focus(); if (lastR.current && document.activeElement === ref.current && !window.getSelection()?.rangeCount) { const sl = window.getSelection(); sl?.removeAllRanges(); sl?.addRange(lastR.current); } document.execCommand(c, false, v); save(); };
   const hl = () => { const t = window.getSelection()?.toString() ?? ""; if (t) cmd("insertHTML", `<mark>${t.replace(/</g, "&lt;")}</mark>`); };
   // The words being heard appear on the paper itself, at the cursor, in grey until they are final.
   const ghost = useRef<HTMLSpanElement | null>(null);
@@ -206,20 +215,31 @@ function PageEditor({ note, num, paper, dark, selecting, onSelect, onMenu, onSti
     const el = ref.current; if (!el) return;
     if (!ghost.current || !el.contains(ghost.current)) {
       const g = document.createElement("span"); g.className = "live-int"; g.contentEditable = "false"; ghost.current = g;
-      const s = window.getSelection();
-      if (s && s.rangeCount && el.contains(s.anchorNode)) { const r = s.getRangeAt(0); r.collapse(false); r.insertNode(g); } else el.appendChild(g);
+      const r = rangeNow().cloneRange(); r.collapse(false); r.insertNode(g);
     }
-    ghost.current.textContent = t; ghost.current.scrollIntoView({ block: "center", behavior: "smooth" });
+    ghost.current.textContent = t;
+  };
+  const want = useRef(false); const [railOpen, setRailOpen] = useState(false);
+  const begin = () => {
+    const W = window as unknown as { SpeechRecognition?: new () => SR; webkitSpeechRecognition?: new () => SR }; const C = W.SpeechRecognition || W.webkitSpeechRecognition;
+    if (!C) { want.current = false; setLive("Voice notes are not supported in this browser. Try Chrome or Safari."); return; }
+    const r = new C(); r.continuous = true; r.interimResults = true; r.lang = "en-GB"; rec.current = r;
+    r.onresult = (e) => { let interim = ""; for (let i = e.resultIndex; i < e.results.length; i++) { const res = e.results[i]; const txt = res[0].transcript; if (res.isFinal) { dropGhost(); const f = formatSpoken(txt); if (f.html) insertHere(f.html); f.stickies.forEach(addSticky); } else interim += txt; } if (interim) showGhost(interim); else dropGhost(); };
+    // The phone ends a recognition after a pause or when the keyboard goes down: carry on until the person presses stop.
+    r.onend = () => { dropGhost(); if (want.current && !document.hidden) setTimeout(() => { if (want.current) begin(); }, 250); else if (!want.current) { setListening(false); setLive(""); } };
+    r.onerror = (e) => { if (e.error === "not-allowed") { want.current = false; setListening(false); setLive("Allow the microphone to use voice notes."); } };
+    try { r.start(); } catch { /* already running */ }
   };
   const toggleMic = () => {
-    if (listening) { rec.current?.stop(); return; }
-    const W = window as unknown as { SpeechRecognition?: new () => SR; webkitSpeechRecognition?: new () => SR }; const C = W.SpeechRecognition || W.webkitSpeechRecognition;
-    if (!C) { setLive("Voice notes are not supported in this browser. Try Chrome or Safari."); return; }
-    ref.current?.focus(); const r = new C(); r.continuous = true; r.interimResults = true; r.lang = "en-GB"; rec.current = r;
-    r.onresult = (e) => { let interim = ""; for (let i = e.resultIndex; i < e.results.length; i++) { const res = e.results[i]; const txt = res[0].transcript; if (res.isFinal) { dropGhost(); const f = formatSpoken(txt); if (f.html) insertHere(f.html); f.stickies.forEach(addSticky); } else interim += txt; } if (interim) showGhost(interim); else if (!listening) dropGhost(); setLive(interim ? "~" : "Listening..."); };
-    r.onend = () => { dropGhost(); setListening(false); setLive(""); }; r.onerror = (e) => { setLive(e.error === "not-allowed" ? "Allow the microphone to use voice notes." : ""); };
-    try { r.start(); setListening(true); setLive("Listening..."); } catch { setListening(false); }
+    if (listening) { want.current = false; rec.current?.stop(); setListening(false); dropGhost(); void doSave(); return; }
+    want.current = true; setListening(true); setLive(""); begin();
   };
+  useEffect(() => {
+    const vis = () => { if (document.hidden) { void doSave(); } else if (want.current) begin(); };
+    const hide = () => { void doSave(); };
+    document.addEventListener("visibilitychange", vis); window.addEventListener("pagehide", hide);
+    return () => { document.removeEventListener("visibilitychange", vis); window.removeEventListener("pagehide", hide); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const tb = "grid size-9 place-items-center rounded-lg border-2 border-line font-black shrink-0";
   return (<section id={`pg-${note.id}`} className={`bk-page ${dark ? "dark" : ""}`} style={selecting ? { outline: "3px solid var(--color-ok)" } : undefined}>
     <div className="bk-head">{selecting !== null && <button type="button" role="checkbox" aria-checked={selecting} aria-label={`Select page ${num}`} onClick={onSelect} className="grid size-7 place-items-center rounded-full border-2 shrink-0" style={selecting ? { background: "var(--color-ok)", borderColor: "var(--color-ok)", color: "#fff" } : { borderColor: "var(--color-line)" }}>{selecting && <Icon name="check" size={14} />}</button>}
@@ -227,7 +247,9 @@ function PageEditor({ note, num, paper, dark, selecting, onSelect, onMenu, onSti
       <span className="text-[11px] font-bold text-muted">{state === "saving" ? "Saving" : ""}</span>
       <button type="button" className="pg-btn" aria-label="Add a sticky note to this page" title="Add sticky note" onClick={pasteSticky} style={{ color: "#B08D00" }}><Icon name="plus" size={18} /></button>
       <button type="button" className="pg-btn" aria-label="Page options" onClick={onMenu}><Icon name="share" size={18} /></button></div>
-    <div className="bk-fmt" role="toolbar" aria-label="Format">
+    {isActive && typeof document !== "undefined" && createPortal(<div className="bk-rail" data-open={railOpen ? "1" : undefined}>
+      <button type="button" className="bk-rail-tab" aria-label={railOpen ? "Hide tools" : "Show tools"} aria-expanded={railOpen} onMouseDown={(e) => e.preventDefault()} onClick={() => setRailOpen(!railOpen)} style={listening ? { background: "var(--color-bad)", color: "#fff", borderColor: "var(--color-bad)" } : undefined}>{listening ? <Icon name="mic" size={18} /> : <b>Aa</b>}</button>
+      {railOpen && <div className="bk-rail-menu" role="toolbar" aria-label="Format">
       <button type="button" className={tb} aria-label={listening ? "Stop voice note" : "Start voice note"} onMouseDown={(e) => e.preventDefault()} onClick={toggleMic} style={listening ? { background: "var(--color-bad)", color: "#fff", borderColor: "var(--color-bad)" } : { color: "var(--color-info)" }}><Icon name="mic" size={16} /></button>
       <button type="button" className={tb} aria-label="Bold" onMouseDown={(e) => e.preventDefault()} onClick={() => cmd("bold")}><b>B</b></button>
       <button type="button" className={tb} aria-label="Italic" onMouseDown={(e) => e.preventDefault()} onClick={() => cmd("italic")}><i>I</i></button>
@@ -235,7 +257,8 @@ function PageEditor({ note, num, paper, dark, selecting, onSelect, onMenu, onSti
       <button type="button" className={tb} aria-label="Highlight" onMouseDown={(e) => e.preventDefault()} onClick={hl}><span style={{ background: "#FFE66D", color: "#222", padding: "0 4px", borderRadius: 3 }}>H</span></button>
       <button type="button" className={tb} aria-label="Heading" onMouseDown={(e) => e.preventDefault()} onClick={() => cmd("formatBlock", "H3")}>H</button>
       <button type="button" className={tb} aria-label="Bullet list" onMouseDown={(e) => e.preventDefault()} onClick={() => cmd("insertUnorderedList")}>&bull;</button>
-      <button type="button" className="shrink-0 rounded-lg px-3 h-9 font-black text-xs" aria-label="Add a sticky note" onMouseDown={(e) => e.preventDefault()} onClick={pasteSticky} style={{ background: "#FFF3B0", color: "#3a2b00" }}>+ Sticky</button></div>
+      <button type="button" className="grid place-items-center rounded-lg border-2 shrink-0" aria-label="Add a sticky note" onMouseDown={(e) => e.preventDefault()} onClick={pasteSticky} style={{ background: "#FFF3B0", color: "#3a2b00", borderColor: "#E6CF55" }}><Icon name="plus" size={16} /></button></div>}
+    </div>, document.body)}
     {/supported|Allow/.test(live) ? <div className="bk-live" role="status">{live}</div> : null}
     <div ref={stage} data-stage={note.id} className="bk-stage">
       <div ref={ref} contentEditable suppressContentEditableWarning role="textbox" aria-multiline aria-label={`Page ${num} text`} className="note-body outline-none"

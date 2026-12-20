@@ -38,7 +38,15 @@ function Pg({ doc, n, width, eager, center, asp }: { doc: any; n: number; width:
   const ov = useRef<HTMLCanvasElement>(null);
   const [seen, setSeen] = useState(false);
   const on = !!eager || seen;
-  const [h, setH] = useState<number | null>(null);
+  const hc: Record<string, number> = (doc.__h ||= {});
+  const [h, setH0] = useState<number | null>(() => hc[`${n}-${width}`] ?? null);
+  // A page whose real height differs from the estimate must not push the page you are reading: when one above the view changes size, scroll by the same amount.
+  const setH = (v: number) => {
+    const old = hc[`${n}-${width}`] ?? box.current?.offsetHeight ?? v; hc[`${n}-${width}`] = v;
+    const sc = box.current?.closest("[data-scroller]") as HTMLElement | null;
+    if (sc && box.current && !center && Math.abs(v - old) > 1 && box.current.getBoundingClientRect().top < sc.getBoundingClientRect().top - 2) sc.scrollTop += v - old;
+    setH0(v);
+  };
   useEffect(() => {
     if (center || !box.current) return;
     // Watch against the reader's own scroll area, so pages near the view are drawn before they arrive.
@@ -63,7 +71,7 @@ function Pg({ doc, n, width, eager, center, asp }: { doc: any; n: number; width:
     })();
     return () => { dead = true; try { task?.cancel(); } catch { /* ignore */ } };
   }, [on, doc, n, width]);
-  return (<div ref={box} id={`pg-${n}`} className="pdf-pg" style={{ width, minHeight: h ?? width / asp, overflow: "hidden", background: "#fff", margin: center ? "auto" : "0 auto 10px", boxShadow: "0 1px 6px rgba(0,0,0,.18)", position: "relative" }}><canvas ref={cv} style={{ display: "block", width: "100%", height: "auto", maxWidth: "100%" }} /><canvas ref={ov} className="pdf-keep" aria-hidden style={{ position: "absolute", left: 0, top: 0, width: "100%", height: "100%", pointerEvents: "none" }} /></div>);
+  return (<div ref={box} id={`pg-${n}`} className="pdf-pg" style={{ width, height: h ?? width / asp, overflowAnchor: "none", overflow: "hidden", background: "#fff", margin: center ? "auto" : "0 auto 10px", boxShadow: "0 1px 6px rgba(0,0,0,.18)", position: "relative" }}><canvas ref={cv} style={{ display: "block", width: "100%", height: "auto", maxWidth: "100%" }} /><canvas ref={ov} className="pdf-keep" aria-hidden style={{ position: "absolute", left: 0, top: 0, width: "100%", height: "100%", pointerEvents: "none" }} /></div>);
 }
 
 
@@ -395,7 +403,7 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
       </div></div>, document.body)}
     {!full && <div className="flex items-center gap-1.5 pb-2.5 overflow-x-auto">{tools(false)}<span className="flex-1" />{extract && range && <span className="shrink-0 rounded-full bg-snow border-2 border-line px-3 py-1 text-xs font-black text-muted">{range.length === 1 ? `Page ${range[0]}` : `Pages ${range[0]} to ${range[range.length - 1]}`}</span>}<IB label="Full screen" d={D.full} onClick={toggleFull} /></div>}
     <div className="relative flex-1 min-h-0">
-      <div ref={scroller} data-scroller="1" data-noswipe={mode === "page" || zoom > 1.05 || full ? "1" : undefined} className={`absolute inset-0 overflow-auto bg-line ${id.startsWith("own-") ? "pdf-own" : ""} ${full ? "" : "rounded-2xl"}`} style={{ touchAction: turned ? "none" : (mode === "scroll" && zoom <= 1.05 && !full) ? "pan-y" : "pan-x pan-y", padding: full ? 0 : 8, paddingTop: full ? 0 : 8, paddingBottom: full ? "env(safe-area-inset-bottom)" : 8 }} onTouchStart={onTS} onTouchMove={onTM} onTouchEnd={onTE} onClick={() => { if (full) { if (show) setShow(false); else peek(); } }} aria-label={label}>
+      <div ref={scroller} data-scroller="1" data-noswipe={mode === "page" || zoom > 1.05 || full ? "1" : undefined} className={`absolute inset-0 overflow-auto bg-line ${id.startsWith("own-") ? "pdf-own" : ""} ${full ? "" : "rounded-2xl"}`} style={{ overflowAnchor: "none",  touchAction: turned ? "none" : (mode === "scroll" && zoom <= 1.05 && !full) ? "pan-y" : "pan-x pan-y", padding: full ? 0 : 8, paddingTop: full ? 0 : 8, paddingBottom: full ? "env(safe-area-inset-bottom)" : 8 }} onTouchStart={onTS} onTouchMove={onTM} onTouchEnd={onTE} onClick={() => { if (full) { if (show) setShow(false); else peek(); } }} aria-label={label}>
         {!doc && (() => { const pc = prog && prog.total ? Math.min(99, Math.round((prog.loaded / prog.total) * 100)) : null; const el = Math.max(1, ((now || Date.now()) - t0.current) / 1000); const left = prog && prog.total && prog.loaded > 0 ? Math.max(1, Math.round((el * (prog.total - prog.loaded)) / prog.loaded)) : null; return (<div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-10">
           <div className="font-black text-muted">{scan !== null ? `Finding the pages in ${extract?.name ?? "the book"}` : "Opening"}</div>
           <div className="w-full max-w-xs h-3 rounded-full bg-paper border-2 border-line overflow-hidden">{pc != null ? <div className="h-full bg-[#7c3aed] transition-all" style={{ width: `${pc}%` }} /> : <div className="h-full w-1/3 bg-[#7c3aed] rounded-full animate-pulse" />}</div>

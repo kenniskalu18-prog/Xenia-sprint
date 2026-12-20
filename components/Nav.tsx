@@ -20,6 +20,13 @@ export function Nav({ isStaff }: { isStaff: boolean }) {
   const [tap, setTap] = useState<string | null>(null);
   const path = tap ?? real;
   useEffect(() => { setTap(null); }, [real]);
+  // While the on-screen keyboard is up the bottom bar would sit on top of it, so it steps aside.
+  useEffect(() => {
+    const vv = window.visualViewport; if (!vv) return;
+    const chk = () => { const up = window.innerHeight - vv.height > 140 && /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName ?? "") || window.innerHeight - vv.height > 140 && !!(document.activeElement as HTMLElement | null)?.isContentEditable; document.documentElement.toggleAttribute("data-kb", up); };
+    vv.addEventListener("resize", chk); document.addEventListener("focusin", chk); document.addEventListener("focusout", () => setTimeout(chk, 120));
+    return () => { vv.removeEventListener("resize", chk); document.removeEventListener("focusin", chk); document.documentElement.removeAttribute("data-kb"); };
+  }, []);
   const router = useRouter();
   useEffect(() => { items.forEach((i) => router.prefetch(i.href)); }, [router]);
   const active = (h: string) => path === h || (h === "/profile" && path.startsWith("/settings")) || path.startsWith(h + "/") || (h === "/learn" && (path.startsWith("/subjects") || path.startsWith("/lesson")));
