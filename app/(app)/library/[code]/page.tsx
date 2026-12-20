@@ -100,7 +100,15 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
   const blocked = await blockedIds([...map.values()].filter((i) => i.kind !== "video" && !i.id.startsWith("own-")).map((i) => i.id));
   for (const [k, v] of [...map]) if (v.kind !== "video" && !v.id.startsWith("own-") && blocked.has(v.id)) map.delete(k);
   const covOf = (id: string) => { if (id.startsWith("own-")) return `/own/${id.slice(4)}.jpg`; const n = `sc-${createHash("md5").update(id).digest("hex").slice(0, 20)}`; return existsSync(path.join(process.cwd(), "private-assets", "lessons", `${n}.webp`)) ? `/media/${n}` : undefined; };
-  const items = [...map.values()].map((i) => i.kind === "slides" ? { ...i, cov: covOf(i.id) } : i).map((i) => i.kind === "textbook" ? { ...i, topic: "Textbooks", pages: i.pages?.sort((a, b) => a.page - b.page) } : i);
+  const rawItems = [...map.values()].map((i) => i.kind === "slides" ? { ...i, cov: covOf(i.id) } : i).map((i) => i.kind === "textbook" ? { ...i, topic: "Textbooks", pages: i.pages?.sort((a, b) => a.page - b.page) } : i);
+  // Map order: a topic named like a lesson takes that lesson's place in the map, whatever number its file was stored with; past questions and revision always come last, on their own.
+  const lessonPos = new Map((lessons ?? []).map((l) => [l.title as string, l.position as number]));
+  const items = rawItems.map((i) => {
+    if (i.kind === "textbook") return i;
+    if (i.sort >= 2000 && i.sort < 2700) return { ...i, topic: "Past questions and revision" };
+    const p = lessonPos.get(i.topic);
+    return p !== undefined && Math.abs(i.sort - p) > 1 ? { ...i, sort: p + (i.sort - Math.floor(i.sort)) } : i;
+  });
   const { data: dc } = await sb.from("diagram_cards").select("id,lesson_id,position,title,labeled,unlabeled").in("lesson_id", ids).order("position");
   const { data: fc } = await sb.rpc("flash_counts", { p_modules: [code] });
   const fcm = new Map(((fc as { lesson_id: string; with_img: number; no_img: number }[] | null) ?? []).map((r) => [r.lesson_id, r]));

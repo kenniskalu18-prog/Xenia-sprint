@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import Link from "next/link";
 import { requireUser } from "@/lib/session";
 import { moduleCover } from "@/lib/moduleArt";
@@ -26,7 +27,10 @@ export default async function Content({ searchParams }: { searchParams: Promise<
   const q = (t: Tab, c?: string) => `/admin/content?tab=${t}${c ? `&c=${c}` : ""}`;
   const term = (sp.s ?? "").trim().toLowerCase().slice(0, 60);
   const hit = (m: (typeof mods)[number]) => !term || `${m.code} ${m.title}`.toLowerCase().includes(term) || ls.some((l) => l.module_id === m.id && l.title.toLowerCase().includes(term));
-  const shown = mods.filter((m) => bucket(m) === tab && (!course || m.course_id === course.id) && hit(m));
+  const cIdx = (id: string) => { const i = (courses ?? []).findIndex((c) => c.id === id); return i < 0 ? 99 : i; };
+  // One course at a time, in map order: all anatomy modules, then physiology, then biochemistry.
+  const shown = mods.filter((m) => bucket(m) === tab && (!course || m.course_id === course.id) && hit(m))
+    .sort((a, b) => cIdx(a.course_id) - cIdx(b.course_id) || (a.semester ?? 0) - (b.semester ?? 0) || (a.position ?? 0) - (b.position ?? 0) || (a.code ?? "").localeCompare(b.code ?? ""));
   const tabs: [Tab, string][] = [["live", "Published"], ["drafts", "Drafts & in review"], ["archived", "Archived"]];
 
   return (<>
@@ -57,12 +61,15 @@ export default async function Content({ searchParams }: { searchParams: Promise<
     </p>
 
     {shown.length === 0 && <div className="card text-muted">Nothing here.</div>}
-    {shown.map((m) => {
+    {shown.map((m, mi) => {
       const c = courses?.find((x) => x.id === m.course_id);
       const mls = ls.filter((l) => l.module_id === m.id);
       const pub = mls.filter((l) => l.status === "published").length;
+      const first = mi === 0 || shown[mi - 1].course_id !== m.course_id;
       return (
-        <details key={m.id} open={!!term || undefined} className="card adm-mod" style={{ borderLeft: `6px solid ${c?.color ?? "#D6AD18"}` }}>
+        <Fragment key={m.id}>
+        {first && <h2 className="text-sm font-black uppercase tracking-widest pt-2" style={{ color: c?.color ?? "var(--color-muted)" }}>{c?.title} · {shown.filter((x) => x.course_id === m.course_id).length}</h2>}
+        <details open={!!term || undefined} className="card adm-mod" style={{ borderLeft: `6px solid ${c?.color ?? "#D6AD18"}` }}>
           <summary className="adm-sum">
             <span className="adm-title" style={{ display: "flex", alignItems: "center", gap: 10 }}><span className="adm-cover" style={{ width: 64, height: 44, flex: "0 0 auto", borderRadius: 10, overflow: "hidden", display: "block" }}>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={moduleCover(m.code ?? "", c?.slug ?? "")} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /></span><span><b>{m.code}</b>{m.code ? " · " : ""}{m.title}</span></span>
             <span className="adm-meta"><span>{c?.title}</span><span>Sem {m.semester}</span><span>{mls.length === 0 ? "No content yet" : `${pub}/${mls.length} lessons live`}</span></span>
@@ -78,7 +85,7 @@ export default async function Content({ searchParams }: { searchParams: Promise<
               <AForm action={createLesson} submit="Add lesson" className="mt-2 flex flex-wrap items-end gap-2"><input type="hidden" name="module_id" value={m.id} />
                 <F label="Lesson title" name="title" required /><F label="Order" name="position" type="number" defaultValue={99} /></AForm></details>
           </div>
-        </details>);
+        </details></Fragment>);
     })}
 
     <details className="card"><summary className="cursor-pointer font-black">+ Add a module or course</summary>

@@ -6,7 +6,7 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { Icon } from "@/components/Icons";
 import { MakingBar, tick } from "@/components/MakingBar";
 import { SendToFriends } from "@/components/SendToFriends";
-import { NOTE_COLORS, cleanHtml, stickyHtml, stickyList } from "@/lib/notes";
+import { NOTE_COLORS, cleanHtml, stickyHtml, stickyList, splitStickies, joinStickies, type Sticky } from "@/lib/notes";
 import { buildFromText, htmlToText } from "@/lib/textQuiz";
 import { formatSpoken } from "@/lib/voiceFormat";
 
@@ -28,6 +28,7 @@ function Sheet({ title, onClose, children }: { title: string; onClose: () => voi
       <div className="flex items-center gap-2"><p className="flex-1 text-lg font-black truncate">{title}</p><button type="button" aria-label="Close" onClick={onClose} className="grid size-10 place-items-center rounded-xl border-2 border-line text-muted"><Icon name="close" size={18} /></button></div>
       {children}</div></div>, document.body);
 }
+type Ed = { save: () => void; html: () => string; add: (s: Sticky) => number; take: (i: number) => Sticky | undefined; update: (i: number, p: Partial<Sticky>) => void };
 const Row = ({ label, onClick, tone }: { label: string; onClick: () => void; tone?: string }) => <button type="button" onClick={onClick} className="w-full text-left rounded-2xl border-2 border-line px-4 min-h-12 font-black" style={{ color: tone }}>{label}</button>;
 
 type Target = { kind: "page"; note: Note } | { kind: "sticky"; note: Note; idx: number; color: string; text: string } | { kind: "loose"; note: Note };
@@ -38,7 +39,7 @@ export function NotesBook({ book: bookIn, books, openNote, onBack, onDeleted }: 
     const [sel, setSel] = useState<Set<string> | null>(null); const [sheet, setSheet] = useState<Target | null>(null); const [picker, setPicker] = useState<null | { act: "copy" | "move"; t: Target }>(null);
   const [send, setSend] = useState<null | { title: string; build: () => unknown }>(null);
   const [msg, setMsg] = useState(""); const [prog, setProg] = useState<{ pct: number; label: string } | null>(null); const [menu, setMenu] = useState(false);
-  const active = useRef<string | null>(null); const editors = useRef(new Map<string, { el: HTMLDivElement; save: () => void }>());
+  const active = useRef<string | null>(null); const editors = useRef(new Map<string, Ed>());
   const wrap = useRef<HTMLDivElement>(null);
   const load = useCallback(async () => { const { data } = await sb.from("notes").select(COLS).eq("book_id", book.id).order("created_at", { ascending: true }); setNotes((data ?? []) as Note[]); setLoaded(true); }, [sb, book.id]);
   useEffect(() => { load(); }, [load]);
@@ -58,7 +59,7 @@ export function NotesBook({ book: bookIn, books, openNote, onBack, onDeleted }: 
   const flush = () => editors.current.forEach((e) => e.save());
   const bookPayload = async () => { flush(); const { data } = await sb.from("notes").select("title,html,sticky,color").eq("book_id", book.id).order("created_at"); return { book: { title: book.title, module_code: book.module_code, paper: book.paper, color: book.color }, notes: (data ?? []).slice(0, 200) }; };
   const payloadOf = (list: Note[]) => ({ book: { title: book.title, module_code: book.module_code, paper: book.paper, color: book.color }, notes: list.slice(0, 200).map((n) => ({ title: n.title, html: htmlOf(n), sticky: n.sticky, color: n.color })) });
-  const htmlOf = (n: Note) => { const e = editors.current.get(n.id); return e ? cleanHtml(e.el.innerHTML) : n.html; };
+  const htmlOf = (n: Note) => { const e = editors.current.get(n.id); return e ? e.html() : n.html; };
   const quiz = async (list: Note[], title: string) => {
     setMsg(""); flush(); const t = list.map((n) => htmlToText(cleanHtml(htmlOf(n))) + " " + stickyList(htmlOf(n)).map((s) => s.text).join(". ")).join("\n\n");
     if (t.trim().length < 200) { setMsg("That is too short to quiz on. Write a little more."); return; }
@@ -75,7 +76,16 @@ export function NotesBook({ book: bookIn, books, openNote, onBack, onDeleted }: 
     else await sb.from("notes").insert({ user_id: u.user!.id, book_id: to, sticky: t.note.sticky, color: t.note.color, title: t.note.title, html: htmlOf(t.note) });
     setPicker(null); setSheet(null); setMsg(`${move ? "Moved" : "Copied"} to ${books.find((b) => b.id === to)?.title ?? "the notebook"}`);
   };
-  const removeInline = (t: Extract<Target, { kind: "sticky" }>) => { const e = editors.current.get(t.note.id); if (!e) return; const el = e.el.querySelectorAll(".isn")[t.idx]; el?.remove(); e.save(); };
+  const removeInline = (t: Extract<Target, { kind: "sticky" }>) => { editors.current.get(t.note.id)?.take(t.idx); };
+  const dropSticky = (fromId: string, idx: number, x: number, y: number) => {
+    let toId: string | undefined; let rect: DOMRect | undefined;
+    for (const el of document.elementsFromPoint(x, y)) { if (el.closest(".sn-chip")) continue; const st = el.closest<HTMLElement>("[data-stage]"); if (st) { toId = st.dataset.stage; rect = st.getBoundingClientRect(); break; } }
+    if (!toId || !rect) return;
+    const nx = Math.max(5, Math.min(95, ((x - rect.left) / rect.width) * 100)), ny = Math.max(4, Math.min(96, ((y - rect.top) / rect.height) * 100));
+    if (toId === fromId) { editors.current.get(fromId)?.update(idx, { x: nx, y: ny }); return; }
+    const s = editors.current.get(fromId)?.take(idx); const to = editors.current.get(toId); if (s && to) to.add({ ...s, x: nx, y: ny });
+  };
+  const delSelected = async () => { if (!sel || !sel.size) return; if (!confirm(`Delete ${sel.size} page${sel.size === 1 ? "" : "s"}? This cannot be undone.`)) return; const ids = [...sel]; await sb.from("notes").delete().in("id", ids); setNotes((n) => n.filter((x) => !sel.has(x.id))); setSel(new Set()); setMsg(`Deleted ${ids.length} page${ids.length === 1 ? "" : "s"}`); };
   const delTarget = async (t: Target) => {
     if (t.kind === "sticky") { removeInline(t); setSheet(null); return; }
     if (!confirm(t.kind === "page" ? "Delete this page?" : "Delete this sticky?")) return;
@@ -96,23 +106,27 @@ export function NotesBook({ book: bookIn, books, openNote, onBack, onDeleted }: 
     {prog && <MakingBar pct={prog.pct} label={prog.label} />}
     {!loaded ? <p className="text-center font-bold text-muted py-8">Loading...</p> : <>
       {pages.map((n, k) => <PageEditor key={n.id} note={n} num={k + 1} paper={book.paper} dark={false} selecting={sel ? sel.has(n.id) : null} onSelect={() => tog(n.id)} onMenu={() => setSheet({ kind: "page", note: n })}
-        onSticky={(idx, color, text) => setSheet({ kind: "sticky", note: n, idx, color, text })} onActive={() => { active.current = n.id; }} register={(e) => { if (e) editors.current.set(n.id, e); else editors.current.delete(n.id); }} />)}
+        onSticky={(idx, color, text) => setSheet({ kind: "sticky", note: n, idx, color, text })} onDrop={dropSticky} onActive={() => { active.current = n.id; }} register={(e) => { if (e) editors.current.set(n.id, e); else editors.current.delete(n.id); }} />)}
       <button type="button" onClick={addPage} className="w-full rounded-2xl border-2 border-dashed border-line min-h-14 font-black text-info inline-flex items-center justify-center gap-2"><Icon name="plus" size={18} />Add page</button>
       <button type="button" onClick={delBook} className="w-full min-h-11 font-black text-bad">Delete notebook</button>
       <div className="h-16" /></>}
     {sel && <div className="bk-bar"><span className="flex-1 text-sm font-bold text-muted">{sel.size ? `${sel.size} page${sel.size === 1 ? "" : "s"} selected` : "Tap the circle on each page"}</span>
       <button type="button" className={pill} onClick={() => setSel(new Set(pages.map((n) => n.id)))}>All</button>
       <button type="button" disabled={!sel.size} className="rounded-xl px-4 min-h-10 font-black text-white disabled:opacity-40" style={{ background: "var(--color-info)" }} onClick={() => setSend({ title: `${book.title} (${sel.size} pages)`, build: () => payloadOf(pages.filter((n) => sel.has(n.id))) })}>Send pages</button>
-      <button type="button" disabled={!sel.size} className="rounded-xl px-4 min-h-10 font-black text-white disabled:opacity-40" style={{ background: "var(--color-ok)" }} onClick={() => quiz(pages.filter((n) => sel.has(n.id)), `${book.title} quiz`)}>Make quiz</button></div>}
+      <button type="button" disabled={!sel.size} className="rounded-xl px-4 min-h-10 font-black text-white disabled:opacity-40" style={{ background: "var(--color-ok)" }} onClick={() => quiz(pages.filter((n) => sel.has(n.id)), `${book.title} quiz`)}>Make quiz</button>
+      <button type="button" disabled={!sel.size} className="rounded-xl px-4 min-h-10 font-black text-white disabled:opacity-40" style={{ background: "var(--color-bad)" }} onClick={delSelected}>Delete</button></div>}
     {editing && <Sheet title="Edit notebook" onClose={() => setEditing(false)}><BookEdit book={book} onSave={async (v) => { await sb.from("note_books").update(v).eq("id", book.id); setBook({ ...book, ...v }); setEditing(false); }} /></Sheet>}
     {menu && <Sheet title="Share this book" onClose={() => setMenu(false)}>
       <Row label="Send the whole book to a friend" onClick={() => { setMenu(false); setSend({ title: book.title, build: bookPayload }); }} />
       <Row label="Pick pages to share" onClick={() => { setMenu(false); setSel(new Set()); }} /></Sheet>}
     {send && <SendToFriends kind="book" title={send.title} onClose={() => setSend(null)} build={send.build as () => Promise<unknown>} />}
-    {sheet && !picker && <Sheet title={sheet.kind === "page" ? `Page ${pages.findIndex((p) => p.id === sheet.note.id) + 1}` : "Sticky note"} onClose={() => setSheet(null)}>
-      {sheet.kind === "sticky" && <StickyEdit t={sheet} onSave={(text, color) => { const e = editors.current.get(sheet.note.id); const el = e?.el.querySelectorAll<HTMLElement>(".isn")[sheet.idx]; if (el && e) { el.dataset.t = text; el.dataset.c = color; e.save(); } setSheet(null); }} />}
+    {sheet && sheet.kind === "sticky" && !picker && <StickyZoom t={sheet} many={books.length > 1}
+      onSave={(text, color) => { const e = editors.current.get(sheet.note.id); if (e) { if (!text.trim()) e.take(sheet.idx); else e.update(sheet.idx, { t: text, c: color }); } setSheet(null); }}
+      onSend={(text, color) => { setSheet(null); setSend({ title: "Sticky note", build: () => ({ book: { title: book.title, module_code: book.module_code, paper: book.paper, color: book.color }, notes: [{ title: "", html: `<p>${text.replace(/</g, "&lt;")}</p>`, sticky: true, color }] }) }); }}
+      onCopy={() => setPicker({ act: "copy", t: sheet })} onMove={() => setPicker({ act: "move", t: sheet })} onDelete={() => { removeInline(sheet); setSheet(null); }} />}
+    {sheet && sheet.kind !== "sticky" && !picker && <Sheet title={sheet.kind === "page" ? `Page ${pages.findIndex((p) => p.id === sheet.note.id) + 1}` : "Sticky note"} onClose={() => setSheet(null)}>
       {sheet.kind === "loose" && <StickyEdit t={{ kind: "sticky", note: sheet.note, idx: 0, color: sheet.note.color, text: htmlToText(sheet.note.html) }} onSave={async (text, color) => { await sb.from("notes").update({ html: `<p>${text.replace(/</g, "&lt;")}</p>`, color }).eq("id", sheet.note.id); setSheet(null); load(); }} />}
-      <Row label="Send to a friend" onClick={() => { const t = sheet; setSheet(null); setSend({ title: t.kind === "page" ? (t.note.title || book.title) : "Sticky note", build: () => t.kind === "sticky" ? ({ book: { title: book.title, module_code: book.module_code, paper: book.paper, color: book.color }, notes: [{ title: "", html: `<p>${t.text.replace(/</g, "&lt;")}</p>`, sticky: true, color: t.color }] }) : payloadOf([t.note]) }); }} />
+      <Row label="Send to a friend" onClick={() => { const t = sheet; setSheet(null); setSend({ title: t.note.title || book.title, build: () => payloadOf([t.note]) }); }} />
       {books.length > 1 && <Row label="Copy to another notebook" onClick={() => setPicker({ act: "copy", t: sheet })} />}
       {books.length > 1 && <Row label="Move to another notebook" onClick={() => setPicker({ act: "move", t: sheet })} />}
       {sheet.kind === "page" && <Row label="Quiz me on this page" onClick={() => { const n = sheet.note; setSheet(null); quiz([n], n.title || `${book.title} page`); }} />}
@@ -141,37 +155,46 @@ function StickyEdit({ t, onSave }: { t: { text: string; color: string; kind?: st
     <button type="button" onClick={() => onSave(text, color)} className="w-full rounded-2xl min-h-12 font-black text-white" style={{ background: "var(--color-ok)" }}>Save sticky</button></div>);
 }
 
+function StickyZoom({ t, many, onSave, onSend, onCopy, onMove, onDelete }: { t: { text: string; color: string }; many: boolean; onSave: (text: string, color: string) => void; onSend: (text: string, color: string) => void; onCopy: () => void; onMove: () => void; onDelete: () => void }) {
+  const [text, setText] = useState(t.text); const [color, setColor] = useState(t.color); const ta = useRef<HTMLTextAreaElement>(null);
+  const c = NOTE_COLORS[color] ?? NOTE_COLORS.yellow; const btn = "rounded-xl border-2 px-3 min-h-10 font-black text-sm";
+  useEffect(() => { const id = setTimeout(() => ta.current?.focus(), 220); return () => clearTimeout(id); }, []);
+  return createPortal(<div className="fixed inset-0 z-[150] grid place-items-center p-5 bg-black/55" onClick={() => onSave(text, color)}>
+    <div role="dialog" aria-label="Sticky note" className="sn-zoom w-full max-w-sm" style={{ background: c.bg }} onClick={(e) => e.stopPropagation()}>
+      <textarea ref={ta} value={text} maxLength={400} onChange={(e) => setText(e.target.value)} placeholder="Write on your sticky note" aria-label="Sticky note text" className="sn-zoom-text" />
+      <div className="flex items-center gap-2">{COLORS.map((k) => <button key={k} type="button" aria-label={k} onClick={() => setColor(k)} className="size-8 rounded-full border-4" style={{ background: NOTE_COLORS[k].bg, borderColor: color === k ? "#1f2933" : NOTE_COLORS[k].edge }} />)}
+        <button type="button" onClick={() => onSave(text, color)} className="ml-auto rounded-xl px-5 min-h-10 font-black text-white" style={{ background: "#1f2933" }}>Done</button></div>
+      <div className="flex flex-wrap gap-2 pt-1" style={{ color: "#1f2933" }}>
+        <button type="button" className={btn} style={{ borderColor: "#1f293366" }} onClick={() => onSend(text, color)}>Send</button>
+        {many && <button type="button" className={btn} style={{ borderColor: "#1f293366" }} onClick={onCopy}>Copy to book</button>}
+        {many && <button type="button" className={btn} style={{ borderColor: "#1f293366" }} onClick={onMove}>Move to book</button>}
+        <button type="button" className={`${btn} ml-auto`} style={{ borderColor: "#B91C1C", color: "#B91C1C" }} onClick={onDelete}>Delete</button></div>
+    </div></div>, document.body);
+}
+
 type SR = { start(): void; stop(): void; continuous: boolean; interimResults: boolean; lang: string; onresult: ((e: { resultIndex: number; results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null; onend: (() => void) | null; onerror: ((e: { error: string }) => void) | null };
 
-function PageEditor({ note, num, paper, dark, selecting, onSelect, onMenu, onSticky, onActive, register }: { note: Note; num: number; paper: Book["paper"]; dark: boolean; selecting: boolean | null; onSelect: () => void; onMenu: () => void; onSticky: (idx: number, color: string, text: string) => void; onActive: () => void; register: (e: { el: HTMLDivElement; save: () => void } | null) => void }) {
-  const sb = supabaseBrowser(); const ref = useRef<HTMLDivElement>(null); const [title, setTitle] = useState(note.title); const [state, setState] = useState<"saved" | "saving">("saved");
+function PageEditor({ note, num, paper, dark, selecting, onSelect, onMenu, onSticky, onDrop, onActive, register }: { note: Note; num: number; paper: Book["paper"]; dark: boolean; selecting: boolean | null; onSelect: () => void; onMenu: () => void; onSticky: (idx: number, color: string, text: string) => void; onDrop: (id: string, idx: number, x: number, y: number) => void; onActive: () => void; register: (e: Ed | null) => void }) {
+  const sb = supabaseBrowser(); const ref = useRef<HTMLDivElement>(null); const stage = useRef<HTMLDivElement>(null); const [title, setTitle] = useState(note.title); const [state, setState] = useState<"saved" | "saving">("saved");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null); const titleRef = useRef(title); titleRef.current = title;
-  const [focus, setFocus] = useState(false); const [live, setLive] = useState(""); const [listening, setListening] = useState(false); const rec = useRef<SR | null>(null); const lp = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const doSave = useCallback(async () => { if (timer.current) clearTimeout(timer.current); timer.current = null; if (!ref.current) return; await sb.from("notes").update({ title: titleRef.current.slice(0, 80), html: cleanHtml(ref.current.innerHTML), updated_at: new Date().toISOString() }).eq("id", note.id); setState("saved"); }, [sb, note.id]);
+  const [focus, setFocus] = useState(false); const [live, setLive] = useState(""); const [listening, setListening] = useState(false); const rec = useRef<SR | null>(null);
+  const [stk, setStk] = useState<Sticky[]>([]); const stkRef = useRef<Sticky[]>([]); const setS = (n: Sticky[]) => { stkRef.current = n; setStk(n); };
+  const drag = useRef<{ i: number; sx: number; sy: number; moved: boolean } | null>(null); const [dragging, setDragging] = useState<{ i: number; x: number; y: number } | null>(null);
+  const fullHtml = () => joinStickies(cleanHtml(ref.current?.innerHTML ?? ""), stkRef.current);
+  const doSave = useCallback(async () => { if (timer.current) clearTimeout(timer.current); timer.current = null; if (!ref.current) return; await sb.from("notes").update({ title: titleRef.current.slice(0, 80), html: fullHtml(), updated_at: new Date().toISOString() }).eq("id", note.id); setState("saved"); }, [sb, note.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const save = () => { setState("saving"); if (timer.current) clearTimeout(timer.current); timer.current = setTimeout(doSave, 700); };
-  useEffect(() => { if (ref.current) { ref.current.innerHTML = cleanHtml(note.html).replace(/<span class="isn"/g, '<span contenteditable="false" class="isn"'); } register({ el: ref.current!, save: doSave }); return () => { rec.current?.stop(); if (timer.current) void doSave(); register(null); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const insertAtPoint = (x: number, y: number) => {
-    const d = document as Document & { caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null; caretRangeFromPoint?: (x: number, y: number) => Range | null };
-    let r: Range | null = null; if (d.caretRangeFromPoint) r = d.caretRangeFromPoint(x, y); else if (d.caretPositionFromPoint) { const p = d.caretPositionFromPoint(x, y); if (p) { r = document.createRange(); r.setStart(p.offsetNode, p.offset); } }
-    if (!r || !ref.current?.contains(r.startContainer)) return; const s = window.getSelection(); s?.removeAllRanges(); s?.addRange(r); ref.current.focus();
-    document.execCommand("insertHTML", false, stickyHtml("New sticky", "yellow") + " "); save();
-    const all = ref.current.querySelectorAll<HTMLElement>(".isn"); const idx = Array.from(all).findIndex((e) => e.dataset.t === "New sticky"); if (idx >= 0) onSticky(idx, "yellow", "");
-  };
+  const spot = () => ({ x: 82, y: 9 + (stkRef.current.length % 7) * 12 });
+  const api: Ed = { save: doSave, html: fullHtml, add: (s) => { setS([...stkRef.current, s]); save(); return stkRef.current.length - 1; }, take: (i) => { const s = stkRef.current[i]; if (!s) return undefined; setS(stkRef.current.filter((_, k) => k !== i)); save(); return s; }, update: (i, p) => { setS(stkRef.current.map((s, k) => (k === i ? { ...s, ...p } : s))); save(); } };
+  useEffect(() => { const sp = splitStickies(cleanHtml(note.html)); if (ref.current) ref.current.innerHTML = sp.text; setS(sp.stickies); register(api); return () => { rec.current?.stop(); if (timer.current) void doSave(); register(null); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const insertHere = (html: string) => { ref.current?.focus(); const s = window.getSelection(); if (!s || !s.rangeCount || !ref.current?.contains(s.anchorNode)) { const r = document.createRange(); r.selectNodeContents(ref.current!); r.collapse(false); s?.removeAllRanges(); s?.addRange(r); } document.execCommand("insertHTML", false, html); save(); };
-  const addSticky = (text: string) => insertHere(stickyHtml(text, "yellow") + " ");
-  const pasteSticky = () => {
-    if (!ref.current) return; const el = document.createElement("span"); el.className = "isn"; el.setAttribute("contenteditable", "false"); el.dataset.c = "yellow"; el.dataset.t = ""; el.textContent = "\u200b";
-    const s = window.getSelection(); if (s && s.rangeCount && ref.current.contains(s.anchorNode)) { const r = s.getRangeAt(0); r.collapse(false); r.insertNode(el); } else ref.current.appendChild(el);
-    save(); const all = Array.from(ref.current.querySelectorAll<HTMLElement>(".isn")); onSticky(all.indexOf(el), "yellow", "");
+  const addSticky = (text: string) => { api.add({ c: "yellow", t: text, ...spot() }); };
+  const pasteSticky = () => { const i = api.add({ c: "yellow", t: "", ...spot() }); onSticky(i, "yellow", ""); };
+  const chipDown = (e: React.PointerEvent<HTMLElement>, i: number) => { e.stopPropagation(); e.currentTarget.setPointerCapture(e.pointerId); drag.current = { i, sx: e.clientX, sy: e.clientY, moved: false }; };
+  const chipMove = (e: React.PointerEvent<HTMLElement>) => {
+    const d = drag.current; if (!d) return; if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 7) return; d.moved = true; setDragging({ i: d.i, x: e.clientX, y: e.clientY });
+    if (e.clientY < 120) window.scrollBy(0, -18); else if (e.clientY > window.innerHeight - 180) window.scrollBy(0, 18);
   };
-  const onPointerDown = (e: React.PointerEvent) => { if ((e.target as HTMLElement).closest(".isn")) return; const x = e.clientX, y = e.clientY; if (lp.current) clearTimeout(lp.current); lp.current = setTimeout(() => insertAtPoint(x, y), 650); };
-  const cancelLp = () => { if (lp.current) clearTimeout(lp.current); };
-  const onClick = (e: React.MouseEvent) => {
-    const t = (e.target as HTMLElement).closest(".isn") as HTMLElement | null; const all = Array.from(ref.current?.querySelectorAll<HTMLElement>(".isn") ?? []);
-    if (!t) { all.forEach((x) => x.classList.remove("open")); return; }
-    if (t.classList.contains("open")) { onSticky(all.indexOf(t), t.dataset.c ?? "yellow", t.dataset.t ?? ""); return; }
-    all.forEach((x) => x.classList.remove("open")); t.classList.add("open");
-  };
+  const chipUp = (e: React.PointerEvent<HTMLElement>) => { const d = drag.current; drag.current = null; setDragging(null); if (!d) return; if (!d.moved) { const s = stkRef.current[d.i]; if (s) onSticky(d.i, s.c, s.t); return; } onDrop(note.id, d.i, e.clientX, e.clientY); };
   const cmd = (c: string, v?: string) => { ref.current?.focus(); document.execCommand(c, false, v); save(); };
   const hl = () => { const t = window.getSelection()?.toString() ?? ""; if (t) cmd("insertHTML", `<mark>${t.replace(/</g, "&lt;")}</mark>`); };
   const toggleMic = () => {
@@ -198,11 +221,17 @@ function PageEditor({ note, num, paper, dark, selecting, onSelect, onMenu, onSti
       <button type="button" className={tb} aria-label="Highlight" onMouseDown={(e) => e.preventDefault()} onClick={hl}><span style={{ background: "#FFE66D", color: "#222", padding: "0 4px", borderRadius: 3 }}>H</span></button>
       <button type="button" className={tb} aria-label="Heading" onMouseDown={(e) => e.preventDefault()} onClick={() => cmd("formatBlock", "H3")}>H</button>
       <button type="button" className={tb} aria-label="Bullet list" onMouseDown={(e) => e.preventDefault()} onClick={() => cmd("insertUnorderedList")}>&bull;</button>
-      <button type="button" className="shrink-0 rounded-lg px-3 h-9 font-black text-xs" aria-label="Add a sticky note here" onMouseDown={(e) => e.preventDefault()} onClick={() => addSticky("New sticky")} style={{ background: "#FFF3B0", color: "#3a2b00" }}>+ Sticky</button></div>}
+      <button type="button" className="shrink-0 rounded-lg px-3 h-9 font-black text-xs" aria-label="Add a sticky note" onMouseDown={(e) => e.preventDefault()} onClick={pasteSticky} style={{ background: "#FFF3B0", color: "#3a2b00" }}>+ Sticky</button></div>}
     {live && <div className="bk-live" role="status">{live}</div>}
-    <div ref={ref} contentEditable suppressContentEditableWarning role="textbox" aria-multiline aria-label={`Page ${num} text`} className="note-body outline-none"
-      onInput={save} onFocus={() => { setFocus(true); onActive(); }} onBlur={() => setTimeout(() => setFocus(false), 250)} onClick={onClick}
-      style={{ background: dark ? "none" : `${LINES[paper]}`, backgroundAttachment: "local", lineHeight: paper === "lined" ? "30px" : "1.7", color: dark ? "#e8ecf3" : "var(--color-ink)", touchAction: "pan-y" }} />
+    <div ref={stage} data-stage={note.id} className="bk-stage">
+      <div ref={ref} contentEditable suppressContentEditableWarning role="textbox" aria-multiline aria-label={`Page ${num} text`} className="note-body outline-none"
+        onInput={save} onFocus={() => { setFocus(true); onActive(); }} onBlur={() => setTimeout(() => setFocus(false), 250)}
+        style={{ background: dark ? "none" : `${LINES[paper]}`, backgroundAttachment: "local", lineHeight: paper === "lined" ? "30px" : "1.7", color: dark ? "#e8ecf3" : "var(--color-ink)", touchAction: "pan-y" }} />
+      {stk.map((s, i) => { const c = NOTE_COLORS[s.c] ?? NOTE_COLORS.yellow; const on = dragging?.i === i;
+        return <button key={i} type="button" aria-label={`Sticky note: ${s.t || "empty"}. Tap to open, drag to move`} className={`sn-chip ${on ? "drag" : ""}`}
+          onPointerDown={(e) => chipDown(e, i)} onPointerMove={chipMove} onPointerUp={chipUp} onPointerCancel={() => { drag.current = null; setDragging(null); }}
+          style={on ? { background: c.bg, left: dragging!.x, top: dragging!.y } : { background: c.bg, left: `${s.x}%`, top: `${s.y}%` }}>{s.t}</button>; })}
+    </div>
     <p className="pg-num">PAGE {num}</p>
   </section>);
 }

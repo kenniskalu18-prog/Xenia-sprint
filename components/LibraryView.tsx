@@ -177,7 +177,7 @@ export function LibraryView({ items: all, code, title = "", diagrams = [], done:
     if (q.trim()) return shown.length ? [{ head: `${shown.length} result${shown.length === 1 ? "" : "s"}`, list: shown, min: 0 }] : g;
     const by = new Map<string, { head: string; list: LibItem[]; min: number }>();
     for (const i of shown) { const x = by.get(i.topic) ?? { head: i.topic, list: [], min: i.sort }; x.list.push(i); x.min = Math.min(x.min, i.sort); by.set(i.topic, x); }
-    const trank = (t: string) => /^(start here|intro|introduction|overview)/i.test(t) ? 0 : /past question|revision|mcq|mock|steeplechase/i.test(t) ? 2 : 1;
+    const trank = (t: string) => /past question|revision|mcq|mock|steeplechase/i.test(t) ? 2 : 0; // map order first; past questions last
     const all = [...by.values()].sort((a, b) => trank(a.head) - trank(b.head) || a.min - b.min);
     const rank = (t: string) => /intro|overview|^human anatomy|start here/i.test(t) ? 0 : /clinical|revision|question|mcq|mock|steeplechase|past /i.test(t) ? 2 : 1;
     // Videos follow the curated order (sort). The keyword level only breaks ties, because words like "intro" also appear in later topics such as staining.
@@ -188,11 +188,13 @@ export function LibraryView({ items: all, code, title = "", diagrams = [], done:
     if (tab !== "diagrams") {
       const out: { head: string; list: LibItem[]; min: number; heads: string[] }[] = [];
       let cur: { head: string; list: LibItem[]; min: number; heads: string[] } | null = null;
-      for (const x of all) {
+      const learn = all.filter((x) => trank(x.head) === 0), past = all.filter((x) => trank(x.head) === 2);
+      for (const x of learn) {
         if (!cur) cur = { ...x, heads: [x.head] }; else { cur.list.push(...x.list); cur.heads.push(x.head); cur.min = Math.min(cur.min, x.min); }
         if (cur.list.length >= 3) { out.push(cur); cur = null; }
       }
       if (cur) { if (out.length) { const last = out[out.length - 1]; last.list.push(...cur.list); last.heads.push(...cur.heads); } else out.push(cur); }
+      for (const x of past) out.push({ ...x, heads: [x.head] });
       return out.map((x) => ({ head: x.heads.length === 1 ? x.heads[0] : x.heads.length === 2 ? `${x.heads[0]} and ${x.heads[1]}` : `${x.heads[0]} to ${x.heads[x.heads.length - 1]}`, list: x.list, min: x.min }));
     }
     return all;

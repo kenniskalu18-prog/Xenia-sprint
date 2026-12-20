@@ -1557,3 +1557,13 @@ img.np-img[src*="/media/mod-phs"], img.np-img[src*="/media/mod-bch"] { backgroun
 .bk-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; display: flex; align-items: center; gap: 10px; padding: 10px 14px max(10px, env(safe-area-inset-bottom)); background: var(--color-paper); border-top: 2px solid var(--color-line); }
 .isn { display: inline-block; vertical-align: middle; width: 30px; height: 30px; margin: 0 6px; border-radius: 2px 2px 10px 2px; background: var(--sn-bg, #FFF3B0); box-shadow: 0 4px 8px rgba(0,0,0,.3); cursor: pointer; position: relative; user-select: none; -webkit-user-select: none; transform: rotate(-4deg); transition: transform .15s; }
 .isn[data-c="blue"] { --sn-bg: #DDEEFF; } .isn[data-c="green"] { --sn-bg: #DDF7CB; } .isn[data-c="orange"] { --sn-bg: #FFE7C7; } .isn[data-c="purple"] { --sn-bg: #EADDFF; } .isn[data-c="pink"] { --sn-bg: #FFD9EC; }
+
+/* Sticky notes: small coloured squares pasted on a page; drag to move (even to another page), tap to zoom and write. */
+.bk-stage { position: relative; }
+.sn-chip { position: absolute; width: 50px; height: 50px; margin: -25px 0 0 -25px; padding: 7px 5px 4px; border: 0; border-radius: 2px 2px 14px 2px; font: 800 8.5px/1.15 inherit; color: #1f2933; text-align: left; overflow: hidden; overflow-wrap: anywhere; box-shadow: 0 5px 9px rgba(0,0,0,.28); transform: rotate(-4deg); touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; z-index: 5; transition: box-shadow .15s; }
+.sn-chip::after { content: ""; position: absolute; left: 50%; top: 0; width: 18px; height: 8px; translate: -50% -2px; background: rgba(255,255,255,.7); }
+.sn-chip.drag { position: fixed; z-index: 400; transform: rotate(3deg) scale(1.25); box-shadow: 0 16px 26px rgba(0,0,0,.4); cursor: grabbing; }
+.sn-zoom { padding: 18px 16px 14px; border-radius: 4px 4px 34px 4px; box-shadow: 0 24px 50px rgba(0,0,0,.5); display: grid; gap: 12px; animation: sn-pop .22s ease-out; }
+.sn-zoom-text { width: 100%; min-height: 220px; resize: none; border: 0; outline: 0; background: transparent; color: #1f2933; font-size: 1.2rem; line-height: 1.45; font-weight: 800; }
+.sn-zoom-text::placeholder { color: #1f293373; }
+@keyframes sn-pop { from { transform: scale(.25) rotate(-8deg); opacity: .4; } to { transform: none; opacity: 1; } }
