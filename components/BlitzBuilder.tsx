@@ -89,33 +89,21 @@ export function BlitzBuilder({ code, title, lessons }: { code: string; title: st
       </div>
     </section>
 
-    <section className="bz-card" aria-labelledby="bz-q">
-      <div className="bz-title"><h2 id="bz-q">How many questions</h2></div>
-      <div className="bz-chips" role="group" aria-label="Number of questions">{COUNTS.map((c) => <button key={c} type="button" className={n === c ? "on" : ""} onClick={() => setN(c)}>{c}</button>)}</div>
-      <div className="bz-step" role="group" aria-label="Adjust number of questions"><button type="button" aria-label="Fewer questions" onClick={() => step(-5)}>−</button><b>{count || n}</b><button type="button" aria-label="More questions" onClick={() => step(5)}>+</button></div>
-    </section>
-
-    <section className="bz-card" aria-labelledby="bz-t">
-      <div className="bz-title"><h2 id="bz-t">Timer</h2></div>
-      <Seg label="Timer" value={timed ? "on" : "off"} options={[["off", "Not timed"], ["on", "Timed"]] as const} onChange={(v) => setTimed(v === "on")} />
-      {timed && <div className="bz-chips" role="group" aria-label="Seconds per question">{SECS.map((s) => <button key={s} type="button" className={secs === s ? "on" : ""} onClick={() => setSecs(s)}>{s}s</button>)}<span className="bz-hint">per question</span></div>}
-    </section>
-
-    <section className="bz-card" aria-labelledby="bz-d">
-      <div className="bz-title"><h2 id="bz-d">Difficulty and type</h2></div>
-      <Seg label="Difficulty" value={level} options={LEVELS} onChange={setLevel} />
-      <Seg label="Question type" value={type} options={TYPES} onChange={setType} />
-    </section>
-
-    <section className="bz-card" aria-labelledby="bz-st">
-      <div className="bz-title"><h2 id="bz-st">Question types</h2></div>
-      <TypePicker value={styles} onChange={setStyles} counts={typeCounts} />
-    </section>
-
-    <section className="bz-card" aria-labelledby="bz-o">
-      <div className="bz-title"><h2 id="bz-o">Order</h2></div>
-      <Seg label="Order" value={order} options={ORDER} onChange={setOrder} />
-      <p className="bz-hint">{order === "map" ? "Questions follow the order of the map, spread evenly across the parts you picked." : "Questions from the parts you picked, shuffled."}</p>
+    <section className="bz-group" aria-label="Quiz settings">
+      <div className="bz-set"><div className="bz-sh"><span className="bz-ico" style={{ ["--ic" as string]: "var(--color-info)" }}><Icon name="target" size={22} /></span><b>Questions</b><span className="bz-val">{count || n}</span></div>
+        <div className="bz-chips" role="group" aria-label="Number of questions">{COUNTS.map((c) => <button key={c} type="button" className={n === c ? "on" : ""} onClick={() => setN(c)}>{c}</button>)}</div></div>
+      <div className="bz-set"><div className="bz-sh"><span className="bz-ico" style={{ ["--ic" as string]: "var(--color-gold)" }}><Icon name="bolt" size={22} /></span><b>Timer</b>
+        <button type="button" role="switch" aria-checked={timed} aria-label="Timed" onClick={() => setTimed(!timed)} className={`tgl ml-auto ${timed ? "is-on" : ""}`}><i /></button></div>
+        {timed && <div className="bz-chips" role="group" aria-label="Seconds per question">{SECS.map((x) => <button key={x} type="button" className={secs === x ? "on" : ""} onClick={() => setSecs(x)}>{x}s</button>)}<span className="bz-hint">per question</span></div>}</div>
+      <div className="bz-set"><div className="bz-sh"><span className="bz-ico" style={{ ["--ic" as string]: "var(--color-bad)" }}><Icon name="fire" size={22} /></span><b>Difficulty</b></div>
+        <Seg label="Difficulty" value={level} options={LEVELS} onChange={setLevel} /></div>
+      <div className="bz-set"><div className="bz-sh"><span className="bz-ico" style={{ ["--ic" as string]: "var(--color-ok)" }}><Icon name="bulb" size={22} /></span><b>Focus</b></div>
+        <Seg label="Question focus" value={type} options={TYPES} onChange={setType} /></div>
+      <div className="bz-set"><div className="bz-sh"><span className="bz-ico" style={{ ["--ic" as string]: "#8B5CF6" }}><Icon name="cards" size={22} /></span><b>Question styles</b></div>
+        <div className="bz-chips" role="group" aria-label="Quick styles"><button type="button" className={styles.size === ALL_TYPES.length ? "on" : ""} onClick={() => setStyles(new Set(ALL_TYPES))}>All styles</button><button type="button" className={styles.size === 1 && styles.has("tfset") ? "on" : ""} onClick={() => setStyles(new Set(["tfset"]))}>True or false only</button></div>
+        <TypePicker value={styles} onChange={setStyles} counts={typeCounts} /></div>
+      <div className="bz-set"><div className="bz-sh"><span className="bz-ico" style={{ ["--ic" as string]: "var(--color-info)" }}><Icon name="flag" size={22} /></span><b>Order</b></div>
+        <Seg label="Order" value={order} options={ORDER} onChange={setOrder} /></div>
     </section>
 
     <div className="bz-go">

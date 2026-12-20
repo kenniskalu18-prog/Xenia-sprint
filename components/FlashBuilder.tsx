@@ -60,21 +60,13 @@ export function FlashBuilder({ mods, lessons, first }: { mods: FlashMod[]; lesso
       </div>}
     </section>
 
-    <section className="bz-card" aria-labelledby="fb-t">
-      <div className="bz-title"><span className="bz-num">{locked ? 2 : 3}</span><h2 id="fb-t">Card type</h2></div>
-      <Seg label="Card type" value={type} options={TYPES} onChange={setType} />
-      <p className="bz-hint">{type === "images" ? "Only cards that carry a picture." : type === "text" ? "Only cards with words, no pictures." : "Cards with and without pictures together."}</p>
-    </section>
-
-    <section className="bz-card" aria-labelledby="fb-n">
-      <div className="bz-title"><span className="bz-num">{locked ? 3 : 4}</span><h2 id="fb-n">How many cards</h2></div>
-      <div className="bz-chips" role="group" aria-label="Number of cards">{COUNTS.map((c) => <button key={c} type="button" className={n === c ? "on" : ""} onClick={() => setN(c)}>{c}</button>)}</div>
-    </section>
-
-    <section className="bz-card" aria-labelledby="fb-o">
-      <div className="bz-title"><span className="bz-num">{locked ? 4 : 5}</span><h2 id="fb-o">Order</h2></div>
-      <Seg label="Order" value={order} options={ORDER} onChange={setOrder} />
-      <p className="bz-hint">{order === "map" ? "Cards follow the order of the map, spread evenly over the parts you picked." : "Cards from the parts you picked, shuffled."}</p>
+    <section className="bz-group" aria-label="Card settings">
+      <div className="bz-set"><div className="bz-sh"><span className="bz-ico" style={{ ["--ic" as string]: "var(--color-info)" }}><Icon name="target" size={22} /></span><b>Cards</b><span className="bz-val">{count || n}</span></div>
+        <div className="bz-chips" role="group" aria-label="Number of cards">{COUNTS.map((c) => <button key={c} type="button" className={n === c ? "on" : ""} onClick={() => setN(c)}>{c}</button>)}</div></div>
+      <div className="bz-set"><div className="bz-sh"><span className="bz-ico" style={{ ["--ic" as string]: "var(--color-ok)" }}><Icon name="camera" size={22} /></span><b>Card type</b></div>
+        <Seg label="Card type" value={type} options={TYPES} onChange={setType} /></div>
+      <div className="bz-set"><div className="bz-sh"><span className="bz-ico" style={{ ["--ic" as string]: "var(--color-info)" }}><Icon name="flag" size={22} /></span><b>Order</b></div>
+        <Seg label="Order" value={order} options={ORDER} onChange={setOrder} /></div>
     </section>
 
     <div className="bz-go">

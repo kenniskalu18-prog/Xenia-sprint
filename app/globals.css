@@ -1469,3 +1469,14 @@ html[data-theme="dark"] .fb-ok .fb-icon, html[data-theme="black"] .fb-ok .fb-ico
 .nb-badge{align-self:flex-start;font-size:11px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.75);color:#1f2933}
 .nb-title{font-weight:900;font-size:1.05rem;line-height:1.2;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;background:rgba(255,255,255,.7);border-radius:8px;padding:8px 9px;color:#1f2933}
 .nb-label{margin-top:auto;display:flex;align-items:center;gap:5px;font-size:12px;font-weight:800;color:rgba(31,41,51,.75)}
+
+/* Blitz settings as icon rows */
+.bz-group { border: 2px solid var(--color-line); border-radius: 22px; background: var(--color-paper); overflow: hidden; }
+.bz-set { display: grid; gap: .7rem; padding: .9rem 1rem; border-top: 2px solid var(--color-line); }
+.bz-set:first-child { border-top: 0; }
+.bz-sh { display: flex; align-items: center; gap: .75rem; }
+.bz-sh > b { font-weight: 900; font-size: 1rem; }
+.bz-ico { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 12px; background: color-mix(in srgb, var(--ic) 16%, var(--color-paper)); color: var(--ic); }
+.bz-val { margin-left: auto; font-weight: 900; font-size: 1.1rem; color: var(--color-muted); }
+.bz-go { z-index: 20; }
+@media (min-width: 1024px) { .bz { max-width: 760px; margin-inline: auto; } .bz-go { bottom: 1rem; } }
