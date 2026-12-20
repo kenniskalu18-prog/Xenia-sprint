@@ -109,7 +109,7 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
       if (!ws.length) continue;
       for (const [bi, bk] of PHS_BOOKS.entries()) {
         const key = `slides-phs-${bi}-${l.id}`;
-        map.set(key, { key, kind: "slides", title: `${t}: ${bk.name}`, id: bk.id, topic: t, sort: (l.position as number) + 0.9 + bi * 0.01, where: "", blurb: `Textbook pages on ${t.toLowerCase()} from ${bk.name}`, x: ws.join(","), n: bk.name, fallback: bk.cov });
+        map.set(key, { key, kind: "slides", title: `${t}: ${bk.name}`, id: bk.id, topic: t, sort: (l.position as number) + 0.9 + bi * 0.01, where: "", blurb: `Textbook pages on ${t.toLowerCase()} from ${bk.name}`, x: ws.join(","), n: bk.name, fallback: moduleCover(code, "physiology") });
       }
     }
   }

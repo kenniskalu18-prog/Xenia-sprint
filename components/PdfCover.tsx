@@ -53,7 +53,7 @@ export function ExtractCover({ id, words, fallback }: { id: string; words: strin
       enqueue(async () => {
         try {
           const doc = await openPdf(id);
-          const pages = await findPages(doc, words, () => {});
+          const pages = await Promise.race([findPages(doc, words, () => {}), new Promise<null>((r) => setTimeout(() => r(null), 25000))]);
           if (!pages?.length) { doc.destroy(); if (!dead) setFailed(true); return; }
           const p = await doc.getPage(pages[Math.min(1, pages.length - 1)]);
           const base = p.getViewport({ scale: 1 }); const vp = p.getViewport({ scale: 300 / base.width });

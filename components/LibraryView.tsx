@@ -75,7 +75,7 @@ function TopicCover({ it }: { it: LibItem }) {
   const [bad, setBad] = useState(0);
   const [own, setOwn] = useState(true);
   const [cv, setCv] = useState(true);
-  if (it.kind === "slides" && it.x) return <ExtractCover id={it.id} words={it.x.split(",")} fallback={<BookCover it={it} />} />;
+  if (it.kind === "slides" && it.x) return <ExtractCover id={it.id} words={it.x.split(",")} fallback={it.fallback ? <img src={it.fallback} alt="" decoding="async" /> : <BookCover it={it} />} />;
   if (it.kind === "slides" && it.cov && cv) { // eslint-disable-next-line @next/next/no-img-element
     return <img src={it.cov} alt="" decoding="async" onError={() => setCv(false)} />; }
   // The lesson's own picture is a small file served from the app, so it shows at once; drawing a page of the file is only the fallback.
@@ -110,7 +110,7 @@ function Thumb({ it }: { it: LibItem }) {
   const first = it.kind === "video" ? `https://i.ytimg.com/vi/${it.id}/mqdefault.jpg` : `https://drive.google.com/thumbnail?id=${it.id}&sz=w400`;
   const srcs = [first];
   const [i, setI] = useState(0);
-  if (it.kind === "slides" && it.x) return (<span className="lib-thumb slides" style={{ overflow: "hidden" }}><ExtractCover id={it.id} words={it.x.split(",")} fallback={<BookCover it={it} />} /></span>);
+  if (it.kind === "slides" && it.x) return (<span className="lib-thumb slides" style={{ overflow: "hidden" }}><ExtractCover id={it.id} words={it.x.split(",")} fallback={it.fallback ? <img src={it.fallback} alt="" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <BookCover it={it} />} /></span>);
   if (it.kind === "slides" && it.cov) return (<span className="lib-thumb slides" style={{ overflow: "hidden" }}>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={it.cov} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover" }} /></span>);
   if (it.kind === "slides") return (<span className="lib-thumb slides" style={{ overflow: "hidden" }}><PdfCover id={it.id} fallback={<span className="lib-thumb-ph" style={{ width: "100%", height: "100%", display: "block" }} />} /></span>);
   return (<span className={`lib-thumb ${it.kind}`}>
@@ -305,8 +305,6 @@ export function LibraryView({ items: all, code, title = "", diagrams = [], done:
 }
 
 
-type CardMode = "mixed" | "images" | "text";
-const MODES: [CardMode, string][] = [["mixed", "Mixed"], ["images", "Only images"], ["text", "Only text"]];
 /** Cards tab: diagram cards and every flashcard of the module, grouped by lesson, filtered by mixed, with images or without. */
 /** Cover for a lesson's cards: a real page of that lesson's slides, else the lesson's video thumbnail, else its first card picture. */
 function CardsCover({ g, items }: { g: DiagramGroup; items: LibItem[] }) {
@@ -319,14 +317,13 @@ function CardsCover({ g, items }: { g: DiagramGroup; items: LibItem[] }) {
   return <span className="lib-tile-ph" aria-hidden />;
 }
 function CardsTab({ groups, q, code, items }: { groups: DiagramGroup[]; q: string; code: string; items: LibItem[] }) {
-  const [mode, setMode] = useState<CardMode>("mixed");
   const [open, setOpen] = useState<string | null>(null);
   const [cache, setCache] = useState<Record<string, Card[]>>({});
   const [busy, setBusy] = useState(false);
   const [recent, setRecent] = useState<string[]>([]);
   useEffect(() => { try { setRecent(JSON.parse(localStorage.getItem(`xs-cards-recent:${code}`) ?? "[]")); } catch { /* ignore */ } }, [code]);
   const words = q.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
-  const n = (g: DiagramGroup) => (mode === "text" ? 0 : g.cards.length) + (mode === "text" ? g.text ?? 0 : mode === "images" ? g.img ?? 0 : (g.img ?? 0) + (g.text ?? 0));
+  const n = (g: DiagramGroup) => g.cards.length + (g.img ?? 0) + (g.text ?? 0);
   const list = groups.filter((g) => n(g) > 0 && (!words.length || words.every((w) => g.lesson.toLowerCase().includes(w))));
   const toggle = async (g: DiagramGroup) => {
     const k = g.lessonId ?? g.lesson;
@@ -336,17 +333,16 @@ function CardsTab({ groups, q, code, items }: { groups: DiagramGroup[]; q: strin
     if (g.lessonId && !cache[g.lessonId]) { setBusy(true); const c = await libraryFlashAction(g.lessonId); setCache((m) => ({ ...m, [g.lessonId!]: c as Card[] })); setBusy(false); }
   };
   return (<div className="space-y-3">
-    <div className="seg" role="radiogroup" aria-label="Card type">{MODES.map(([k, l]) => <button key={k} type="button" role="radio" aria-checked={mode === k} className={mode === k ? "on" : ""} onClick={() => setMode(k)}>{l}</button>)}</div>
     {list.length === 0 && <p className="text-center text-muted font-bold py-8">No cards match. Try another word or card type.</p>}
     {(() => {
       const cur = list.find((g) => (g.lessonId ?? g.lesson) === open);
       if (cur) {
         const k = cur.lessonId ?? cur.lesson; const gi = list.indexOf(cur); const tone = TONES[gi % TONES.length];
-        const fl = (cur.lessonId ? cache[cur.lessonId] : undefined)?.filter((c) => (mode === "images" ? !!(c.image || c.image_back) : mode === "text" ? !(c.image || c.image_back) : true));
+        const fl = (cur.lessonId ? cache[cur.lessonId] : undefined);
         return (<section className="space-y-3">
           <div className="flex items-center gap-2"><button type="button" aria-label="Back to all lessons" onClick={() => setOpen(null)} className="shrink-0 h-10 w-10 rounded-full border-2 border-line bg-paper grid place-items-center text-ink"><span aria-hidden className="set-chev" style={{ rotate: "135deg", marginLeft: 3 }} /></button><span className="min-w-0 flex-1"><span className="block font-black leading-tight text-lg">{cur.lesson}</span><span className="block text-xs font-semibold text-muted">{n(cur)} card{n(cur) === 1 ? "" : "s"}</span></span></div>
           {busy && !fl && <p className="text-center text-sm font-bold text-muted py-4">Loading cards</p>}
-          {(fl || !cur.lessonId) && <MixDeck key={`m-${k}-${mode}`} diagrams={mode === "text" ? [] : cur.cards} cards={fl ?? []} tone={tone} />}
+          {(fl || !cur.lessonId) && <MixDeck key={`m-${k}`} diagrams={cur.cards} cards={fl ?? []} tone={tone} />}
         </section>);
       }
       const keyOf = (g: DiagramGroup) => g.lessonId ?? g.lesson;
