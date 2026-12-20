@@ -105,7 +105,7 @@ export function Planner({ userId, courses }: { userId: string; courses: Course[]
         <div key={s.id} className="rounded-2xl border-2 border-line bg-paper p-3 flex items-center gap-3">
           <button type="button" role="checkbox" aria-checked={ok} aria-label={ok ? "Mark as not done" : "Mark as done"} onClick={() => toggle(s.id)} className={`h-9 w-9 shrink-0 rounded-full border-2 flex items-center justify-center ${ok ? "bg-ok border-ok text-white" : "border-line bg-paper text-transparent"}`}><Icon name="check" size={18} /></button>
           <button type="button" onClick={() => setEdit(s)} className="flex-1 min-w-0 text-left">
-            <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ background: tone(s.course) }} /><span className={`font-black leading-tight ${ok ? "line-through text-muted" : ""}`}>{s.course}</span>{s.pid && <span className="text-ok" title="Reading with a partner"><Icon name="friends" size={16} /></span>}</span>
+            <span className="flex items-center gap-2"><span className={`inline-grid place-items-center rounded-full border-[3px] px-2.5 min-h-8 text-xs font-black leading-none shrink-0 ${ok ? "opacity-60 line-through" : ""}`} style={{ borderColor: tone(s.course), color: tone(s.course) }}>{s.course}</span>{s.pid && <span className="text-ok" title="Reading with a partner"><Icon name="friends" size={16} /></span>}</span>
             {s.goal && <span className="block text-sm font-semibold text-muted leading-snug mt-0.5">{s.goal}</span>}
             <span className="block text-xs font-bold text-muted mt-0.5">{fmt(s.start)} to {fmt(endOf(s))} · {hrs(s.mins)}{s.remind != null ? " · reminder on" : ""}</span>
           </button>
@@ -123,7 +123,7 @@ export function Planner({ userId, courses }: { userId: string; courses: Course[]
           </div>); })}
       </div>
       {courses.length > 0 && wPlan > 0 && <ul className="space-y-1.5">{[...new Set(d.sessions.map((s) => s.course))].map((c) => { const mine = week.flatMap((w, i) => w.list.filter((s) => s.course === c).map((s) => ({ s, ok: !!d.done[ymd(dateOf(i))]?.[s.id] }))); const p = mine.reduce((a, x) => a + x.s.mins, 0), g = mine.filter((x) => x.ok).reduce((a, x) => a + x.s.mins, 0); if (!p) return null; return (
-        <li key={c} className="flex items-center gap-2 text-sm"><span className="w-24 shrink-0 font-black truncate">{c}</span><span className="flex-1 h-2.5 rounded-full bg-snow border border-line overflow-hidden"><span className="block h-full" style={{ width: `${pct(g, p)}%`, background: tone(c) }} /></span><span className="w-16 text-right font-bold text-muted">{hrs(g)} / {hrs(p)}</span></li>); })}</ul>}
+        <li key={c} className="flex items-center gap-2 text-sm"><span className="w-24 shrink-0"><span className="inline-block max-w-full truncate rounded-full border-[3px] px-2 text-[11px] font-black leading-5" style={{ borderColor: tone(c), color: tone(c) }}>{c}</span></span><span className="flex-1 h-2.5 rounded-full bg-snow border border-line overflow-hidden"><span className="block h-full" style={{ width: `${pct(g, p)}%`, background: tone(c) }} /></span><span className="w-16 text-right font-bold text-muted">{hrs(g)} / {hrs(p)}</span></li>); })}</ul>}
     </section>
 
     {build && <TimetableBuilder courses={courses} sessions={d.sessions} onClose={() => setBuild(false)} onSave={(list) => { commit({ ...d, sessions: list }); setBuild(false); if (list.some((x) => x.remind != null) && perm === "default") ask(); }} />}
