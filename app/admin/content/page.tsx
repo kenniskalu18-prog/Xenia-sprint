@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/session";
 import { AForm, F, StatusButtons, ActionButton } from "@/components/AdminForm";
-import { createCourse, createModule, createLesson, setStatus, publishModule, archiveSamples } from "../actions";
+import { createCourse, createModule, createLesson, setStatus, publishModule, publishModuleDrafts, archiveSamples } from "../actions";
 
 export const metadata = { title: "Content" };
 type Tab = "live" | "drafts" | "archived";
@@ -59,6 +59,7 @@ export default async function Content({ searchParams }: { searchParams: Promise<
           </summary>
           <div className="mt-3 space-y-3">
             {isAdmin && tab === "drafts" && <ActionButton action={publishModule} id={m.id} label="Publish whole module" confirm="Publish this module with all its lessons and questions to students? Make sure it has been reviewed." />}
+            {isAdmin && tab === "live" && <ActionButton action={publishModuleDrafts} id={m.id} label="Publish draft questions in this module" confirm="Publish every draft question in this module's live lessons? Questions without two options and an answer are skipped." />}
             <StatusButtons action={setStatus} table="modules" id={m.id} status={m.status} isAdmin={isAdmin} />
             <ul className="divide-y divide-line text-sm">{mls.map((l) => (
               <li key={l.id} className="py-2 flex flex-wrap items-center justify-between gap-2"><span>{l.position}. {l.title}</span>

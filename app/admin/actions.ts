@@ -141,6 +141,13 @@ export async function publishModule(_: R, fd: FormData): Promise<R> {
   revalidatePath("/learn"); done();
   return { ok: `Published ${data?.lessons ?? 0} lessons and ${data?.questions ?? 0} questions.` };
 }
+export async function publishModuleDrafts(_: R, fd: FormData): Promise<R> {
+  const { sb } = await ctx();
+  const { data, error } = await sb.rpc("publish_module_drafts", { p_module: s(fd, "id") });
+  if (error) return { error: error.message };
+  revalidatePath("/learn"); done();
+  return { ok: `Published ${data?.published ?? 0} draft questions. ${data?.left_unpublished ?? 0} left unpublished.` };
+}
 export async function archiveSamples(_: R, fd: FormData): Promise<R> {
   void fd; const { sb } = await ctx();
   const { error } = await sb.rpc("archive_sample_content");
