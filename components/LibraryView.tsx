@@ -326,8 +326,8 @@ function CardsCover({ g, items }: { g: DiagramGroup; items: LibItem[] }) {
   const it = items.find((i) => i.kind === "slides" && i.topic === g.lesson) ?? items.find((i) => i.kind === "video" && i.topic === g.lesson);
   const [bad, setBad] = useState(false);
   // eslint-disable-next-line @next/next/no-img-element
-  if (it?.x) return <TopicCover it={it} name={g.lesson} />;
   if (g.thumb && !/\/media\/mod-/.test(g.thumb) && !bad) return <img src={g.thumb} alt="" decoding="async" onError={() => setBad(true)} />;
+  if (it?.x) return <TopicCover it={it} name={g.lesson} />;
   if (it && ((it.cov && !/\/media\/mod-/.test(it.cov)) || (it.fallback && !/\/media\/mod-/.test(it.fallback)) || it.kind === "video")) return <TopicCover it={it} name={g.lesson} />;
   return <Watermark title={g.lesson} label="Cards" />;
 }
