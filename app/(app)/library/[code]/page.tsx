@@ -99,7 +99,8 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
   // Anything a learner could not open is left out.
   const blocked = await blockedIds([...map.values()].filter((i) => i.kind !== "video" && !i.id.startsWith("own-")).map((i) => i.id));
   for (const [k, v] of [...map]) if (v.kind !== "video" && !v.id.startsWith("own-") && blocked.has(v.id)) map.delete(k);
-  const covOf = (id: string) => { if (id.startsWith("own-")) return `/own/${id.slice(4)}.jpg`; const n = `sc-${createHash("md5").update(id).digest("hex").slice(0, 20)}`; return existsSync(path.join(process.cwd(), "private-assets", "lessons", `${n}.webp`)) ? `/media/${n}` : undefined; };
+  const NO_COVER = new Set(["sc-54a4d092f3bf4e775c47","sc-838ab55cbb06e9dc8a08","sc-f2abb1e1eae25162150d","sc-6309949fff3cdbbcb85e","sc-b1d6558710c34d11d71a","sc-f9deb3011d22e5abf50f","sc-682ba5cd210de17ab11a","sc-3b7109328876b387db5e","sc-38c2476946dc80cb6c7b","sc-b25d0c3df35bb62a29e2","sc-52b7e99a496208b457c8","sc-dcfa2768624bbbea91da","sc-479453a37861ed7d4715"]);
+  const covOf = (id: string) => { if (id.startsWith("own-")) return `/own/${id.slice(4)}.jpg`; const n = `sc-${createHash("md5").update(id).digest("hex").slice(0, 20)}`; if (NO_COVER.has(n)) return undefined; return existsSync(path.join(process.cwd(), "private-assets", "lessons", `${n}.webp`)) ? `/media/${n}` : undefined; };
   const rawItems = [...map.values()].map((i) => i.kind === "slides" ? { ...i, cov: covOf(i.id) } : i).map((i) => i.kind === "textbook" ? { ...i, topic: "Textbooks", pages: i.pages?.sort((a, b) => a.page - b.page) } : i);
   // Map order: a topic named like a lesson takes that lesson's place in the map, whatever number its file was stored with; past questions and revision always come last, on their own.
   const lessonPos = new Map((lessons ?? []).map((l) => [l.title as string, l.position as number]));
@@ -118,7 +119,7 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
   for (const l of lessons ?? []) {
     const cards = (dc ?? []).filter((c) => c.lesson_id === l.id).map((c) => ({ id: c.id as string, title: c.title as string, labeled: c.labeled as string, unlabeled: c.unlabeled as string }));
     const f = fcm.get(l.id as string);
-    if (cards.length || f) diagrams.push({ lesson: l.title as string, sort: l.position as number, cards, lessonId: l.id as string, img: f?.with_img ?? 0, text: f?.no_img ?? 0, thumb: realImg.get(l.id as string) ? `/media/${realImg.get(l.id as string)}` : (items.find((x) => x.kind === "slides" && x.topic === l.title && x.cov)?.cov ?? (code === "ANA 203" && HISTO_COVER[l.title as string] ? `/hist/${HISTO_COVER[l.title as string]}.jpg` : fb(l.thumb as string | null, l.title as string))) });
+    if (cards.length || f) diagrams.push({ lesson: l.title as string, sort: l.position as number, cards, lessonId: l.id as string, img: f?.with_img ?? 0, text: f?.no_img ?? 0, thumb: code === "ANA 203" && /^(Clinical Level|Final Boss)/.test(l.title as string) && HISTO_COVER[l.title as string] ? `/hist/${HISTO_COVER[l.title as string]}.jpg` : realImg.get(l.id as string) ? `/media/${realImg.get(l.id as string)}` : (items.find((x) => x.kind === "slides" && x.topic === l.title && x.cov)?.cov ?? (code === "ANA 203" && HISTO_COVER[l.title as string] ? `/hist/${HISTO_COVER[l.title as string]}.jpg` : fb(l.thumb as string | null, l.title as string))) });
   }
   const { data: pr } = await sb.from("library_progress").select("item_key").eq("user_id", user.id);
   const done = (pr ?? []).map((r) => r.item_key as string);

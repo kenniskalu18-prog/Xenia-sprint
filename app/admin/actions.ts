@@ -115,6 +115,9 @@ export async function createAnnouncement(_: R, fd: FormData): Promise<R> {
 export async function toggleAnnouncement(fd: FormData) {
   const { sb } = await ctx(); await sb.rpc("announcement_publish", { p_id: s(fd, "id"), p_publish: s(fd, "published") === "true" }); done();
 }
+export async function deleteAnnouncement(_: R, fd: FormData): Promise<R> {
+  const { sb } = await ctx(); const r = await sb.rpc("announcement_delete", { p_id: s(fd, "id") }); done(); return res(r.error, "Deleted.");
+}
 export async function resolveReport(fd: FormData) {
   const { sb } = await ctx(); await sb.from("reports").update({ resolved: true }).eq("id", s(fd, "id")); done();
 }

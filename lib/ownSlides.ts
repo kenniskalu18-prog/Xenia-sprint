@@ -1245,6 +1245,8 @@ export const HISTO_COVER: Record<string, string> = {
   "Blood and blood cells": "42", "Skeletal muscle: light microscopy": "43", "Skeletal muscle: ultrastructure and contraction": "51", "Cardiac muscle": "59",
   "Smooth muscle": "60", "Muscle spindles, tendon organs and clinical muscle histology": "56", "Nervous tissue: neurons and neuroglia": "73", "Nerves, ganglia and synapses": "91",
   "Lectures": "1", "Pictures": "27", "Muscle tissue": "43", "Revision": "13",
+  "Clinical Level: The cell": "1", "Clinical Level: Epithelium": "15", "Clinical Level: Connective tissue": "36", "Clinical Level: Muscle tissue": "51", "Clinical Level: Nervous tissue": "91",
+  "Final Boss: Histology of Basic Tissues": "73",
 };
 
 /** Introduction (ANA 201a): pages from Singh, Textbook of Anatomy Vol. I, Chapter 1. PDF page = the book's own contents-list page (checked against the chapter-opening page 63). */
