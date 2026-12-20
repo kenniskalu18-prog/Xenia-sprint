@@ -39,7 +39,7 @@ const keepAt = (v: string, t: number, d?: number) => { try { if (t > 5) { localS
  * tap the picture to show or hide them, previous and next follow the library order, and full screen is drawn by the app itself
  * (turned to landscape when the phone is upright) with the full-screen button at the bottom right.
  */
-export function VideoFrame({ id, title, autoplay, flat, back, prev: prevProp, next: nextProp, local }: { local?: (to: string) => void; id: string; title: string; autoplay?: boolean; flat?: boolean; back?: string; prev?: string | null; next?: string | null }) {
+export function VideoFrame({ id, title, autoplay, flat, back, prev: prevProp, next: nextProp, local, onEnd }: { onEnd?: () => void; local?: (to: string) => void; id: string; title: string; autoplay?: boolean; flat?: boolean; back?: string; prev?: string | null; next?: string | null }) {
   const router = useRouter();
   const host = useRef<HTMLDivElement>(null);
   const pl = useRef<any>(null);
@@ -129,7 +129,7 @@ export function VideoFrame({ id, title, autoplay, flat, back, prev: prevProp, ne
   useEffect(() => { if (state === 0) { try { localStorage.removeItem(`vpos:${loaded.current}`); } catch { /* ignore */ } } }, [state]);
   // Finishing a video ticks it off in the library.
   useEffect(() => { if (state !== 0) return; try { localStorage.setItem(`vfrac:${id}`, "1"); } catch { /* ignore */ } const m = /^\/library\/([^/?#]+)/.exec(back ?? ""); if (m) { try { const lk = `xs-libdone:${decodeURIComponent(m[1])}`; localStorage.setItem(lk, JSON.stringify({ ...JSON.parse(localStorage.getItem(lk) ?? "{}"), [`video-${id}`]: 1 })); } catch { /* ignore */ } }
-    void setLibraryDoneAction(`video-${id}`, m ? decodeURIComponent(m[1]) : null, true); }, [state, id, back]);
+    if (onEnd) onEnd(); else void setLibraryDoneAction(`video-${id}`, m ? decodeURIComponent(m[1]) : null, true); }, [state, id, back]);
   // Play on to the next video in the library order.
   useEffect(() => { if (state === 0 && next) go(next); }, [state, next, go]);
   // Coming back from next or previous in full screen keeps full screen.

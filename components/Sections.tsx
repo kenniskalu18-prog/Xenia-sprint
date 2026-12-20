@@ -9,7 +9,7 @@ import { Md } from "@/components/ui";
 import { Model3D } from "@/components/Model3D";
 import { sfx } from "@/lib/sfx";
 import { VideoFrame, warmVideo } from "@/components/VideoFrame";
-import { sectionCheckAction, gradeXAction, setSectionDoneAction, saveChecksAction, type Checked } from "@/app/(app)/actions";
+import { sectionCheckAction, gradeXAction, setSectionDoneAction, markLessonProgressAction, saveChecksAction, type Checked } from "@/app/(app)/actions";
 import { XAnswer, OptText } from "@/components/XQuestion";
 import { isX, xInit, xReady, xAnswerText } from "@/lib/xq";
 
@@ -20,14 +20,14 @@ export const SEC_COLORS = ["#1CB0F6", "#CE82FF", "#FF9600", "#FF4B4B", "#00B894"
 const SRC = { slides: "From class slides", textbook: "From the textbook", both: "Slides and textbook" } as const;
 
 /** All the videos of one section in one player: next and previous step through them, and next fades out on the last one. */
-function SectionVideos({ vids }: { vids: Sec["videos"] }) {
+function SectionVideos({ vids, lessonId }: { vids: Sec["videos"]; lessonId: string }) {
   const [i, setI] = useState(0);
   useEffect(() => { warmVideo(); }, []);
   const v = vids[Math.min(i, vids.length - 1)];
   const prev = i > 0 ? vids[i - 1].id : null, next = i < vids.length - 1 ? vids[i + 1].id : null;
   const step = (to: string) => { const k = vids.findIndex((x) => x.id === to); if (k >= 0) setI(k); };
   return (<div className="space-y-1.5">
-    <VideoFrame id={v.id} title={v.title} local={step} prev={prev} next={next} />
+    <VideoFrame id={v.id} title={v.title} local={step} prev={prev} next={next} onEnd={() => { void markLessonProgressAction(lessonId, `video-${v.id}`); }} />
     <div className="text-sm font-bold leading-snug">{v.title}{v.channel ? <span className="text-muted font-semibold"> · {v.channel}</span> : null}</div>
     {vids.length > 1 && <div className="text-xs font-black text-muted">Video {i + 1} of {vids.length}</div>}
   </div>);
@@ -41,12 +41,12 @@ function BookThumb({ id, name, words }: { id: string; name: string; words?: stri
   if (!bad) return /* eslint-disable-next-line @next/next/no-img-element */ <img src={`/api/thumb/${id}`} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover" }} onError={() => setBad(true)} />;
   return <span style={{ display: "grid", placeItems: "center", width: "100%", height: "100%", padding: 6, textAlign: "center", fontWeight: 900, fontSize: 11, lineHeight: 1.15, color: "#fff", background: "#2F4B7C" }}>{name.slice(0, 40)}</span>;
 }
-function SlideLink({ x }: { x: NonNullable<Sec["slides"]>[number] }) {
+function SlideLink({ x, lessonId }: { x: NonNullable<Sec["slides"]>[number]; lessonId: string }) {
   const book = x.kind === "textbook";
   const [gone, setGone] = useState(false);
   useEffect(() => { if (x.x) try { setGone(!!localStorage.getItem(`xs-miss:${x.id}:${x.x}`)); } catch { /* ignore */ } }, [x.id, x.x]);
   if (gone) return null;
-  return (<a className="slide-card" onClick={(e) => { const a = e.currentTarget; if (!a.href.includes("&b=")) a.href += `&b=${encodeURIComponent(location.pathname + location.search)}`; }} href={`/view?k=${book ? "textbook" : "slides"}${x.x && !x.page ? `&x=${encodeURIComponent(x.x)}&n=${encodeURIComponent(x.n ?? "")}${x.r ? `&r=${x.r}` : ""}` : ""}&id=${encodeURIComponent(x.id)}${x.page ? `&p=${x.page}` : ""}`}>
+  return (<a className="slide-card" onClick={(e) => { if (!book && !x.x) void markLessonProgressAction(lessonId, `slides-${x.id}`); const a = e.currentTarget; if (!a.href.includes("&b=")) a.href += `&b=${encodeURIComponent(location.pathname + location.search)}`; }} href={`/view?k=${book ? "textbook" : "slides"}${x.x && !x.page ? `&x=${encodeURIComponent(x.x)}&n=${encodeURIComponent(x.n ?? "")}${x.r ? `&r=${x.r}` : ""}` : ""}&id=${encodeURIComponent(x.id)}${x.page ? `&p=${x.page}` : ""}`}>
     <span className={`slide-thumb ${book ? "book" : ""}`} aria-hidden>{book ? <BookThumb id={x.id} words={x.x && !x.page ? x.x.split(",") : undefined} name={x.title.includes(": ") ? x.title.slice(x.title.indexOf(": ") + 2) : x.title} /> : <><span className="slide-ico">SLIDES</span><span className="slide-lines"><i /><i /><i /></span></>}</span>
     <span className="min-w-0 flex-1"><span className="block text-sm font-black leading-snug">{x.title}{book && x.page ? `, page ${x.page}` : ""}</span>
       {x.note && <span className="block text-xs font-semibold text-muted leading-snug">{x.note}</span>}
@@ -167,8 +167,8 @@ export function Sections({ lessonId, sections, done: doneIds, ticks: savedTicks 
           <Md text={s.body} />
           {(s.models ?? []).map((mm, k) => <Model3D key={k} modelKey={mm.key} focus={mm.focus} caption={mm.caption} />)}
           {s.source !== "slides" && s.textbook_ref && <p className="text-xs font-bold text-muted border-l-4 border-ok pl-3">Textbook reference: {s.textbook_ref}</p>}
-          {s.videos.length > 0 && <div className="space-y-3"><div className="font-black text-lg">Watch to understand it better</div><SectionVideos vids={s.videos} /></div>}
-          {(s.slides ?? []).length > 0 && <div className="space-y-2"><div className="font-black text-lg">Study the slides and textbook</div>{(s.slides ?? []).map((x) => <SlideLink key={`${x.id}-${x.page ?? 0}`} x={x} />)}</div>}
+          {s.videos.length > 0 && <div className="space-y-3"><div className="font-black text-lg">Watch to understand it better</div><SectionVideos vids={s.videos} lessonId={lessonId} /></div>}
+          {(s.slides ?? []).length > 0 && <div className="space-y-2"><div className="font-black text-lg">Study the slides and textbook</div>{(s.slides ?? []).map((x) => <SlideLink key={`${x.id}-${x.page ?? 0}`} x={x} lessonId={lessonId} />)}</div>}
           {(() => { const mine = cards.filter((c) => c.section_id === s.id).slice(0, 50); return (<div className="flex flex-col gap-2 pt-1">
             <button type="button" className={`btn w-full ${d ? "btn-ok" : ""}`} aria-pressed={d} onClick={() => toggle(s.id)}>{d ? "Section finished ✓" : "I finished this section"}</button>
             {(s.questions.length > 0 || mine.length > 0) && <div className="grid grid-cols-2 gap-2">

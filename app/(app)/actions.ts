@@ -341,6 +341,17 @@ export async function setLibraryDoneAction(key: string, code: string | null, don
   const { error } = await sb.from("library_progress").delete().eq("user_id", uid).eq("item_key", key);
   return error ? { error: error.message } : {};
 }
+/** A video finished or a slide deck opened from inside a lesson counts as library progress for that lesson's module. */
+export async function markLessonProgressAction(lessonId: string, key: string): Promise<{ error?: string }> {
+  if (!/^[\w.:-]{3,200}$/.test(key) || !/^[0-9a-f-]{36}$/i.test(lessonId)) return { error: "Bad item" };
+  const sb = await supabaseServer();
+  const { data } = await sb.auth.getClaims(); const uid = data?.claims?.sub as string | undefined;
+  if (!uid) return { error: "Sign in" };
+  const { data: l } = await sb.from("lessons").select("modules(code)").eq("id", lessonId).maybeSingle();
+  const m = (l as { modules?: { code?: string } | { code?: string }[] } | null)?.modules; const code = (Array.isArray(m) ? m[0]?.code : m?.code) ?? null;
+  const { error } = await sb.from("library_progress").upsert({ user_id: uid, item_key: key, module_code: code }, { onConflict: "user_id,item_key" });
+  return error ? { error: error.message } : {};
+}
 /** Remember how many items a module's library holds, so the library home can show a percentage. */
 export async function saveLibraryTotalAction(code: string, total: number): Promise<void> {
   if (!code || !Number.isFinite(total) || total < 0) return;
