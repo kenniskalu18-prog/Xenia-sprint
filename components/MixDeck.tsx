@@ -1,4 +1,5 @@
 "use client";
+import { StudySound } from "@/components/StudySound";
 import { useMemo, useState } from "react";
 import type { DiagramCard } from "@/components/DiagramDeck";
 import type { Card } from "@/components/Sections";
@@ -21,7 +22,7 @@ export function MixDeck({ diagrams, cards, tone }: { diagrams: DiagramCard[]; ca
   if (!it) return null;
   const go = (d: number) => { setFlip(false); setI((x) => (x + d + items.length) % items.length); };
   return (<div className="space-y-3">
-    <div className="fc-bar"><span style={{ width: `${((i + 1) / items.length) * 100}%` }} /></div>
+    <div className="flex items-center gap-2"><div className="fc-bar flex-1"><span style={{ width: `${((i + 1) / items.length) * 100}%` }} /></div><StudySound /></div>
     {it.t === "d" ? (
       <button type="button" onClick={() => setFlip((f) => !f)} aria-label={flip ? "Hide labels" : "Show labels"} className="block w-full rounded-2xl border-2 border-line bg-paper p-2 text-left" style={{ borderTop: `6px solid ${tone}` }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -1,3 +1,4 @@
+import { StudySound } from "@/components/StudySound";
 import { VideoDesc } from "@/components/VideoDesc";
 import { VideoFrame } from "@/components/VideoFrame";
 import { redirect } from "next/navigation";
@@ -88,7 +89,7 @@ async function VideoWatch({ id, back, sb, autoplay }: { id: string; back: string
       <div className="-mx-4 md:mx-0">
         <VideoFrame id={id} title={title} flat back={back} prev={prevId} next={nextId} autoplay={autoplay} />
       </div>
-      <h1 className="text-lg font-bold leading-snug">{title}</h1>
+      <div className="flex items-start gap-2"><h1 className="text-lg font-bold leading-snug flex-1 min-w-0">{title}</h1><StudySound /></div>
       <VideoDesc meta={[channel, module].filter(Boolean).join(" · ")} desc={desc} lesson={lesson?.title} />
     </div>
     <div className="mt-6 md:mt-0 min-w-0">{recs.length > 0 && <VideoRecs key={id} items={recs} back={back} />}</div>
