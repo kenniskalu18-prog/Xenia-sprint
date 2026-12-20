@@ -1,0 +1,2 @@
+-- 24-hour stored uploads: table with owner-only access, hourly-ish sweep via pg_cron (applied live through the SQL console).
+-- See the live database for the exact statements: temp_uploads table + policies, temp_uploads_list(), temp_uploads_sweep(), cron job 'temp-uploads-sweep' every 30 minutes.
