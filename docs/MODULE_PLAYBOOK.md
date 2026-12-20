@@ -41,3 +41,9 @@ decks, slide/textbook extraction and Drive slides for BCH, then the same for PHS
 - New lessons: 232 (week 4), 241 to 244 (weeks 5 to 8), 251 to 256 (fetal weeks 9 to 38). Clinical Level lessons (80, 150, 240, 310, 360) now hold case-set sections.
 - Rebuild method: `_reset_sections(mod, pos)` (keeps picture cards), then `_gen_many` with 12 facts per section. Helpers live in `20261232000080_anatomy_rebuild_helpers.sql`.
 - Still open: videos per section, slides and textbook page attachments, real slide images in cards, Clinical Levels for weeks 5 to 8 and the fetal weeks.
+
+## Locking, class board, swipe (Dec 2026)
+- Every new lesson must chain `prerequisite_lesson_id` to the lesson before it (null only for the first), or it shows unlocked. ANA 205 and PHS 201 were re-chained.
+- Class board uses `class_board_scoped(cohort, scope, course, module)`; a subject is the sum of its modules' XP.
+- `components/Swipe.tsx` gives drag-to-swipe on flashcards; `SwipeDocs` pages slides/textbooks in the same module folder from `/view`.
+- Admin content lists lessons five at a time (`LessonPager`) with a per-module search and a top search.

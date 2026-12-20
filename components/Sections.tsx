@@ -1,6 +1,7 @@
 "use client";
 import { cheerFor } from "@/lib/cheer";
 import { FlagButton } from "@/components/FlagButton";
+import { Swipe } from "@/components/Swipe";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Md } from "@/components/ui";
 import { Model3D } from "@/components/Model3D";
@@ -95,10 +96,12 @@ export function Flashcards({ cards }: { cards: Card[] }) {
   return (<div className="space-y-3">
     <div className="fc-bar"><span style={{ width: `${((i + 1) / order.length) * 100}%` }} /></div>
     <div className="flex items-center justify-between text-xs font-black uppercase tracking-widest"><span className="fc-chip">Card {i + 1} of {order.length}</span><span className="fc-chip ok">{known.size} known</span></div>
+    <Swipe onNext={() => go(1)} onPrev={() => go(-1)} canNext={i < order.length - 1} canPrev={i > 0}>
     <button type="button" className={`fc-card ${flip ? "flip" : ""}`} onClick={() => setFlip((f) => !f)} aria-label={flip ? "Show the question" : "Show the answer"}>
       <span className="fc-face fc-front"><span className="fc-tag">Question</span>{c.image && /* eslint-disable-next-line @next/next/no-img-element */ <img src={`/media/${c.image}`} alt="" loading="lazy" />}<span className="fc-text">{c.front}</span><span className="fc-hint">Tap to flip</span></span>
       <span className="fc-face fc-back"><span className="fc-tag">Answer</span>{c.image_back && /* eslint-disable-next-line @next/next/no-img-element */ <img src={`/media/${c.image_back}`} alt="" loading="lazy" />}<span className="fc-text">{c.back}</span><span className="fc-hint">Tap to flip back</span></span>
     </button>
+    </Swipe>
     <div className="grid grid-cols-3 gap-2"><button type="button" className="fc-btn again" onClick={() => mark(false)}>Again</button><button type="button" className="fc-btn skip" onClick={() => go(1)} disabled={i >= order.length - 1}>Skip</button><button type="button" className="fc-btn got" onClick={() => mark(true)}>Got it</button></div>
     <div className="flex gap-2"><button type="button" className="fc-btn skip flex-1" onClick={() => go(-1)} disabled={i === 0}>Back</button><button type="button" className="fc-btn skip flex-1" onClick={() => { setOrder((o) => [...o].sort(() => Math.random() - 0.5)); setI(0); setFlip(false); }}>Shuffle</button></div>
   </div>);

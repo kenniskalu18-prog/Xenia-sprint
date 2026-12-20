@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/session";
+import { LessonPager } from "@/components/LessonPager";
 import { AForm, F, StatusButtons, ActionButton } from "@/components/AdminForm";
 import { createCourse, createModule, createLesson, setStatus, publishModule, publishModuleDrafts, archiveSamples } from "../actions";
 
@@ -7,7 +8,7 @@ export const metadata = { title: "Content" };
 type Tab = "live" | "drafts" | "archived";
 const isSample = (t: string) => t.startsWith("[SAMPLE]");
 
-export default async function Content({ searchParams }: { searchParams: Promise<{ tab?: string; c?: string }> }) {
+export default async function Content({ searchParams }: { searchParams: Promise<{ tab?: string; c?: string; s?: string }> }) {
   const sp = await searchParams;
   const tab: Tab = sp.tab === "drafts" || sp.tab === "archived" ? sp.tab : "live";
   const { sb, isAdmin } = await requireUser();
@@ -22,7 +23,9 @@ export default async function Content({ searchParams }: { searchParams: Promise<
   const liveSamples = mods.filter((m) => isSample(m.title) && m.status !== "archived").length;
   const course = courses?.find((c) => c.slug === sp.c);
   const q = (t: Tab, c?: string) => `/admin/content?tab=${t}${c ? `&c=${c}` : ""}`;
-  const shown = mods.filter((m) => bucket(m) === tab && (!course || m.course_id === course.id));
+  const term = (sp.s ?? "").trim().toLowerCase().slice(0, 60);
+  const hit = (m: (typeof mods)[number]) => !term || `${m.code} ${m.title}`.toLowerCase().includes(term) || ls.some((l) => l.module_id === m.id && l.title.toLowerCase().includes(term));
+  const shown = mods.filter((m) => bucket(m) === tab && (!course || m.course_id === course.id) && hit(m));
   const tabs: [Tab, string][] = [["live", "Published"], ["drafts", "Drafts & in review"], ["archived", "Archived"]];
 
   return (<>
@@ -40,6 +43,12 @@ export default async function Content({ searchParams }: { searchParams: Promise<
       <Link href={q(tab)} className={`chip ${!course ? "!bg-gold !text-ink" : ""}`}>All subjects</Link>
       {courses?.map((c) => <Link key={c.id} href={q(tab, c.slug)} className={`chip ${course?.id === c.id ? "!bg-gold !text-ink" : ""}`}>{c.title}</Link>)}
     </div>
+    <form action="/admin/content" method="get" className="flex gap-2" role="search">
+      <input type="hidden" name="tab" value={tab} />{sp.c && <input type="hidden" name="c" value={sp.c} />}
+      <input type="search" name="s" defaultValue={sp.s ?? ""} placeholder="Search a module or lesson" aria-label="Search modules and lessons" className="min-w-0 flex-1 rounded-xl border-2 border-line bg-paper px-3 py-2 text-sm font-bold text-ink placeholder:text-muted" />
+      <button type="submit" className="adm-btn">Search</button>
+      {term && <Link href={q(tab, sp.c)} className="adm-btn">Clear</Link>}
+    </form>
     <p className="text-sm text-muted">
       {tab === "live" && "Students can see these modules."}
       {tab === "drafts" && "Not visible to students yet. Open a module, check the lessons, then publish it."}
@@ -52,7 +61,7 @@ export default async function Content({ searchParams }: { searchParams: Promise<
       const mls = ls.filter((l) => l.module_id === m.id);
       const pub = mls.filter((l) => l.status === "published").length;
       return (
-        <details key={m.id} className="card adm-mod" style={{ borderLeft: `6px solid ${c?.color ?? "#D6AD18"}` }}>
+        <details key={m.id} open={!!term || undefined} className="card adm-mod" style={{ borderLeft: `6px solid ${c?.color ?? "#D6AD18"}` }}>
           <summary className="adm-sum">
             <span className="adm-title"><b>{m.code}</b>{m.code ? " · " : ""}{m.title}</span>
             <span className="adm-meta"><span>{c?.title}</span><span>Sem {m.semester}</span><span>{mls.length === 0 ? "No content yet" : `${pub}/${mls.length} lessons live`}</span></span>
@@ -63,10 +72,7 @@ export default async function Content({ searchParams }: { searchParams: Promise<
               {isAdmin && tab === "live" && <ActionButton action={publishModuleDrafts} id={m.id} label="Publish draft questions" confirm="Publish every draft question in this module's live lessons? Questions without two options and an answer are skipped." />}
             </div>
             <StatusButtons action={setStatus} table="modules" id={m.id} status={m.status} isAdmin={isAdmin} compact />
-            <ul className="adm-list">{mls.map((l) => (
-              <li key={l.id}><span className="adm-no">{l.position}</span><span className="adm-name">{l.title}</span>
-                <span className={`adm-dot s-${l.status}`} title={l.status.replace("_", " ")} aria-label={l.status.replace("_", " ")} /><Link className="adm-btn" href={`/admin/lesson/${l.id}`}>Edit</Link></li>))}
-              {mls.length === 0 && <li className="adm-empty">No lessons yet.</li>}</ul>
+            <LessonPager lessons={mls.map((l) => ({ id: l.id, title: l.title, status: l.status, position: l.position }))} initialQuery={term && !`${m.code} ${m.title}`.toLowerCase().includes(term) ? term : ""} />
             <details className="adm-add"><summary>Add a lesson</summary>
               <AForm action={createLesson} submit="Add lesson" className="mt-2 flex flex-wrap items-end gap-2"><input type="hidden" name="module_id" value={m.id} />
                 <F label="Lesson title" name="title" required /><F label="Order" name="position" type="number" defaultValue={99} /></AForm></details>

@@ -3,6 +3,7 @@ import { StudySound } from "@/components/StudySound";
 import { useMemo, useState } from "react";
 import type { DiagramCard } from "@/components/DiagramDeck";
 import type { Card } from "@/components/Sections";
+import { Swipe } from "@/components/Swipe";
 
 type Item = { t: "d"; d: DiagramCard } | { t: "c"; c: Card };
 
@@ -23,6 +24,7 @@ export function MixDeck({ diagrams, cards, tone }: { diagrams: DiagramCard[]; ca
   const go = (d: number) => { setFlip(false); setI((x) => (x + d + items.length) % items.length); };
   return (<div className="space-y-3">
     <div className="flex items-center gap-2"><div className="fc-bar flex-1"><span style={{ width: `${((i + 1) / items.length) * 100}%` }} /></div><StudySound /></div>
+    <Swipe onNext={() => go(1)} onPrev={() => go(-1)}>
     {it.t === "d" ? (
       <button type="button" onClick={() => setFlip((f) => !f)} aria-label={flip ? "Hide labels" : "Show labels"} className="block w-full rounded-2xl border-2 border-line bg-paper p-2 text-left" style={{ borderTop: `6px solid ${tone}` }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -36,6 +38,7 @@ export function MixDeck({ diagrams, cards, tone }: { diagrams: DiagramCard[]; ca
         <span className="fc-face fc-back"><span className="fc-tag">Answer</span>{it.c.image_back && /* eslint-disable-next-line @next/next/no-img-element */ <img src={`/media/${it.c.image_back}`} alt="" loading="lazy" />}<span className="fc-text">{it.c.back}</span><span className="fc-hint">Tap to flip back</span></span>
       </button>
     )}
+    </Swipe>
     <div className="flex items-center gap-2">
       <button type="button" onClick={() => go(-1)} aria-label="Previous card" className="h-11 w-11 shrink-0 rounded-full border-2 border-line flex items-center justify-center"><Arrow dir="l" /></button>
       <div className="min-w-0 flex-1 text-center text-xs font-black uppercase tracking-widest text-muted">Card {i + 1} of {items.length}</div>

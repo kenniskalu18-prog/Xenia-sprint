@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/session";
 import { BackButton } from "@/components/BackButton";
 import { RetryButton } from "@/components/RetryButton";
 import { PdfReader } from "@/components/PdfReader";
+import { SwipeDocs } from "@/components/SwipeDocs";
 import { VideoRecs } from "@/components/VideoRecs";
 import { VideoSearch, type VItem } from "@/components/VideoSearch";
 
@@ -24,7 +25,21 @@ export default async function View({ searchParams }: { searchParams: Promise<{ a
   const hidden = (hp ?? []).map((x) => x.page as number);
   const label = k === "video" ? "Video" : k === "textbook" ? "Textbook" : "Slides";
   if (k === "video") return <VideoWatch id={id} back={back} sb={sb} autoplay={a === "1"} />;
-  return (<div className="space-y-3">
+  // Neighbours in the same folder (same module and kind), in library order, so a swipe moves to the next file.
+  let prevHref: string | null = null, nextHref: string | null = null;
+  if (!extract) {
+    const { data: cur } = await sb.from("library_items").select("module_code").eq("kind", k as string).eq("drive_id", id).limit(1);
+    const mc = cur?.[0]?.module_code as string | undefined;
+    if (mc) {
+      const { data: sib } = await sb.from("library_items").select("drive_id,sort,title").eq("kind", k as string).eq("module_code", mc).order("sort", { ascending: true }).order("title", { ascending: true }).limit(300);
+      const ids = Array.from(new Set((sib ?? []).map((x) => x.drive_id as string)));
+      const at = ids.indexOf(id);
+      const link = (d: string) => `/view?k=${k}&id=${encodeURIComponent(d)}&b=${encodeURIComponent(back)}`;
+      if (at > 0) prevHref = link(ids[at - 1]);
+      if (at >= 0 && at < ids.length - 1) nextHref = link(ids[at + 1]);
+    }
+  }
+  return (<SwipeDocs key={id} prev={prevHref} next={nextHref}><div className="space-y-3">
     <div className="flex items-center gap-3 pb-1"><BackButton fallback={back} /><h1 className="text-2xl font-black leading-none">{label}</h1></div>
     {k === "video"
       ? <VideoFrame id={id} title="Video" />
@@ -34,7 +49,7 @@ export default async function View({ searchParams }: { searchParams: Promise<{ a
           <p className="text-sm text-muted">Please try again later.</p>
           <RetryButton />
         </div>} />}
-  </div>);
+  </div></SwipeDocs>);
 }
 
 type Sb = Awaited<ReturnType<typeof requireUser>>["sb"];

@@ -194,7 +194,16 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
                   </ol>
                 </div>
               </div>
-              {(() => { const mods = course.modules.filter((m) => m.lessons.length); const at = mods.findIndex((m) => m.id === activeMod.id); const nm = at >= 0 ? mods[at + 1] : null; if (!nm || !activeMod.lessons.length) return null;
+              {(() => { const mods = course.modules.filter((m) => m.lessons.length); const at = mods.findIndex((m) => m.id === activeMod.id); const nm = at >= 0 ? mods[at + 1] : null; if (!activeMod.lessons.length) return null;
+                if (!nm) {
+                  const others = [
+                    ...mods.filter((m) => m.id !== activeMod.id).map((m) => ({ m, slug: course.slug })),
+                    ...mine.filter((x) => x.id !== course.id).flatMap((x) => x.modules.filter((m) => m.lessons.length).map((m) => ({ m, slug: x.slug }))),
+                  ].slice(0, 4);
+                  if (!others.length) return null;
+                  return (<div className="mx-4 mt-10 mb-4 rounded-2xl border-2 border-line p-4 space-y-3"><div className="text-center"><div className="text-xs font-black uppercase tracking-widest text-muted">Keep going</div><p className="text-sm font-semibold text-muted">You reached the end of {activeMod.code}. Jump to another module to keep your streak alive, or revisit one to revise.</p></div>
+                    {others.map(({ m, slug }) => (<div key={m.id} className="flex items-center gap-3 rounded-xl border border-line p-3"><div className="min-w-0 flex-1"><div className="font-black">{m.code}</div><p className="truncate text-xs font-semibold text-muted">{m.title}</p></div><div className="w-28 shrink-0"><JumpHere moduleId={m.id} slug={slug} code={m.code} /></div></div>))}</div>);
+                }
                 return (<div className="mx-4 mt-10 rounded-2xl border-2 border-line p-4 text-center space-y-1"><div className="text-xs font-black uppercase tracking-widest text-muted">Up next</div><div className="text-xl font-black">{nm.code}</div><p className="text-sm font-semibold text-muted">{nm.title}</p>
                   <JumpHere moduleId={nm.id} slug={course.slug} code={nm.code} /></div>); })()}
               {!activeMod.lessons.length && <div className="card text-center space-y-2"><Bee pose="study" size={110} /><p className="font-bold">Lessons for this module are coming soon.</p></div>}
