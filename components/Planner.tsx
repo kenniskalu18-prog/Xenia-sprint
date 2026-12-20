@@ -1,4 +1,5 @@
 "use client";
+import { supabaseBrowser } from "@/lib/supabase/client";
 import { SendToFriends } from "@/components/SendToFriends";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -36,9 +37,10 @@ export function Planner({ userId, courses }: { userId: string; courses: Course[]
   const wPlan = week.reduce((a, x) => a + x.plan, 0), wGot = week.reduce((a, x) => a + x.got, 0);
   const streak = useMemo(() => { let n = 0; for (let i = 0; i < 60; i++) { const dt = addDays(new Date(today.getFullYear(), today.getMonth(), today.getDate()), -i); const list = onDay(d, dt.getDay()); if (!list.length) { if (i === 0) continue; else continue; } const done = d.done[ymd(dt)] ?? {}; if (list.every((s) => done[s.id])) n++; else if (i === 0) continue; else break; } return n; }, [d]); // eslint-disable-line react-hooks/exhaustive-deps
   const cur = dayStats(sel); const kSel = ymd(dateOf(sel));
-  const toggle = (id: string) => { const day = { ...(d.done[kSel] ?? {}) }; if (day[id]) delete day[id]; else day[id] = true; commit({ ...d, done: { ...d.done, [kSel]: day } }); };
+  const tickPartner = (id: string, k: string, on: boolean) => { const s = d.sessions.find((x) => x.id === id); if (s?.pid && s.pk) void supabaseBrowser().rpc("partner_tick", { p_id: s.pid, p_day: k, p_session: s.pk, p_on: on }); };
+  const toggle = (id: string) => { const day = { ...(d.done[kSel] ?? {}) }; if (day[id]) { delete day[id]; tickPartner(id, kSel, false); } else { day[id] = true; tickPartner(id, kSel, true); } commit({ ...d, done: { ...d.done, [kSel]: day } }); };
   const allDone = cur.list.length > 0 && cur.list.every((x) => d.done[kSel]?.[x.id]);
-  const markDay = () => { const day: Record<string, true> = {}; if (!allDone) for (const x of cur.list) day[x.id] = true; commit({ ...d, done: { ...d.done, [kSel]: day } }); };
+  const markDay = () => { const day: Record<string, true> = {}; if (!allDone) for (const x of cur.list) day[x.id] = true; for (const x of cur.list) tickPartner(x.id, kSel, !allDone); commit({ ...d, done: { ...d.done, [kSel]: day } }); };
   const saveSession = (s: Session) => { const i = d.sessions.findIndex((x) => x.id === s.id); const list = i >= 0 ? d.sessions.map((x) => (x.id === s.id ? s : x)) : [...d.sessions, s]; commit({ ...d, sessions: list }); setEdit(null); if (s.remind != null && perm === "default") ask(); };
   const remove = (id: string) => { commit({ ...d, sessions: d.sessions.filter((x) => x.id !== id) }); setEdit(null); };
   async function ask() { if (typeof Notification === "undefined") return; setPerm(await Notification.requestPermission()); }
@@ -50,6 +52,7 @@ export function Planner({ userId, courses }: { userId: string; courses: Course[]
       <h1 className="text-2xl flex-1">Planner</h1>
       <Link href="/planner/notes" aria-label="Notes" title="Notes" className="h-11 w-11 rounded-full border-2 border-line bg-paper flex items-center justify-center text-info"><Icon name="notes" size={24} /></Link>
       {perm === "default" && <button type="button" aria-label="Turn on reminders" title="Turn on reminders" onClick={ask} className="h-11 w-11 rounded-full border-2 border-line bg-paper flex items-center justify-center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9zM10 20a2 2 0 0 0 4 0" /></svg></button>}
+      <Link href="/planner/partners" aria-label="Reading partners" title="Reading partners" className="h-11 w-11 rounded-full border-2 border-line bg-paper flex items-center justify-center text-ok"><Icon name="friends" size={22} /></Link>
       {sendTt && <SendToFriends kind="timetable" title="My timetable" onClose={() => setSendTt(false)} build={() => ({ sessions: d.sessions.map(({ course, goal, days, start, mins, remind }) => ({ course, goal, days, start, mins, remind })) })} />}
       {d.sessions.length > 0 && <button type="button" aria-label="Send my timetable to a friend" title="Send my timetable to a friend" onClick={() => setSendTt(true)} className="h-11 w-11 rounded-full border-2 border-line bg-paper flex items-center justify-center text-info"><Icon name="share" size={22} /></button>}
       <button type="button" aria-label="Build a whole timetable" title="Build a whole timetable" onClick={() => setBuild(true)} className="h-11 w-11 rounded-full border-2 border-line bg-paper flex items-center justify-center text-[#7C3AED]"><Icon name="planner" size={22} /></button>
@@ -89,7 +92,7 @@ export function Planner({ userId, courses }: { userId: string; courses: Course[]
         <div key={s.id} className="rounded-2xl border-2 border-line bg-paper p-3 flex items-center gap-3">
           <button type="button" role="checkbox" aria-checked={ok} aria-label={ok ? "Mark as not done" : "Mark as done"} onClick={() => toggle(s.id)} className={`h-9 w-9 shrink-0 rounded-full border-2 flex items-center justify-center ${ok ? "bg-ok border-ok text-white" : "border-line bg-paper text-transparent"}`}><Icon name="check" size={18} /></button>
           <button type="button" onClick={() => setEdit(s)} className="flex-1 min-w-0 text-left">
-            <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ background: tone(s.course) }} /><span className={`font-black leading-tight ${ok ? "line-through text-muted" : ""}`}>{s.course}</span></span>
+            <span className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ background: tone(s.course) }} /><span className={`font-black leading-tight ${ok ? "line-through text-muted" : ""}`}>{s.course}</span>{s.pid && <span className="text-ok" title="Reading with a partner"><Icon name="friends" size={16} /></span>}</span>
             {s.goal && <span className="block text-sm font-semibold text-muted leading-snug mt-0.5">{s.goal}</span>}
             <span className="block text-xs font-bold text-muted mt-0.5">{fmt(s.start)} to {fmt(endOf(s))} · {hrs(s.mins)}{s.remind != null ? " · reminder on" : ""}</span>
           </button>

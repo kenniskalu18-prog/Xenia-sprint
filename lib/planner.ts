@@ -1,4 +1,4 @@
-export type Session = { id: string; course: string; goal: string; days: number[]; start: string; mins: number; remind: number | null };
+export type Session = { id: string; course: string; goal: string; days: number[]; start: string; mins: number; remind: number | null; pid?: string; pk?: string };
 export type PlannerData = { sessions: Session[]; done: Record<string, Record<string, true>> };
 export const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 export const empty: PlannerData = { sessions: [], done: {} };
