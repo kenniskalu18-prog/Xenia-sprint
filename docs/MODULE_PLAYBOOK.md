@@ -48,3 +48,4 @@ decks, slide/textbook extraction and Drive slides for BCH, then the same for PHS
 - Class board uses `class_board_scoped(cohort, scope, course, module)`; a subject is the sum of its modules' XP.
 - `components/Swipe.tsx` gives drag-to-swipe on flashcards; `SwipeDocs` pages slides/textbooks in the same module folder from `/view`.
 - Admin content lists lessons five at a time (`LessonPager`) with a per-module search and a top search.
+- ANA 205 later: videos raised to 100 distinct (search-found, unwatched); 37 old unsectioned text cards moved into the section they match best (45 left: 22 picture cards, 23 with no clear section).
