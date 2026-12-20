@@ -92,7 +92,7 @@ function TopicCover({ it, name }: { it: LibItem; name?: string }) {
   const [own, setOwn] = useState(true);
   const [cv, setCv] = useState(true);
   if (it.kind === "slides" && it.x) return <ExtractCover id={it.id} words={it.x.split(",")} fallback={it.fallback ? <img src={it.fallback} alt="" decoding="async" /> : <Watermark title={nm} label="Slides" />} />;
-  if (it.kind === "slides" && it.cov && cv) { // eslint-disable-next-line @next/next/no-img-element
+  if (it.kind === "slides" && it.cov && cv && !/\/media\/mod-/.test(it.cov)) { // eslint-disable-next-line @next/next/no-img-element
     return <img src={it.cov} alt="" decoding="async" onError={() => setCv(false)} />; }
   // The lesson's own picture is a small file served from the app, so it shows at once; drawing a page of the file is only the fallback.
   if (it.kind === "textbook" && bookCover(it.title)) { // eslint-disable-next-line @next/next/no-img-element
@@ -104,7 +104,7 @@ function TopicCover({ it, name }: { it: LibItem; name?: string }) {
   if (bad) { // eslint-disable-next-line @next/next/no-img-element
     return bad === 1 ? <img src={`/api/thumb/${it.id}`} alt="" loading="lazy" onError={() => setBad(2)} /> : <Watermark title={nm} label="Slides" />; }
   // Never draw a page on the phone or show a loading box: a slide file with no stored cover shows the lesson's own picture, which is a small file kept by the browser.
-  if (it.fallback && own) { // eslint-disable-next-line @next/next/no-img-element
+  if (it.fallback && own && !/\/media\/mod-/.test(it.fallback)) { // eslint-disable-next-line @next/next/no-img-element
     return <img src={it.fallback} alt="" decoding="async" onError={() => setOwn(false)} />; }
   return <Watermark title={nm} label="Slides" />;
 }
@@ -327,8 +327,8 @@ function CardsCover({ g, items }: { g: DiagramGroup; items: LibItem[] }) {
   const [bad, setBad] = useState(false);
   // eslint-disable-next-line @next/next/no-img-element
   if (it?.x) return <TopicCover it={it} name={g.lesson} />;
-  if (g.thumb && !bad) return <img src={g.thumb} alt="" decoding="async" onError={() => setBad(true)} />;
-  if (it && (it.cov || it.fallback || it.kind === "video")) return <TopicCover it={it} name={g.lesson} />;
+  if (g.thumb && !/\/media\/mod-/.test(g.thumb) && !bad) return <img src={g.thumb} alt="" decoding="async" onError={() => setBad(true)} />;
+  if (it && ((it.cov && !/\/media\/mod-/.test(it.cov)) || (it.fallback && !/\/media\/mod-/.test(it.fallback)) || it.kind === "video")) return <TopicCover it={it} name={g.lesson} />;
   return <Watermark title={g.lesson} label="Cards" />;
 }
 function CardsTab({ groups, q, code, items }: { groups: DiagramGroup[]; q: string; code: string; items: LibItem[] }) {
