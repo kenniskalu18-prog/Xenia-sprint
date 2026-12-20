@@ -1800,7 +1800,519 @@ export const OWN_DECKS: OwnDeck[] = [
   "title": "Leukaemia and lymphoma",
   "sub": "Written notes, 7 slides",
   "sort": 220.73999999999998
- }
+ },
+{
+ "id": "own-phs205-the-heart-structure-and-two-pumps-1-v1",
+ "module": "PHS 205",
+ "topic": "The heart: structure and two pumps",
+ "title": "Chambers and valves",
+ "sub": "Written notes, 7 slides",
+ "sort": 10.709999999999999
+},
+{
+ "id": "own-phs205-the-heart-structure-and-two-pumps-2-v1",
+ "module": "PHS 205",
+ "topic": "The heart: structure and two pumps",
+ "title": "Circulation: pulmonary and systemic",
+ "sub": "Written notes, 7 slides",
+ "sort": 10.719999999999999
+},
+{
+ "id": "own-phs205-the-heart-structure-and-two-pumps-3-v1",
+ "module": "PHS 205",
+ "topic": "The heart: structure and two pumps",
+ "title": "Structure of cardiac muscle",
+ "sub": "Written notes, 7 slides",
+ "sort": 10.729999999999999
+},
+{
+ "id": "own-phs205-the-heart-structure-and-two-pumps-4-v1",
+ "module": "PHS 205",
+ "topic": "The heart: structure and two pumps",
+ "title": "Pericardium and heart wall",
+ "sub": "Written notes, 7 slides",
+ "sort": 10.739999999999998
+},
+{
+ "id": "own-phs205-cardiac-muscle-contraction-and-energetic-1-v1",
+ "module": "PHS 205",
+ "topic": "Cardiac muscle contraction and energetics",
+ "title": "Excitation-contraction coupling",
+ "sub": "Written notes, 7 slides",
+ "sort": 20.71
+},
+{
+ "id": "own-phs205-cardiac-muscle-contraction-and-energetic-2-v1",
+ "module": "PHS 205",
+ "topic": "Cardiac muscle contraction and energetics",
+ "title": "Length-tension relationship and the Starling law",
+ "sub": "Written notes, 7 slides",
+ "sort": 20.72
+},
+{
+ "id": "own-phs205-cardiac-muscle-contraction-and-energetic-3-v1",
+ "module": "PHS 205",
+ "topic": "Cardiac muscle contraction and energetics",
+ "title": "Contractility and inotropic agents",
+ "sub": "Written notes, 7 slides",
+ "sort": 20.73
+},
+{
+ "id": "own-phs205-cardiac-muscle-contraction-and-energetic-4-v1",
+ "module": "PHS 205",
+ "topic": "Cardiac muscle contraction and energetics",
+ "title": "Cardiac metabolism and oxygen use",
+ "sub": "Written notes, 7 slides",
+ "sort": 20.74
+},
+{
+ "id": "own-phs205-electrical-properties-of-the-heart-1-v1",
+ "module": "PHS 205",
+ "topic": "Electrical properties of the heart",
+ "title": "The ventricular action potential",
+ "sub": "Written notes, 7 slides",
+ "sort": 30.71
+},
+{
+ "id": "own-phs205-electrical-properties-of-the-heart-2-v1",
+ "module": "PHS 205",
+ "topic": "Electrical properties of the heart",
+ "title": "Pacemaker potential and automaticity",
+ "sub": "Written notes, 7 slides",
+ "sort": 30.72
+},
+{
+ "id": "own-phs205-electrical-properties-of-the-heart-3-v1",
+ "module": "PHS 205",
+ "topic": "Electrical properties of the heart",
+ "title": "Refractory periods and excitability",
+ "sub": "Written notes, 7 slides",
+ "sort": 30.73
+},
+{
+ "id": "own-phs205-electrical-properties-of-the-heart-4-v1",
+ "module": "PHS 205",
+ "topic": "Electrical properties of the heart",
+ "title": "Ion effects and autonomic control",
+ "sub": "Written notes, 7 slides",
+ "sort": 30.74
+},
+{
+ "id": "own-phs205-conduction-system-and-nervous-control-of-1-v1",
+ "module": "PHS 205",
+ "topic": "Conduction system and nervous control of the heart",
+ "title": "The conduction pathway",
+ "sub": "Written notes, 7 slides",
+ "sort": 40.71
+},
+{
+ "id": "own-phs205-conduction-system-and-nervous-control-of-2-v1",
+ "module": "PHS 205",
+ "topic": "Conduction system and nervous control of the heart",
+ "title": "Autonomic innervation of the heart",
+ "sub": "Written notes, 7 slides",
+ "sort": 40.720000000000006
+},
+{
+ "id": "own-phs205-conduction-system-and-nervous-control-of-3-v1",
+ "module": "PHS 205",
+ "topic": "Conduction system and nervous control of the heart",
+ "title": "Heart rate reflexes",
+ "sub": "Written notes, 7 slides",
+ "sort": 40.730000000000004
+},
+{
+ "id": "own-phs205-conduction-system-and-nervous-control-of-4-v1",
+ "module": "PHS 205",
+ "topic": "Conduction system and nervous control of the heart",
+ "title": "Heart block and conduction disturbances",
+ "sub": "Written notes, 7 slides",
+ "sort": 40.74
+},
+{
+ "id": "own-phs205-the-electrocardiogram-ecg-1-v1",
+ "module": "PHS 205",
+ "topic": "The electrocardiogram (ECG)",
+ "title": "Waves and intervals",
+ "sub": "Written notes, 7 slides",
+ "sort": 50.71
+},
+{
+ "id": "own-phs205-the-electrocardiogram-ecg-2-v1",
+ "module": "PHS 205",
+ "topic": "The electrocardiogram (ECG)",
+ "title": "ECG leads and vectors",
+ "sub": "Written notes, 7 slides",
+ "sort": 50.720000000000006
+},
+{
+ "id": "own-phs205-the-electrocardiogram-ecg-3-v1",
+ "module": "PHS 205",
+ "topic": "The electrocardiogram (ECG)",
+ "title": "Heart rate, rhythm and axis",
+ "sub": "Written notes, 7 slides",
+ "sort": 50.730000000000004
+},
+{
+ "id": "own-phs205-the-electrocardiogram-ecg-4-v1",
+ "module": "PHS 205",
+ "topic": "The electrocardiogram (ECG)",
+ "title": "Clinical ECG changes",
+ "sub": "Written notes, 7 slides",
+ "sort": 50.74
+},
+{
+ "id": "own-phs205-cardiac-arrhythmias-1-v1",
+ "module": "PHS 205",
+ "topic": "Cardiac arrhythmias",
+ "title": "Mechanisms and classification",
+ "sub": "Written notes, 7 slides",
+ "sort": 60.71
+},
+{
+ "id": "own-phs205-cardiac-arrhythmias-2-v1",
+ "module": "PHS 205",
+ "topic": "Cardiac arrhythmias",
+ "title": "Atrial arrhythmias",
+ "sub": "Written notes, 7 slides",
+ "sort": 60.720000000000006
+},
+{
+ "id": "own-phs205-cardiac-arrhythmias-3-v1",
+ "module": "PHS 205",
+ "topic": "Cardiac arrhythmias",
+ "title": "Ventricular arrhythmias and cardiac arrest",
+ "sub": "Written notes, 7 slides",
+ "sort": 60.730000000000004
+},
+{
+ "id": "own-phs205-cardiac-arrhythmias-4-v1",
+ "module": "PHS 205",
+ "topic": "Cardiac arrhythmias",
+ "title": "Antiarrhythmic drugs",
+ "sub": "Written notes, 7 slides",
+ "sort": 60.74
+},
+{
+ "id": "own-phs205-the-cardiac-cycle-and-heart-sounds-1-v1",
+ "module": "PHS 205",
+ "topic": "The cardiac cycle and heart sounds",
+ "title": "Phases of the cardiac cycle",
+ "sub": "Written notes, 7 slides",
+ "sort": 70.71000000000001
+},
+{
+ "id": "own-phs205-the-cardiac-cycle-and-heart-sounds-2-v1",
+ "module": "PHS 205",
+ "topic": "The cardiac cycle and heart sounds",
+ "title": "Pressure and volume changes",
+ "sub": "Written notes, 7 slides",
+ "sort": 70.72
+},
+{
+ "id": "own-phs205-the-cardiac-cycle-and-heart-sounds-3-v1",
+ "module": "PHS 205",
+ "topic": "The cardiac cycle and heart sounds",
+ "title": "Heart sounds",
+ "sub": "Written notes, 7 slides",
+ "sort": 70.73
+},
+{
+ "id": "own-phs205-the-cardiac-cycle-and-heart-sounds-4-v1",
+ "module": "PHS 205",
+ "topic": "The cardiac cycle and heart sounds",
+ "title": "Murmurs and valve disease",
+ "sub": "Written notes, 7 slides",
+ "sort": 70.74000000000001
+},
+{
+ "id": "own-phs205-cardiac-output-1-v1",
+ "module": "PHS 205",
+ "topic": "Cardiac output",
+ "title": "Cardiac output and its determinants",
+ "sub": "Written notes, 7 slides",
+ "sort": 80.71000000000001
+},
+{
+ "id": "own-phs205-cardiac-output-2-v1",
+ "module": "PHS 205",
+ "topic": "Cardiac output",
+ "title": "Measurement of cardiac output",
+ "sub": "Written notes, 7 slides",
+ "sort": 80.72
+},
+{
+ "id": "own-phs205-cardiac-output-3-v1",
+ "module": "PHS 205",
+ "topic": "Cardiac output",
+ "title": "Regulation of cardiac output",
+ "sub": "Written notes, 7 slides",
+ "sort": 80.73
+},
+{
+ "id": "own-phs205-cardiac-output-4-v1",
+ "module": "PHS 205",
+ "topic": "Cardiac output",
+ "title": "Low output and heart failure physiology",
+ "sub": "Written notes, 7 slides",
+ "sort": 80.74000000000001
+},
+{
+ "id": "own-phs205-blood-vessels-smooth-muscle-and-endothel-1-v1",
+ "module": "PHS 205",
+ "topic": "Blood vessels, smooth muscle and endothelium",
+ "title": "Structure of blood vessels",
+ "sub": "Written notes, 7 slides",
+ "sort": 100.71000000000001
+},
+{
+ "id": "own-phs205-blood-vessels-smooth-muscle-and-endothel-2-v1",
+ "module": "PHS 205",
+ "topic": "Blood vessels, smooth muscle and endothelium",
+ "title": "Vascular smooth muscle",
+ "sub": "Written notes, 7 slides",
+ "sort": 100.72
+},
+{
+ "id": "own-phs205-blood-vessels-smooth-muscle-and-endothel-3-v1",
+ "module": "PHS 205",
+ "topic": "Blood vessels, smooth muscle and endothelium",
+ "title": "Endothelial function",
+ "sub": "Written notes, 7 slides",
+ "sort": 100.73
+},
+{
+ "id": "own-phs205-blood-vessels-smooth-muscle-and-endothel-4-v1",
+ "module": "PHS 205",
+ "topic": "Blood vessels, smooth muscle and endothelium",
+ "title": "Atherosclerosis",
+ "sub": "Written notes, 7 slides",
+ "sort": 100.74000000000001
+},
+{
+ "id": "own-phs205-haemodynamics-flow-pressure-and-resistan-1-v1",
+ "module": "PHS 205",
+ "topic": "Haemodynamics: flow, pressure and resistance",
+ "title": "Flow, pressure and resistance",
+ "sub": "Written notes, 7 slides",
+ "sort": 110.71000000000001
+},
+{
+ "id": "own-phs205-haemodynamics-flow-pressure-and-resistan-2-v1",
+ "module": "PHS 205",
+ "topic": "Haemodynamics: flow, pressure and resistance",
+ "title": "Laminar and turbulent flow",
+ "sub": "Written notes, 7 slides",
+ "sort": 110.72
+},
+{
+ "id": "own-phs205-haemodynamics-flow-pressure-and-resistan-3-v1",
+ "module": "PHS 205",
+ "topic": "Haemodynamics: flow, pressure and resistance",
+ "title": "Viscosity and haematocrit",
+ "sub": "Written notes, 7 slides",
+ "sort": 110.73
+},
+{
+ "id": "own-phs205-haemodynamics-flow-pressure-and-resistan-4-v1",
+ "module": "PHS 205",
+ "topic": "Haemodynamics: flow, pressure and resistance",
+ "title": "Compliance and the arterial pulse",
+ "sub": "Written notes, 7 slides",
+ "sort": 110.74000000000001
+},
+{
+ "id": "own-phs205-arterial-blood-pressure-and-its-control-1-v1",
+ "module": "PHS 205",
+ "topic": "Arterial blood pressure and its control",
+ "title": "Measurement and normal values",
+ "sub": "Written notes, 7 slides",
+ "sort": 120.71000000000001
+},
+{
+ "id": "own-phs205-arterial-blood-pressure-and-its-control-2-v1",
+ "module": "PHS 205",
+ "topic": "Arterial blood pressure and its control",
+ "title": "Short-term nervous regulation",
+ "sub": "Written notes, 7 slides",
+ "sort": 120.72
+},
+{
+ "id": "own-phs205-arterial-blood-pressure-and-its-control-3-v1",
+ "module": "PHS 205",
+ "topic": "Arterial blood pressure and its control",
+ "title": "Hormonal and long-term regulation",
+ "sub": "Written notes, 7 slides",
+ "sort": 120.73
+},
+{
+ "id": "own-phs205-arterial-blood-pressure-and-its-control-4-v1",
+ "module": "PHS 205",
+ "topic": "Arterial blood pressure and its control",
+ "title": "Hypertension",
+ "sub": "Written notes, 7 slides",
+ "sort": 120.74000000000001
+},
+{
+ "id": "own-phs205-the-venous-system-and-venous-return-1-v1",
+ "module": "PHS 205",
+ "topic": "The venous system and venous return",
+ "title": "Venous pressure and reservoir function",
+ "sub": "Written notes, 7 slides",
+ "sort": 130.70999999999998
+},
+{
+ "id": "own-phs205-the-venous-system-and-venous-return-2-v1",
+ "module": "PHS 205",
+ "topic": "The venous system and venous return",
+ "title": "Venous return mechanisms",
+ "sub": "Written notes, 7 slides",
+ "sort": 130.72
+},
+{
+ "id": "own-phs205-the-venous-system-and-venous-return-3-v1",
+ "module": "PHS 205",
+ "topic": "The venous system and venous return",
+ "title": "Venous disorders",
+ "sub": "Written notes, 7 slides",
+ "sort": 130.73
+},
+{
+ "id": "own-phs205-the-venous-system-and-venous-return-4-v1",
+ "module": "PHS 205",
+ "topic": "The venous system and venous return",
+ "title": "Measuring venous pressure",
+ "sub": "Written notes, 7 slides",
+ "sort": 130.73999999999998
+},
+{
+ "id": "own-phs205-capillary-exchange-and-organ-blood-flow-1-v1",
+ "module": "PHS 205",
+ "topic": "Capillary exchange and organ blood flow",
+ "title": "Capillary structure and exchange",
+ "sub": "Written notes, 7 slides",
+ "sort": 140.70999999999998
+},
+{
+ "id": "own-phs205-capillary-exchange-and-organ-blood-flow-2-v1",
+ "module": "PHS 205",
+ "topic": "Capillary exchange and organ blood flow",
+ "title": "Starling forces and oedema",
+ "sub": "Written notes, 7 slides",
+ "sort": 140.72
+},
+{
+ "id": "own-phs205-capillary-exchange-and-organ-blood-flow-3-v1",
+ "module": "PHS 205",
+ "topic": "Capillary exchange and organ blood flow",
+ "title": "Local control of blood flow",
+ "sub": "Written notes, 7 slides",
+ "sort": 140.73
+},
+{
+ "id": "own-phs205-capillary-exchange-and-organ-blood-flow-4-v1",
+ "module": "PHS 205",
+ "topic": "Capillary exchange and organ blood flow",
+ "title": "Skin, skeletal muscle and splanchnic flow",
+ "sub": "Written notes, 7 slides",
+ "sort": 140.73999999999998
+},
+{
+ "id": "own-phs205-coronary-and-cerebral-circulation-1-v1",
+ "module": "PHS 205",
+ "topic": "Coronary and cerebral circulation",
+ "title": "Coronary circulation",
+ "sub": "Written notes, 7 slides",
+ "sort": 150.70999999999998
+},
+{
+ "id": "own-phs205-coronary-and-cerebral-circulation-2-v1",
+ "module": "PHS 205",
+ "topic": "Coronary and cerebral circulation",
+ "title": "Ischaemic heart disease",
+ "sub": "Written notes, 7 slides",
+ "sort": 150.72
+},
+{
+ "id": "own-phs205-coronary-and-cerebral-circulation-3-v1",
+ "module": "PHS 205",
+ "topic": "Coronary and cerebral circulation",
+ "title": "Cerebral circulation",
+ "sub": "Written notes, 7 slides",
+ "sort": 150.73
+},
+{
+ "id": "own-phs205-coronary-and-cerebral-circulation-4-v1",
+ "module": "PHS 205",
+ "topic": "Coronary and cerebral circulation",
+ "title": "Pulmonary circulation",
+ "sub": "Written notes, 7 slides",
+ "sort": 150.73999999999998
+},
+{
+ "id": "own-phs205-cardiovascular-responses-to-exercise-and-1-v1",
+ "module": "PHS 205",
+ "topic": "Cardiovascular responses to exercise and posture",
+ "title": "Dynamic exercise",
+ "sub": "Written notes, 7 slides",
+ "sort": 160.70999999999998
+},
+{
+ "id": "own-phs205-cardiovascular-responses-to-exercise-and-2-v1",
+ "module": "PHS 205",
+ "topic": "Cardiovascular responses to exercise and posture",
+ "title": "Isometric exercise and training",
+ "sub": "Written notes, 7 slides",
+ "sort": 160.72
+},
+{
+ "id": "own-phs205-cardiovascular-responses-to-exercise-and-3-v1",
+ "module": "PHS 205",
+ "topic": "Cardiovascular responses to exercise and posture",
+ "title": "Postural change and orthostasis",
+ "sub": "Written notes, 7 slides",
+ "sort": 160.73
+},
+{
+ "id": "own-phs205-cardiovascular-responses-to-exercise-and-4-v1",
+ "module": "PHS 205",
+ "topic": "Cardiovascular responses to exercise and posture",
+ "title": "Temperature, ageing and altitude",
+ "sub": "Written notes, 7 slides",
+ "sort": 160.73999999999998
+},
+{
+ "id": "own-phs205-haemorrhage-circulatory-shock-and-heart--1-v1",
+ "module": "PHS 205",
+ "topic": "Haemorrhage, circulatory shock and heart failure",
+ "title": "Circulatory shock",
+ "sub": "Written notes, 7 slides",
+ "sort": 170.70999999999998
+},
+{
+ "id": "own-phs205-haemorrhage-circulatory-shock-and-heart--2-v1",
+ "module": "PHS 205",
+ "topic": "Haemorrhage, circulatory shock and heart failure",
+ "title": "Haemorrhage and compensation",
+ "sub": "Written notes, 7 slides",
+ "sort": 170.72
+},
+{
+ "id": "own-phs205-haemorrhage-circulatory-shock-and-heart--3-v1",
+ "module": "PHS 205",
+ "topic": "Haemorrhage, circulatory shock and heart failure",
+ "title": "Treatment of shock",
+ "sub": "Written notes, 7 slides",
+ "sort": 170.73
+},
+{
+ "id": "own-phs205-haemorrhage-circulatory-shock-and-heart--4-v1",
+ "module": "PHS 205",
+ "topic": "Haemorrhage, circulatory shock and heart failure",
+ "title": "Heart failure management",
+ "sub": "Written notes, 7 slides",
+ "sort": 170.73999999999998
+}
 ];
 
 /** Which lesson titles each deck topic belongs to (matched by words). */
