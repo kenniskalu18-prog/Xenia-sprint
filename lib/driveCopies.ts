@@ -99,5 +99,15 @@ export const DRIVE_COPIES: Record<string, string> = {
   "1tuTDKNxP5JtDe-eBnDWr6-sGZ-oIhY9s": "12itrVcWUN-SUzl48VDIFRBIjS7J6ta-a",
   "1QhIGegIi9C-etkijbwBCq5vYb4Fp0zbn": "1byqvHiRjDl5GrWNnH0dW5xTze61xmOAZ",
   "1C0p3c52NqrvRk82NiUxdTll6aubXDVCA": "1X9SweUsS4VvC-PVYc1GBAXtflBdwHfZc",
+  "1AOPTHr1HVTW22AFvQk1AVG5tqpszXuQv": "1QoRz7DEorJyRjuUSMrAxHBQhgpXrVmES",
+  "1j8uzCmDdTfBxse-AdxtcEvc25szpSeOW": "1NWTvE-K9zG4wTGQXVVKDIq_Xwsf3LTU6",
+  "1klxh5kvWpuN8hQpzlSJ_VSmGGFmz5pQH": "16NrR5DrbsHkL_bvyDjv2DLxv1Q2yP4bx",
+  "1IGfMc0OdJA9nEu1U1rihjgzl3-fgCdyP": "1De1cVKVuTZdbos8qiliolbe52eUmfdO5",
+  "1Svg3PUkiZ8kvxS1G3MQt3EQAHDs-9fI-": "17mOGSMGCBaJJOX3Ne-YZV-x170FtEz5E",
+  "1w2ZljR6ZhJjFyyURo9Q943P6LSndcGId": "1NolDqGRY4qfkLp9jSaIGsN-j-iLdkTGO",
+  "1q__EJoWB6KA-cYhO_IAeoM33-zIoIaBE": "1dV5Uxo2wfR09B3xVCoqUSXDGQ77atl9W",
+  "1W4CR345jP1o3XAbF2njxRhb-gv9PLWDR": "1G1mnoP45Krivz7NfLHtw63cm15Adaxzw",
+  "1A-3jf7-yj9HPrFHbHEaM5-JklyMHuVpa": "1jQ4AKWcCXsfYiDRVl2dsfIK6qD1Mt5pO",
+  "1VCkhepK3iS9v7qEcrdnlgfPPsy8_gMJN": "1Eq0hoFn1tqLpirF-DjHruFmefwwrjVsE",
 };
 export const driveId = (id: string) => DRIVE_COPIES[id] ?? id;
