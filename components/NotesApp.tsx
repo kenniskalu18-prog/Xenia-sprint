@@ -21,7 +21,7 @@ const btn = "rounded-2xl px-4 min-h-11 font-black text-white inline-flex items-c
 
 export function NotesApp({ modules, openNote }: { modules: string[]; openNote?: string }) {
   const sb = supabaseBrowser();
-  const [shareBook, setShareBook] = useState(false); const [books, setBooks] = useState<Book[] | null>(null); const [book, setBook] = useState<Book | null>(null);
+  const [shareBook, setShareBook] = useState(false); const [shareSel, setShareSel] = useState(false); const [books, setBooks] = useState<Book[] | null>(null); const [book, setBook] = useState<Book | null>(null);
   const [notes, setNotes] = useState<Note[]>([]); const [cur, setCur] = useState<Note | null>(null);
   const [filter, setFilter] = useState(""); const [making, setMaking] = useState(false);
   const router = useRouter();
@@ -52,6 +52,7 @@ export function NotesApp({ modules, openNote }: { modules: string[]; openNote?: 
 
   if (cur && book) return <Editor key={cur.id} note={cur} book={book} onBack={() => { setCur(null); loadNotes(book); }} />;
   if (book) return (<div className="max-w-xl mx-auto space-y-4">
+    {shareSel && sel && <SendToFriends kind="book" title={`${book.title} (${sel.size} page${sel.size === 1 ? "" : "s"})`} onClose={() => setShareSel(false)} build={() => ({ book: { title: book.title, module_code: book.module_code, paper: book.paper, color: book.color }, notes: notes.filter((n) => sel.has(n.id)).slice(0, 200).map((n) => ({ title: n.title, html: n.html, sticky: n.sticky, color: n.color })) })} />}
     {shareBook && <SendToFriends kind="book" title={book.title} onClose={() => setShareBook(false)} build={async () => { const { data } = await sb.from("notes").select("title,html,sticky,color").eq("book_id", book.id).order("updated_at"); return { book: { title: book.title, module_code: book.module_code, paper: book.paper, color: book.color }, notes: (data ?? []).slice(0, 200) }; }} />}
     <div className="flex items-center gap-3"><button type="button" aria-label="Back to notebooks" onClick={() => { setBook(null); loadBooks(); }} className="grid size-10 place-items-center rounded-xl border-2 border-line text-muted"><Icon name="back" size={20} /></button>
       <div className="min-w-0 flex-1"><h1 className="text-2xl truncate">{book.title}</h1><p className="text-xs font-bold text-muted">{book.module_code ?? "General"} · {book.paper} paper</p></div>
@@ -60,9 +61,10 @@ export function NotesApp({ modules, openNote }: { modules: string[]; openNote?: 
     <div className="grid grid-cols-3 gap-2"><button type="button" onClick={() => addNote(false)} className={btn} style={{ background: "var(--color-info)", boxShadow: "0 4px 0 color-mix(in srgb, var(--color-info) 70%, black)" }}><Icon name="plus" size={18} />Page</button>
       <button type="button" onClick={() => addNote(true)} className={btn} style={{ background: "#E6B800", color: "#3a2b00", boxShadow: "0 4px 0 #b08d00" }}><Icon name="plus" size={18} />Sticky</button>
       <button type="button" onClick={() => setSel(sel ? null : new Set())} className={btn} style={{ background: sel ? "var(--color-ink)" : "var(--color-ok)", boxShadow: "0 4px 0 rgba(0,0,0,.25)" }}><Icon name="bulb" size={18} />{sel ? "Cancel" : "Quiz"}</button></div>
-    {sel && <div className="rounded-2xl border-2 border-line p-3 flex items-center gap-3"><span className="flex-1 text-sm font-bold text-muted">{sel.size ? `${sel.size} selected` : "Tap the pages and sticky notes to quiz on"}</span>
+    {sel && <div className="rounded-2xl border-2 border-line p-3 flex items-center gap-3"><span className="flex-1 text-sm font-bold text-muted">{sel.size ? `${sel.size} selected` : "Tap the pages and sticky notes to quiz on or send"}</span>
       <button type="button" onClick={() => setSel(new Set(notes.map((n) => n.id)))} className="text-sm font-black text-info">Select all</button>
       {!!sel.size && (books ?? []).length > 1 && <select aria-label="Move to another notebook" value="" onChange={(e) => moveSel(e.target.value)} className="input !min-h-10 !py-1 !w-auto max-w-[9rem] text-sm"><option value="">Move to</option>{(books ?? []).filter((b) => b.id !== book?.id).map((b) => <option key={b.id} value={b.id}>{b.title}</option>)}</select>}
+      <button type="button" aria-label="Send the selected pages to a friend" title="Send to a friend" disabled={!sel.size} onClick={() => setShareSel(true)} className="grid size-10 place-items-center rounded-xl border-2 border-line text-info disabled:opacity-40"><Icon name="share" size={20} /></button>
       <button type="button" disabled={!sel.size || qbusy} onClick={quizSel} className="rounded-xl px-4 min-h-10 font-black text-white disabled:opacity-40" style={{ background: "var(--color-ok)" }}>{qbusy ? "Making" : "Make quiz"}</button></div>}
     {qmsg && <p className="text-sm font-black text-bad" role="alert">{qmsg}</p>}
     {prog && <MakingBar pct={prog.pct} label={prog.label} />}

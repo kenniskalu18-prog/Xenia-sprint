@@ -138,6 +138,7 @@ async function findPages(d: any, words: string[], on: (p: number) => void): Prom
 }
 export function PdfReader({ id, start, hidden, label, fallback, extract }: { id: string; start?: number; hidden: number[]; label: string; fallback: React.ReactNode; extract?: { words: string[]; name: string; pages?: [number, number] } }) {
   const [range, setRange] = useState<number[] | null>(null);
+  const [pagesOpen, setPagesOpen] = useState(false); const [pf, setPf] = useState(""), [pt, setPt] = useState("");
   const [missing, setMissing] = useState(false);
   const [scan, setScan] = useState<number | null>(null);
   const [doc, setDoc] = useState<any>(null);
@@ -373,10 +374,19 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
     {full && <IB dark={dark} label="Rotate" d={D.rotate} onClick={() => { if (rot) { setRot(false); return; } if (window.innerWidth > window.innerHeight) { if (locked.current) { unlockLandscape(); } return; } void lockLandscape().then((ok) => { if (!ok) setRot(true); }); }} on={rot || locked.current} />}
     {themed && <IB dark={dark} label={dk ? "Show original page colours" : "Dark pages"} d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" onClick={() => { const v = !dk; setDk(v); try { localStorage.setItem("xs-pdfdark", v ? "1" : "0"); } catch {} document.documentElement.toggleAttribute("data-pdf-orig", !v); }} on={dk} />}
     <IB dark={dark} label="Quiz me on this" d="M13 2 4 14h7l-1 8 9-12h-7z" onClick={() => setQuiz(true)} disabled={!doc} />
+    <IB dark={dark} label="Choose pages" d="M4 6h16M4 12h16M4 18h10" onClick={() => { setPf(String(vis[cur] ?? 1)); setPt(String(Math.min(doc?.numPages ?? 1, (vis[cur] ?? 1) + 19))); setPagesOpen(true); }} disabled={!doc} />
     <IB dark={dark} label="Contents" d={D.list} onClick={() => setShowToc(true)} disabled={!doc} />
     <StudySound className={dark ? "!bg-paper/15 !text-white" : "!bg-paper border-2 border-line !text-ink"} />
   </>);
   const ui = (<div ref={wrap} className={full ? "fixed z-[70] flex flex-col reader-full" : "flex flex-col"} style={full ? (rot ? { top: 0, left: "100vw", width: "100dvh", height: "100vw", transform: "rotate(90deg)", transformOrigin: "top left" } : { top: 0, left: 0, right: 0, bottom: 0, width: "100%", height: "100%", overflow: "hidden", paddingTop: "env(safe-area-inset-top, 0px)" }) : { height: "calc(100dvh - 12rem)", minHeight: 420 }}>
+    {pagesOpen && doc && createPortal(<div className="fixed inset-0 z-[150] flex items-end justify-center bg-black/50 sm:items-center" onClick={() => setPagesOpen(false)}>
+      <div className="w-full max-w-sm rounded-t-3xl sm:rounded-3xl bg-paper text-ink border-2 border-line p-4 space-y-3" style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }} onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Choose pages">
+        <p className="text-lg font-black">Choose pages <span className="text-sm font-bold text-muted">of {doc.numPages}</span></p>
+        <div className="flex items-center gap-3"><label className="flex-1 text-xs font-black text-muted">From<input inputMode="numeric" value={pf} onChange={(e) => setPf(e.target.value.replace(/\D/g, "").slice(0, 4))} className="input w-full mt-1 text-lg font-black" /></label><label className="flex-1 text-xs font-black text-muted">To<input inputMode="numeric" value={pt} onChange={(e) => setPt(e.target.value.replace(/\D/g, "").slice(0, 4))} className="input w-full mt-1 text-lg font-black" /></label></div>
+        {(() => { const a = Number(pf), b = Number(pt); const ok = a >= 1 && b >= a && b <= doc.numPages; return (<div className="flex gap-2">
+          <button type="button" disabled={!ok} onClick={() => { setRange(Array.from({ length: b - a + 1 }, (_, i) => a + i)); setCur(0); setPagesOpen(false); setTimeout(() => go(0), 50); }} className="flex-1 rounded-2xl min-h-12 font-black text-white disabled:opacity-40" style={{ background: "#7c3aed" }}>{ok ? `Show ${b - a + 1} page${b === a ? "" : "s"}` : "Check the numbers"}</button>
+          <button type="button" onClick={() => { setRange(null); setCur(0); setPagesOpen(false); }} className="rounded-2xl px-4 min-h-12 font-black border-2 border-line">Whole book</button></div>); })()}
+      </div></div>, document.body)}
     {!full && <div className="flex items-center gap-1.5 pb-2.5 overflow-x-auto">{tools(false)}<span className="flex-1" />{extract && range && <span className="shrink-0 rounded-full bg-snow border-2 border-line px-3 py-1 text-xs font-black text-muted">{range.length === 1 ? `Page ${range[0]}` : `Pages ${range[0]} to ${range[range.length - 1]}`}</span>}<IB label="Full screen" d={D.full} onClick={toggleFull} /></div>}
     <div className="relative flex-1 min-h-0">
       <div ref={scroller} data-scroller="1" className={`absolute inset-0 overflow-auto bg-line ${id.startsWith("own-") ? "pdf-own" : ""} ${full ? "" : "rounded-2xl"}`} style={{ touchAction: turned ? "none" : "pan-x pan-y", padding: full ? 0 : 8, paddingTop: full ? 0 : 8, paddingBottom: full ? "env(safe-area-inset-bottom)" : 8 }} onTouchStart={onTS} onTouchMove={onTM} onTouchEnd={onTE} onClick={() => { if (full) { if (show) setShow(false); else peek(); } }} aria-label={label}>
