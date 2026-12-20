@@ -32,6 +32,7 @@ export function ShopClient({ payReady, packs }: { payReady: boolean; packs: Pack
   const [ask, setAsk] = useState<Ask | null>(null);
   const [w, setW] = useState<W | null>(null); const [msg, setMsg] = useState(""); const [busy, setBusy] = useState(""); const [, tick] = useState(0);
   const pull = useCallback(async () => { const { data } = await sb.rpc("my_wallet"); if (data) setW(data as W); }, [sb]);
+  useEffect(() => { fetch("/api/pay/recheck", { method: "POST" }).then((r) => r.json()).then((j: { credited?: number }) => { if (j?.credited) { window.dispatchEvent(new Event("xs-wallet")); pull(); } }).catch(() => {}); }, [pull]);
   useEffect(() => { pull(); const t = setInterval(() => tick((n) => n + 1), 30000); return () => clearInterval(t); }, [pull]);
   const buy = async (id: string) => {
     setBusy(id); setMsg("");

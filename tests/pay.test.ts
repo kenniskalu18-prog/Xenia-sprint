@@ -21,3 +21,17 @@ describe("packs", () => {
     expect(packById("hack")).toBeUndefined();
   });
 });
+
+import { payText, hmacHex, buildPayUrl } from "../lib/pay/levromart";
+describe("levromart signing", () => {
+  const p = { ref: "xs_abc123def4", amount: 2050, item: "gems1200", email: "a@b.com", ret: "https://xenia-sprint.vercel.app/shop/paid?ref=xs_abc123def4" };
+  it("signs ref|amount|item|email|return with HMAC-SHA256 hex", () => {
+    expect(payText(p)).toBe("xs_abc123def4|2050|gems1200|a@b.com|https://xenia-sprint.vercel.app/shop/paid?ref=xs_abc123def4");
+    expect(hmacHex(payText(p), "k")).toBe(createHmac("sha256", "k").update(payText(p)).digest("hex"));
+  });
+  it("puts the same signature in the link, and a changed amount changes it", () => {
+    const u = new URL(buildPayUrl(p, "k")); expect(u.searchParams.get("sig")).toBe(hmacHex(payText(p), "k"));
+    expect(u.searchParams.get("return")).toBe(p.ret); expect(u.searchParams.get("amount")).toBe("2050");
+    expect(hmacHex(payText({ ...p, amount: 1 }), "k")).not.toBe(u.searchParams.get("sig"));
+  });
+});
