@@ -1,5 +1,7 @@
 "use client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { buildFromText, htmlToText } from "@/lib/textQuiz";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { Icon } from "@/components/Icons";
@@ -71,6 +73,18 @@ function Editor({ note, book, onBack }: { note: Note; book: Book; onBack: () => 
   useEffect(() => { if (ref.current) ref.current.innerHTML = cleanHtml(note.html); }, [note.html]);
   const save = useCallback((t: string, c: string) => { setState("saving"); if (timer.current) clearTimeout(timer.current); timer.current = setTimeout(async () => { await sb.from("notes").update({ title: t.slice(0, 80), html: cleanHtml(ref.current?.innerHTML ?? ""), color: c, updated_at: new Date().toISOString() }).eq("id", note.id); setState("saved"); }, 600); }, [sb, note.id]);
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); void sb.from("notes").update({ title: title.slice(0, 80), html: cleanHtml(ref.current?.innerHTML ?? ""), color, updated_at: new Date().toISOString() }).eq("id", note.id); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const router = useRouter(); const [qmsg, setQmsg] = useState(""); const [qbusy, setQbusy] = useState(false);
+  const quizMe = async () => {
+    setQmsg(""); const t = htmlToText(cleanHtml(ref.current?.innerHTML ?? ""));
+    if (t.trim().length < 200) { setQmsg("Write a little more first. About a few sentences is enough."); return; }
+    const { qs, cards } = buildFromText(t);
+    if (!qs.length && !cards.length) { setQmsg("Could not find full sentences to build from."); return; }
+    setQbusy(true);
+    const { data, error } = await sb.rpc("text_set_save", { p_title: (title.trim() || book.title).slice(0, 80), p_module: (book.module_code ?? "").slice(0, 12), p_body: t.slice(0, 400000), p_qs: qs, p_cards: cards });
+    setQbusy(false);
+    if (error || !data) { setQmsg("Could not make the quiz. Try again."); return; }
+    router.push(`/blitz/mine/${data as string}`);
+  };
   const cmd = (c: string, v?: string) => { ref.current?.focus(); document.execCommand(c, false, v); save(title, color); };
   const hl = () => { const t = window.getSelection()?.toString() ?? ""; if (!t) return; cmd("insertHTML", `<mark>${esc(t)}</mark>`); };
   const del = async () => { if (!confirm("Delete this note?")) return; if (timer.current) clearTimeout(timer.current); await sb.from("notes").delete().eq("id", note.id); onBack(); };
@@ -88,6 +102,8 @@ function Editor({ note, book, onBack }: { note: Note; book: Book; onBack: () => 
       <button type="button" className={tb} aria-label="Bullet list" onMouseDown={(e) => e.preventDefault()} onClick={() => cmd("insertUnorderedList")}>•</button>
       <button type="button" className={tb} aria-label="Numbered list" onMouseDown={(e) => e.preventDefault()} onClick={() => cmd("insertOrderedList")}>1.</button>
       <button type="button" className={tb} aria-label="Remove formatting" onMouseDown={(e) => e.preventDefault()} onClick={() => cmd("removeFormat")}>T</button></div>
+    <button type="button" disabled={qbusy} onClick={quizMe} className="w-full rounded-2xl border-2 border-info bg-info-soft text-info-dark font-black min-h-11 inline-flex items-center justify-center gap-2"><Icon name="bolt" size={20} />{qbusy ? "Making your quiz…" : "Quiz me on this note"}</button>
+    {qmsg && <p className="text-sm font-black text-bad-dark" role="alert">{qmsg}</p>}
     {note.sticky ? <div className="flex gap-2">{COLORS.map((k) => <button key={k} type="button" aria-label={k} onClick={() => { setColor(k); save(title, k); }} className="size-8 rounded-full border-4" style={{ background: NOTE_COLORS[k].bg, borderColor: color === k ? "var(--color-ink)" : NOTE_COLORS[k].edge }} />)}</div>
       : <div className="flex gap-2">{(["lined", "plain", "grid"] as const).map((p) => <button key={p} type="button" onClick={async () => { setPaper(p); await sb.from("note_books").update({ paper: p }).eq("id", book.id); book.paper = p; }} className="rounded-full border-2 px-3 py-1 text-xs font-black uppercase" style={{ borderColor: paper === p ? "var(--color-info)" : "var(--color-line)", color: paper === p ? "var(--color-info)" : "var(--color-muted)" }}>{p}</button>)}</div>}
     <div ref={ref} contentEditable suppressContentEditableWarning role="textbox" aria-multiline aria-label="Note text" onInput={() => save(title, color)} className="note-body rounded-2xl border-2 px-4 pb-8 pt-0 min-h-[60vh] outline-none"

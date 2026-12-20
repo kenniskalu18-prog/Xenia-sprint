@@ -1,25 +1,25 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import { createPortal } from "react-dom";
-import { SOUNDS, type SoundId, applyStudyVolume, currentSound, getSound, holdForMedia, playSound, stopSound } from "@/lib/studySound";
+import { SOUNDS, type SoundId, applyStudyVolume, currentSound, holdForMedia, playSound, stopSound } from "@/lib/studySound";
 import { applyMusicVolume } from "@/lib/ambient";
 import { getVol, setVol } from "@/lib/prefs";
 
 const Note = ({ on }: { on: boolean }) => (<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
   <path d="M9 18V5l11-2v13" /><circle cx="6.5" cy="18" r="2.5" /><circle cx="17.5" cy="16" r="2.5" />{!on && <path d="M3 3l18 18" />}</svg>);
 
-/** Lives once in the app layout: keeps the chosen study sound playing across every screen until it is switched off, and softens it while a video or audio plays. */
+/** Lives once in the app layout. It never starts music by itself: it only softens the sound while a video or audio plays, and switches the sound off when you leave lessons, quizzes, cards and the reader. */
+const STUDY_PATH = /^\/(lesson|atlas|flashcards|blitz|library|view|subjects|match)(\/|$)/;
 export function StudySoundKeeper() {
   const playing = useRef(new Set<EventTarget>());
+  const path = usePathname();
+  useEffect(() => { if (currentSound() !== "off" && !STUDY_PATH.test(path ?? "")) stopSound(); }, [path]);
   useEffect(() => {
-    const s = getSound();
-    // Browsers block sound before a tap, so resume on the first tap after a reload.
-    const kick = () => { const t = getSound(); if (t !== "off" && currentSound() === "off") playSound(t); };
-    window.addEventListener("pointerdown", kick);
     const on = (e: Event) => { if (!(e.target instanceof HTMLMediaElement)) return; playing.current.add(e.target); holdForMedia(true); };
     const off = (e: Event) => { if (!(e.target instanceof HTMLMediaElement)) return; playing.current.delete(e.target); if (!playing.current.size) holdForMedia(false); };
     document.addEventListener("play", on, true); document.addEventListener("pause", off, true); document.addEventListener("ended", off, true);
-    return () => { window.removeEventListener("pointerdown", kick); document.removeEventListener("play", on, true); document.removeEventListener("pause", off, true); document.removeEventListener("ended", off, true); };
+    return () => { document.removeEventListener("play", on, true); document.removeEventListener("pause", off, true); document.removeEventListener("ended", off, true); };
   }, []);
   return null;
 }
@@ -29,7 +29,8 @@ export function StudySound({ className = "" }: { className?: string }) {
   const [open, setOpen] = useState(false); const [cur, setCur] = useState<SoundId>("off"); const [mounted, setMounted] = useState(false);
   const playing = useRef(new Set<EventTarget>());
   const [vol, setV] = useState(100);
-  useEffect(() => { setMounted(true); setCur(currentSound() !== "off" ? currentSound() : getSound()); setV(Math.round(getVol("xs-vol-music") * 100)); }, []);
+  useEffect(() => { setMounted(true); setCur(currentSound()); setV(Math.round(getVol("xs-vol-music") * 100)); }, []);
+  useEffect(() => () => stopSound(), []); // leaving the screen that has this button switches the sound off
   const pick = (id: SoundId) => { setCur(id); if (id === "off") stopSound(); else playSound(id); setOpen(false); };
   return (<>
     <button type="button" onClick={() => setOpen(true)} aria-label={cur === "off" ? "Study sounds, off" : "Study sounds, on"} className={`grid size-10 place-items-center rounded-full shrink-0 ${cur === "off" ? "text-muted" : "text-info"} ${className}`}><Note on={cur !== "off"} /></button>
