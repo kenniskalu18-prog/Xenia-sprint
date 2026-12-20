@@ -7,6 +7,7 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { Icon } from "@/components/Icons";
 import { MakingBar, tick } from "@/components/MakingBar";
 import { NOTE_COLORS, cleanHtml, esc } from "@/lib/notes";
+import { SendToFriends } from "@/components/SendToFriends";
 
 type Book = { id: string; title: string; module_code: string | null; paper: "lined" | "plain" | "grid"; color: string };
 type Note = { id: string; book_id: string; title: string; html: string; sticky: boolean; color: string; updated_at: string };
@@ -20,7 +21,7 @@ const btn = "rounded-2xl px-4 min-h-11 font-black text-white inline-flex items-c
 
 export function NotesApp({ modules, openNote }: { modules: string[]; openNote?: string }) {
   const sb = supabaseBrowser();
-  const [books, setBooks] = useState<Book[] | null>(null); const [book, setBook] = useState<Book | null>(null);
+  const [shareBook, setShareBook] = useState(false); const [books, setBooks] = useState<Book[] | null>(null); const [book, setBook] = useState<Book | null>(null);
   const [notes, setNotes] = useState<Note[]>([]); const [cur, setCur] = useState<Note | null>(null);
   const [filter, setFilter] = useState(""); const [making, setMaking] = useState(false);
   const router = useRouter();
@@ -51,8 +52,10 @@ export function NotesApp({ modules, openNote }: { modules: string[]; openNote?: 
 
   if (cur && book) return <Editor key={cur.id} note={cur} book={book} onBack={() => { setCur(null); loadNotes(book); }} />;
   if (book) return (<div className="max-w-xl mx-auto space-y-4">
+    {shareBook && <SendToFriends kind="book" title={book.title} onClose={() => setShareBook(false)} build={async () => { const { data } = await sb.from("notes").select("title,html,sticky,color").eq("book_id", book.id).order("updated_at"); return { book: { title: book.title, module_code: book.module_code, paper: book.paper, color: book.color }, notes: (data ?? []).slice(0, 200) }; }} />}
     <div className="flex items-center gap-3"><button type="button" aria-label="Back to notebooks" onClick={() => { setBook(null); loadBooks(); }} className="grid size-10 place-items-center rounded-xl border-2 border-line text-muted"><Icon name="back" size={20} /></button>
       <div className="min-w-0 flex-1"><h1 className="text-2xl truncate">{book.title}</h1><p className="text-xs font-bold text-muted">{book.module_code ?? "General"} · {book.paper} paper</p></div>
+      <button type="button" aria-label="Share notebook" title="Share notebook" onClick={() => setShareBook(true)} className="grid size-10 place-items-center rounded-xl border-2 border-line text-info"><Icon name="share" size={20} /></button>
       <button type="button" aria-label="Delete notebook" onClick={() => delBook(book)} className="text-sm font-black text-bad">Delete</button></div>
     <div className="grid grid-cols-3 gap-2"><button type="button" onClick={() => addNote(false)} className={btn} style={{ background: "var(--color-info)", boxShadow: "0 4px 0 color-mix(in srgb, var(--color-info) 70%, black)" }}><Icon name="plus" size={18} />Page</button>
       <button type="button" onClick={() => addNote(true)} className={btn} style={{ background: "#E6B800", color: "#3a2b00", boxShadow: "0 4px 0 #b08d00" }}><Icon name="plus" size={18} />Sticky</button>
@@ -101,6 +104,7 @@ function NewBook({ modules, onClose, onMade }: { modules: string[]; onClose: () 
 }
 
 function Editor({ note, book, onBack }: { note: Note; book: Book; onBack: () => void }) {
+  const [shareOpen, setShareOpen] = useState(false);
   const sb = supabaseBrowser(); const ref = useRef<HTMLDivElement>(null);
   const [title, setTitle] = useState(note.title); const [color, setColor] = useState(note.color); const [paper, setPaper] = useState(book.paper); const [state, setState] = useState<"saved" | "saving">("saved");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -126,7 +130,9 @@ function Editor({ note, book, onBack }: { note: Note; book: Book; onBack: () => 
   return (<div className="max-w-xl mx-auto space-y-3">
     <div className="flex items-center gap-3"><button type="button" aria-label="Back" onClick={onBack} className="grid size-10 place-items-center rounded-xl border-2 border-line text-muted"><Icon name="back" size={20} /></button>
       <input value={title} onChange={(e) => { setTitle(e.target.value); save(e.target.value, color); }} placeholder={note.sticky ? "Sticky note" : "Title"} maxLength={80} aria-label="Note title" className="flex-1 min-w-0 bg-transparent text-xl font-black outline-none" />
-      <span className="text-xs font-bold text-muted">{state === "saving" ? "Saving..." : "Saved"}</span></div>
+      <span className="text-xs font-bold text-muted">{state === "saving" ? "Saving..." : "Saved"}</span>
+      <button type="button" aria-label="Share this page" title="Share this page" onClick={() => setShareOpen(true)} className="grid size-10 place-items-center rounded-xl border-2 border-line text-info"><Icon name="share" size={20} /></button>
+      {shareOpen && <SendToFriends kind="note" title={title.trim() || book.title} onClose={() => setShareOpen(false)} build={() => ({ book: { title: book.title, module_code: book.module_code, paper: book.paper, color: book.color }, notes: [{ title, html: ref.current?.innerHTML ?? note.html, sticky: note.sticky, color }] })} />}</div>
     <div className="flex gap-2 overflow-x-auto pb-1" role="toolbar" aria-label="Format">
       <button type="button" className={tb} aria-label="Bold" onMouseDown={(e) => e.preventDefault()} onClick={() => cmd("bold")}><b>B</b></button>
       <button type="button" className={tb} aria-label="Italic" onMouseDown={(e) => e.preventDefault()} onClick={() => cmd("italic")}><i>I</i></button>

@@ -1,4 +1,5 @@
 "use client";
+import { SendToFriends } from "@/components/SendToFriends";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Icon } from "@/components/Icons";
@@ -20,6 +21,7 @@ export function Planner({ userId, courses }: { userId: string; courses: Course[]
   const [view, setView] = useState<"week" | "day">("day");
   const [perm, setPerm] = useState<string>("granted");
   useEffect(() => { setD(load(userId)); setReady(true); if (typeof Notification !== "undefined") setPerm(Notification.permission); else setPerm("unsupported"); }, [userId]);
+  const [sendTt, setSendTt] = useState(false);
   const commit = (n: PlannerData) => { setD(n); save(userId, n); };
   const tone = (c: string) => courses.find((x) => x.code === c)?.color ?? TONES[0];
   const [build, setBuild] = useState(false);
@@ -48,6 +50,8 @@ export function Planner({ userId, courses }: { userId: string; courses: Course[]
       <h1 className="text-2xl flex-1">Planner</h1>
       <Link href="/planner/notes" aria-label="Notes" title="Notes" className="h-11 w-11 rounded-full border-2 border-line bg-paper flex items-center justify-center text-info"><Icon name="notes" size={24} /></Link>
       {perm === "default" && <button type="button" aria-label="Turn on reminders" title="Turn on reminders" onClick={ask} className="h-11 w-11 rounded-full border-2 border-line bg-paper flex items-center justify-center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9zM10 20a2 2 0 0 0 4 0" /></svg></button>}
+      {sendTt && <SendToFriends kind="timetable" title="My timetable" onClose={() => setSendTt(false)} build={() => ({ sessions: d.sessions.map(({ course, goal, days, start, mins, remind }) => ({ course, goal, days, start, mins, remind })) })} />}
+      {d.sessions.length > 0 && <button type="button" aria-label="Send my timetable to a friend" title="Send my timetable to a friend" onClick={() => setSendTt(true)} className="h-11 w-11 rounded-full border-2 border-line bg-paper flex items-center justify-center text-info"><Icon name="share" size={22} /></button>}
       <button type="button" aria-label="Build a whole timetable" title="Build a whole timetable" onClick={() => setBuild(true)} className="h-11 w-11 rounded-full border-2 border-line bg-paper flex items-center justify-center text-[#7C3AED]"><Icon name="planner" size={22} /></button>
       <button type="button" aria-label="Add a study session" title="Add a study session" onClick={() => setEdit(blank())} className="h-11 w-11 rounded-full bg-gold text-ink flex items-center justify-center shadow-[0_3px_0_var(--color-gold-dark)] active:translate-y-0.5"><Icon name="plus" size={22} /></button>
     </div>
