@@ -7,7 +7,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState } from 
 import { moduleCover } from "@/lib/moduleArt";
 import { createPortal } from "react-dom";
 import { themeFor, subjectOfCode } from "@/lib/theme";
-import { PdfCover, ExtractCover } from "@/components/PdfCover";
+import { PdfCover } from "@/components/PdfCover";
 import { openPdf } from "@/lib/pdf";
 import { DiagramDeck, type DiagramGroup } from "@/components/DiagramDeck";
 import { type Card } from "@/components/Sections";
@@ -86,12 +86,21 @@ function Watermark({ title, label }: { title: string; label: string }) {
     {art && <span style={{ position: "absolute", inset: 0, display: "block" }}>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={art} alt="" decoding="async" style={{ position: "absolute", left: "50%", top: "50%", height: "86%", width: "auto", maxWidth: "70%", transform: "translate(-50%,-50%)", objectFit: "contain", filter: "drop-shadow(0 3px 6px rgba(0,0,0,.25))" }} /></span>}
   </span>);
 }
+/** Pages taken from a textbook show that textbook's own cover, exactly as the Textbooks tab does, so a learner knows at once which book they come from. */
+function ExtractBook({ it }: { it: LibItem }) {
+  const [own, setOwn] = useState(true);
+  const name = it.n || it.title; const bc = bookCover(name);
+  // eslint-disable-next-line @next/next/no-img-element
+  if (bc) return <img src={bc} alt="" decoding="async" style={{ objectPosition: "top" }} />;
+  // eslint-disable-next-line @next/next/no-img-element
+  return own ? <img src={`/covers/${it.id}.jpg`} alt="" decoding="async" loading="lazy" onError={() => setOwn(false)} style={{ objectPosition: "top" }} /> : <PdfCover id={it.id} fallback={<BookCover it={{ ...it, title: name }} />} />;
+}
 function TopicCover({ it, name }: { it: LibItem; name?: string }) {
   const nm = name || it.topic || it.title;
   const [bad, setBad] = useState(0);
   const [own, setOwn] = useState(true);
   const [cv, setCv] = useState(true);
-  if (it.kind === "slides" && it.x) return <ExtractCover id={it.id} words={it.x.split(",")} fallback={it.fallback ? <img src={it.fallback} alt="" decoding="async" /> : <Watermark title={nm} label="Slides" />} />;
+  if (it.kind === "slides" && it.x) return <ExtractBook it={it} />;
   if (it.kind === "slides" && it.cov && cv && !/\/media\/mod-/.test(it.cov)) { // eslint-disable-next-line @next/next/no-img-element
     return <img src={it.cov} alt="" decoding="async" onError={() => setCv(false)} />; }
   // The lesson's own picture is a small file served from the app, so it shows at once; drawing a page of the file is only the fallback.
@@ -125,7 +134,7 @@ function Thumb({ it }: { it: LibItem }) {
   const first = it.kind === "video" ? `https://i.ytimg.com/vi/${it.id}/mqdefault.jpg` : `https://drive.google.com/thumbnail?id=${it.id}&sz=w400`;
   const srcs = [first];
   const [i, setI] = useState(0);
-  if (it.kind === "slides" && it.x) return (<span className="lib-thumb slides" style={{ overflow: "hidden" }}><ExtractCover id={it.id} words={it.x.split(",")} fallback={it.fallback ? <img src={it.fallback} alt="" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <Watermark title={it.topic || it.title} label="Slides" />} /></span>);
+  if (it.kind === "slides" && it.x) return (<span className="lib-thumb slides" style={{ overflow: "hidden" }}><ExtractBook it={it} /></span>);
   if (it.kind === "slides" && it.cov) return (<span className="lib-thumb slides" style={{ overflow: "hidden" }}>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={it.cov} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover" }} /></span>);
   if (it.kind === "slides") return (<span className="lib-thumb slides" style={{ overflow: "hidden" }}><PdfCover id={it.id} fallback={<span className="lib-thumb-ph" style={{ width: "100%", height: "100%", display: "block" }} />} /></span>);
   return (<span className={`lib-thumb ${it.kind}`}>
@@ -323,11 +332,10 @@ export function LibraryView({ items: all, code, title = "", diagrams = [], done:
 /** Cards tab: diagram cards and every flashcard of the module, grouped by lesson, filtered by mixed, with images or without. */
 /** Cover for a lesson's cards: a real page of that lesson's slides, else the lesson's video thumbnail, else its first card picture. */
 function CardsCover({ g, items }: { g: DiagramGroup; items: LibItem[] }) {
-  const it = items.find((i) => i.kind === "slides" && i.topic === g.lesson) ?? items.find((i) => i.kind === "video" && i.topic === g.lesson);
+  const it = items.find((i) => i.kind === "slides" && !i.x && i.topic === g.lesson) ?? items.find((i) => i.kind === "video" && i.topic === g.lesson);
   const [bad, setBad] = useState(false);
   // eslint-disable-next-line @next/next/no-img-element
   if (g.thumb && !/\/media\/mod-/.test(g.thumb) && !bad) return <img src={g.thumb} alt="" decoding="async" onError={() => setBad(true)} />;
-  if (it?.x) return <TopicCover it={it} name={g.lesson} />;
   if (it && ((it.cov && !/\/media\/mod-/.test(it.cov)) || (it.fallback && !/\/media\/mod-/.test(it.fallback)) || it.kind === "video")) return <TopicCover it={it} name={g.lesson} />;
   return <Watermark title={g.lesson} label="Cards" />;
 }
