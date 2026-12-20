@@ -8,10 +8,10 @@ export function ProgressBar({ value, max = 100, label, themed }: { value: number
 }
 export function Stat({ label, value, hint }: { label: string; value: React.ReactNode; hint?: string }) {
   return (
-    <div className="card text-center">
-      <div className="text-2xl font-black">{value}</div>
-      <div className="text-xs font-extrabold text-muted uppercase tracking-wide">{label}</div>
-      {hint && <div className="text-xs text-muted mt-1">{hint}</div>}
+    <div className="rounded-2xl border-2 border-line bg-paper px-3 py-2 text-center">
+      <div className="text-lg font-black leading-tight">{value}</div>
+      <div className="text-[10px] font-extrabold text-muted uppercase tracking-wide leading-tight">{label}</div>
+      {hint && <div className="text-[11px] text-muted mt-0.5">{hint}</div>}
     </div>
   );
 }
