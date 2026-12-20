@@ -42,6 +42,8 @@ export function ClassManager({ d }: { d: Detail }) {
   const [tab, setTab] = useState<"members" | "settings">("members");
   const [q, setQ] = useState("");
   const [adding, setAdding] = useState(false);
+  type Who = { id: string; name: string; avatar: string | null; tag: string };
+  const [invSheet, setInvSheet] = useState<Who[] | null>(null), [invSent, setInvSent] = useState<Set<string>>(new Set());
   const [aq, setAq] = useState("");
   const [found, setFound] = useState<{ id: string; name: string; avatar: string | null }[]>([]);
   const [sheet, setSheet] = useState<M | null>(null);
@@ -59,6 +61,8 @@ export function ClassManager({ d }: { d: Detail }) {
   const run = (f: () => Promise<{ ok?: boolean; error?: string }>, ok: string, after?: () => void) => start(async () => { const r = await f(); setMsg(r.ok ? { ok: true, t: ok } : { ok: false, t: r.error ?? "Something went wrong." }); if (r.ok) { after?.(); router.refresh(); } });
   useEffect(() => { if (!adding || aq.trim().length < 2) { setFound([]); return; } const t = setTimeout(async () => setFound(await classFindUsersAction(d.id, aq)), 250); return () => clearTimeout(t); }, [aq, adding, d.id]);
   const list = d.members.filter((m) => m.name.toLowerCase().includes(q.trim().toLowerCase()));
+  const openInv = async () => { const { data } = await supabaseBrowser().rpc("streak_invitables"); const have = new Set(d.members.map((m) => m.id)); setInvSheet(((data as Who[]) ?? []).filter((w) => !have.has(w.id))); };
+  const sendInv = async (id: string) => { if (invSent.has(id)) return; setInvSent((p) => new Set(p).add(id)); const { data } = await supabaseBrowser().rpc("class_invite", { p_cohort: d.id, p_users: [id] }); if (!(data as { ok: boolean } | null)?.ok) setInvSent((p) => { const n = new Set(p); n.delete(id); return n; }); };
   const copy = async () => { if (d.code) { try { await navigator.clipboard.writeText(d.code); setMsg({ ok: true, t: "Class code copied." }); } catch { setMsg({ ok: false, t: `Your class code is ${d.code}` }); } } };
 
   return (<div className="space-y-4">
@@ -86,9 +90,17 @@ export function ClassManager({ d }: { d: Detail }) {
     </div>
     {d.is_admin && <div className="flex gap-3">
       <Round label="Add" onClick={() => { setTab("members"); setAdding(true); }}>{ic("M12 5v14M5 12h14")}</Round>
-      <Round label="Invite" onClick={copy}>{ic("M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v14")}</Round>
+      <Round label="Invite" onClick={openInv}>{ic("M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v14")}</Round>
       <Round label="Search" onClick={() => { setTab("members"); document.getElementById("member-search")?.focus(); }}>{ic("M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3")}</Round>
     </div>}
+    {invSheet && createPortal(<div className="confirm-back" role="dialog" aria-modal="true" aria-label="Invite to class" onClick={() => setInvSheet(null)}>
+      <div className="confirm-sheet" onClick={(e) => e.stopPropagation()} style={{ justifyItems: "stretch", textAlign: "left", maxHeight: "82vh", gridTemplateRows: "auto 1fr auto" }}>
+        <h2 className="text-xl text-center">Invite to {d.name}</h2>
+        <ul className="grid gap-2 overflow-y-auto overscroll-contain">{invSheet.length === 0 && <li className="py-6 text-center font-bold text-muted">Nobody to invite here yet. Share the class code instead.</li>}
+          {invSheet.map((x) => { const on = invSent.has(x.id); return (<li key={x.id} className="flex items-center gap-3 rounded-2xl border-2 border-line bg-paper px-3 py-2"><Avatar avatar={x.avatar} name={x.name} size={40} /><span className="min-w-0 flex-1"><span className="block truncate font-black">{x.name}</span><span className="text-[11px] font-black uppercase tracking-wide text-muted">{x.tag}</span></span>
+            <button type="button" onClick={() => sendInv(x.id)} disabled={on} className="rounded-full px-4 min-h-9 text-sm font-black text-white" style={{ background: on ? "var(--color-ok)" : "var(--color-info)" }}>{on ? "Invited" : "Invite"}</button></li>); })}</ul>
+        <div className="grid gap-2">{d.code && <button type="button" onClick={copy} className="btn btn-info w-full">Copy the class code</button>}<button type="button" onClick={() => setInvSheet(null)} className="w-full min-h-11 font-black text-muted">Close</button></div>
+      </div></div>, document.body)}
     <div className="lib-tabs" role="tablist">
       <button role="tab" aria-selected={tab === "members"} className={tab === "members" ? "on" : ""} onClick={() => setTab("members")}>Members<span>{d.members.length}</span></button>
       {d.is_admin && <button role="tab" aria-selected={tab === "settings"} className={tab === "settings" ? "on" : ""} onClick={() => setTab("settings")}>Settings</button>}
