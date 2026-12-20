@@ -52,20 +52,22 @@ export default async function Content({ searchParams }: { searchParams: Promise<
       const mls = ls.filter((l) => l.module_id === m.id);
       const pub = mls.filter((l) => l.status === "published").length;
       return (
-        <details key={m.id} className="card" style={{ borderLeft: `6px solid ${c?.color ?? "#D6AD18"}` }}>
-          <summary className="cursor-pointer list-none flex flex-wrap items-center justify-between gap-2">
-            <span className="font-black">{m.code ? `${m.code} · ` : ""}{m.title}</span>
-            <span className="flex flex-wrap gap-1 text-xs"><span className="chip">{c?.title}</span><span className="chip">Sem {m.semester}</span><span className="chip">{mls.length === 0 ? "no content yet" : `${pub}/${mls.length} lessons live`}</span></span>
+        <details key={m.id} className="card adm-mod" style={{ borderLeft: `6px solid ${c?.color ?? "#D6AD18"}` }}>
+          <summary className="adm-sum">
+            <span className="adm-title"><b>{m.code}</b>{m.code ? " · " : ""}{m.title}</span>
+            <span className="adm-meta"><span>{c?.title}</span><span>Sem {m.semester}</span><span>{mls.length === 0 ? "No content yet" : `${pub}/${mls.length} lessons live`}</span></span>
           </summary>
-          <div className="mt-3 space-y-3">
-            {isAdmin && tab === "drafts" && <ActionButton action={publishModule} id={m.id} label="Publish whole module" confirm="Publish this module with all its lessons and questions to students? Make sure it has been reviewed." />}
-            {isAdmin && tab === "live" && <ActionButton action={publishModuleDrafts} id={m.id} label="Publish draft questions in this module" confirm="Publish every draft question in this module's live lessons? Questions without two options and an answer are skipped." />}
-            <StatusButtons action={setStatus} table="modules" id={m.id} status={m.status} isAdmin={isAdmin} />
-            <ul className="divide-y divide-line text-sm">{mls.map((l) => (
-              <li key={l.id} className="py-2 flex flex-wrap items-center justify-between gap-2"><span>{l.position}. {l.title}</span>
-                <span className="flex items-center gap-2"><span className="chip">{l.status.replace("_", " ")}</span><Link className="btn !min-h-9 !py-1" href={`/admin/lesson/${l.id}`}>Edit</Link></span></li>))}
-              {mls.length === 0 && <li className="py-2 text-muted">No lessons yet.</li>}</ul>
-            <details><summary className="cursor-pointer font-bold text-sm">+ Add a lesson</summary>
+          <div className="adm-body">
+            <div className="adm-bar">
+              {isAdmin && tab === "drafts" && <ActionButton action={publishModule} id={m.id} label="Publish module" confirm="Publish this module with all its lessons and questions to students? Make sure it has been reviewed." />}
+              {isAdmin && tab === "live" && <ActionButton action={publishModuleDrafts} id={m.id} label="Publish draft questions" confirm="Publish every draft question in this module's live lessons? Questions without two options and an answer are skipped." />}
+            </div>
+            <StatusButtons action={setStatus} table="modules" id={m.id} status={m.status} isAdmin={isAdmin} compact />
+            <ul className="adm-list">{mls.map((l) => (
+              <li key={l.id}><span className="adm-no">{l.position}</span><span className="adm-name">{l.title}</span>
+                <span className={`adm-dot s-${l.status}`} title={l.status.replace("_", " ")} aria-label={l.status.replace("_", " ")} /><Link className="adm-btn" href={`/admin/lesson/${l.id}`}>Edit</Link></li>))}
+              {mls.length === 0 && <li className="adm-empty">No lessons yet.</li>}</ul>
+            <details className="adm-add"><summary>Add a lesson</summary>
               <AForm action={createLesson} submit="Add lesson" className="mt-2 flex flex-wrap items-end gap-2"><input type="hidden" name="module_id" value={m.id} />
                 <F label="Lesson title" name="title" required /><F label="Order" name="position" type="number" defaultValue={99} /></AForm></details>
           </div>
