@@ -1,5 +1,4 @@
 "use client";
-import { StudySound } from "@/components/StudySound";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { setLibraryDoneAction } from "@/app/(app)/actions";
@@ -240,7 +239,6 @@ export function VideoFrame({ id, title, autoplay, flat, back, prev: prevProp, ne
             <div className="flex items-center gap-2">
               <button type="button" aria-label="Playback speed" aria-haspopup="dialog" onClick={() => { setSpeedOpen(true); clearTimeout(hideT.current); }} className={`${btn} h-9 min-w-9 px-2 text-xs font-black`}>{RATES[rate]}x</button>
               <button type="button" aria-label="Captions" aria-pressed={cc} onClick={toggleCc} className={`${btn} w-9 h-9`} style={cc ? { background: "#fff", color: "#000" } : undefined}><Ic d={P.cc} s={18} /></button>
-              <StudySound className="!size-9 !bg-black/55 !text-white" />
               {full && <button type="button" aria-label="Rotate" onClick={() => { setRot((r) => !r); reveal(); }} className={`${btn} w-9 h-9`}><Ic d={P.rot} /></button>}
             </div>
           </div>

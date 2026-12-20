@@ -17,3 +17,7 @@ begin
   return jsonb_build_object('ok', true, 'name', t.display_name, 'username', t.username);
 end $$;
 grant execute on function public.invite_accept(text) to authenticated;
+
+-- Streak and speed bonuses for "N in a row" were removed.
+create or replace function public._streak_bonus(p_uid uuid, p_course uuid, p_lesson uuid, p_since timestamptz, p_attempt uuid) returns integer language sql security definer set search_path = public as $$ select 0 $$;
+-- Staff get a notification (and a push) when students send questions for review: see question_submit in 20261232000067.

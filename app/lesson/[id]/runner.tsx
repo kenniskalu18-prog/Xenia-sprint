@@ -170,7 +170,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
   useEffect(() => { if (stage === "read" && checksLeft === 0 && !pre.current) pre.current = quizStartAction(lessonId, false); }, [stage, checksLeft, lessonId]);
   const next = () => {
     if (!cur || !fb) return;
-    if (fb.correct && firstTrial && streakN > 0 && streakN % 5 === 0) setCele({ n: streakN, xp: Number((fb as { streak_xp?: number }).streak_xp ?? 0) });
+    if (false) setCele({ n: streakN, xp: Number((fb as { streak_xp?: number }).streak_xp ?? 0) });
     let rest = queue.slice(1);
     if (!fb.correct) rest = [...rest, cur.id];
     setFb(null); setChosen(null); setTimedOut(false); setQueue(rest);
@@ -333,7 +333,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
       {pop && <div style={{ top: "calc(env(safe-area-inset-top, 0px) + 5rem)" }} className="fixed inset-x-0 z-30 flex justify-center pointer-events-none" role="status" aria-live="polite"><div className="xp-pop rounded-2xl border-2 border-gold bg-gold-soft text-gold-deep px-5 py-3 shadow-lg text-center"><div className="text-3xl font-black flex items-center justify-center gap-1"><Icon name="bolt" size={28} />+{pop.xp} XP</div><div className="text-xs font-black uppercase tracking-widest">{(pop as { streak?: boolean }).streak ? `${pop.n} in a row bonus` : "Correct answer"}</div></div></div>}
       <section className="max-w-2xl mx-auto px-4 pt-6 pb-56 space-y-5 select-none" style={{ WebkitUserSelect: "none", WebkitTouchCallout: "none" }} aria-label="Practice quiz">
         <div className="flex items-center justify-between gap-3">
-          <div className="text-xs font-black uppercase tracking-widest text-muted flex items-center gap-2">{total > 0 && <>Question {Math.min(total, fb ? answeredN : answeredN + 1)} of {total} <span className="opacity-50">·</span> </>}{correctN} correct{firstTrial && streakN >= 3 && <span className="sec-chip !bg-gold-soft !text-gold-deep">{streakN} in a row</span>}{q.kind === "clinical" && <span className="sec-chip !bg-bad-soft !text-bad-dark">Clinical</span>}{again && <span className="sec-chip !bg-gold-soft !text-gold-deep">Try again</span>}</div>
+          <div className="text-xs font-black uppercase tracking-widest text-muted flex items-center gap-2">{total > 0 && <>Question {Math.min(total, fb ? answeredN : answeredN + 1)} of {total} <span className="opacity-50">·</span> </>}{correctN} correct{q.kind === "clinical" && <span className="sec-chip !bg-bad-soft !text-bad-dark">Clinical</span>}{again && <span className="sec-chip !bg-gold-soft !text-gold-deep">Try again</span>}</div>
         </div>
         {(() => { const h = [...q.id].reduce((a, c) => a + c.charCodeAt(0), 0); return h % 4 === 0 ? (
           <div className="flex items-center gap-3"><Mascot name={CHAR_NAMES[h % CHAR_NAMES.length]} size={72} label="" /><h2 id={`q-${q.id}`} className="text-2xl leading-snug flex-1">{q.stem}</h2></div>

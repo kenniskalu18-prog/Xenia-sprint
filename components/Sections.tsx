@@ -24,7 +24,7 @@ function SectionVideos({ vids }: { vids: Sec["videos"] }) {
   const prev = i > 0 ? vids[i - 1].id : null, next = i < vids.length - 1 ? vids[i + 1].id : null;
   const step = (to: string) => { const k = vids.findIndex((x) => x.id === to); if (k >= 0) setI(k); };
   return (<div className="space-y-1.5">
-    <VideoFrame id={v.id} title={v.title} autoplay={i > 0} local={step} prev={prev} next={next} />
+    <VideoFrame id={v.id} title={v.title} local={step} prev={prev} next={next} />
     <div className="text-sm font-bold leading-snug">{v.title}{v.channel ? <span className="text-muted font-semibold"> · {v.channel}</span> : null}</div>
     {vids.length > 1 && <div className="text-xs font-black text-muted">Video {i + 1} of {vids.length}</div>}
   </div>);
