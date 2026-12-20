@@ -1,11 +1,29 @@
-/** Picture for a clinical level on the map: purple background with a faint medical-cross watermark and a heartbeat line. Drawn in code, same in every theme. */
-export function ClinicalArt({ className = "" }: { className?: string }) {
+/** Picture for a clinical level on the map: the topic picture on a purple background, with a faint copy of the same picture behind it as a watermark. Same in every theme. */
+export function ClinicalArt({ src, className = "" }: { src?: string; className?: string }) {
   return (
-    <svg className={className} viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden style={{ display: "block", width: "100%", height: "100%" }}>
-      <defs><linearGradient id="ca-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#B58BFF" /><stop offset="1" stopColor="#5B2FC0" /></linearGradient></defs>
-      <rect width="100" height="100" fill="url(#ca-bg)" />
-      <circle cx="50" cy="50" r="40" fill="none" stroke="#fff" strokeOpacity=".10" strokeWidth="3" />
-      <path d="M40 14h20v26h26v20H60v26H40V60H14V40h26z" fill="#fff" fillOpacity=".16" />
-      <path d="M10 54h22l7-16 10 30 8-22 5 8h28" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>);
+    <span className={className} aria-hidden style={{ position: "absolute", inset: 0, display: "block", overflow: "hidden", background: "linear-gradient(145deg,#B58BFF,#5B2FC0)" }}>
+      <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
+        <circle cx="50" cy="50" r="42" fill="none" stroke="#fff" strokeOpacity=".12" strokeWidth="3" />
+        <path d="M40 10h20v28h28v24H60v28H40V62H12V38h28z" fill="#fff" fillOpacity=".14" />
+      </svg>
+      {src && (<>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={src} alt="" decoding="async" draggable={false} style={{ position: "absolute", left: "-18%", top: "-18%", width: "136%", height: "136%", objectFit: "cover", opacity: 0.16, filter: "grayscale(1) brightness(2)", mixBlendMode: "screen" }} />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={src} alt="" decoding="async" draggable={false} style={{ position: "absolute", inset: "12%", width: "76%", height: "76%", objectFit: "contain", filter: "drop-shadow(0 2px 3px rgba(40,10,100,.45))" }} />
+      </>)}
+    </span>);
+}
+
+/** Picture for the final boss: red and gold with the module picture as a watermark and a crown. */
+export function BossArt({ src }: { src?: string }) {
+  return (
+    <span aria-hidden style={{ position: "absolute", inset: 0, display: "block", overflow: "hidden", background: "radial-gradient(circle at 50% 35%,#FF6B6B,#B5202F 70%,#6E0F1B)" }}>
+      {src && (/* eslint-disable-next-line @next/next/no-img-element */ <img src={src} alt="" decoding="async" draggable={false} style={{ position: "absolute", inset: "-8%", width: "116%", height: "116%", objectFit: "cover", opacity: 0.2, filter: "grayscale(1) brightness(1.8)", mixBlendMode: "screen" }} />)}
+      <svg viewBox="0 0 100 100" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
+        <path d="M22 66 16 34l18 14 16-22 16 22 18-14-6 32z" fill="#FFC800" stroke="#D9A600" strokeWidth="3" strokeLinejoin="round" />
+        <rect x="22" y="68" width="56" height="9" rx="3" fill="#FFC800" stroke="#D9A600" strokeWidth="3" />
+        <circle cx="50" cy="22" r="4" fill="#fff" /><circle cx="16" cy="32" r="3.500" fill="#fff" /><circle cx="84" cy="32" r="3.500" fill="#fff" />
+      </svg>
+    </span>);
 }
