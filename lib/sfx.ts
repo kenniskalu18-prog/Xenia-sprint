@@ -44,5 +44,7 @@ export const sfx = {
   boom: () => play((c, t) => { tone(c, 110, t, 0.35, "sine", 0.4, 40); tone(c, 70, t, 0.4, "triangle", 0.3, 35); }),
   // A new notification arrived: two soft rising chimes.
   notify: () => play((c, t) => { bell(c, 1046.5, t, 0.18, 0.9); bell(c, 1568, t + 0.13, 0.22, 1.0); }),
+  // A short brass fanfare for anything unlocked: three quick notes, then a held high one with a bell on top.
+  fanfare: () => play((c, t) => { [523.25, 523.25, 523.25].forEach((f, i) => { tone(c, f, t + i * 0.13, 0.12, "sawtooth", 0.1); tone(c, f * 2, t + i * 0.13, 0.12, "square", 0.04); }); tone(c, 659.25, t + 0.42, 0.55, "sawtooth", 0.11); tone(c, 783.99, t + 0.42, 0.55, "sawtooth", 0.09); tone(c, 1046.5, t + 0.42, 0.6, "square", 0.05); bell(c, 1568, t + 0.5, 0.2, 1.2); }),
   badge: () => play((c, t) => [783.99, 987.77, 1174.66, 1567.98].forEach((f, i) => tone(c, f, t + i * 0.12, 0.4, "sine", 0.22))),
 };

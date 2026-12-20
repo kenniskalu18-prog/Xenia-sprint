@@ -1601,3 +1601,15 @@ html[data-top="orange"] .safe-strip, html[data-top="orange"][data-theme="dark"] 
 html[data-theme="dark"] .safe-bottom{background:#1C1F2B}
 html[data-theme="black"] .safe-bottom{background:#0C0C10}
 html[data-kb] .safe-bottom{display:none}
+/* Unlock / badge screens: the same clean page colour as the rest of the app, in light, dark and black. */
+.bu { background: var(--color-paper); }
+.bu-rays { display: none; }
+.bu-card, .bu-name, .bu-ttl { color: var(--color-ink); }
+.bu-desc, .bu-sub { color: var(--color-muted); }
+.bu-top, .bu-lab { color: #B07F00; }
+html[data-theme="dark"] .bu-top, html[data-theme="black"] .bu-top, html[data-theme="dark"] .bu-lab, html[data-theme="black"] .bu-lab { color: #FFC800; }
+.bu-badge { filter: drop-shadow(0 10px 14px rgba(0,0,0,.18)); }
+.bu-pic { box-shadow: 0 6px 0 #B8860B; }
+@keyframes cu-hop{0%,55%,100%{transform:translateY(0) scale(1,1)}62%{transform:translateY(0) scale(1.06,.94)}75%{transform:translateY(-22px) scale(.97,1.04)}88%{transform:translateY(0) scale(1.04,.96)}}
+.cu-hop{animation:cu-hop 1.4s ease-in-out infinite;transform-origin:50% 100%}
+@media (prefers-reduced-motion:reduce){.cu-hop{animation:none}}

@@ -22,10 +22,11 @@ export function Nav({ isStaff }: { isStaff: boolean }) {
   useEffect(() => { setTap(null); }, [real]);
   // While the on-screen keyboard is up the bottom bar would sit on top of it, so it steps aside.
   useEffect(() => {
-    const vv = window.visualViewport; if (!vv) return;
-    const chk = () => { const up = window.innerHeight - vv.height > 140 && /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName ?? "") || window.innerHeight - vv.height > 140 && !!(document.activeElement as HTMLElement | null)?.isContentEditable; document.documentElement.toggleAttribute("data-kb", up); };
-    vv.addEventListener("resize", chk); document.addEventListener("focusin", chk); document.addEventListener("focusout", () => setTimeout(chk, 120));
-    return () => { vv.removeEventListener("resize", chk); document.removeEventListener("focusin", chk); document.documentElement.removeAttribute("data-kb"); };
+    const typing = () => { const a = document.activeElement as HTMLElement | null; if (!a) return false; if (a.isContentEditable) return true; if (a.tagName === "TEXTAREA") return true; return a.tagName === "INPUT" && !/^(checkbox|radio|button|submit|range|file|color)$/.test((a as HTMLInputElement).type); };
+    const chk = () => document.documentElement.toggleAttribute("data-kb", typing());
+    const out = () => setTimeout(chk, 150);
+    document.addEventListener("focusin", chk); document.addEventListener("focusout", out);
+    return () => { document.removeEventListener("focusin", chk); document.removeEventListener("focusout", out); document.documentElement.removeAttribute("data-kb"); };
   }, []);
   const router = useRouter();
   useEffect(() => { items.forEach((i) => router.prefetch(i.href)); }, [router]);

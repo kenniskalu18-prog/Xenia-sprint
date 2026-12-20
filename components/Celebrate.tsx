@@ -9,7 +9,7 @@ const TONE: Record<CelebrateTone, string> = { gold: "#FFC800", purple: "#8B5CF6"
 export function Celebrate({ kicker, title, body, art, tone = "gold", cta = "CONTINUE", stats, onDone }: {
   kicker: string; title: string; body?: string; art: React.ReactNode; tone?: CelebrateTone; cta?: string; stats?: { label: string; value: string }[]; onDone: () => void;
 }) {
-  useEffect(() => { const t = setTimeout(() => sfx.badge(), 300); return () => clearTimeout(t); }, []);
+  useEffect(() => { const t = setTimeout(() => sfx.fanfare(), 300); return () => clearTimeout(t); }, []);
   const c = TONE[tone];
   return (<div className="fixed inset-0 z-[89] bg-paper flex flex-col" role="dialog" aria-modal="true" aria-label={title}>
     <div aria-hidden className="absolute inset-x-0 top-0 h-1/2 pointer-events-none" style={{ background: `radial-gradient(ellipse at 50% 30%, color-mix(in srgb, ${c} 28%, transparent), transparent 70%)` }} />

@@ -5,7 +5,7 @@ import { sfx } from "@/lib/sfx";
 
 /** Full-screen "next level unlocked" moment: a padlock pops open in a burst of gold. */
 export function UnlockScene({ title, href, backHref, onBack, image, text, label }: { title: string; href: string; backHref: string; onBack?: () => void; image?: string | null; text?: string; label?: string }) {
-  useEffect(() => { const t = setTimeout(() => sfx.badge(), 650); return () => clearTimeout(t); }, []);
+  useEffect(() => { const t = setTimeout(() => sfx.fanfare(), 650); return () => clearTimeout(t); }, []);
   const sparks = Array.from({ length: 20 }, (_, k) => k);
   return (
     <div className="bu" role="dialog" aria-modal="true" aria-label={`Next level unlocked: ${title}`}>

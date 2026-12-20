@@ -3,7 +3,7 @@ import { esc } from "@/lib/notes";
 export type Spoken = { html: string; stickies: string[] };
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const punct = (t: string) => t.replace(/\b(full stop|period)\b/gi, ".").replace(/\bcomma\b/gi, ",").replace(/\bquestion mark\b/gi, "?").replace(/\s+([.,?])/g, "$1");
-export function formatSpoken(raw: string): Spoken {
+export function formatSpoken(raw: string, inline = false): Spoken {
   const out: string[] = []; const stickies: string[] = [];
   const parts = punct(raw).replace(/\bnew (line|paragraph)\b/gi, ". ").split(/(?<=[.?!])\s+/).map((x) => x.trim()).filter(Boolean);
   for (let part of parts) {
@@ -18,7 +18,7 @@ export function formatSpoken(raw: string): Spoken {
     h = h.replace(/\b(is called|are called|known as|defined as|termed)\s+([A-Za-z][\w -]{2,40}?)(?=[,;]|$| which| that| and )/gi, (_a, k, v) => `${k} <b>${v}</b>`);
     if (/^(for example|e\.g\.|such as|in other words)/i.test(part)) h = `<i>${h}</i>`;
     if (/\b(always|never|only|must|all or none)\b/i.test(part)) h = h.replace(/\b(always|never|only|must)\b/i, (w) => `<u>${w}</u>`);
-    out.push(`<p>${h}.</p>`);
+    out.push(inline ? `${h}. ` : `<p>${h}.</p>`);
   }
   return { html: out.join(""), stickies };
 }

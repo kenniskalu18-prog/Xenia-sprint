@@ -19,7 +19,7 @@ export function ChestScreen({ kind, step, busy, onOpen, onClose }: { kind: Kind;
     <div className="flex-1 flex flex-col items-center justify-center gap-5 px-6 text-center">
       <p className="text-sm font-black uppercase tracking-widest text-muted">{step === "won" ? "Reward" : "New chest"}</p>
       <h1 className="text-3xl">{step === "won" ? "You got" : `${info.title} unlocked`}</h1>
-      <div className={step === "opening" ? "cu-shake" : step === "won" ? "cu-pop" : "cu-float"}><Chest tier={info.tier} open size={step === "won" ? 150 : 190} /></div>
+      <div className={step === "opening" ? "cu-shake" : step === "won" ? "cu-pop" : "cu-hop"}><Chest tier={info.tier} open size={step === "won" ? 150 : 190} /></div>
       {step === "won"
         ? <div className="flex gap-4 cu-rise">
             <span className="inline-flex items-center gap-2 rounded-2xl border-2 border-line px-5 py-3 text-2xl font-black"><Gem size={34} />+{REWARD.gems}</span>
@@ -49,7 +49,7 @@ export function ChestUnlocked() {
     const w = data as { early?: string; owl?: string } | null;
     const day = new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Lagos" });
     for (const k of ["early", "owl"] as Kind[]) {
-      if (w?.[k] === "ready" && !seen.current.has(k + day)) { seen.current.add(k + day); setKind(k); setStep("ready"); sfx.badge(); return; }
+      if (w?.[k] === "ready" && !seen.current.has(k + day)) { seen.current.add(k + day); setKind(k); setStep("ready"); sfx.fanfare(); return; }
     }
   }, [kind]);
   useEffect(() => { const t = setTimeout(() => void check(), 2500); return () => clearTimeout(t); }, [path, check]);
@@ -57,7 +57,7 @@ export function ChestUnlocked() {
   useEffect(() => { const f = () => void check(); window.addEventListener("xs-lesson-done", f); return () => window.removeEventListener("xs-lesson-done", f); }, [check]);
   if (!kind || typeof document === "undefined") return null;
   const open = async () => {
-    setBusy(true); setStep("opening"); sfx.badge();
+    setBusy(true); setStep("opening"); sfx.fanfare();
     const [{ data }] = await Promise.all([supabaseBrowser().rpc("claim_chest", { p_kind: kind }), new Promise((r) => setTimeout(r, 1100))]);
     setBusy(false);
     if ((data as { ok?: boolean } | null)?.ok) { setStep("won"); sfx.correct(); window.dispatchEvent(new Event("xs-wallet")); } else setKind(null);

@@ -220,13 +220,37 @@ function PageEditor({ note, num, paper, dark, selecting, onSelect, onMenu, onSti
     ghost.current.textContent = t;
   };
   const want = useRef(false); const [railOpen, setRailOpen] = useState(false);
+  // The tools button can be dragged anywhere on the screen. Its place is remembered.
+  const [railPos, setRailPos] = useState<{ x: number; y: number } | null>(() => { try { const v = JSON.parse(localStorage.getItem("xs-rail") ?? "null"); return v && typeof v.x === "number" ? v : null; } catch { return null; } });
+  const rd = useRef<{ sx: number; sy: number; ox: number; oy: number; moved: boolean } | null>(null);
+  const railDown = (e: React.PointerEvent<HTMLElement>) => { const b = e.currentTarget.parentElement!.getBoundingClientRect(); e.currentTarget.setPointerCapture(e.pointerId); rd.current = { sx: e.clientX, sy: e.clientY, ox: b.left, oy: b.top, moved: false }; };
+  const railMove = (e: React.PointerEvent<HTMLElement>) => { const d = rd.current; if (!d) return; if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 8) return; d.moved = true; setRailPos({ x: Math.max(4, Math.min(window.innerWidth - 60, d.ox + e.clientX - d.sx)), y: Math.max(4, Math.min(window.innerHeight - 100, d.oy + e.clientY - d.sy)) }); };
+  const railUp = () => { const d = rd.current; rd.current = null; if (!d) return; if (!d.moved) setRailOpen((v) => !v); else setRailPos((p) => { try { localStorage.setItem("xs-rail", JSON.stringify(p)); } catch { /* ignore */ } return p; }); };
   const begin = () => {
     const W = window as unknown as { SpeechRecognition?: new () => SR; webkitSpeechRecognition?: new () => SR }; const C = W.SpeechRecognition || W.webkitSpeechRecognition;
     if (!C) { want.current = false; setLive("Voice notes are not supported in this browser. Try Chrome or Safari."); return; }
+    if (rec.current) { const o = rec.current as SR & { onend: unknown; onresult: unknown; onerror: unknown }; o.onend = null; o.onresult = null; o.onerror = null; try { o.stop(); } catch { /* ignore */ } }
     const r = new C(); r.continuous = true; r.interimResults = true; r.lang = "en-GB"; rec.current = r;
-    r.onresult = (e) => { let interim = ""; for (let i = e.resultIndex; i < e.results.length; i++) { const res = e.results[i]; const txt = res[0].transcript; if (res.isFinal) { dropGhost(); const f = formatSpoken(txt); if (f.html) insertHere(f.html); f.stickies.forEach(addSticky); } else interim += txt; } if (interim) showGhost(interim); else dropGhost(); };
+    // Some phones send every result again with the new words added on the end. Keep the words already written and add only what is new.
+    const said: string[] = []; const norm = (w: string) => w.toLowerCase().replace(/[^a-z0-9']/g, "");
+    r.onresult = (e) => {
+      let interim = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const res = e.results[i]; const txt = res[0].transcript;
+        if (res.isFinal) {
+          dropGhost(); const words = txt.trim().split(/\s+/).filter(Boolean); let k = 0;
+          while (k < words.length && k < said.length && norm(words[k]) === norm(said[k])) k++;
+          const fresh = words.slice(k);
+          if (k < said.length && k < words.length) { /* a different sentence: write all of it */ said.length = 0; fresh.splice(0, fresh.length, ...words); }
+          if (!fresh.length) continue;
+          said.push(...fresh);
+          const f = formatSpoken(fresh.join(" "), true); if (f.html) insertHere(f.html); f.stickies.forEach(addSticky);
+        } else interim += txt;
+      }
+      if (interim) showGhost(interim); else dropGhost();
+    };
     // The phone ends a recognition after a pause or when the keyboard goes down: carry on until the person presses stop.
-    r.onend = () => { dropGhost(); if (want.current && !document.hidden) setTimeout(() => { if (want.current) begin(); }, 250); else if (!want.current) { setListening(false); setLive(""); } };
+    r.onend = () => { dropGhost(); if (rec.current !== r) return; if (want.current && !document.hidden) setTimeout(() => { if (want.current && rec.current === r) begin(); }, 250); else if (!want.current) { setListening(false); setLive(""); } };
     r.onerror = (e) => { if (e.error === "not-allowed") { want.current = false; setListening(false); setLive("Allow the microphone to use voice notes."); } };
     try { r.start(); } catch { /* already running */ }
   };
@@ -247,8 +271,8 @@ function PageEditor({ note, num, paper, dark, selecting, onSelect, onMenu, onSti
       <span className="text-[11px] font-bold text-muted">{state === "saving" ? "Saving" : ""}</span>
       <button type="button" className="pg-btn" aria-label="Add a sticky note to this page" title="Add sticky note" onClick={pasteSticky} style={{ color: "#B08D00" }}><Icon name="plus" size={18} /></button>
       <button type="button" className="pg-btn" aria-label="Page options" onClick={onMenu}><Icon name="share" size={18} /></button></div>
-    {isActive && typeof document !== "undefined" && createPortal(<div className="bk-rail" data-open={railOpen ? "1" : undefined}>
-      <button type="button" className="bk-rail-tab" aria-label={railOpen ? "Hide tools" : "Show tools"} aria-expanded={railOpen} onMouseDown={(e) => e.preventDefault()} onClick={() => setRailOpen(!railOpen)} style={listening ? { background: "var(--color-bad)", color: "#fff", borderColor: "var(--color-bad)" } : undefined}>{listening ? <Icon name="mic" size={18} /> : <b>Aa</b>}</button>
+    {isActive && typeof document !== "undefined" && createPortal(<div className="bk-rail" data-open={railOpen ? "1" : undefined} style={railPos ? { left: railPos.x, top: railPos.y, right: "auto", alignItems: "flex-start" } : undefined}>
+      <button type="button" className="bk-rail-tab" aria-label={railOpen ? "Hide tools" : "Show tools"} aria-expanded={railOpen} onMouseDown={(e) => e.preventDefault()} onPointerDown={railDown} onPointerMove={railMove} onPointerUp={railUp} style={{ touchAction: "none", borderRadius: 14, borderRight: "2px solid var(--color-line)", ...(listening ? { background: "var(--color-bad)", color: "#fff", borderColor: "var(--color-bad)" } : {}) }}>{listening ? <Icon name="mic" size={18} /> : <b>Aa</b>}</button>
       {railOpen && <div className="bk-rail-menu" role="toolbar" aria-label="Format">
       <button type="button" className={tb} aria-label={listening ? "Stop voice note" : "Start voice note"} onMouseDown={(e) => e.preventDefault()} onClick={toggleMic} style={listening ? { background: "var(--color-bad)", color: "#fff", borderColor: "var(--color-bad)" } : { color: "var(--color-info)" }}><Icon name="mic" size={16} /></button>
       <button type="button" className={tb} aria-label="Bold" onMouseDown={(e) => e.preventDefault()} onClick={() => cmd("bold")}><b>B</b></button>

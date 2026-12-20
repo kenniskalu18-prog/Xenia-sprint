@@ -5,6 +5,8 @@ import { Chest, type ChestTier } from "@/components/Chest";
 import { Gem, Gold } from "@/components/Currency";
 import { supabaseBrowser } from "@/lib/supabase/client";
 
+let walletP: Promise<string[]> | null = null;
+const walletOnce = () => (walletP ??= Promise.resolve(supabaseBrowser().rpc("my_wallet")).then(({ data }) => (data as { claimed?: string[] } | null)?.claimed ?? [], () => []));
 const TIERS: ChestTier[] = ["common", "rare", "epic", "mega"];
 const PRIZE = [[5, 20], [10, 40], [15, 60], [25, 100]];
 
@@ -14,6 +16,7 @@ export function ChestButton({ chestKey, lessonId, done, tier, size = 84, shift =
   const [claimed, setClaimed] = useState<boolean | null>(null);
   const [got, setGot] = useState<{ gems: number; gold: number } | null>(null);
   const [busy, setBusy] = useState(false);
+  useEffect(() => { if (done && claimed === null) walletOnce().then((c) => setClaimed(c.includes(chestKey))); }, [done, claimed, chestKey]);
   const [tip, setTip] = useState(false);
   const wrap = useRef<HTMLSpanElement>(null);
   useEffect(() => { if (!tip) return; const off = (e: Event) => { if (!wrap.current?.contains(e.target as Node)) setTip(false); }; document.addEventListener("pointerdown", off); return () => document.removeEventListener("pointerdown", off); }, [tip]);
@@ -24,13 +27,13 @@ export function ChestButton({ chestKey, lessonId, done, tier, size = 84, shift =
     const { data } = await supabaseBrowser().rpc("claim_chest", { p_key: chestKey, p_lesson: lessonId, p_tier: tier });
     const d = data as { ok: boolean; gems?: number; gold?: number; why?: string } | null;
     setBusy(false);
-    if (d?.ok) { setGot({ gems: d.gems ?? g, gold: d.gold ?? c }); setClaimed(true); window.dispatchEvent(new Event("xs-wallet")); }
+    if (d?.ok) { setGot({ gems: d.gems ?? g, gold: d.gold ?? c }); setClaimed(true); walletP = null; window.dispatchEvent(new Event("xs-wallet")); }
     else if (d?.why === "claimed") setClaimed(true);
   };
   const isOpen = done && claimed === true;
   return (<>
     <span ref={wrap} className="relative inline-block">
-      <button type="button" aria-label="Treasure chest" aria-expanded={tip} onClick={() => (done ? setOpen(true) : setTip((v) => !v))} style={{ background: "none", border: 0, padding: 0 }}><Chest tier={TIERS[tier]} open={done} size={size} /></button>
+      <button type="button" aria-label="Treasure chest" aria-expanded={tip} onClick={() => (done ? setOpen(true) : setTip((v) => !v))} style={{ background: "none", border: 0, padding: 0 }}><span className={done && claimed !== true ? "cu-hop inline-block" : "inline-block"}><Chest tier={TIERS[tier]} open={done} size={size} /></span></button>
       {tip && !done && <div className="node-pop locked" style={{ translate: `calc(-50% + ${shift}px) 0`, top: size + 10, left: "50%", width: 230 }} role="dialog" aria-label="Treasure chest locked">
         <span className="node-pop-tip" style={{ marginLeft: -shift }} aria-hidden />
         <div className="node-pop-t">Complete all levels above to unlock this and win rewards!</div>

@@ -32,7 +32,7 @@ export function DailyChest() {
   }, []);
   useEffect(() => { const t = setTimeout(() => void check(), 1500); return () => clearTimeout(t); }, [path, check]);
   if (!w || typeof document === "undefined") return null;
-  const tap = () => { if (open) return; setOpen(true); sfx.badge(); setTimeout(() => sfx.correct(), 350); };
+  const tap = () => { if (open) return; setOpen(true); sfx.fanfare(); };
   const done = () => { setW(null); router.refresh(); };
   return createPortal(<div className="fixed inset-0 z-[88] bg-paper flex flex-col" role="dialog" aria-modal="true" aria-label="Daily goal chest">
     <div className="flex-1 flex flex-col items-center justify-center gap-5 px-6 text-center">
