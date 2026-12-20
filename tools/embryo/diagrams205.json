@@ -1,0 +1,266 @@
+[
+ {
+  "lesson": "Sertoli cells and the mature sperm",
+  "slug": "spermatozoon",
+  "title": "The spermatozoon",
+  "labeled": "el-spermatozoon",
+  "unlabeled": "eu-spermatozoon",
+  "position": 1
+ },
+ {
+  "lesson": "Gametogenesis: oogenesis and chromosome errors",
+  "slug": "oocyte-layers",
+  "title": "A secondary oocyte at ovulation",
+  "labeled": "el-oocyte-layers",
+  "unlabeled": "eu-oocyte-layers",
+  "position": 1
+ },
+ {
+  "lesson": "Gametogenesis: oogenesis and chromosome errors",
+  "slug": "nondisjunction",
+  "title": "Non-disjunction in meiosis",
+  "labeled": "el-nondisjunction",
+  "unlabeled": "eu-nondisjunction",
+  "position": 2
+ },
+ {
+  "lesson": "Spermatogenesis",
+  "slug": "seminiferous-tubule",
+  "title": "Wall of a seminiferous tubule",
+  "labeled": "el-seminiferous-tubule",
+  "unlabeled": "eu-seminiferous-tubule",
+  "position": 1
+ },
+ {
+  "lesson": "The ovarian cycle",
+  "slug": "follicle-graafian",
+  "title": "A mature (Graafian) follicle",
+  "labeled": "el-follicle-graafian",
+  "unlabeled": "eu-follicle-graafian",
+  "position": 1
+ },
+ {
+  "lesson": "The ovarian cycle",
+  "slug": "follicle-sequence",
+  "title": "Follicle development and the corpus luteum",
+  "labeled": "el-follicle-sequence",
+  "unlabeled": "eu-follicle-sequence",
+  "position": 2
+ },
+ {
+  "lesson": "Phases of the uterine cycle",
+  "slug": "endometrium-layers",
+  "title": "Layers of the endometrium",
+  "labeled": "el-endometrium-layers",
+  "unlabeled": "eu-endometrium-layers",
+  "position": 1
+ },
+ {
+  "lesson": "Hormonal control, menarche and menopause",
+  "slug": "cycle-hormones",
+  "title": "Hormones and the 28-day cycle",
+  "labeled": "el-cycle-hormones",
+  "unlabeled": "eu-cycle-hormones",
+  "position": 1
+ },
+ {
+  "lesson": "Fertilization",
+  "slug": "acrosome-reaction",
+  "title": "Sperm penetrating the egg",
+  "labeled": "el-acrosome-reaction",
+  "unlabeled": "eu-acrosome-reaction",
+  "position": 1
+ },
+ {
+  "lesson": "Cleavage and the morula",
+  "slug": "cleavage-stages",
+  "title": "Cleavage from zygote to morula",
+  "labeled": "el-cleavage-stages",
+  "unlabeled": "eu-cleavage-stages",
+  "position": 1
+ },
+ {
+  "lesson": "The blastocyst and week 1 clinical points",
+  "slug": "blastocyst",
+  "title": "The blastocyst (about day 5)",
+  "labeled": "el-blastocyst",
+  "unlabeled": "eu-blastocyst",
+  "position": 1
+ },
+ {
+  "lesson": "Implantation",
+  "slug": "implantation-day7",
+  "title": "Implantation (about day 7 to 9)",
+  "labeled": "el-implantation-day7",
+  "unlabeled": "eu-implantation-day7",
+  "position": 1
+ },
+ {
+  "lesson": "The bilaminar disc and chorionic villi",
+  "slug": "bilaminar-disc",
+  "title": "The bilaminar embryonic disc (week 2)",
+  "labeled": "el-bilaminar-disc",
+  "unlabeled": "eu-bilaminar-disc",
+  "position": 1
+ },
+ {
+  "lesson": "Clinical embryology of implantation",
+  "slug": "ectopic-sites",
+  "title": "Sites of ectopic implantation",
+  "labeled": "el-ectopic-sites",
+  "unlabeled": "eu-ectopic-sites",
+  "position": 1
+ },
+ {
+  "lesson": "Gastrulation and the primitive streak",
+  "slug": "primitive-streak",
+  "title": "Dorsal view of the embryonic disc (day 16)",
+  "labeled": "el-primitive-streak",
+  "unlabeled": "eu-primitive-streak",
+  "position": 1
+ },
+ {
+  "lesson": "Germ layers and their derivatives",
+  "slug": "germ-layers",
+  "title": "Germ layers and what they become",
+  "labeled": "el-germ-layers",
+  "unlabeled": "eu-germ-layers",
+  "position": 1
+ },
+ {
+  "lesson": "Notochord and neurulation",
+  "slug": "neurulation",
+  "title": "Neurulation in cross-section",
+  "labeled": "el-neurulation",
+  "unlabeled": "eu-neurulation",
+  "position": 1
+ },
+ {
+  "lesson": "Neural tube defects",
+  "slug": "spina-bifida",
+  "title": "Types of spina bifida",
+  "labeled": "el-spina-bifida",
+  "unlabeled": "eu-spina-bifida",
+  "position": 1
+ },
+ {
+  "lesson": "Divisions of the mesoderm",
+  "slug": "mesoderm-divisions",
+  "title": "Mesoderm in the trilaminar disc (cross-section, day 20)",
+  "labeled": "el-mesoderm-divisions",
+  "unlabeled": "eu-mesoderm-divisions",
+  "position": 1
+ },
+ {
+  "lesson": "Somites and their derivatives",
+  "slug": "somite-derivatives",
+  "title": "A somite and its derivatives",
+  "labeled": "el-somite-derivatives",
+  "unlabeled": "eu-somite-derivatives",
+  "position": 1
+ },
+ {
+  "lesson": "Folding of the embryo",
+  "slug": "folding-sagittal",
+  "title": "Sagittal section of a 4-week embryo",
+  "labeled": "el-folding-sagittal",
+  "unlabeled": "eu-folding-sagittal",
+  "position": 1
+ },
+ {
+  "lesson": "Timeline of weeks 3 and 4",
+  "slug": "timeline-3-4",
+  "title": "Timeline of weeks 3 and 4",
+  "labeled": "el-timeline-3-4",
+  "unlabeled": "eu-timeline-3-4",
+  "position": 1
+ },
+ {
+  "lesson": "The fetal period by trimester",
+  "slug": "trimesters-bar",
+  "title": "Fetal milestones across pregnancy",
+  "labeled": "el-trimesters-bar",
+  "unlabeled": "eu-trimesters-bar",
+  "position": 1
+ },
+ {
+  "lesson": "Fetal membranes",
+  "slug": "membranes-embryo",
+  "title": "Embryo, membranes and cavities (week 8)",
+  "labeled": "el-membranes-embryo",
+  "unlabeled": "eu-membranes-embryo",
+  "position": 1
+ },
+ {
+  "lesson": "The placenta: structure and function",
+  "slug": "placenta-structure",
+  "title": "Structure of the mature placenta",
+  "labeled": "el-placenta-structure",
+  "unlabeled": "eu-placenta-structure",
+  "position": 1
+ },
+ {
+  "lesson": "Placental abnormalities",
+  "slug": "placenta-praevia",
+  "title": "Placenta praevia",
+  "labeled": "el-placenta-praevia",
+  "unlabeled": "eu-placenta-praevia",
+  "position": 1
+ },
+ {
+  "lesson": "Umbilical cord and fetal circulation",
+  "slug": "umbilical-cord",
+  "title": "Cross-section of the umbilical cord",
+  "labeled": "el-umbilical-cord",
+  "unlabeled": "eu-umbilical-cord",
+  "position": 1
+ },
+ {
+  "lesson": "Umbilical cord and fetal circulation",
+  "slug": "fetal-circulation",
+  "title": "Fetal circulation in outline",
+  "labeled": "el-fetal-circulation",
+  "unlabeled": "eu-fetal-circulation",
+  "position": 2
+ },
+ {
+  "lesson": "Twinning",
+  "slug": "twin-types",
+  "title": "Types of twin placentation",
+  "labeled": "el-twin-types",
+  "unlabeled": "eu-twin-types",
+  "position": 1
+ },
+ {
+  "lesson": "Development of the limbs",
+  "slug": "limb-stages",
+  "title": "Stages of limb development",
+  "labeled": "el-limb-stages",
+  "unlabeled": "eu-limb-stages",
+  "position": 1
+ },
+ {
+  "lesson": "Teratology: principles and drugs",
+  "slug": "critical-periods",
+  "title": "Critical periods of development",
+  "labeled": "el-critical-periods",
+  "unlabeled": "eu-critical-periods",
+  "position": 1
+ },
+ {
+  "lesson": "Teratogenic infections and TORCH",
+  "slug": "torch-table",
+  "title": "TORCH infections and their effects",
+  "labeled": "el-torch-table",
+  "unlabeled": "eu-torch-table",
+  "position": 1
+ },
+ {
+  "lesson": "Developmental anomalies and clinical syndromes",
+  "slug": "karyotype-syndromes",
+  "title": "Common chromosome syndromes",
+  "labeled": "el-karyotype-syndromes",
+  "unlabeled": "eu-karyotype-syndromes",
+  "position": 1
+ }
+]
