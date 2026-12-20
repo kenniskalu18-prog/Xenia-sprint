@@ -1513,3 +1513,16 @@ html[data-theme="dark"] .fb-ok .fb-icon, html[data-theme="black"] .fb-ok .fb-ico
 .adm-dot.s-archived { background: #AFAFAF; }
 .adm-empty { color: var(--color-muted); font-weight: 700; }
 .adm-add > summary { cursor: pointer; font-weight: 800; font-size: .85rem; color: var(--color-info); }
+
+/* Physiology (peach / golden pink) and Biochemistry (light blue) covers: collage on a theme-aware backdrop with a subject watermark. */
+:root { --phys-bg: linear-gradient(135deg, #FFD9B8 0%, #F7A98F 100%); --bch-bg: linear-gradient(135deg, #CDE8FF 0%, #8EC5F5 100%); }
+html[data-theme="dark"] { --phys-bg: linear-gradient(135deg, #7A4A3A 0%, #4A2A2A 100%); --bch-bg: linear-gradient(135deg, #2B4F7A 0%, #1B3150 100%); }
+html[data-theme="black"] { --phys-bg: linear-gradient(135deg, #4A2B25 0%, #1E1010 100%); --bch-bg: linear-gradient(135deg, #1A2F4D 0%, #0B1424 100%); }
+:has(> img[src$="/media/module-phys"]):not(.cb-tile):not(.lib-cont-item) { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='130' viewBox='0 0 200 130'%3E%3Cg fill='white' fill-opacity='.30' font-family='Arial Black%2CImpact%2CArial%2Csans-serif' font-weight='900' text-anchor='middle' letter-spacing='-2'%3E%3Ctext x='100' y='62' font-size='64' textLength='186' lengthAdjust='spacingAndGlyphs'%3EPHYSIO%3C/text%3E%3Ctext x='100' y='122' font-size='64' textLength='186' lengthAdjust='spacingAndGlyphs'%3ELOGY%3C/text%3E%3C/g%3E%3C/svg%3E") center/100% 100% no-repeat, var(--phys-bg) !important; }
+:has(> img[src$="/media/module-bch"]):not(.cb-tile):not(.lib-cont-item) { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='130' viewBox='0 0 200 130'%3E%3Cg fill='white' fill-opacity='.30' font-family='Arial Black%2CImpact%2CArial%2Csans-serif' font-weight='900' text-anchor='middle' letter-spacing='-2'%3E%3Ctext x='100' y='62' font-size='64' textLength='186' lengthAdjust='spacingAndGlyphs'%3EBIOCHEM%3C/text%3E%3Ctext x='100' y='122' font-size='64' textLength='186' lengthAdjust='spacingAndGlyphs'%3EISTRY%3C/text%3E%3C/g%3E%3C/svg%3E") center/100% 100% no-repeat, var(--bch-bg) !important; }
+.cb-tile:has(> img[src$="/media/module-phys"]) { background: var(--phys-bg) !important; }
+.cb-tile:has(> img[src$="/media/module-bch"]) { background: var(--bch-bg) !important; }
+img[src$="/media/module-phys"], img[src$="/media/module-bch"] { object-fit: cover !important; padding: 0 !important; mix-blend-mode: normal !important; filter: none !important; -webkit-mask-image: radial-gradient(ellipse 72% 72% at 50% 50%, #000 62%, transparent 100%); mask-image: radial-gradient(ellipse 72% 72% at 50% 50%, #000 62%, transparent 100%); }
+.lib-cont-item img.lib-modimg[src$="/media/module-phys"] { background: var(--phys-bg) !important; object-fit: cover !important; padding: 0 !important; }
+.lib-cont-item img.lib-modimg[src$="/media/module-bch"] { background: var(--bch-bg) !important; object-fit: cover !important; padding: 0 !important; }
+img.np-img[src$="/media/module-phys"], img.np-img[src$="/media/module-bch"] { background: #fff !important; -webkit-mask-image: none !important; mask-image: none !important; }

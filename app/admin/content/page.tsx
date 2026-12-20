@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/session";
+import { moduleCover } from "@/lib/moduleArt";
 import { LessonPager } from "@/components/LessonPager";
 import { AForm, F, StatusButtons, ActionButton } from "@/components/AdminForm";
 import { createCourse, createModule, createLesson, setStatus, publishModule, publishModuleDrafts, archiveSamples } from "../actions";
@@ -63,7 +64,7 @@ export default async function Content({ searchParams }: { searchParams: Promise<
       return (
         <details key={m.id} open={!!term || undefined} className="card adm-mod" style={{ borderLeft: `6px solid ${c?.color ?? "#D6AD18"}` }}>
           <summary className="adm-sum">
-            <span className="adm-title"><b>{m.code}</b>{m.code ? " · " : ""}{m.title}</span>
+            <span className="adm-title" style={{ display: "flex", alignItems: "center", gap: 10 }}><span className="adm-cover" style={{ width: 64, height: 44, flex: "0 0 auto", borderRadius: 10, overflow: "hidden", display: "block" }}>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={moduleCover(m.code ?? "", c?.slug ?? "")} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} /></span><span><b>{m.code}</b>{m.code ? " · " : ""}{m.title}</span></span>
             <span className="adm-meta"><span>{c?.title}</span><span>Sem {m.semester}</span><span>{mls.length === 0 ? "No content yet" : `${pub}/${mls.length} lessons live`}</span></span>
           </summary>
           <div className="adm-body">
