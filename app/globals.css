@@ -1588,3 +1588,6 @@ img.np-img[src*="/media/mod-phs"], img.np-img[src*="/media/mod-bch"] { backgroun
 .bk-rail-menu > button { width: 40px; height: 40px; }
 .bk-rail-menu > button[aria-label="Add a sticky note"] { height: 40px; padding: 0; font-size: 11px; line-height: 1.1; }
 html[data-kb] .botbar { display: none; }
+
+/* Friend streaks: the phone's top bar is orange, in every theme. */
+html[data-top="orange"] .safe-strip, html[data-top="orange"][data-theme="dark"] .safe-strip, html[data-top="orange"][data-theme="black"] .safe-strip, html[data-top="orange"]:has(header.sticky) .safe-strip { background: #FF7A2F; }

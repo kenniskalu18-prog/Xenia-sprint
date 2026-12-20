@@ -19,12 +19,13 @@ const href = (it: LibItem, code: string, page?: number) => /^https:\/\//.test(it
 const TONES = ["#7C3AED", "#0EA5E9", "#F59E0B", "#10B981", "#EF4444", "#EC4899"];
 const COVERS = [["#0F766E", "#14B8A6"], ["#1E3A8A", "#3B82F6"], ["#B91C1C", "#F87171"], ["#166534", "#4ADE80"], ["#6D28D9", "#A78BFA"], ["#C2410C", "#FB923C"]];
 /** Front covers of the class textbooks, kept as small files in the app so they are always there. */
-const BOOK_COVERS: [RegExp, string][] = [[/guyton/i, "guyton"], [/yogesh/i, "yogesh"], [/textbook of clinical embryology/i, "clinical-embryology"], [/developing human/i, "developing-human"], [/langman/i, "langman"]];
+const BOOK_COVERS: [RegExp, string][] = [[/^guyton/i, "guyton"], [/^essentials of (medical )?physiology/i, "essentials"], [/^competency based/i, "competency"], [/yogesh/i, "yogesh"], [/textbook of clinical embryology/i, "clinical-embryology"], [/developing human/i, "developing-human"], [/langman/i, "langman"]];
 const bookCover = (title: string) => { const h = BOOK_COVERS.find(([r]) => r.test(title)); return h ? `/books/${h[1]}.jpg` : undefined; };
+const TXT = ["#0F766E", "#1E3A8A", "#9F1239", "#166534", "#6D28D9", "#B45309"];
+/** A plain title cover for a book whose first page could not be drawn: the book's own name, never a picture. */
 function BookCover({ it }: { it: LibItem }) {
-  // eslint-disable-next-line @next/next/no-img-element
-  if (it.fallback) return <img src={it.fallback} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover" }} />;
-  return (<span className="lib-thumb book" style={{ width: "100%", height: "100%", background: "#F2F2F5", color: "#9a9aa6", display: "grid", placeItems: "center" }}><Icon name="book" size={30} /></span>);
+  let h = 0; for (const c of it.title) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return (<span className="lib-thumb book" style={{ width: "100%", height: "100%", background: TXT[h % TXT.length], color: "#fff", display: "grid", placeItems: "center", padding: 10, textAlign: "center", fontWeight: 900, fontSize: 13, lineHeight: 1.2 }}>{it.title.split(/[:(]/)[0].trim().slice(0, 48)}</span>);
 }
 function TopicPic({ it }: { it: LibItem }) {
   const srcs = (it.kind === "video" ? [`https://i.ytimg.com/vi/${it.id}/mqdefault.jpg`, it.fallback] : [it.cov, it.fallback, `/api/thumb/${it.id}`]).filter(Boolean) as string[];
@@ -79,8 +80,8 @@ function TopicCover({ it }: { it: LibItem }) {
   // The lesson's own picture is a small file served from the app, so it shows at once; drawing a page of the file is only the fallback.
   if (it.kind === "textbook" && bookCover(it.title)) { // eslint-disable-next-line @next/next/no-img-element
     return <img src={bookCover(it.title)} alt="" decoding="async" style={{ objectPosition: "top" }} />; }
-  if (it.kind === "textbook" && own && it.fallback) { // eslint-disable-next-line @next/next/no-img-element
-    return <img src={it.fallback} alt="" decoding="async" onError={() => setOwn(false)} />; }
+  if (it.kind === "textbook") { // eslint-disable-next-line @next/next/no-img-element
+    return own ? <img src={`/covers/${it.id}.jpg`} alt="" decoding="async" loading="lazy" onError={() => setOwn(false)} style={{ objectPosition: "top" }} /> : <BookCover it={it} />; }
   if (it.kind === "video") { const yt = `https://i.ytimg.com/vi/${it.id}/mqdefault.jpg`; // eslint-disable-next-line @next/next/no-img-element
     return bad ? <span className="lib-tile-ph" aria-hidden /> : <img src={yt} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBad(1)} />; }
   if (bad) { // eslint-disable-next-line @next/next/no-img-element
@@ -88,6 +89,7 @@ function TopicCover({ it }: { it: LibItem }) {
   // Never draw a page on the phone or show a loading box: a slide file with no stored cover shows the lesson's own picture, which is a small file kept by the browser.
   if (it.fallback && own) { // eslint-disable-next-line @next/next/no-img-element
     return <img src={it.fallback} alt="" decoding="async" onError={() => setOwn(false)} />; }
+  if (it.kind === "slides" && it.x) return <BookCover it={it} />;
   return <span className="lib-tile-ph" aria-hidden />;
 }
 function Ring({ pct }: { pct: number }) {

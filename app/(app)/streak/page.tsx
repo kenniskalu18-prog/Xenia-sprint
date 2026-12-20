@@ -1,3 +1,4 @@
+import { TopColor } from "@/components/TopColor";
 import { Mascot } from "@/components/Mascot";
 import Link from "next/link";
 import { requireUser, getStats } from "@/lib/session";
@@ -28,6 +29,7 @@ export default async function StreakPage({ searchParams }: { searchParams: Promi
   const n = s?.current_streak ?? 0;
   const fr = tab === "friends";
   const head = (<div className="relative z-[1]">
+    {fr && <TopColor name="orange" />}
     {fr && <div aria-hidden style={{ position: "fixed", top: 0, left: 0, right: 0, height: "calc(env(safe-area-inset-top, 0px) + 2px)", background: "#FF7A2F", zIndex: 60, pointerEvents: "none" }} />}
     {fr && <div aria-hidden className="absolute -z-0 top-[-300px] bottom-0 left-1/2 w-screen max-w-[100vw] -translate-x-1/2" style={{ background: "linear-gradient(180deg,#FF7A2F,#F0552B)" }} />}
     <div className="relative flex items-center justify-between"><Link href="/learn" aria-label="Close" className={fr ? "text-white" : "text-muted"}><Icon name="close" size={26} /></Link><h1 className={`text-lg font-black ${fr ? "text-white" : ""}`}>Streak</h1>{fr ? <span className="size-7" aria-hidden /> : <StreakShare streak={n} username={profile.display_name} />}</div>

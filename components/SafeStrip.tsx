@@ -22,7 +22,7 @@ export function SafeStrip() {
     };
     const t = setTimeout(sync, 60);
     const o = new MutationObserver(sync);
-    o.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    o.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-top"] });
     return () => { clearTimeout(t); o.disconnect(); };
   }, [path]);
   return <div aria-hidden="true" className="safe-strip fixed inset-x-0 top-0 z-[60] pointer-events-none" style={{ height: "env(safe-area-inset-top, 0px)" }} />;

@@ -15,11 +15,11 @@ export const metadata = { title: "Library" };
 type Slide = { id: string; title: string; kind?: "slides" | "textbook"; note?: string; page?: number };
 type Vid = { id: string; title: string; channel?: string };
 
-const PHS_BOOKS = [
-  { id: "1CyBtTGfPA-uD5p82T3owYNBjksrNyNZq", name: "Guyton and Hall: Textbook of Medical Physiology" },
-  { id: "12BoI8SiMufQ8hT83zN2PKcYLsPfKi9IY", name: "Costanzo: Physiology" },
+const PHS_BOOKS: { id: string; name: string; cov?: string }[] = [
+  { id: "1CyBtTGfPA-uD5p82T3owYNBjksrNyNZq", name: "Guyton and Hall: Textbook of Medical Physiology", cov: "/books/guyton.jpg" },
+  { id: "12BoI8SiMufQ8hT83zN2PKcYLsPfKi9IY", name: "Costanzo: Physiology", cov: "/covers/12BoI8SiMufQ8hT83zN2PKcYLsPfKi9IY.jpg" },
   { id: "1Zi0wjQ9zP3FwNaYxRnMaJBzbAJPgol-Y", name: "Sofola: Physiology" },
-  { id: "1EpXHg7AtD5bebg6mQkRXUfT5LLBqnxnB", name: "Essentials of Physiology" },
+  { id: "1EpXHg7AtD5bebg6mQkRXUfT5LLBqnxnB", name: "Essentials of Physiology", cov: "/books/essentials.jpg" },
   { id: "1NhmwuWVxfw1npQM64Vm1-kkpSgQtvEHF", name: "Medical Physiology" },
   { id: "1RvQ_UzisYThhmhJGtajAi9wOCoC1409u", name: "Pocket Companion to Guyton and Hall" },
   { id: "1acPmwz7xj1ZYQ3inHnBzyPXXFlwHKi1P", name: "Ganong's Review of Medical Physiology" },
@@ -37,7 +37,7 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
     sb.from("library_items").select("kind,drive_id,title,topic,sort,keywords,blurb,channel").eq("module_code", code),
   ]);
   const les = new Map((lessons ?? []).map((l) => [l.id as string, l]));
-  const drawn = (t?: string | null) => !!t && /^e-/.test(t); // hand-drawn line pictures are not used as previews
+  const drawn = (t?: string | null) => !!t && /^(e|p|fc)-/.test(t); // hand-drawn line pictures are not used as previews
   const cover = (lessons ?? []).find((l) => l.thumb && !drawn(l.thumb as string))?.thumb as string | undefined;
   const thumbed = (lessons ?? []).filter((l) => l.thumb && !drawn(l.thumb as string));
   // A topic with no lesson of its own still gets its own picture: a lesson that shares its words, else a steady pick, so no two tiles look alike.
@@ -45,6 +45,9 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
     const hc = code === "ANA 203" && seed ? HISTO_COVER[seed] : undefined;
     if (hc) return `/hist/${hc}.jpg`;
     if (t && !drawn(t)) return `/media/${t}`;
+    // Never a drawing: a steady pick from the real textbook covers of this subject.
+    const pics = /^PHS/.test(code) ? ["/books/guyton.jpg", "/covers/12BoI8SiMufQ8hT83zN2PKcYLsPfKi9IY.jpg", "/books/essentials.jpg", "/books/competency.jpg"] : code === "ANA 205" ? ["/books/langman.jpg", "/books/developing-human.jpg", "/books/clinical-embryology.jpg"] : /^BCH/.test(code) ? ["/covers/16W8jLlXcwR2Qk4_VTjd2SmrVb_oq4mT3.jpg"] : [];
+    if (pics.length) { let h = 0; for (const c of seed ?? "") h = (h * 31 + c.charCodeAt(0)) >>> 0; return pics[h % pics.length]; }
     if (seed && thumbed.length) {
       const w = seed.toLowerCase().match(/[a-z]{5,}/g) ?? [];
       const hit = thumbed.find((l) => w.some((x) => (l.title as string).toLowerCase().includes(x)));
@@ -106,7 +109,7 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
       if (!ws.length) continue;
       for (const [bi, bk] of PHS_BOOKS.entries()) {
         const key = `slides-phs-${bi}-${l.id}`;
-        map.set(key, { key, kind: "slides", title: `${t}: ${bk.name}`, id: bk.id, topic: t, sort: (l.position as number) + 0.9 + bi * 0.01, where: "", blurb: `Textbook pages on ${t.toLowerCase()} from ${bk.name}`, x: ws.join(","), n: bk.name, fallback: fb(l.thumb as string | null, t) });
+        map.set(key, { key, kind: "slides", title: `${t}: ${bk.name}`, id: bk.id, topic: t, sort: (l.position as number) + 0.9 + bi * 0.01, where: "", blurb: `Textbook pages on ${t.toLowerCase()} from ${bk.name}`, x: ws.join(","), n: bk.name, fallback: bk.cov });
       }
     }
   }
@@ -142,7 +145,7 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
   for (const l of lessons ?? []) {
     const cards = (dc ?? []).filter((c) => c.lesson_id === l.id).map((c) => ({ id: c.id as string, title: c.title as string, labeled: c.labeled as string, unlabeled: c.unlabeled as string }));
     const f = fcm.get(l.id as string);
-    if (cards.length || f) diagrams.push({ lesson: l.title as string, sort: l.position as number, cards, lessonId: l.id as string, img: f?.with_img ?? 0, text: f?.no_img ?? 0, thumb: code === "ANA 203" && /^(Clinical Level|Final Boss)/.test(l.title as string) && HISTO_COVER[l.title as string] ? `/hist/${HISTO_COVER[l.title as string]}.jpg` : realImg.get(l.id as string) ? `/media/${realImg.get(l.id as string)}` : (items.find((x) => x.kind === "slides" && x.topic === l.title && x.cov)?.cov ?? (code === "ANA 203" && HISTO_COVER[l.title as string] ? `/hist/${HISTO_COVER[l.title as string]}.jpg` : fb(l.thumb as string | null, l.title as string))) });
+    if (cards.length || f) diagrams.push({ lesson: l.title as string, sort: l.position as number, cards, lessonId: l.id as string, img: f?.with_img ?? 0, text: f?.no_img ?? 0, thumb: code === "ANA 203" && /^(Clinical Level|Final Boss)/.test(l.title as string) && HISTO_COVER[l.title as string] ? `/hist/${HISTO_COVER[l.title as string]}.jpg` : realImg.get(l.id as string) && !drawn(realImg.get(l.id as string)) ? `/media/${realImg.get(l.id as string)}` : (items.find((x) => x.kind === "slides" && x.topic === l.title && x.cov)?.cov ?? (code === "ANA 203" && HISTO_COVER[l.title as string] ? `/hist/${HISTO_COVER[l.title as string]}.jpg` : fb(l.thumb as string | null, l.title as string))) });
   }
   const { data: pr } = await sb.from("library_progress").select("item_key").eq("user_id", user.id);
   const done = (pr ?? []).map((r) => r.item_key as string);
