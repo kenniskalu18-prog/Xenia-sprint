@@ -71,7 +71,7 @@ function TopicCover({ it }: { it: LibItem }) {
   const [bad, setBad] = useState(0);
   const [own, setOwn] = useState(true);
   // The lesson's own picture is a small file served from the app, so it shows at once; drawing a page of the file is only the fallback.
-  if (it.kind !== "video" && own && it.fallback) { // eslint-disable-next-line @next/next/no-img-element
+  if (it.kind === "textbook" && own && it.fallback) { // eslint-disable-next-line @next/next/no-img-element
     return <img src={it.fallback} alt="" decoding="async" onError={() => setOwn(false)} />; }
   if (it.kind === "video") { const yt = `https://i.ytimg.com/vi/${it.id}/mqdefault.jpg`; // eslint-disable-next-line @next/next/no-img-element
     return bad ? <span className="lib-tile-ph" aria-hidden /> : <img src={yt} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBad(1)} />; }
@@ -182,13 +182,16 @@ export function LibraryView({ items: all, code, title = "", diagrams = [], done:
   useEffect(() => {
     try {
       const v = JSON.parse(sessionStorage.getItem(sk) ?? "null");
-      if (v) { if (v.tab) setTab(v.tab); if (v.open !== undefined) setOpenTopic(v.open); if (v.y) setTimeout(() => window.scrollTo(0, v.y), 60); }
+      if (v) { if (v.tab) setTab(v.tab); if (v.open !== undefined) setOpenTopic(v.open); if (v.y) [60, 250, 600].forEach((t) => setTimeout(() => window.scrollTo(0, v.y), t)); }
     } catch {}
     restored.current = true;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => { if (restored.current) try { sessionStorage.setItem(sk, JSON.stringify({ tab, open: openTopic, y: window.scrollY })); } catch {} }, [tab, openTopic, sk]);
   useEffect(() => { const f = () => { try { const v = JSON.parse(sessionStorage.getItem(sk) ?? "{}"); sessionStorage.setItem(sk, JSON.stringify({ ...v, y: window.scrollY })); } catch {} }; window.addEventListener("scroll", f, { passive: true }); return () => window.removeEventListener("scroll", f); }, [sk]);
+  const gridY = useRef(0);
+  const openT = (h: string) => { gridY.current = window.scrollY; try { const v = JSON.parse(sessionStorage.getItem(sk) ?? "{}"); sessionStorage.setItem(sk, JSON.stringify({ ...v, gy: gridY.current })); } catch {} setOpenTopic(h); window.scrollTo(0, 0); };
+  const closeT = () => { let y = gridY.current; if (!y) try { y = JSON.parse(sessionStorage.getItem(sk) ?? "{}").gy ?? 0; } catch {} setOpenTopic(null); [30, 120, 300].forEach((t) => setTimeout(() => window.scrollTo(0, y), t)); };
   const accordion = (tab === "video" || tab === "slides") && !q.trim();
   const bookMode = tab === "textbook" && !q.trim();
   const allList = items.filter((i) => i.kind !== "textbook" && tickable(i)); const modPct = pctOf(allList); const modDone = allList.filter((i) => share(i) >= 1).length;
@@ -232,14 +235,14 @@ export function LibraryView({ items: all, code, title = "", diagrams = [], done:
       const vis = stats.filter((x) => flt === "all" || (flt === "progress" ? x.p > 0 && x.p < 100 : x.p === 100));
       return (<>
         {flt === "all" && cont.length > 0 && <section className="space-y-2" aria-label="Continue where you left off"><h2 className="text-base font-black">Continue</h2><div className="lib-cont">{cont.map(({ g, p }) => (
-          <button key={g.head} type="button" onClick={() => setOpenTopic(g.head)} className="lib-card items-center lib-cont-item text-left">
+          <button key={g.head} type="button" onClick={() => openT(g.head)} className="lib-card items-center lib-cont-item text-left">
             <span className="shrink-0 overflow-hidden rounded-xl bg-snow" style={{ width: 56, height: 56 }}><span className="lib-mini"><TopicCover it={g.list[0]} /></span></span>
             <span className="min-w-0 flex-1"><span className="block font-black leading-tight truncate">{g.head}</span><span className="mt-1.5 flex items-center gap-2"><span className="flex-1 h-2 rounded-full bg-line overflow-hidden"><span className="block h-full rounded-full" style={{ width: `${p}%`, background: "var(--color-ok)" }} /></span><span className="text-xs font-black tabular-nums text-muted">{p}%</span></span></span>
           </button>))}</div></section>}
         {groups.length > 4 && <div className="lib-chips" role="group" aria-label="Filter topics">{([["all", "All"], ["progress", "In progress"], ["done", "Done"]] as const).map(([k, l]) => <button key={k} type="button" className="lib-chip" aria-pressed={flt === k} onClick={() => setFlt(k)}>{l}</button>)}</div>}
         {vis.length === 0 && <p className="card text-center font-bold text-muted">{flt === "done" ? "Nothing finished yet." : "Nothing in progress yet. Open a topic to get started."}</p>}
         <ul className="lib-grid">{vis.map(({ g, gi, p }) => (
-          <li key={g.head}><button type="button" onClick={() => setOpenTopic(g.head)} className="lib-tile w-full text-left" style={{ borderTop: `5px solid ${TONES[gi % TONES.length]}` }}>
+          <li key={g.head}><button type="button" onClick={() => openT(g.head)} className="lib-tile w-full text-left" style={{ borderTop: `5px solid ${TONES[gi % TONES.length]}` }}>
             <span className="lib-tile-cov"><TopicCover it={g.list[0]} />{p >= 0 && <Ring pct={p} />}</span>
             <span className="lib-tile-tx"><span className="block font-black lib-tile-name">{g.head}</span><span className="block text-xs font-semibold text-muted">{(() => { const t = g.list.filter(tickable); return t.length ? `${t.filter((x) => done.has(x.key)).length} of ${t.length} ${tab === "video" ? "watched" : "read"}` : `${g.list.length} to browse`; })()}</span></span>
           </button></li>))}</ul>
@@ -247,7 +250,7 @@ export function LibraryView({ items: all, code, title = "", diagrams = [], done:
     })()}
     {groups.filter((g) => !bookMode && (!accordion || g.head === openTopic)).map((g, gi) => { const tone = TONES[gi % TONES.length]; const open = !accordion || openTopic === g.head; return (<section key={g.head} className="space-y-2">
       {accordion ? <div className="flex items-center gap-2">
-        <button type="button" aria-label="Back to all topics" onClick={() => setOpenTopic(null)} className="shrink-0 h-10 w-10 rounded-full border-2 border-line bg-paper grid place-items-center text-ink"><span aria-hidden className="set-chev" style={{ rotate: "135deg", marginLeft: 3 }} /></button>
+        <button type="button" aria-label="Back to all topics" onClick={closeT} className="shrink-0 h-10 w-10 rounded-full border-2 border-line bg-paper grid place-items-center text-ink"><span aria-hidden className="set-chev" style={{ rotate: "135deg", marginLeft: 3 }} /></button>
         <span className="min-w-0 flex-1"><span className="block font-black leading-tight text-lg">{g.head}</span><span className="block text-xs font-semibold text-muted">{(() => { const t = g.list.filter(tickable); return t.length ? `${t.filter((x) => done.has(x.key)).length} of ${t.length} ${tab === "video" ? "watched" : "read"}` : `${g.list.length} to browse`; })()}</span></span>
       </div> : <h2 className="lib-head">{g.head}</h2>}
       {open && <div className="grid gap-2 sm:grid-cols-2">{g.list.map((i, ii) => (

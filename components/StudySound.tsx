@@ -1,8 +1,9 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import { createPortal } from "react-dom";
 import { unlockAudio } from "@/lib/ambient";
-import { SOUNDS, type SoundId, applyStudyVolume, bgOn, bgType, currentSound, holdForMedia, playSound, setBg, stopSound } from "@/lib/studySound";
+import { SOUNDS, type SoundId, applyStudyVolume, bgOn, manualFor, markManual, bgType, currentSound, holdForMedia, playSound, setBg, stopSound } from "@/lib/studySound";
 import { applyMusicVolume } from "@/lib/ambient";
 import { getVol, setVol } from "@/lib/prefs";
 
@@ -12,6 +13,8 @@ const Note = ({ on }: { on: boolean }) => (<svg width="26" height="26" viewBox="
 /** Lives once in the app layout. With Background music switched on in Settings it plays the chosen type on every screen; otherwise it never starts music by itself. It softens the sound while a video or audio plays. */
 export function StudySoundKeeper() {
   const playing = useRef(new Set<EventTarget>());
+  const pathname = usePathname();
+  useEffect(() => { const m = manualFor(); if (m && m !== pathname) { markManual(null); if (!bgOn()) stopSound(); } }, [pathname]);
   useEffect(() => {
     const sync = () => { if (bgOn()) { if (currentSound() !== bgType()) playSound(bgType()); } else if (currentSound() !== "off" && bgWas.current) stopSound(); bgWas.current = bgOn(); };
     const bgWas = { current: bgOn() };
@@ -38,7 +41,7 @@ export function StudySound({ className = "" }: { className?: string }) {
   const [vol, setV] = useState(100);
   useEffect(() => { setMounted(true); setCur(currentSound()); setV(Math.round(getVol("xs-vol-music") * 100)); }, []);
   // The sound keeps playing when this button remounts (e.g. a slide goes full screen) until the person switches it off.
-  const pick = (id: SoundId) => { setCur(id); if (id === "off") { setBg(false); stopSound(); } else { if (bgOn()) setBg(true, id); playSound(id); } setOpen(false); };
+  const pick = (id: SoundId) => { setCur(id); if (id === "off") { setBg(false); markManual(null); stopSound(); } else { if (bgOn()) setBg(true, id); else markManual(window.location.pathname); playSound(id); } setOpen(false); };
   return (<>
     <button type="button" onClick={() => setOpen(true)} aria-label={cur === "off" ? "Study sounds, off" : "Study sounds, on"} className={`grid size-10 place-items-center rounded-full shrink-0 ${cur === "off" ? "text-muted" : "text-info"} ${className}`}><Note on={cur !== "off"} /></button>
     {mounted && open && createPortal(<div className="confirm-back" role="dialog" aria-modal="true" aria-label="Study sounds" onClick={() => setOpen(false)}>

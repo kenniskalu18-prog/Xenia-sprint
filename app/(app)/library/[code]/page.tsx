@@ -24,13 +24,14 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
     sb.from("library_items").select("kind,drive_id,title,topic,sort,keywords,blurb,channel").eq("module_code", code),
   ]);
   const les = new Map((lessons ?? []).map((l) => [l.id as string, l]));
-  const cover = (lessons ?? []).find((l) => l.thumb)?.thumb as string | undefined;
-  const thumbed = (lessons ?? []).filter((l) => l.thumb);
+  const drawn = (t?: string | null) => !!t && /^e-/.test(t); // hand-drawn line pictures are not used as previews
+  const cover = (lessons ?? []).find((l) => l.thumb && !drawn(l.thumb as string))?.thumb as string | undefined;
+  const thumbed = (lessons ?? []).filter((l) => l.thumb && !drawn(l.thumb as string));
   // A topic with no lesson of its own still gets its own picture: a lesson that shares its words, else a steady pick, so no two tiles look alike.
   const fb = (t?: string | null, seed?: string) => {
     const hc = code === "ANA 203" && seed ? HISTO_COVER[seed] : undefined;
     if (hc) return `/hist/${hc}.jpg`;
-    if (t) return `/media/${t}`;
+    if (t && !drawn(t)) return `/media/${t}`;
     if (seed && thumbed.length) {
       const w = seed.toLowerCase().match(/[a-z]{5,}/g) ?? [];
       const hit = thumbed.find((l) => w.some((x) => (l.title as string).toLowerCase().includes(x)));
@@ -99,11 +100,13 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
   const { data: dc } = await sb.from("diagram_cards").select("id,lesson_id,position,title,labeled,unlabeled").in("lesson_id", ids).order("position");
   const { data: fc } = await sb.rpc("flash_counts", { p_modules: [code] });
   const fcm = new Map(((fc as { lesson_id: string; with_img: number; no_img: number }[] | null) ?? []).map((r) => [r.lesson_id, r]));
+  const { data: fci } = await sb.from("flashcards").select("lesson_id,image").in("lesson_id", ids).like("image", "fc-%");
+  const realImg = new Map<string, string>(); for (const r of fci ?? []) if (!realImg.has(r.lesson_id as string)) realImg.set(r.lesson_id as string, r.image as string);
   const diagrams: DiagramGroup[] = [];
   for (const l of lessons ?? []) {
     const cards = (dc ?? []).filter((c) => c.lesson_id === l.id).map((c) => ({ id: c.id as string, title: c.title as string, labeled: c.labeled as string, unlabeled: c.unlabeled as string }));
     const f = fcm.get(l.id as string);
-    if (cards.length || f) diagrams.push({ lesson: l.title as string, sort: l.position as number, cards, lessonId: l.id as string, img: f?.with_img ?? 0, text: f?.no_img ?? 0, thumb: code === "ANA 203" && HISTO_COVER[l.title as string] ? `/hist/${HISTO_COVER[l.title as string]}.jpg` : cards[0]?.labeled ? `/media/${cards[0].labeled}` : fb(l.thumb as string | null, l.title as string) });
+    if (cards.length || f) diagrams.push({ lesson: l.title as string, sort: l.position as number, cards, lessonId: l.id as string, img: f?.with_img ?? 0, text: f?.no_img ?? 0, thumb: code === "ANA 203" && HISTO_COVER[l.title as string] ? `/hist/${HISTO_COVER[l.title as string]}.jpg` : realImg.get(l.id as string) ? `/media/${realImg.get(l.id as string)}` : cards[0]?.labeled && !/^el-/.test(cards[0].labeled) ? `/media/${cards[0].labeled}` : fb(l.thumb as string | null, l.title as string) });
   }
   const { data: pr } = await sb.from("library_progress").select("item_key").eq("user_id", user.id);
   const done = (pr ?? []).map((r) => r.item_key as string);

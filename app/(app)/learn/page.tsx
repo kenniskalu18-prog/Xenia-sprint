@@ -147,7 +147,6 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
                               {/* eslint-disable-next-line @next/next/no-img-element */}
                               {done ? <span className="np-tick" aria-hidden><Icon name="check" size={46} /></span>
                                 : boss && !locked ? <span className="np-img" style={{ overflow: "hidden" }}><BossArt src={pic} /></span>
-                                : cover.get(l.id) ? <span className="np-img" style={{ overflow: "hidden", background: "#fff" }}><PdfCover id={cover.get(l.id)!} fallback={<img className="np-img" src={pic} alt="" decoding="async" draggable={false} />} /></span>
                                 : <img className="np-img" src={pic} alt="" loading={i < 4 ? "eager" : "lazy"} decoding="async" draggable={false} style={{ objectFit: "contain", padding: "9%", background: "#ffffff" }} />}
                               {!locked && !done && (() => { const pc = quizPct.get(l.id) ?? 0; const C = 2 * Math.PI * 47; return (
                                 <><svg className="node-ring" viewBox="0 0 100 100" aria-hidden><circle className="rg-bg" cx="50" cy="50" r="47" /><circle className="rg-fg" cx="50" cy="50" r="47" strokeDasharray={C} strokeDashoffset={C * (1 - pc / 100)} /></svg>{pc > 0 && <span className="ring-pct">{pc}%</span>}</>); })()}
