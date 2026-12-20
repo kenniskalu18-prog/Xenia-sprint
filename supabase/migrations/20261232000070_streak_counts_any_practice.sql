@@ -1,0 +1,4 @@
+-- Applied via MCP (streak_counts_any_practice, push_due_uses_real_streak_and_any_practice).
+-- _streak_cur and _streak_tick now count any practice (XP earned or a streak touch), not only finished lessons, so a freeze is no longer spent on a day the learner practised.
+-- Freeze days that coincided with real practice were deleted and refunded (max 2 held).
+-- push_due returns the real streak and treats any practice today as done, so the evening reminder only goes to people who have not practised.
