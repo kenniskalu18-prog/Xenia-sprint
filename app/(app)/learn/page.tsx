@@ -142,13 +142,13 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
                           {current && <span className="halo" aria-hidden />}
                           {current && <span className="node-pulse" aria-hidden />}
                           {(() => {
-                            const pic = l.thumb ? `/media/${l.thumb}` : moduleCover(activeMod.code, course.slug);
+                            const pic = moduleCover(activeMod.code, course.slug);
                             const inner = (<>
                               {/* eslint-disable-next-line @next/next/no-img-element */}
                               {done ? <span className="np-tick" aria-hidden><Icon name="check" size={46} /></span>
                                 : boss && !locked ? <span className="np-img" style={{ overflow: "hidden" }}><BossArt src={pic} /></span>
                                 : cover.get(l.id) ? <span className="np-img" style={{ overflow: "hidden", background: "#fff" }}><PdfCover id={cover.get(l.id)!} fallback={<img className="np-img" src={pic} alt="" decoding="async" draggable={false} />} /></span>
-                                : <img className="np-img" src={pic} alt="" loading={i < 4 ? "eager" : "lazy"} decoding="async" draggable={false} />}
+                                : <img className="np-img" src={pic} alt="" loading={i < 4 ? "eager" : "lazy"} decoding="async" draggable={false} style={{ objectFit: "contain", padding: "9%", background: "#ffffff" }} />}
                               {!locked && !done && (() => { const pc = quizPct.get(l.id) ?? 0; const C = 2 * Math.PI * 47; return (
                                 <><svg className="node-ring" viewBox="0 0 100 100" aria-hidden><circle className="rg-bg" cx="50" cy="50" r="47" /><circle className="rg-fg" cx="50" cy="50" r="47" strokeDasharray={C} strokeDashoffset={C * (1 - pc / 100)} /></svg>{pc > 0 && <span className="ring-pct">{pc}%</span>}</>); })()}
                               <span className="np-badge" aria-hidden><Icon name={locked ? "lock" : done ? "check" : clin ? "admin" : boss ? "trophy" : current ? "star" : "book"} size={16} /></span>
@@ -162,7 +162,7 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
                                 <path d="M24 2 43 9v15c0 13-8.5 21.500-19 27C13.500 45.500 5 37 5 24V9z" fill={`url(#cg-${l.id})`} stroke="#8A5A00" strokeWidth="1.500" strokeLinejoin="round" />
                                 <path d="M24 7 38.500 12.500V24c0 10-6.500 17.500-14.500 22C16 41.500 9.500 34 9.500 24V12.500z" fill={`url(#ci-${l.id})`} />
                                 <path d="M21.500 16h5v7h7v5h-7v7h-5v-7h-7v-5h7z" fill="#fff" /><path d="M13 10.500 24 6.500" stroke="#fff" strokeOpacity=".55" strokeWidth="2" strokeLinecap="round" /></svg>
-                              <span className="clin-medal">{done ? <span className="np-tick" aria-hidden><Icon name="check" size={46} /></span> : <ClinicalArt src={l.thumb ? `/media/${l.thumb}` : (() => { let j = i - 1; while (j >= 0 && (activeMod.lessons[j].title.startsWith("Clinical Level") || !activeMod.lessons[j].thumb)) j--; return j >= 0 ? `/media/${activeMod.lessons[j].thumb}` : moduleCover(activeMod.code, course.slug); })()} />}</span>
+                              <span className="clin-medal">{done ? <span className="np-tick" aria-hidden><Icon name="check" size={46} /></span> : <ClinicalArt src={moduleCover(activeMod.code, course.slug)} />}</span>
                               {locked && <span className="clin-lock" aria-hidden><Icon name="lock" size={15} /></span>}
                             </NodeStart>); }
                             return <NodeStart href={`/lesson/${l.id}`} label={locked ? `${label}. You can read the notes, but the quiz unlocks after the previous lesson` : label} className={`node node-pic ${cls}`} title={l.title} no={num} total={activeMod.lessons.filter((x) => !x.title.startsWith("Clinical Level")).length} xp={15} state={locked ? "locked" : done ? "done" : "open"} off={off}>{inner}</NodeStart>;

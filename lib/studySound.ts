@@ -60,9 +60,9 @@ export function holdForMedia(on: boolean) {
 /** Apply the music volume to the study sound that is playing now. */
 export function applyStudyVolume() { if (out && ctx && !held) out.gain.setTargetAtTime(0.7 * Math.max(0.02, getVol("xs-vol-music")), ctx.currentTime, 0.1); }
 
-/** Background music: one master switch (off by default) and a chosen type. On = plays on every screen. */
+/** Background music: one master switch (on by default) and a chosen type. On = plays on every screen. */
 const BG = "xs-bgmusic", BGT = "xs-bgmusic-type";
-export const bgOn = () => { try { return localStorage.getItem(BG) === "on"; } catch { return false; } };
+export const bgOn = () => { try { return localStorage.getItem(BG) !== "off"; } catch { return true; } };
 export const bgType = (): SoundId => { try { const v = localStorage.getItem(BGT) as SoundId | null; return SOUNDS.some((s) => s.id === v && s.id !== "off") ? v! : "calm"; } catch { return "calm"; } };
 export function setBg(on: boolean, type?: SoundId) {
   try { localStorage.setItem(BG, on ? "on" : "off"); if (type && type !== "off") localStorage.setItem(BGT, type); } catch { /* ignore */ }

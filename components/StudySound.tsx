@@ -37,7 +37,7 @@ export function StudySound({ className = "" }: { className?: string }) {
   const playing = useRef(new Set<EventTarget>());
   const [vol, setV] = useState(100);
   useEffect(() => { setMounted(true); setCur(currentSound()); setV(Math.round(getVol("xs-vol-music") * 100)); }, []);
-  useEffect(() => () => { if (!bgOn()) stopSound(); }, []); // leaving the screen switches a manual sound off; background music keeps going
+  // The sound keeps playing when this button remounts (e.g. a slide goes full screen) until the person switches it off.
   const pick = (id: SoundId) => { setCur(id); if (id === "off") { setBg(false); stopSound(); } else { if (bgOn()) setBg(true, id); playSound(id); } setOpen(false); };
   return (<>
     <button type="button" onClick={() => setOpen(true)} aria-label={cur === "off" ? "Study sounds, off" : "Study sounds, on"} className={`grid size-10 place-items-center rounded-full shrink-0 ${cur === "off" ? "text-muted" : "text-info"} ${className}`}><Note on={cur !== "off"} /></button>

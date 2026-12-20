@@ -679,7 +679,7 @@ html[data-theme="dark"] .qb-seg button, html[data-theme="black"] .qb-seg button,
 /* ---------- map: dark / black mode polish ---------- */
 .node-pic::before { display: none; }
 html[data-theme="dark"] .track-row > .row-num, html[data-theme="black"] .track-row > .row-num { color: rgba(255,255,255,.34); }
-html[data-theme="dark"] .node-pic .np-img, html[data-theme="black"] .node-pic .np-img { background: #FFFBEA; }
+html[data-theme="dark"] .node-pic .np-img, html[data-theme="black"] .node-pic .np-img { background: #ffffff; }
 html[data-theme="dark"] .node-pic.node-locked .np-img, html[data-theme="black"] .node-pic.node-locked .np-img { filter: grayscale(1) brightness(.72) contrast(1.05); opacity: .9; }
 html[data-theme="dark"] .node-pic.node-locked, html[data-theme="black"] .node-pic.node-locked { background: #2A2E44; border-color: #5A6088; box-shadow: 0 8px 0 #1A1D2E; }
 html[data-theme="dark"] .node-pic .np-badge, html[data-theme="black"] .node-pic .np-badge { border-color: #1C1F2B; }

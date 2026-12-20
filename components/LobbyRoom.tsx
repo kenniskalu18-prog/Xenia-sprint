@@ -40,14 +40,15 @@ export function LobbyRoom({ code }: { code: string }) {
     if (d && !d.ok && d.why === "notin" && !joined.current) { joined.current = true; const j = await sb.rpc("lobby_join", { p_code: code }); const jd = j.data as { ok: boolean; why?: string } | null; if (!jd?.ok) { setErr(jd?.why === "started" ? "That game has already started" : jd?.why === "full" ? "That lobby is full" : jd?.why === "class" ? "This game is only for the classes picked by the host" : "No lobby has that code"); return; } ({ data } = await sb.rpc("lobby_state", { p_code: code })); d = data as S | null; }
     if (d?.ok) setS(d); else if (d?.why === "none") setErr("No lobby has that code");
   }, [sb, code]);
-  useEffect(() => { pull(); const t = setInterval(pull, 1200); return () => clearInterval(t); }, [pull]);
+  const [gone, setGone] = useState(false);
+  useEffect(() => { if (gone) return; pull(); const t = setInterval(pull, 1200); return () => clearInterval(t); }, [pull, gone]);
   useEffect(() => {
     if (!s) return; const q = s.question; const key = `${s.phase}:${q?.index ?? ""}`; if (key === lastKey.current) return; lastKey.current = key;
     if (s.phase === "countdown") sfx.pop(); else if (s.phase === "reveal" && q?.did) { if ((q.got ?? 0) > 0) { sfx.correct(); if (s.mine.streak === 3 || s.mine.streak === 5 || s.mine.streak === 10) setTimeout(() => sfx.streak(), 450); } else sfx.wrong(); if (q.spot && q.index >= 0) setTimeout(() => sfx.boom(), 700); }
     else if (s.phase === "done") { if (s.prize?.win) sfx.win(); else sfx.finish(); setTimeout(() => sfx.unlock(), 900); }
   }, [s]);
   useEffect(() => { if (s?.phase === "done" && aw.length === 0) sb.rpc("lobby_awards", { p_code: code }).then(({ data }) => setAw((data as Aw[]) ?? [])); }, [s?.phase, aw.length, sb, code]);
-  const leave = async () => { await sb.rpc("lobby_leave", { p_code: code }); router.push("/lobby"); };
+  const leave = async () => { setGone(true); router.push("/lobby"); await sb.rpc("lobby_leave", { p_code: code }); };
   // Sound controls: music and sound effects can each be switched off, here or in settings.
   const [mu, setMu] = useState(true); const [fx, setFx] = useState(true); const [leaving, setLeaving] = useState(false);
   useEffect(() => { setMu(prefOn("xs-music")); setFx(prefOn("xs-sfx")); }, []);
@@ -77,6 +78,7 @@ export function LobbyRoom({ code }: { code: string }) {
   const share = async () => { try { if (navigator.share) { await navigator.share({ title: "Join my Xenia Sprint lobby", text: `Join my lobby with code ${code}`, url: link }); return; } await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* cancelled */ } };
   const start = async () => { const { data } = await sb.rpc("lobby_start", { p_code: code }); const d = data as { ok: boolean; why?: string } | null; setMsg(d?.ok ? "" : WHY[d?.why ?? ""] ?? "Could not start"); pull(); };
   const answer = async (id: string, tf: boolean | null = null) => { sfx.pop(); if (s?.question) setS({ ...s, question: { ...s.question, mine: id, did: true } }); await sb.rpc("lobby_answer", { p_code: code, p_option: id, p_tf: tf, p_double: dbl }); setDbl(false); pull(); };
+  if (gone) return <p className="pt-10 text-center font-bold text-muted">Leaving...</p>;
   if (err) return (<div className="space-y-4 pt-8 text-center"><p className="text-lg font-black">{err}</p><Link href="/lobby" className="btn btn-theme w-full">Back</Link></div>);
   if (!s) return <p className="pt-10 text-center font-bold text-muted">Opening the lobby...</p>;
   const roster = (<ul className="space-y-2">{s.players.map((p, i) => (<li key={p.id} className="flex items-center gap-3 rounded-2xl border-2 border-line bg-paper px-3 py-2" style={p.id === s.me ? { borderColor: "var(--color-info)" } : undefined}>

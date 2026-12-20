@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Avatar } from "@/components/Avatar";
@@ -20,6 +21,10 @@ export function FriendStreakList({ list, username, name }: { list: FS[]; usernam
     try { if (navigator.share) { await navigator.share({ title: "Xenia Sprint", text, url }); return; } } catch { return; }
     try { await navigator.clipboard.writeText(`${text} ${url}`); setMsg("Invite link copied"); setTimeout(() => setMsg(""), 1800); } catch { /* ignore */ }
   };
+  type Who = { id: string; name: string; avatar: string | null; tag: string };
+  const [sheet, setSheet] = useState<Who[] | null>(null), [sent, setSent] = useState<Set<string>>(new Set()), [tab, setTab] = useState("All");
+  const openSheet = async () => { setTab("All"); const { data } = await supabaseBrowser().rpc("streak_invitables"); setSheet(((data as Who[]) ?? []).filter((w) => !list.some((f) => f.id === w.id))); };
+  const sendOne = async (id: string) => { if (sent.has(id)) return; setSent((p) => new Set(p).add(id)); const { data } = await supabaseBrowser().rpc("streak_invite", { p_users: [id] }); if (!(data as { ok: boolean } | null)?.ok) setSent((p) => { const n = new Set(p); n.delete(id); return n; }); };
   const remove = async (f: FS) => {
     if (!confirm(`Stop following ${f.name}? This ends your Friend Streak with them.`)) return;
     setBusy(f.id); await supabaseBrowser().rpc("follow_user", { p_user: f.id, p_on: false }); setBusy(""); router.refresh();
@@ -34,8 +39,17 @@ export function FriendStreakList({ list, username, name }: { list: FS[]; usernam
           <span className="min-w-0"><span className="block truncate text-lg font-black">{f.name}</span><span className="flex items-center gap-1 text-sm font-black text-muted"><Flame on={f.streak > 0} />{f.streak}</span></span></Link>
         {edit && <button type="button" aria-label={`Remove ${f.name}`} disabled={busy === f.id} onClick={() => remove(f)} className="grid size-8 place-items-center rounded-full text-white" style={{ background: "var(--color-bad)" }}><span className="block h-[3px] w-4 rounded bg-white" /></button>}
       </li>))}
-      {!edit && Array.from({ length: empty }).map((_, i) => (<li key={`e${i}`}><button type="button" onClick={invite} className="flex w-full items-center gap-3 px-4 py-4 text-left"><span className="grid size-[52px] place-items-center rounded-full border-2 border-dashed text-muted" style={{ borderColor: "var(--color-muted)" }}><Icon name="plus" size={22} /></span><span className="text-lg font-black text-muted">Invite a friend</span></button></li>))}
+      {!edit && Array.from({ length: empty }).map((_, i) => (<li key={`e${i}`}><button type="button" onClick={openSheet} className="flex w-full items-center gap-3 px-4 py-4 text-left"><span className="grid size-[52px] place-items-center rounded-full border-2 border-dashed text-muted" style={{ borderColor: "var(--color-muted)" }}><Icon name="plus" size={22} /></span><span className="text-lg font-black text-muted">Invite a friend</span></button></li>))}
     </ul>
+    {sheet && createPortal(<div className="confirm-back" role="dialog" aria-modal="true" aria-label="Invite to Friend Streak" onClick={() => setSheet(null)}>
+      <div className="confirm-sheet" onClick={(e) => e.stopPropagation()} style={{ justifyItems: "stretch", textAlign: "left", maxHeight: "82vh", gridTemplateRows: "auto auto 1fr auto" }}>
+        <h2 className="text-xl text-center">Invite to Friend Streak</h2>
+        <div className="flex gap-2 overflow-x-auto">{["All", ...Array.from(new Set(sheet.map((x) => x.tag)))].map((t) => <button key={t} type="button" onClick={() => setTab(t)} aria-pressed={tab === t} className="shrink-0 rounded-full border-2 px-4 min-h-9 text-sm font-black" style={{ borderColor: tab === t ? "var(--color-info)" : "var(--color-line)", color: tab === t ? "var(--color-info)" : "var(--color-ink)" }}>{t}</button>)}</div>
+        <ul className="grid gap-2 overflow-y-auto overscroll-contain">{sheet.filter((x) => tab === "All" || x.tag === tab).length === 0 && <li className="py-6 text-center font-bold text-muted">Nobody to invite here yet. Use the link below.</li>}
+          {sheet.filter((x) => tab === "All" || x.tag === tab).map((x) => { const on = sent.has(x.id); return (<li key={x.id} className="flex items-center gap-3 rounded-2xl border-2 border-line bg-paper px-3 py-2"><Avatar avatar={x.avatar} name={x.name} size={40} /><span className="min-w-0 flex-1"><span className="block truncate font-black">{x.name}</span><span className="text-[11px] font-black uppercase tracking-wide text-muted">{x.tag}</span></span>
+            <button type="button" onClick={() => sendOne(x.id)} disabled={on} className="rounded-full px-4 min-h-9 text-sm font-black text-white" style={{ background: on ? "var(--color-ok)" : "var(--color-info)" }}>{on ? "Invited" : "Invite"}</button></li>); })}</ul>
+        <div className="grid gap-2"><button type="button" onClick={invite} className="btn btn-info w-full">Share an invite link</button><button type="button" onClick={() => setSheet(null)} className="w-full min-h-11 font-black text-muted">Close</button></div>
+      </div></div>, document.body)}
     {msg && <p className="text-center text-sm font-black text-ok" role="status">{msg}</p>}
   </section>);
 }
