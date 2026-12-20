@@ -1,6 +1,6 @@
 const fs = require("fs"), path = require("path");
 const { chromium } = require("playwright");
-const decks = [...require("./decks.js"), ...require("./decks2.js"), ...require("./decks3.js"), ...require("./decks4.js"), ...require("./decks5.js"), ...require("./decks6.js"), ...require("./decks7.js"), ...require("./decks8.js"), ...require("./decks9.js"), ...require("./decks10.js"), ...require("./decks11.js")]; const EX = require("./extra.js"), MORE = require("./more.js"), PR = require("./prose.js"); for (const d of decks) { if (/^(ll-|hip-|ilium|ischium|pubis|femur|leg-|tibia|fibula|patella|foot-|anterior-thigh|gluteal|posterior-thigh|knee-|popliteal|lumbar|sacral|ankle|arches|sole)/.test(d.slug) && !d.slides[0].img) d.slides[0].img = d.img; d.slides.push(...(EX[d.slug] || []), ...(MORE[d.slug] || [])); const pr = (PR[d.slug] || []).map((x, i) => ({ ...x, img: undefined })); d.slides.unshift(...pr); }
+const decks = [...require("./decks.js"), ...require("./decks2.js"), ...require("./decks3.js"), ...require("./decks4.js"), ...require("./decks5.js"), ...require("./decks6.js"), ...require("./decks7.js"), ...require("./decks8.js"), ...require("./decks9.js"), ...require("./decks10.js"), ...require("./decks11.js"), ...require("./decks205.js")]; const EX = require("./extra.js"), MORE = require("./more.js"), PR = require("./prose.js"); for (const d of decks) { if (/^(ll-|hip-|ilium|ischium|pubis|femur|leg-|tibia|fibula|patella|foot-|anterior-thigh|gluteal|posterior-thigh|knee-|popliteal|lumbar|sacral|ankle|arches|sole)/.test(d.slug) && !d.slides[0].img) d.slides[0].img = d.img; d.slides.push(...(EX[d.slug] || []), ...(MORE[d.slug] || [])); const pr = (PR[d.slug] || []).map((x, i) => ({ ...x, img: undefined })); d.slides.unshift(...pr); }
 const ROOT = "/home/user/Xenia-sprint", IMG = ROOT + "/private-assets/lessons", OUT = ROOT + "/public/own";
 fs.mkdirSync(OUT, { recursive: true });
 const font = (pkg, file, fam, w) => `@font-face{font-family:'${fam}';font-weight:${w};src:url(data:font/woff2;base64,${fs.readFileSync(`/tmp/claude-0/s/894595572115/scratchpad/fonts/node_modules/@fontsource/${pkg}/files/${file}`).toString("base64")}) format('woff2')}`;
@@ -59,7 +59,7 @@ tr:nth-child(even) td{background:var(--l)}
 function slideHtml(d, s, i, n, cover) {
   const [c, l] = TONES[d.tone]; const st = `--c:${c};--l:${l};--w:${WM[d.tone]}`;
   const tail = `<div class="wm">Kennis</div><div class="sig">Kennis</div><div class="foot">${esc(d.module)} · ${esc(d.topic)}</div><div class="pg">${i + 1} / ${n}</div>`;
-  if (cover) return `<section class="s cover" style="${st}"><div class="in"><div class="col" style="gap:20px"><span class="chip">${esc(d.module)} · ${esc(d.topic)}</span><h1><span>${esc(d.title)}</span></h1><div class="sub">${esc(d.sub)}</div><div class="by">Study notes by Kennis</div></div><div class="fig"><div class="pic"><img src="${src(d.img)}"></div></div></div>${tail}</section>`;
+  if (cover) return `<section class="s cover" style="${st}"><div class="in"><div class="col" style="gap:20px"><span class="chip">${esc(d.module)} · ${esc(d.topic)}</span><h1${d.title.length > 28 ? ' style="font-size:78px"' : ""}><span>${esc(d.title)}</span></h1><div class="sub">${esc(d.sub)}</div><div class="by">Study notes by Kennis</div></div><div class="fig"><div class="pic"><img src="${src(d.img)}"></div></div></div>${tail}</section>`;
   const body = [];
   body.push(`<h1><span>${esc(s.title)}</span></h1>`);
   if (s.prose) body.push(`<div class="prose">${s.prose.map((x) => `<p>${esc(x)}</p>`).join("")}</div>`);
@@ -72,7 +72,7 @@ function slideHtml(d, s, i, n, cover) {
 (async () => {
   const b = await chromium.launch(); const only = process.argv[2];
   for (const d of decks) {
-    if (only && d.slug !== only) continue;
+    if (only && !d.slug.startsWith(only)) continue;
     const n = d.slides.length + 1;
     const html = `<!doctype html><meta charset=utf-8><style>${CSS}</style><body>${[slideHtml(d, null, 0, n, true), ...d.slides.map((s, i) => slideHtml(d, s, i + 1, n, false))].join("")}</body>`;
     const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
