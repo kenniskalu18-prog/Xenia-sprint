@@ -1,4 +1,4 @@
-import { Char } from "@/components/Characters";
+import { Mascot } from "@/components/Mascot";
 
 /** Orange banner: two of our own characters side by side holding hands, with a flame behind them. */
 export function FriendStreakHero({ bare }: { bare?: boolean } = {}) {
@@ -8,9 +8,9 @@ export function FriendStreakHero({ bare }: { bare?: boolean } = {}) {
       <path d="M115 78c14 12 24 22 24 38a24 24 0 0 1-48 0c0-16 14-26 24-38z" fill="#FFE9A8" />
     </svg>
     <div className="absolute inset-x-0 bottom-0 flex items-end justify-center" style={{ gap: 6 }}>
-      <div style={{ transform: "translateY(10px) rotate(-4deg)" }}><Char kind="heart" size={118} /></div>
+      <div style={{ transform: "translateY(8px) rotate(-3deg)" }}><Mascot name="stetho" size={124} label="" still /></div>
       <span className="relative z-10 mb-6 block h-4 w-9 rounded-full" style={{ background: "#FFD9B0", marginInline: -16, boxShadow: "0 2px 0 rgba(0,0,0,.15)" }} />
-      <div style={{ transform: "translateY(10px) rotate(4deg)" }}><Char kind="brain" size={118} /></div>
+      <div style={{ transform: "translateY(8px) rotate(3deg)" }}><Mascot name="flexo" size={124} label="" still /></div>
     </div>
   </div>);
 }

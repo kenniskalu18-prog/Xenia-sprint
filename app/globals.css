@@ -368,7 +368,7 @@ a:active, button:active { opacity: .92; }
 .off-sub { max-width: 22rem; font-weight: 700; color: #5b5568; }
 
 /* ---- settings ---- */
-.gear-btn { position: absolute; right: 0; top: 0; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; border: 2px solid var(--line, #E5E5E5); border-bottom-width: 4px; background: var(--color-paper); color: #6b6b76; z-index: 2; }
+.gear-btn { --gear-hole: var(--color-paper); position: absolute; right: 0; top: 0; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; border: 2px solid var(--line, #E5E5E5); border-bottom-width: 4px; background: var(--color-paper); color: #6b6b76; z-index: 2; }
 .gear-btn:active { transform: translateY(2px); border-bottom-width: 2px; }
 .set-h { font-size: 12px; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; color: #8b8b97; margin: 0 4px 8px; }
 .set-card { background: var(--color-paper); border: 2px solid var(--line, #E5E5E5); border-bottom-width: 4px; border-radius: 22px; padding: 16px; }
@@ -1399,7 +1399,8 @@ label:focus-within > input:focus-visible { outline: none !important; }
 @media (prefers-reduced-motion: reduce) { .lob-pop, .lob-rise, .lob-confetti i { animation: none; } .lob-confetti { display: none; } }
 
 html[data-theme="dark"] .gear-btn, html[data-theme="black"] .gear-btn { color: var(--color-ink); border-color: var(--color-line); }
-html[data-theme="dark"] .gear-btn svg, html[data-theme="black"] .gear-btn svg { color: var(--color-ink); fill: currentColor; opacity: .92; }
+html[data-theme="dark"] .gear-btn, html[data-theme="black"] .gear-btn { --gear-hole: var(--surface); }
+html[data-theme="dark"] .gear-btn svg, html[data-theme="black"] .gear-btn svg { color: var(--color-muted); fill: currentColor; opacity: 1; }
 
 /* Shop badge: jingle at intervals, then a "Shop" tag drops down and goes away. */
 .shop-badge { transform-origin: 70% 30%; }

@@ -369,16 +369,22 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
   const [themed, setThemed] = useState(false);
   useEffect(() => { try { const v = localStorage.getItem("xs-pdfdark") !== "0"; setDk(v); document.documentElement.toggleAttribute("data-pdf-orig", !v); setThemed(!!document.documentElement.dataset.theme); } catch {} return () => document.documentElement.removeAttribute("data-pdf-orig"); }, []);
   const [quiz, setQuiz] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const tools = (dark: boolean) => (<>
-    <IB dark={dark} label={mode === "page" ? "Scroll through pages" : "One page at a time"} d={mode === "page" ? D.scroll : D.page} onClick={() => { const m = mode === "page" ? "scroll" : "page"; setMode(m); if (m === "scroll") setTimeout(() => go(cur), 60); }} />
-    {full && <IB dark={dark} label="Rotate" d={D.rotate} onClick={() => { if (rot) { setRot(false); return; } if (window.innerWidth > window.innerHeight) { if (locked.current) { unlockLandscape(); } return; } void lockLandscape().then((ok) => { if (!ok) setRot(true); }); }} on={rot || locked.current} />}
-    {themed && <IB dark={dark} label={dk ? "Show original page colours" : "Dark pages"} d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" onClick={() => { const v = !dk; setDk(v); try { localStorage.setItem("xs-pdfdark", v ? "1" : "0"); } catch {} document.documentElement.toggleAttribute("data-pdf-orig", !v); }} on={dk} />}
+    <IB dark={dark} label="More" d="M5 12h.01M12 12h.01M19 12h.01" onClick={() => setMoreOpen(true)} on={moreOpen} />
     <IB dark={dark} label="Quiz me on this" d="M13 2 4 14h7l-1 8 9-12h-7z" onClick={() => setQuiz(true)} disabled={!doc} />
-    <IB dark={dark} label="Choose pages" d="M4 6h16M4 12h16M4 18h10" onClick={() => { setPf(String(vis[cur] ?? 1)); setPt(String(Math.min(doc?.numPages ?? 1, (vis[cur] ?? 1) + 19))); setPagesOpen(true); }} disabled={!doc} />
     <IB dark={dark} label="Contents" d={D.list} onClick={() => setShowToc(true)} disabled={!doc} />
     <StudySound className={dark ? "!bg-paper/15 !text-white" : "!bg-paper border-2 border-line !text-ink"} />
   </>);
   const ui = (<div ref={wrap} className={full ? "fixed z-[70] flex flex-col reader-full" : "flex flex-col"} style={full ? (rot ? { top: 0, left: "100vw", width: "100dvh", height: "100vw", transform: "rotate(90deg)", transformOrigin: "top left" } : { top: 0, left: 0, right: 0, bottom: 0, width: "100%", height: "100%", overflow: "hidden", paddingTop: "env(safe-area-inset-top, 0px)" }) : { height: "calc(100dvh - 12rem)", minHeight: 420 }}>
+    {moreOpen && <div className="fixed inset-0 z-[150] flex items-end justify-center bg-black/50 sm:items-center" onClick={() => setMoreOpen(false)}>
+      <div className="w-full max-w-sm rounded-t-3xl sm:rounded-3xl bg-paper text-ink border-2 border-line p-2" style={{ paddingBottom: "max(.5rem, env(safe-area-inset-bottom))" }} onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Reading options">
+        {([
+          { k: "mode", l: mode === "page" ? "Scroll through pages" : "One page at a time", d: mode === "page" ? D.scroll : D.page, on: false, f: () => { const m = mode === "page" ? "scroll" : "page"; setMode(m); if (m === "scroll") setTimeout(() => go(cur), 60); } },
+          ...(themed ? [{ k: "dk", l: dk ? "Show original page colours" : "Dark pages", d: "M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z", on: dk, f: () => { const v = !dk; setDk(v); try { localStorage.setItem("xs-pdfdark", v ? "1" : "0"); } catch {} document.documentElement.toggleAttribute("data-pdf-orig", !v); } }] : []),
+          ...(full ? [{ k: "rot", l: rot || locked.current ? "Back to auto-rotate" : "Turn the page sideways", d: D.rotate, on: rot || locked.current, f: () => { if (rot) { setRot(false); return; } if (window.innerWidth > window.innerHeight) { if (locked.current) { unlockLandscape(); } return; } void lockLandscape().then((ok) => { if (!ok) setRot(true); }); } }] : []),
+        ]).map((r) => (<button key={r.k} type="button" onClick={() => { r.f(); setMoreOpen(false); }} className="flex w-full items-center gap-3 rounded-2xl px-3 min-h-14 text-left font-black active:bg-snow"><span className="grid size-10 place-items-center rounded-xl bg-snow border-2 border-line text-ink"><Ic d={r.d} /></span><span className="flex-1">{r.l}</span>{r.on && <span className="size-2.5 rounded-full" style={{ background: "var(--color-ok)" }} aria-hidden />}</button>))}
+      </div></div>}
     {pagesOpen && doc && createPortal(<div className="fixed inset-0 z-[150] flex items-end justify-center bg-black/50 sm:items-center" onClick={() => setPagesOpen(false)}>
       <div className="w-full max-w-sm rounded-t-3xl sm:rounded-3xl bg-paper text-ink border-2 border-line p-4 space-y-3" style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }} onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Choose pages">
         <p className="text-lg font-black">Choose pages <span className="text-sm font-bold text-muted">of {doc.numPages}</span></p>

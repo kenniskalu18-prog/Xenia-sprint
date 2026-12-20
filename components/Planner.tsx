@@ -22,6 +22,7 @@ export function Planner({ userId, courses }: { userId: string; courses: Course[]
   const [view, setView] = useState<"week" | "day">("day");
   const [perm, setPerm] = useState<string>("granted");
   useEffect(() => { setD(load(userId)); setReady(true); if (typeof Notification !== "undefined") setPerm(Notification.permission); else setPerm("unsupported"); }, [userId]);
+  const [menu, setMenu] = useState(false);
   const [sendTt, setSendTt] = useState(false);
   const commit = (n: PlannerData) => { setD(n); save(userId, n); };
   const tone = (c: string) => courses.find((x) => x.code === c)?.color ?? TONES[0];
@@ -50,12 +51,24 @@ export function Planner({ userId, courses }: { userId: string; courses: Course[]
   return (<div className="max-w-xl mx-auto space-y-4">
     <div className="flex items-center gap-3">
       <h1 className="text-2xl flex-1">Planner</h1>
-      <Link href="/planner/notes" aria-label="Notes" title="Notes" className="h-11 w-11 rounded-full border-2 border-line bg-paper flex items-center justify-center text-info"><Icon name="notes" size={24} /></Link>
-      {perm === "default" && <button type="button" aria-label="Turn on reminders" title="Turn on reminders" onClick={ask} className="h-11 w-11 rounded-full border-2 border-line bg-paper flex items-center justify-center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9zM10 20a2 2 0 0 0 4 0" /></svg></button>}
-      <Link href="/planner/partners" aria-label="Reading partners" title="Reading partners" className="h-11 w-11 rounded-full border-2 border-line bg-paper flex items-center justify-center text-ok"><Icon name="friends" size={22} /></Link>
       {sendTt && <SendToFriends kind="timetable" title="My timetable" onClose={() => setSendTt(false)} build={() => ({ sessions: d.sessions.map(({ course, goal, days, start, mins, remind }) => ({ course, goal, days, start, mins, remind })) })} />}
-      {d.sessions.length > 0 && <button type="button" aria-label="Send my timetable to a friend" title="Send my timetable to a friend" onClick={() => setSendTt(true)} className="h-11 w-11 rounded-full border-2 border-line bg-paper flex items-center justify-center text-info"><Icon name="share" size={22} /></button>}
-      <button type="button" aria-label="Build a whole timetable" title="Build a whole timetable" onClick={() => setBuild(true)} className="h-11 w-11 rounded-full border-2 border-line bg-paper flex items-center justify-center text-[#7C3AED]"><Icon name="planner" size={22} /></button>
+      <div className="relative">
+        <button type="button" aria-label="More" title="More" aria-expanded={menu} onClick={() => setMenu((v) => !v)} className="h-11 w-11 rounded-full border-2 border-line bg-paper flex items-center justify-center text-ink"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden><path d="M5 12h.01M12 12h.01M19 12h.01" /></svg></button>
+        {menu && <><div className="fixed inset-0 z-40" onClick={() => setMenu(false)} />
+          <div className="absolute right-0 top-12 z-50 w-64 rounded-2xl border-2 border-line bg-paper p-1.5 shadow-xl" role="menu">
+            {([
+              { l: "Notes", i: "notes", c: "text-info", h: "/planner/notes" },
+              { l: "Reading partners", i: "friends", c: "text-ok", h: "/planner/partners" },
+              ...(d.sessions.length > 0 ? [{ l: "Send my timetable", i: "share", c: "text-info", f: () => setSendTt(true) }] : []),
+              { l: "Build a whole timetable", i: "planner", c: "text-[#7C3AED]", f: () => setBuild(true) },
+              ...(perm === "default" ? [{ l: "Turn on reminders", i: "bell", c: "text-ink", f: ask }] : []),
+            ] as { l: string; i: string; c: string; h?: string; f?: () => void }[]).map((m) => {
+              const inner = (<><span className={`grid size-9 place-items-center rounded-xl bg-snow border-2 border-line ${m.c}`}>{m.i === "bell" ? <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9zM10 20a2 2 0 0 0 4 0" /></svg> : <Icon name={m.i as "notes"} size={20} />}</span><span className="font-black text-sm">{m.l}</span></>);
+              const cls = "flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left active:bg-snow";
+              return m.h ? <Link key={m.l} href={m.h} role="menuitem" className={cls} onClick={() => setMenu(false)}>{inner}</Link> : <button key={m.l} type="button" role="menuitem" className={cls} onClick={() => { setMenu(false); m.f?.(); }}>{inner}</button>;
+            })}
+          </div></>}
+      </div>
       <button type="button" aria-label="Add a study session" title="Add a study session" onClick={() => setEdit(blank())} className="h-11 w-11 rounded-full bg-gold text-ink flex items-center justify-center shadow-[0_3px_0_var(--color-gold-dark)] active:translate-y-0.5"><Icon name="plus" size={22} /></button>
     </div>
 
