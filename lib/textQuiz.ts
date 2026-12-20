@@ -23,20 +23,33 @@ export function sentences(text: string): string[] {
     }
     if (cur) out.push(cur.trim());
   }
-  return out.filter((s) => s.length >= 35 && s.length <= 320 && s.split(" ").length >= 6);
+  return out.filter(good);
+}
+
+const VERB = /\b(is|are|was|were|be|been|has|have|had|can|may|must|will|lies|lie|passes|pass|arises|arise|supplies|supply|forms|form|contains|contain|connects|connect|attaches|attach|inserts|insert|originates|originate|runs|run|divides|divide|drains|drain|joins|join|covers|cover|receives|receive|gives|give|causes|cause|produces|produce|helps|help|allows|allow|carries|carry|leads|lead|extends|extend|begins|begin|ends|end|separates|crosses|cross|enters|enter|leaves|leave|becomes|become|includes|include|consists|consist|occurs|occur|supports|support|flexes|moves|holds|protects|surrounds|located|found|called|known|divided|attached|supplied|innervated|derived|means|refers|stores|lines|relates|depends|controls|regulates|increases|decreases|binds|converts|releases|transmits|detects|prevents|results|involves|bounded|situated|formed|composed|made)\b/i;
+const INSTRUCTION = /^(draw|label|describe|list|explain|identify|name|try|write|review|note|remember|self-?test|tip|exercise|question|answer|read|study|use|compare|discuss|define|state|outline|revise)\b|from memory|self-?test|tip:|\b(your|you)\b|\?$/i;
+function titleCase(t: string) { const w = t.replace(/[^A-Za-z\s'-]/g, "").split(/\s+/).filter(Boolean); return w.length >= 2 && w.filter((x) => /^[A-Z]/.test(x)).length / w.length >= 0.6; }
+function good(s: string) {
+  const n = s.split(" ").length;
+  if (s.length < 40 || s.length > 300 || n < 7 || n > 45) return false;
+  if (INSTRUCTION.test(s) || titleCase(s) || !VERB.test(s)) return false;
+  if (!/^[A-Z0-9(]/.test(s)) return false;
+  return /[a-z]{3}/.test(s);
 }
 
 /** Candidate key terms in a sentence: capitalised phrases (not the first word), hyphenated words, numbers with units, and long words. */
-function terms(s: string): string[] {
+function terms(s: string, ctx: { lower: Set<string>; caps: Map<string, number> }): string[] {
   const found = new Set<string>();
   const words = s.replace(/[“”"]/g, "").split(/\s+/);
   for (let i = 0; i < words.length; i++) {
     const w = words[i].replace(/^[("']+|[)"',;:.!?]+$/g, "");
     if (!w) continue;
     const lw = w.toLowerCase();
-    if (STOP.has(lw)) continue;
+    if (STOP.has(lw) || VERB.test(lw) && lw.length < 12 && VERB.exec(lw)![0].length === lw.length) continue;
+    if (/^[a-z]{5,}(ing|ed|ies|ens|ates|izes|ises|ents|ors|ys)$/.test(lw) && !ctx.caps.has(lw) && /(ing|ed|ies|ens|ates|izes|ises)$/.test(lw)) continue;
     if (/^\d+([.,]\d+)?(%|mm|cm|m|kg|g|mg|ml|l|hz|mmhg|years?|days?|hours?)?$/i.test(w) && /\d/.test(w)) { found.add(w); continue; }
-    if (i > 0 && /^[A-Z][a-z]{3,}/.test(w)) { let p = w; let j = i + 1; while (j < words.length && /^[A-Z][a-z]+/.test(words[j].replace(/[,;:.]+$/, "")) && j - i < 3) { p += " " + words[j].replace(/[,;:.]+$/, ""); j++; } found.add(p); continue; }
+    if (i > 0 && /^[A-Z]{2,6}$/.test(w)) { found.add(w); continue; }
+    if (i > 0 && /^[A-Z][a-z]{3,}/.test(w)) { if (!ctx.lower.has(lw) && (ctx.caps.get(lw) ?? 0) < 3) continue; let p = w; let j = i + 1; while (j < words.length && /^[A-Z][a-z]+/.test(words[j].replace(/[,;:.]+$/, "")) && j - i < 3) { p += " " + words[j].replace(/[,;:.]+$/, ""); j++; } found.add(p); continue; }
     if (/^[a-z]+(-[a-z]+)+$/i.test(w) && w.length >= 7) { found.add(w); continue; }
     if (/^[A-Za-z]{7,}$/.test(w) && i > 0 && !/(ly|ed|ing|ates|ize|ise|ious|ful|less|ive|able|ible|ally|est)$/i.test(w)) found.add(w);
   }
@@ -49,7 +62,9 @@ export function buildFromText(text: string, cap = 120): { qs: GenQ[]; cards: Gen
   const ss = sentences(text);
   if (ss.length === 0) return { qs: [], cards: [] };
   const rand = rng(hash(text));
-  const per = ss.map(terms);
+  const lower = new Set<string>(); const caps = new Map<string, number>();
+  for (const m of text.matchAll(/[A-Za-z][A-Za-z-]+/g)) { const w = m[0]; const lw = w.toLowerCase(); if (w === lw) lower.add(lw); else if (/^[A-Z]/.test(w)) caps.set(lw, (caps.get(lw) ?? 0) + 1); }
+  const per = ss.map((x) => terms(x, { lower, caps }));
   const freq = new Map<string, number>(); for (const ts of per) for (const t of new Set(ts)) freq.set(t.toLowerCase(), (freq.get(t.toLowerCase()) ?? 0) + 1);
   const pool = new Map<string, string>(); for (const ts of per) for (const t of ts) if (!pool.has(t.toLowerCase())) pool.set(t.toLowerCase(), t);
   const all = [...pool.values()];

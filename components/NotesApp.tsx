@@ -22,6 +22,21 @@ export function NotesApp({ modules, openNote }: { modules: string[]; openNote?: 
   const [books, setBooks] = useState<Book[] | null>(null); const [book, setBook] = useState<Book | null>(null);
   const [notes, setNotes] = useState<Note[]>([]); const [cur, setCur] = useState<Note | null>(null);
   const [filter, setFilter] = useState(""); const [making, setMaking] = useState(false);
+  const router = useRouter();
+  const [sel, setSel] = useState<Set<string> | null>(null); const [qmsg, setQmsg] = useState(""); const [qbusy, setQbusy] = useState(false);
+  const tog = (id: string) => setSel((p) => { const n = new Set(p ?? []); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const quizSel = async () => {
+    if (!book || !sel?.size) return; setQmsg("");
+    const t = notes.filter((n) => sel.has(n.id)).map((n) => `${htmlToText(cleanHtml(n.html || ""))}`).join("\n\n");
+    if (t.trim().length < 200) { setQmsg("Those notes are too short. Pick more or write a little more."); return; }
+    const { qs, cards } = buildFromText(t);
+    if (!qs.length && !cards.length) { setQmsg("Could not find full sentences to build from."); return; }
+    setQbusy(true);
+    const { data, error } = await sb.rpc("text_set_save", { p_title: `${book.title} quiz`.slice(0, 80), p_module: (book.module_code ?? "").slice(0, 12), p_body: t.slice(0, 400000), p_qs: qs, p_cards: cards });
+    setQbusy(false);
+    if (error || !data) { setQmsg("Could not make the quiz. Try again."); return; }
+    router.push(`/blitz/mine/${data as string}`);
+  };
   const loadBooks = useCallback(async () => { const { data } = await sb.from("note_books").select("id,title,module_code,paper,color").order("created_at", { ascending: false }); setBooks((data ?? []) as Book[]); return (data ?? []) as Book[]; }, [sb]);
   const loadNotes = useCallback(async (b: Book) => { const { data } = await sb.from("notes").select("id,book_id,title,html,sticky,color,updated_at").eq("book_id", b.id).order("updated_at", { ascending: false }); setNotes((data ?? []) as Note[]); }, [sb]);
   useEffect(() => { loadBooks().then(async (bs) => { if (openNote) { const { data } = await sb.from("notes").select("id,book_id,title,html,sticky,color,updated_at").eq("id", openNote).maybeSingle(); const n = data as Note | null; const b = n && bs.find((x) => x.id === n.book_id); if (n && b) { setBook(b); setCur(n); loadNotes(b); } } }); }, [loadBooks, loadNotes, openNote, sb]);
@@ -34,14 +49,19 @@ export function NotesApp({ modules, openNote }: { modules: string[]; openNote?: 
     <div className="flex items-center gap-3"><button type="button" aria-label="Back to notebooks" onClick={() => { setBook(null); loadBooks(); }} className="grid size-10 place-items-center rounded-xl border-2 border-line text-muted"><Icon name="back" size={20} /></button>
       <div className="min-w-0 flex-1"><h1 className="text-2xl truncate">{book.title}</h1><p className="text-xs font-bold text-muted">{book.module_code ?? "General"} · {book.paper} paper</p></div>
       <button type="button" aria-label="Delete notebook" onClick={() => delBook(book)} className="text-sm font-black text-bad">Delete</button></div>
-    <div className="grid grid-cols-2 gap-2"><button type="button" onClick={() => addNote(false)} className={btn} style={{ background: "var(--color-info)", boxShadow: "0 4px 0 color-mix(in srgb, var(--color-info) 70%, black)" }}><Icon name="plus" size={18} />Page</button>
-      <button type="button" onClick={() => addNote(true)} className={btn} style={{ background: "#E6B800", color: "#3a2b00", boxShadow: "0 4px 0 #b08d00" }}><Icon name="plus" size={18} />Sticky note</button></div>
+    <div className="grid grid-cols-3 gap-2"><button type="button" onClick={() => addNote(false)} className={btn} style={{ background: "var(--color-info)", boxShadow: "0 4px 0 color-mix(in srgb, var(--color-info) 70%, black)" }}><Icon name="plus" size={18} />Page</button>
+      <button type="button" onClick={() => addNote(true)} className={btn} style={{ background: "#E6B800", color: "#3a2b00", boxShadow: "0 4px 0 #b08d00" }}><Icon name="plus" size={18} />Sticky</button>
+      <button type="button" onClick={() => setSel(sel ? null : new Set())} className={btn} style={{ background: sel ? "var(--color-ink)" : "var(--color-ok)", boxShadow: "0 4px 0 rgba(0,0,0,.25)" }}><Icon name="bulb" size={18} />{sel ? "Cancel" : "Quiz"}</button></div>
+    {sel && <div className="rounded-2xl border-2 border-line p-3 flex items-center gap-3"><span className="flex-1 text-sm font-bold text-muted">{sel.size ? `${sel.size} selected` : "Tap the pages and sticky notes to quiz on"}</span>
+      <button type="button" onClick={() => setSel(new Set(notes.map((n) => n.id)))} className="text-sm font-black text-info">Select all</button>
+      <button type="button" disabled={!sel.size || qbusy} onClick={quizSel} className="rounded-xl px-4 min-h-10 font-black text-white disabled:opacity-40" style={{ background: "var(--color-ok)" }}>{qbusy ? "Making" : "Make quiz"}</button></div>}
+    {qmsg && <p className="text-sm font-black text-bad" role="alert">{qmsg}</p>}
     <ul className="grid grid-cols-2 gap-3">{notes.filter((n) => !n.sticky).map((n) => { const text = (n.html || "").replace(/<[^>]+>/g, " ").trim(); return (
-      <li key={n.id}><button type="button" onClick={() => setCur(n)} className="w-full text-left rounded-2xl p-3 min-h-[120px] border-2 border-b-4 overflow-hidden" style={{ background: "var(--color-paper)", borderColor: "var(--color-line)" }}>
+      <li key={n.id}><button type="button" onClick={() => (sel ? tog(n.id) : setCur(n))} className="relative w-full text-left rounded-2xl p-3 min-h-[120px] border-2 border-b-4 overflow-hidden" style={{ background: "var(--color-paper)", borderColor: sel?.has(n.id) ? "var(--color-ok)" : "var(--color-line)" }}>{sel && <span className="absolute right-2 top-2 grid size-6 place-items-center rounded-full border-2" style={sel.has(n.id) ? { background: "var(--color-ok)", borderColor: "var(--color-ok)", color: "#fff" } : { borderColor: "var(--color-line)" }}>{sel.has(n.id) && <Icon name="check" size={14} />}</span>}
         <span className="block font-black truncate">{n.title || "Untitled page"}</span><span className="mt-1 block text-sm font-semibold line-clamp-4 opacity-80">{text || "Empty"}</span></button></li>); })}</ul>
     {notes.some((n) => n.sticky) && <section aria-label="Sticky notes" className="sticky-wall"><h2 className="text-sm font-black uppercase tracking-widest text-muted mb-3">Sticky notes</h2>
       <ul className="grid grid-cols-2 gap-x-4 gap-y-6">{notes.filter((n) => n.sticky).map((n, k) => { const c = NOTE_COLORS[n.color] ?? NOTE_COLORS.yellow; const text = (n.html || "").replace(/<[^>]+>/g, " ").trim(); const tilt = [-2.2, 1.6, -1, 2.4, -1.8, 1.2][k % 6]; return (
-        <li key={n.id} style={{ transform: `rotate(${tilt}deg)` }}><button type="button" onClick={() => setCur(n)} className="sticky-note w-full text-left" style={{ background: c.bg, color: "#1f2933", ["--fold" as string]: c.edge }}>
+        <li key={n.id} style={{ transform: `rotate(${tilt}deg)` }}><button type="button" onClick={() => (sel ? tog(n.id) : setCur(n))} className="sticky-note w-full text-left" style={{ background: c.bg, color: "#1f2933", ["--fold" as string]: c.edge, outline: sel?.has(n.id) ? "3px solid var(--color-ok)" : undefined }}>
           <span className="sticky-tape" aria-hidden />
           <span className="block font-black truncate">{n.title || "Sticky note"}</span><span className="mt-1 block text-sm font-semibold line-clamp-5 opacity-85" style={{ fontFamily: "var(--font-hand, inherit)" }}>{text || "Empty"}</span></button></li>); })}</ul></section>}
     {!notes.length && <p className="text-center font-semibold text-muted py-6">Nothing here yet. Add a page or a sticky note.</p>}
@@ -52,8 +72,10 @@ export function NotesApp({ modules, openNote }: { modules: string[]; openNote?: 
       <button type="button" onClick={() => setMaking(true)} aria-label="New notebook" className="grid size-11 place-items-center rounded-2xl text-white" style={{ background: "var(--color-info)", boxShadow: "0 3px 0 color-mix(in srgb, var(--color-info) 70%, black)" }}><Icon name="plus" size={22} /></button></div>
     {modules.length > 0 && <div className="flex gap-2 overflow-x-auto -mx-1 px-1 pb-1">{["", ...modules].map((m) => <button key={m || "all"} type="button" onClick={() => setFilter(m)} className="shrink-0 rounded-full border-2 px-3 py-1 text-sm font-black" style={{ borderColor: filter === m ? "var(--color-info)" : "var(--color-line)", color: filter === m ? "var(--color-info)" : "var(--color-muted)" }}>{m || "All"}</button>)}</div>}
     {books === null ? <p className="text-center font-bold text-muted py-8">Loading...</p> : !shown.length ? <div className="text-center space-y-3 py-10"><p className="font-semibold text-muted">No notebooks yet. Make one for each module, like ANA 201 or ANA 203.</p><button type="button" onClick={() => setMaking(true)} className={btn + " mx-auto"} style={{ background: "var(--color-info)" }}>New notebook</button></div>
-      : <ul className="grid grid-cols-2 gap-3">{shown.map((b) => { const c = NOTE_COLORS[b.color] ?? NOTE_COLORS.blue; return (<li key={b.id}><button type="button" onClick={() => open(b)} className="w-full text-left rounded-2xl overflow-hidden border-2 border-b-4 border-line" style={{ background: "var(--color-paper)" }}>
-        <span className="block h-12" style={{ background: c.edge }} /><span className="block p-3"><span className="block font-black truncate">{b.title}</span><span className="block text-xs font-bold text-muted">{b.module_code ?? "General"}</span></span></button></li>); })}</ul>}
+      : <ul className="grid grid-cols-2 gap-4">{shown.map((b) => { const c = NOTE_COLORS[b.color] ?? NOTE_COLORS.blue; return (<li key={b.id}><button type="button" onClick={() => open(b)} className="nb-cover w-full text-left" style={{ ["--nb" as string]: c.edge, ["--nb2" as string]: c.bg }}>
+        <span className="nb-spine" aria-hidden />
+        <span className="nb-body"><span className="nb-badge">{b.module_code ?? "General"}</span><span className="nb-title">{b.title}</span>
+          <span className="nb-label"><Icon name="notes" size={14} />{b.paper} paper</span></span></button></li>); })}</ul>}
     {making && <NewBook modules={modules} onClose={() => setMaking(false)} onMade={async () => { setMaking(false); await loadBooks(); }} />}
   </div>);
 }

@@ -83,7 +83,7 @@ export function LobbyHome() {
   const modTitle = mods.find((m) => m.code === mod)?.title;
   return (<div className="space-y-4 pb-10">
     {ask && <RulesSheet game={g} onDismiss={() => setAsk(false)} cta={fmt === "solo" ? "Start" : "Open lobby"} onClose={() => { setAsk(false); void make(); }} />}
-    <div className="flex items-center gap-3"><button type="button" aria-label="Back" onClick={() => router.push("/compete")} className="grid size-11 shrink-0 place-items-center rounded-full border-2 border-line bg-paper text-ink active:scale-95"><Icon name="back" size={22} /></button><h1 className="text-2xl">Play with friends</h1></div>
+    <div className="flex items-center gap-3"><button type="button" aria-label="Back" onClick={() => (window.history.length > 1 ? router.back() : router.push("/blitz"))} className="grid size-11 shrink-0 place-items-center rounded-full border-2 border-line bg-paper text-ink active:scale-95"><Icon name="back" size={22} /></button><h1 className="text-2xl">Play with friends</h1></div>
     <section className="space-y-3 rounded-3xl border-2 border-b-4 border-line bg-paper p-3.5">
       <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="tablist" aria-label="Who plays">{FORMATS.map((x) => <button key={x.id} type="button" role="tab" onClick={() => setFmt(x.id)} aria-selected={fmt === x.id} className="shrink-0 rounded-full border-2 px-3.5 min-h-10 text-sm font-black" style={chip(fmt === x.id)}>{x.name}</button>)}</div>
       <p className="text-xs font-semibold text-muted -mt-1">{f.about}</p>

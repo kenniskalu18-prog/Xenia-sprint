@@ -1,10 +1,11 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { buildFromText, htmlToText } from "@/lib/textQuiz";
 import { Icon } from "@/components/Icons";
+import { pdfjs } from "@/lib/pdf";
 
 type Set = { id: string; title: string; module_code: string | null; nq: number; nc: number };
 type Note = { id: string; title: string };
@@ -14,37 +15,73 @@ type Mod = { code: string; title: string };
 export function MyTexts({ sets, notes, mods }: { sets: Set[]; notes: Note[]; mods: Mod[] }) {
   const router = useRouter(); const sb = supabaseBrowser();
   const [title, setTitle] = useState(""), [mod, setMod] = useState(""), [text, setText] = useState(""), [busy, setBusy] = useState(false), [msg, setMsg] = useState("");
-  const [help, setHelp] = useState(false), [sendAll, setSendAll] = useState(false);
-  const fromNote = async (id: string) => { const { data } = await sb.from("notes").select("title,html").eq("id", id).maybeSingle(); if (!data) return; setText(htmlToText(data.html as string)); if (!title) setTitle((data.title as string) || "My note"); };
+  const [sendAll, setSendAll] = useState(false), [more, setMore] = useState(false), [pickNotes, setPickNotes] = useState(false), [chosen, setChosen] = useState<string[]>([]), [read, setRead] = useState("");
+  const fileRef = useRef<HTMLInputElement>(null);
+  const addText = (t: string, name?: string) => { setText((p) => (p ? p + "\n\n" : "") + t); if (!title && name) setTitle(name.replace(/\.[a-z0-9]+$/i, "").slice(0, 80)); };
+  const useNotes = async () => {
+    if (!chosen.length) return;
+    const { data } = await sb.from("notes").select("title,html").in("id", chosen);
+    const t = (data ?? []).map((d) => htmlToText(d.html as string)).filter(Boolean).join("\n\n");
+    addText(t, chosen.length === 1 ? ((data?.[0]?.title as string) || "My note") : "My notes"); setPickNotes(false); setChosen([]);
+  };
+  const readFile = async (f: File) => {
+    setMsg(""); setRead(`Reading ${f.name}`);
+    try {
+      const n = f.name.toLowerCase();
+      if (f.type.startsWith("text/") || /\.(txt|md|csv|tsv)$/.test(n)) addText(await f.text(), f.name);
+      else if (f.type === "application/pdf" || n.endsWith(".pdf")) {
+        const m = await pdfjs(); const doc = await m.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise; let out = "";
+        for (let i = 1; i <= Math.min(doc.numPages, 80); i++) { const c = await (await doc.getPage(i)).getTextContent(); out += c.items.map((x: { str?: string }) => x.str ?? "").join(" ") + "\n"; setRead(`Reading page ${i} of ${Math.min(doc.numPages, 80)}`); }
+        addText(out, f.name);
+      } else if (f.type.startsWith("image/")) {
+        const T = await import("tesseract.js"); const w = await T.createWorker("eng", 1, { logger: (x: { status: string; progress: number }) => { if (x.status === "recognizing text") setRead(`Reading the picture ${Math.round(x.progress * 100)}%`); } });
+        const r = await w.recognize(f); await w.terminate(); addText(r.data.text, f.name);
+      } else setMsg("That file type is not supported yet. Use a PDF, text file, CSV or a picture.");
+    } catch { setMsg("Could not read that file. Try another or paste the text."); }
+    setRead("");
+  };
   const make = async () => {
     setMsg("");
-    const t = text.trim(); if (t.length < 200) { setMsg("Paste at least a few sentences (about 200 characters)."); return; }
+    const t = text.trim(); if (t.length < 200) { setMsg("Add at least a few sentences (about 200 characters)."); return; }
     const { qs, cards } = buildFromText(t);
-    if (qs.length === 0 && cards.length === 0) { setMsg("Could not find sentences to build from. Paste full sentences, not just headings."); return; }
+    if (qs.length === 0 && cards.length === 0) { setMsg("Could not find full sentences to build from. Headings alone will not work."); return; }
     setBusy(true);
     const { data: newId, error } = await sb.rpc("text_set_save", { p_title: title.trim() || "My text", p_module: mod, p_body: t.slice(0, 400000), p_qs: qs, p_cards: cards });
     setBusy(false);
     if (error) { setMsg(error.message.includes("too many") ? "You have reached 200 sets. Delete one first." : "Could not save. Try again."); return; }
     if (sendAll && newId) await sb.rpc("question_submit", { p_set: newId as string, p_ids: null });
-    setText(""); setTitle(""); router.refresh();
+    setText(""); setTitle(""); setMore(false); router.refresh();
   };
   const del = async (id: string) => { await sb.rpc("text_set_delete", { p_id: id }); router.refresh(); };
   const codes = [...new Set(sets.map((s) => s.module_code).filter(Boolean))] as string[];
-  return (<div className="max-w-xl mx-auto space-y-5">
-    <div className="flex items-center gap-3"><Link href="/blitz" aria-label="Back" className="text-ink"><Icon name="back" size={26} /></Link><h1 className="text-2xl">My texts and notes</h1></div>
-    <p className="font-semibold text-muted">Paste text from a book, slides or past questions, or pick one of your notes. You get a Blitz and flashcards from it. No need to upload big files.</p>
-    <section className="rounded-3xl border-2 border-line p-4 space-y-3" aria-label="Add text">
+  const long = text.length > 1500 && !more;
+  const row = "flex items-center gap-3 rounded-2xl border-2 border-line px-4 min-h-14";
+  return (<div className="max-w-xl mx-auto space-y-5 pb-4">
+    <div className="flex items-center gap-3"><Link href="/blitz" aria-label="Back" className="grid size-10 place-items-center rounded-xl border-2 border-line text-muted"><Icon name="back" size={20} /></Link><h1 className="text-2xl">Quiz from my text</h1></div>
+    <section className="space-y-3" aria-label="Details">
       <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} placeholder="Name this set" aria-label="Name" className="input w-full" />
-      <select value={mod} onChange={(e) => setMod(e.target.value)} aria-label="Module" className="input w-full"><option value="">No module</option>{mods.map((m) => <option key={m.code} value={m.code}>{m.code} {m.title}</option>)}</select>
-      {notes.length > 0 && <select value="" onChange={(e) => e.target.value && fromNote(e.target.value)} aria-label="Use one of my notes" className="input w-full"><option value="">Use one of my notes</option>{notes.map((n) => <option key={n.id} value={n.id}>{n.title || "Untitled note"}</option>)}</select>}
-      <textarea value={text} onChange={(e) => setText(e.target.value)} rows={9} placeholder="Paste your text here. As long as you like." aria-label="Text" className="input w-full" style={{ minHeight: 180 }} />
-      <div className="flex items-center justify-between text-xs font-bold text-muted"><span>{text.length.toLocaleString()} characters</span><button type="button" onClick={() => setHelp(!help)} className="font-black text-info">Handwritten notes?</button></div>
-      {help && <p className="rounded-2xl bg-snow p-3 text-sm font-semibold">Take a clear photo of the page and upload it to any AI assistant. Ask it to turn the handwriting into plain text, then copy that text and paste it here.</p>}
-      <label className="flex items-start gap-3 text-sm font-bold"><input type="checkbox" checked={sendAll} onChange={(e) => setSendAll(e.target.checked)} className="size-5 mt-0.5 shrink-0" />Send all these questions to the admins for review. The ones they pick are added to the app question bank.</label>
-      {msg && <p className="text-sm font-black text-bad-dark" role="alert">{msg}</p>}
-      <button type="button" disabled={busy} onClick={make} className="btn btn-theme w-full !min-h-14 !text-base">{busy ? "Making…" : "MAKE QUESTIONS AND CARDS"}</button>
-      <p className="text-xs font-bold text-muted">Questions are made automatically from your sentences, so check them against your source. They are kept in your own bank for the module you pick.</p>
+      <label className={row}><Icon name="book" size={22} /><span className="font-black">Module</span><select value={mod} onChange={(e) => setMod(e.target.value)} aria-label="Module" className="ml-auto min-w-0 max-w-[55%] bg-transparent text-right font-bold text-muted outline-none"><option value="">None</option>{mods.map((m) => <option key={m.code} value={m.code}>{m.code}</option>)}</select></label>
     </section>
+    <section aria-label="Add text" className="space-y-3">
+      <div className="grid grid-cols-2 gap-3">
+        {notes.length > 0 && <button type="button" onClick={() => setPickNotes(true)} className="flex flex-col items-center gap-1.5 rounded-2xl border-2 border-b-4 border-line py-4 font-black"><span style={{ color: "var(--color-info)" }}><Icon name="notes" size={26} /></span>My notes</button>}
+        <button type="button" onClick={() => fileRef.current?.click()} className="flex flex-col items-center gap-1.5 rounded-2xl border-2 border-b-4 border-line py-4 font-black"><span style={{ color: "var(--color-ok)" }}><Icon name="plus" size={26} /></span>PDF, text or picture</button>
+      </div>
+      <input ref={fileRef} type="file" hidden accept=".pdf,.txt,.md,.csv,.tsv,image/*,text/*" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) readFile(f); }} />
+      {read && <p className="text-sm font-bold text-muted" role="status">{read}</p>}
+      {long ? <div className="rounded-2xl border-2 border-line p-4"><p className="whitespace-pre-line text-sm font-semibold text-ink">{text.slice(0, 700).trim()}…</p>
+        <div className="mt-3 flex items-center gap-4 text-sm font-black"><span className="text-muted">{text.length.toLocaleString()} characters</span><button type="button" onClick={() => setMore(true)} className="text-info">Show more</button><button type="button" onClick={() => setText("")} className="ml-auto text-bad">Clear</button></div></div>
+      : <><textarea value={text} onChange={(e) => setText(e.target.value)} rows={8} placeholder="Or paste text here" aria-label="Text" className="input w-full" style={{ minHeight: 160 }} />
+        <div className="flex items-center justify-between text-xs font-bold text-muted"><span>{text.length.toLocaleString()} characters</span>{text.length > 1500 && <button type="button" onClick={() => setMore(false)} className="font-black text-info">Show less</button>}</div></>}
+      <button type="button" onClick={() => setSendAll(!sendAll)} role="switch" aria-checked={sendAll} className={row + " w-full text-left"}><Icon name="flag" size={22} /><span className="flex-1 font-black">Send the questions to the admins</span><span className={`tgl ${sendAll ? "is-on" : ""}`} aria-hidden><i /></span></button>
+      {msg && <p className="text-sm font-black text-bad-dark" role="alert">{msg}</p>}
+      <button type="button" disabled={busy || !!read} onClick={make} className="btn btn-theme w-full !min-h-14 !text-base">{busy ? "Making…" : "MAKE QUIZ AND CARDS"}</button>
+      <p className="text-xs font-bold text-muted">Made automatically from your sentences. Check them against your source.</p>
+    </section>
+    {pickNotes && <div className="fixed inset-0 z-[80] flex items-end bg-black/50" onClick={() => setPickNotes(false)}><div className="mx-auto w-full max-w-md rounded-t-3xl bg-paper p-5 pb-8 text-ink" onClick={(e) => e.stopPropagation()}>
+      <div className="mb-2 flex items-center"><h3 className="flex-1 text-lg font-bold">Pick your notes</h3><button type="button" onClick={() => setChosen(chosen.length === notes.length ? [] : notes.map((n) => n.id))} className="text-sm font-black text-info">{chosen.length === notes.length ? "None" : "All"}</button></div>
+      <ul className="max-h-72 overflow-y-auto">{notes.map((n) => { const on = chosen.includes(n.id); return <li key={n.id}><button type="button" onClick={() => setChosen(on ? chosen.filter((x) => x !== n.id) : [...chosen, n.id])} className="flex w-full items-center gap-3 py-3 text-left"><span className="min-w-0 flex-1 truncate font-bold">{n.title || "Untitled note"}</span><span className="grid size-6 place-items-center rounded-full border-2" style={on ? { background: "var(--color-ok)", borderColor: "var(--color-ok)", color: "#fff" } : { borderColor: "var(--color-line)" }}>{on && <Icon name="check" size={14} />}</span></button></li>; })}</ul>
+      <button type="button" disabled={!chosen.length} onClick={useNotes} className="btn mt-3 w-full disabled:opacity-50">Use {chosen.length || ""} {chosen.length === 1 ? "note" : "notes"}</button></div></div>}
     {codes.length > 0 && <section aria-label="Practise by module"><h2 className="text-lg mb-2">Practise everything I made</h2><div className="flex flex-wrap gap-2">
       <Link href="/blitz/mine/all" className="px-4 py-2 rounded-full border-2 border-line font-black text-sm">All modules</Link>
       {codes.map((c) => <Link key={c} href={`/blitz/mine/all?m=${encodeURIComponent(c)}`} className="px-4 py-2 rounded-full border-2 border-line font-black text-sm">{c}</Link>)}</div></section>}

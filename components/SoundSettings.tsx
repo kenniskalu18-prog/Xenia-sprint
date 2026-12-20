@@ -13,7 +13,6 @@ function Toggle({ on, onChange, label, hint }: { on: boolean; onChange: (v: bool
 }
 const ROWS: { k: PrefKey; label: string; hint: string }[] = [
   { k: "xs-sfx", label: "Sound effects", hint: "Chimes when you answer, finish a lesson or earn a badge." },
-  { k: "xs-haptic", label: "Haptic feedback", hint: "A short buzz on phones that support it." },
   { k: "xs-anim", label: "Animations", hint: "Moving mascots, pop-ups and celebrations. Off keeps screens still." },
   { k: "xs-cheer", label: "Motivational messages", hint: "Short encouragement after each answer." },
   { k: "xs-music", label: "Ambient music", hint: "Soft background music while a lesson card is open on the map." },
