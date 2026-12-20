@@ -35,6 +35,7 @@ type Props = { lessonId: string; title: string; body: string; objectives: string
 const shuffle = <T,>(a: T[]): T[] => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 
 export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSample, backHref, courseSlug, questions, alreadyDone, hearts, nextIn, sections, sectionsDone, lockedBy, saved, ticks, lessonNo, lessonTotal, cards, firstTrial = true }: Props) {
+  const [outFold, setOutFold] = useState(false);
   const [lockFold, setLockFold] = useState(false); const [quizFold, setQuizFold] = useState(false); const [reviewMode, setReviewMode] = useState(false);
   useEffect(() => { try { setReviewMode(new URLSearchParams(window.location.search).get("review") === "1"); } catch { /* ignore */ } }, []);
   const [stage, setStage] = useState<"read" | "quiz" | "result" | "out" | "unlock">("read");
@@ -381,7 +382,12 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
       <p className="text-sm font-black text-ok-dark">Your quiz is saved at {pct}% {state?.setback && state.setback.moved > 0 ? `(sent back ${state.setback.moved} question${state.setback.moved === 1 ? "" : "s"} because your hearts ran out, from ${state.setback.from_pct}%)` : ""}. Come back and continue where you stopped.</p>
       <p className="text-sm font-semibold text-muted">Want one now? Practice: get 7 of 10 right, 10 seconds each, with no hearts lost, to earn a heart. Or read the lesson again while you wait.</p>
     </div>
-    {footer(<><Link href="/practice" className="btn btn-theme flex-1 !min-h-14">Practice for a heart</Link><button className="btn flex-1 !min-h-14" onClick={() => { setStage("read"); window.scrollTo({ top: 0 }); }}>Read lesson</button></>)}
+    <div className="fixed bottom-0 inset-x-0 z-20 border-t-2 border-line bg-paper">
+      <button type="button" onClick={() => setOutFold((v) => !v)} aria-expanded={!outFold} aria-label={outFold ? "Show the buttons" : "Push the buttons down"} className="mx-auto flex h-8 w-16 items-center justify-center text-muted">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ transform: outFold ? "rotate(180deg)" : undefined, transition: "transform .2s" }}><path d="m6 9 6 6 6-6" /></svg></button>
+      {!outFold && <div className="max-w-2xl mx-auto px-4 pb-[max(1rem,env(safe-area-inset-bottom))] flex gap-3 items-center"><Link href="/practice" className="btn btn-theme flex-1 !min-h-14">Practice for a heart</Link><button className="btn flex-1 !min-h-14" onClick={() => { setStage("read"); window.scrollTo({ top: 0 }); }}>Read lesson</button></div>}
+      {outFold && <div style={{ height: "max(.25rem, env(safe-area-inset-bottom))" }} />}
+    </div>
   </div>);
 
   /* ---------- UNLOCK ---------- */
