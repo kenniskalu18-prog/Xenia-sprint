@@ -38,7 +38,7 @@ export default async function Profile() {
         <h1 className="text-2xl pt-2">{profile.display_name}</h1>
         {username && <UsernameEditor initial={username} />}
         <p className="text-sm text-muted">Joined {new Date(profile.created_at).toLocaleDateString("en-GB", { month: "long", year: "numeric" })}</p>
-        <div className="flex justify-center gap-10 font-black pt-2"><Link href="/friends"><div className="text-xl">{soc?.following ?? 0}</div><div className="text-xs text-muted">Following</div></Link><Link href="/friends"><div className="text-xl">{soc?.followers ?? 0}</div><div className="text-xs text-muted">Followers</div></Link></div>
+        <div className="flex justify-center gap-10 font-black pt-2"><Link href={`/people/${username}/following`}><div className="text-xl">{soc?.following ?? 0}</div><div className="text-xs text-muted">Following</div></Link><Link href={`/people/${username}/followers`}><div className="text-xl">{soc?.followers ?? 0}</div><div className="text-xs text-muted">Followers</div></Link></div>
         <div className="flex items-center gap-2 pt-2"><Link href="/friends" className="btn flex-1" aria-label="Add friends"><Icon name="friends" size={22} /><span className="ml-2">Add friends</span></Link>{username && <QrCard username={username} name={profile.display_name} avatar={profile.avatar} />}</div>
       </section>
       <section aria-label="Overview" className="space-y-3"><h2 className="prof-h">Overview</h2>

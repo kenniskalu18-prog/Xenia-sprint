@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/session";
 import { Icon } from "@/components/Icons";
+import { OwnTextLinks } from "@/components/OwnTextLinks";
 import { FlashBuilder, type FlashLesson } from "@/components/FlashBuilder";
 import { themeFor } from "@/lib/theme";
 
@@ -25,6 +26,7 @@ export default async function FlashcardsPage({ searchParams }: { searchParams: P
       <span className="bz-hero-ic" aria-hidden><Icon name="cards" size={30} /></span>
       <div><div className="bz-kicker">{cur ? cur.code : "All modules"}</div><h1 className="text-3xl">Flashcards</h1><p>{cur ? `Practise the ${cur.code} flashcards. Choose the parts, the kind of card and how many.` : "Build your own deck. Choose the modules, the parts, the kind of card and how many."}</p></div>
     </header>
+    <OwnTextLinks cards />
     <FlashBuilder mods={shownMods} lessons={lessons} first={first} />
   </div>);
 }

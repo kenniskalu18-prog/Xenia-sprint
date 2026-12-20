@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/session";
+import { OwnTextLinks } from "@/components/OwnTextLinks";
 import { BlitzBuilder, type BlitzLesson } from "@/components/BlitzBuilder";
 import { themeFor } from "@/lib/theme";
 
@@ -26,6 +27,7 @@ export default async function BlitzPage({ params }: { params: Promise<{ code: st
   return (<div className="themed space-y-5" style={themeFor(course)}>
     <Link href={`/learn?c=${encodeURIComponent(course ?? "")}&m=${mod.id}`} className="text-sm font-black text-info">‹ Back to the map</Link>
     <header><h1 className="text-2xl font-black">Blitz</h1><p className="text-sm font-semibold text-muted">Build your own quiz from {mod.code}. Practice only: no hearts lost and no XP.</p></header>
+    <OwnTextLinks module={mod.code} />
     <BlitzBuilder code={code} title={mod.title} lessons={lessons} />
   </div>);
 }

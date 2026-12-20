@@ -78,8 +78,8 @@ export function FlashBuilder({ mods, lessons, first }: { mods: FlashMod[]; lesso
     </section>
 
     <div className="bz-go">
-      <p>{chosen.length === 0 ? "Pick at least one part." : avail === 0 ? "No cards match these choices." : count < n ? `Only ${avail} cards match.` : `${count} cards from ${chosen.length} part${chosen.length > 1 ? "s" : ""}.`}</p>
-      <ShareLink path={playUrl} label="Flashcards" disabled={chosen.length === 0 || avail === 0} />
+      <p>{chosen.length === 0 ? "Pick at least one topic to start." : avail === 0 ? "No cards match these choices." : count < n ? `Only ${avail} cards match.` : `${count} cards from ${chosen.length} part${chosen.length > 1 ? "s" : ""}.`}</p>
+      <ShareLink compact className="btn !min-h-12 !px-4" path={playUrl} label="Flashcards" disabled={chosen.length === 0 || avail === 0} />
       <button type="button" className="btn btn-theme !min-h-12" disabled={chosen.length === 0 || avail === 0 || pending} onClick={go}><Icon name="cards" size={22} />{pending ? "Starting" : "Start"}</button>
     </div>
   </div>);

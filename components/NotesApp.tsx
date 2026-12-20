@@ -36,9 +36,14 @@ export function NotesApp({ modules, openNote }: { modules: string[]; openNote?: 
       <button type="button" aria-label="Delete notebook" onClick={() => delBook(book)} className="text-sm font-black text-bad">Delete</button></div>
     <div className="grid grid-cols-2 gap-2"><button type="button" onClick={() => addNote(false)} className={btn} style={{ background: "var(--color-info)", boxShadow: "0 4px 0 color-mix(in srgb, var(--color-info) 70%, black)" }}><Icon name="plus" size={18} />Page</button>
       <button type="button" onClick={() => addNote(true)} className={btn} style={{ background: "#E6B800", color: "#3a2b00", boxShadow: "0 4px 0 #b08d00" }}><Icon name="plus" size={18} />Sticky note</button></div>
-    <ul className="grid grid-cols-2 gap-3">{notes.map((n) => { const c = NOTE_COLORS[n.color] ?? NOTE_COLORS.yellow; const text = (n.html || "").replace(/<[^>]+>/g, " ").trim(); return (
-      <li key={n.id}><button type="button" onClick={() => setCur(n)} className="w-full text-left rounded-2xl p-3 min-h-[120px] border-2 border-b-4 overflow-hidden" style={n.sticky ? { background: c.bg, borderColor: c.edge, color: "#1f2933" } : { background: "var(--color-paper)", borderColor: "var(--color-line)" }}>
-        <span className="block font-black truncate">{n.title || (n.sticky ? "Sticky note" : "Untitled page")}</span><span className="mt-1 block text-sm font-semibold line-clamp-4 opacity-80">{text || "Empty"}</span></button></li>); })}</ul>
+    <ul className="grid grid-cols-2 gap-3">{notes.filter((n) => !n.sticky).map((n) => { const text = (n.html || "").replace(/<[^>]+>/g, " ").trim(); return (
+      <li key={n.id}><button type="button" onClick={() => setCur(n)} className="w-full text-left rounded-2xl p-3 min-h-[120px] border-2 border-b-4 overflow-hidden" style={{ background: "var(--color-paper)", borderColor: "var(--color-line)" }}>
+        <span className="block font-black truncate">{n.title || "Untitled page"}</span><span className="mt-1 block text-sm font-semibold line-clamp-4 opacity-80">{text || "Empty"}</span></button></li>); })}</ul>
+    {notes.some((n) => n.sticky) && <section aria-label="Sticky notes" className="sticky-wall"><h2 className="text-sm font-black uppercase tracking-widest text-muted mb-3">Sticky notes</h2>
+      <ul className="grid grid-cols-2 gap-x-4 gap-y-6">{notes.filter((n) => n.sticky).map((n, k) => { const c = NOTE_COLORS[n.color] ?? NOTE_COLORS.yellow; const text = (n.html || "").replace(/<[^>]+>/g, " ").trim(); const tilt = [-2.2, 1.6, -1, 2.4, -1.8, 1.2][k % 6]; return (
+        <li key={n.id} style={{ transform: `rotate(${tilt}deg)` }}><button type="button" onClick={() => setCur(n)} className="sticky-note w-full text-left" style={{ background: c.bg, color: "#1f2933", ["--fold" as string]: c.edge }}>
+          <span className="sticky-tape" aria-hidden />
+          <span className="block font-black truncate">{n.title || "Sticky note"}</span><span className="mt-1 block text-sm font-semibold line-clamp-5 opacity-85" style={{ fontFamily: "var(--font-hand, inherit)" }}>{text || "Empty"}</span></button></li>); })}</ul></section>}
     {!notes.length && <p className="text-center font-semibold text-muted py-6">Nothing here yet. Add a page or a sticky note.</p>}
   </div>);
   const shown = (books ?? []).filter((b) => !filter || b.module_code === filter);

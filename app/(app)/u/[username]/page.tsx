@@ -44,7 +44,7 @@ export default async function Person({ params }: { params: Promise<{ username: s
   const week = c.week ?? []; const mine = c.my_week ?? []; const today = new Date().getUTCDay();
   const weekXp = week.slice(0, today + 1).reduce((a, b) => a + b, 0), myXp = mine.slice(0, today + 1).reduce((a, b) => a + b, 0);
   const L = LEAGUES[c.tier ?? 0];
-  const stat = (n: number, l: string) => <div><div className="text-lg font-black">{n}</div><div className="text-sm font-bold text-muted">{l}</div></div>;
+  const stat = (n: number, l: string) => <Link href={`/people/${c.username}/${l.toLowerCase()}`} className="block"><div className="text-lg font-black">{n}</div><div className="text-sm font-bold text-muted">{l}</div></Link>;
   return (<div className="max-w-xl mx-auto space-y-5 -mb-8">
     {header}
     <div className="space-y-4">

@@ -119,8 +119,8 @@ export function BlitzBuilder({ code, title, lessons }: { code: string; title: st
     </section>
 
     <div className="bz-go">
-      <p>{sel.size === 0 ? "Pick at least one part of the map." : max === 0 ? "No questions match these choices yet." : count < n ? `Only ${max} questions match.` : `${count} questions from ${sel.size} part${sel.size > 1 ? "s" : ""}${timed ? `, ${secs}s each` : ", not timed"}. Practice only.`}</p>
-      <ShareLink path={playUrl} label={`${title} Blitz`} disabled={sel.size === 0 || max === 0} />
+      <p>{sel.size === 0 ? "Pick at least one topic from the map to start." : max === 0 ? "No questions match these choices yet." : count < n ? `Only ${max} questions match.` : `${count} questions from ${sel.size} part${sel.size > 1 ? "s" : ""}${timed ? `, ${secs}s each` : ", not timed"}. Practice only.`}</p>
+      <ShareLink compact className="btn !min-h-12 !px-4" path={playUrl} label={`${title} Blitz`} disabled={sel.size === 0 || max === 0} />
       <button type="button" className="btn btn-theme !min-h-12" disabled={sel.size === 0 || max === 0 || pending} onClick={go} aria-label={`Start Blitz for ${title}`}><Icon name="bolt" size={22} />{pending ? "Starting" : "Start"}</button>
     </div>
   </div>);

@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { StudySound } from "@/components/StudySound";
+import { PdfQuizSheet } from "@/components/PdfQuizSheet";
 import { createPortal } from "react-dom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { openPdfFull, type Prog } from "@/lib/pdf";
@@ -362,10 +363,12 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
   const [dk, setDk] = useState(true);   // dark pages: on by default in the dark and black themes
   const [themed, setThemed] = useState(false);
   useEffect(() => { try { const v = localStorage.getItem("xs-pdfdark") !== "0"; setDk(v); document.documentElement.toggleAttribute("data-pdf-orig", !v); setThemed(!!document.documentElement.dataset.theme); } catch {} return () => document.documentElement.removeAttribute("data-pdf-orig"); }, []);
+  const [quiz, setQuiz] = useState(false);
   const tools = (dark: boolean) => (<>
     <IB dark={dark} label={mode === "page" ? "Scroll through pages" : "One page at a time"} d={mode === "page" ? D.scroll : D.page} onClick={() => { const m = mode === "page" ? "scroll" : "page"; setMode(m); if (m === "scroll") setTimeout(() => go(cur), 60); }} />
     {full && <IB dark={dark} label="Rotate" d={D.rotate} onClick={() => { if (rot) { setRot(false); return; } if (window.innerWidth > window.innerHeight) { if (locked.current) { unlockLandscape(); } return; } void lockLandscape().then((ok) => { if (!ok) setRot(true); }); }} on={rot || locked.current} />}
     {themed && <IB dark={dark} label={dk ? "Show original page colours" : "Dark pages"} d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" onClick={() => { const v = !dk; setDk(v); try { localStorage.setItem("xs-pdfdark", v ? "1" : "0"); } catch {} document.documentElement.toggleAttribute("data-pdf-orig", !v); }} on={dk} />}
+    <IB dark={dark} label="Quiz me on this" d="M13 2 4 14h7l-1 8 9-12h-7z" onClick={() => setQuiz(true)} disabled={!doc} />
     <IB dark={dark} label="Contents" d={D.list} onClick={() => setShowToc(true)} disabled={!doc} />
     <StudySound className={dark ? "!bg-paper/15 !text-white" : "!bg-paper border-2 border-line !text-ink"} />
   </>);
@@ -411,5 +414,6 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
       </div>
     </div>}
   </div>);
-  return full && typeof document !== "undefined" ? createPortal(ui, document.body) : ui;
+  const sheet = quiz && doc && typeof document !== "undefined" ? <PdfQuizSheet doc={doc as never} pages={vis} cur={cur} label={label} onClose={() => setQuiz(false)} /> : null;
+  return <>{full && typeof document !== "undefined" ? createPortal(ui, document.body) : ui}{sheet}</>;
 }

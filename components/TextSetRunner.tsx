@@ -30,7 +30,7 @@ export function TextSetRunner({ setId, title, qs, cards, by, mine, code, back, i
   const [tab, setTab] = useState<"quiz" | "cards" | "share" | "bank">("quiz");
   const [playing, setPlaying] = useState(false), [see, setSee] = useState(false), [shareCode, setShareCode] = useState<string | null>(initialCode ?? code ?? null);
   const [res, setRes] = useState<Res[] | null>(null), [msg, setMsg] = useState("");
-  const [n, setN] = useState(Math.min(15, qs.length));
+  const [n, setN] = useState(Math.min(15, qs.length)), [timed, setTimed] = useState(false);
   const sb = supabaseBrowser();
   const { secs, local } = useMemo(() => {
     const m = new Map<string, OQ>(); const list: SecQ[] = qs.map((q, k) => { const sq: SecQ = { id: q.id, stem: q.stem, options: q.options }; m.set(q.id, { ...sq, lesson_id: "text", d: 1, position: k, ok: q.ok, ex: q.ex, key: null }); return sq; });
@@ -41,7 +41,7 @@ export function TextSetRunner({ setId, title, qs, cards, by, mine, code, back, i
   const send = async () => { if (!link) return; const text = `Try this quiz on Xenia Sprint: ${title}`; try { if (navigator.share) { await navigator.share({ title: "Xenia Sprint", text, url: link }); return; } } catch { /* cancelled */ } try { await navigator.clipboard.writeText(`${text} ${link}`); setMsg("Link copied."); } catch { setMsg(link); } };
   const loadRes = async () => { if (!setId) return; const { data } = await sb.rpc("text_set_results", { p_set: setId }); setRes((data as Res[]) ?? []); };
 
-  if (playing) return <PartQuiz qs={secs} count={n} title={title} timed={false} leave={back} local={local}
+  if (playing) return <PartQuiz qs={secs} count={n} title={title} timed={timed} leave={back} local={local}
     onDone={async (good, total) => { if (setId) await sb.rpc("text_set_submit", { p_set: setId, p_score: good, p_total: total, p_share: see && !mine }); return null; }}
     practiceNote="Practice only: no hearts lost and no XP." />;
 
@@ -53,6 +53,7 @@ export function TextSetRunner({ setId, title, qs, cards, by, mine, code, back, i
       : <div className="space-y-4"><div className="rounded-2xl border-2 border-line p-4 space-y-3">
           <p className="font-black">{qs.length} questions ready</p>
           {qs.length > 5 && <label className="block text-sm font-bold">How many: {n}<input type="range" min={5} max={Math.min(40, qs.length)} value={n} onChange={(e) => setN(Number(e.target.value))} className="w-full" aria-label="How many questions" /></label>}
+          <label className="flex items-center gap-3 text-sm font-bold"><input type="checkbox" checked={timed} onChange={(e) => setTimed(e.target.checked)} className="size-5" />Timed. Harder questions get more time.</label>
           {!mine && setId && <label className="flex items-center gap-3 text-sm font-bold"><input type="checkbox" checked={see} onChange={(e) => setSee(e.target.checked)} className="size-5" />Let {by ?? "the owner"} see my result</label>}
         </div><button type="button" className="btn btn-theme w-full !min-h-14 !text-base" onClick={() => setPlaying(true)}>START BLITZ</button></div>)}
     {tab === "cards" && <Cards cards={cards} />}

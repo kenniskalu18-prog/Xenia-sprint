@@ -60,6 +60,7 @@ export function LobbyHome() {
   const router = useRouter(); const sb = useMemo(() => supabaseBrowser(), []);
   const [mods, setMods] = useState<{ code: string; title: string }[]>([]); const [mod, setMod] = useState(""); const [fmt, setFmt] = useState<(typeof FORMATS)[number]["id"]>("solo"); const [size, setSize] = useState(40);
   const [sheet, setSheet] = useState<null | "mod" | "game" | "cls">(null); const [game, setGame] = useState("quick_quiz"); const [code, setCode] = useState(""); const [msg, setMsg] = useState(""); const [busy, setBusy] = useState(false);
+  useEffect(() => { const q = new URLSearchParams(window.location.search); const m = q.get("m"); const f = q.get("f"); if (m) setMod(m); if (f && FORMATS.some((x) => x.id === f)) setFmt(f as (typeof FORMATS)[number]["id"]); }, []);
   const [classes, setClasses] = useState<Cls[]>([]); const [cq, setCq] = useState(""); const [picked, setPicked] = useState<Record<string, Cls>>({});
   useEffect(() => { sb.from("modules").select("code,title").eq("status", "published").neq("code", "").order("code").then(({ data }) => setMods((data ?? []) as { code: string; title: string }[])); }, [sb]);
   const f = FORMATS.find((x) => x.id === fmt)!; const g = f.game ?? game; const isCls = fmt === "class" || fmt === "school";
