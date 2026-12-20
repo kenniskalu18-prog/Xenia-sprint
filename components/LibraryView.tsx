@@ -342,7 +342,7 @@ function CardsTab({ groups, q, code, items }: { groups: DiagramGroup[]; q: strin
       const cur = list.find((g) => (g.lessonId ?? g.lesson) === open);
       if (cur) {
         const k = cur.lessonId ?? cur.lesson; const gi = list.indexOf(cur); const tone = TONES[gi % TONES.length];
-        const fl = (cur.lessonId ? cache[cur.lessonId] : undefined)?.filter((c) => (mode === "images" ? !!c.image : mode === "text" ? !c.image : true));
+        const fl = (cur.lessonId ? cache[cur.lessonId] : undefined)?.filter((c) => (mode === "images" ? !!(c.image || c.image_back) : mode === "text" ? !(c.image || c.image_back) : true));
         return (<section className="space-y-3">
           <div className="flex items-center gap-2"><button type="button" aria-label="Back to all lessons" onClick={() => setOpen(null)} className="shrink-0 h-10 w-10 rounded-full border-2 border-line bg-paper grid place-items-center text-ink"><span aria-hidden className="set-chev" style={{ rotate: "135deg", marginLeft: 3 }} /></button><span className="min-w-0 flex-1"><span className="block font-black leading-tight text-lg">{cur.lesson}</span><span className="block text-xs font-semibold text-muted">{n(cur)} card{n(cur) === 1 ? "" : "s"}</span></span></div>
           {busy && !fl && <p className="text-center text-sm font-bold text-muted py-4">Loading cards</p>}

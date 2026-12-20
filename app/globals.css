@@ -1621,3 +1621,5 @@ html[data-theme="dark"] .bu-top, html[data-theme="black"] .bu-top, html[data-the
 .bk-page .note-body, .bk-page .note-body *:not(mark):not(mark *) { color: var(--color-ink) !important; }
 .bk-page .note-body .live-int { color: var(--color-muted) !important; }
 html[data-theme="dark"] .bk-page .note-body mark, html[data-theme="black"] .bk-page .note-body mark { color: #111 !important; }
+.fc-zoom{width:100%;border-radius:12px}
+.fc-face .fc-zoom img{max-height:190px;width:100%}

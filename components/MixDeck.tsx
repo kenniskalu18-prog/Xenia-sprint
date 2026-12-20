@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import type { DiagramCard } from "@/components/DiagramDeck";
 import type { Card } from "@/components/Sections";
 import { Swipe } from "@/components/Swipe";
+import { ZoomBox } from "@/components/ZoomBox";
 
 type Item = { t: "d"; d: DiagramCard } | { t: "c"; c: Card };
 
@@ -26,17 +27,19 @@ export function MixDeck({ diagrams, cards, tone }: { diagrams: DiagramCard[]; ca
     <div className="flex items-center gap-2"><div className="fc-bar flex-1"><span style={{ width: `${((i + 1) / items.length) * 100}%` }} /></div><StudySound /></div>
     <Swipe onNext={() => go(1)} onPrev={() => go(-1)}>
     {it.t === "d" ? (
-      <button type="button" onClick={() => setFlip((f) => !f)} aria-label={flip ? "Hide labels" : "Show labels"} className="block w-full rounded-2xl border-2 border-line bg-paper p-2 text-left" style={{ borderTop: `6px solid ${tone}` }}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img key={`${it.d.id}-${flip}`} src={`/media/${flip ? it.d.labeled : it.d.unlabeled}`} alt={it.d.title} className="block w-full bg-paper" style={{ height: "min(56vh, 420px)", objectFit: "contain", animation: "xsflip .25s ease" }} />
-        <span className="mt-2 block text-center text-sm font-black truncate">{it.d.title}</span>
-        <span className="block text-center text-xs font-bold text-muted">{flip ? "Labelled" : "Lettered"} · tap to {flip ? "hide" : "show"} labels</span>
-      </button>
+      <div className="block w-full rounded-2xl border-2 border-line bg-paper p-2 text-left" style={{ borderTop: `6px solid ${tone}` }}>
+        <ZoomBox onTap={() => setFlip((f) => !f)} className="rounded-xl bg-paper">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img key={`${it.d.id}-${flip}`} src={`/media/${flip ? it.d.labeled : it.d.unlabeled}`} alt={it.d.title} draggable={false} className="block w-full bg-paper" style={{ height: "min(56vh, 420px)", objectFit: "contain", animation: "xsflip .25s ease" }} />
+        </ZoomBox>
+        <button type="button" onClick={() => setFlip((f) => !f)} className="mt-2 block w-full text-center"><span className="block text-sm font-black truncate">{it.d.title}</span>
+        <span className="block text-xs font-bold text-muted">{flip ? "Labelled" : "Lettered"} · tap the picture or here to {flip ? "hide" : "show"} labels · pinch or double-tap to zoom</span></button>
+      </div>
     ) : (
-      <button type="button" className={`fc-card ${flip ? "flip" : ""}`} onClick={() => setFlip((f) => !f)} aria-label={flip ? "Show the question" : "Show the answer"}>
-        <span className="fc-face fc-front"><span className="fc-tag">Question</span>{it.c.image && /* eslint-disable-next-line @next/next/no-img-element */ <img src={`/media/${it.c.image}`} alt="" loading="lazy" />}<span className="fc-text">{it.c.front}</span><span className="fc-hint">Tap to flip</span></span>
-        <span className="fc-face fc-back"><span className="fc-tag">Answer</span>{it.c.image_back && /* eslint-disable-next-line @next/next/no-img-element */ <img src={`/media/${it.c.image_back}`} alt="" loading="lazy" />}<span className="fc-text">{it.c.back}</span><span className="fc-hint">Tap to flip back</span></span>
-      </button>
+      <div role="button" tabIndex={0} className={`fc-card ${flip ? "flip" : ""}`} onClick={() => setFlip((f) => !f)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") setFlip((f) => !f); }} aria-label={flip ? "Show the question" : "Show the answer"}>
+        <span className="fc-face fc-front"><span className="fc-tag">Question</span>{it.c.image && /* eslint-disable-next-line @next/next/no-img-element */ <ZoomBox className="fc-zoom" onTap={() => setFlip((f) => !f)}><img src={`/media/${it.c.image}`} alt="" loading="lazy" draggable={false} /></ZoomBox>}<span className="fc-text">{it.c.front}</span><span className="fc-hint">Tap to flip</span></span>
+        <span className="fc-face fc-back"><span className="fc-tag">Answer</span>{it.c.image_back && /* eslint-disable-next-line @next/next/no-img-element */ <ZoomBox className="fc-zoom" onTap={() => setFlip((f) => !f)}><img src={`/media/${it.c.image_back}`} alt="" loading="lazy" draggable={false} /></ZoomBox>}<span className="fc-text">{it.c.back}</span><span className="fc-hint">Tap to flip back</span></span>
+      </div>
     )}
     </Swipe>
     <div className="flex items-center gap-2">
