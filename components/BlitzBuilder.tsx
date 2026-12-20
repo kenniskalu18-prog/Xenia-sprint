@@ -49,7 +49,7 @@ export function BlitzBuilder({ code, title, lessons }: { code: string; title: st
   const groups = useMemo(() => { const m = new Map<string, { code: string; title: string; slug?: string; items: BlitzLesson[] }>(); for (const l of lessons) { const g = l.group ?? ""; if (!m.has(g)) m.set(g, { code: g, title: l.groupTitle ?? "", slug: l.slug, items: [] }); m.get(g)!.items.push(l); } return [...m.values()]; }, [lessons]);
   const grouped = true;
   const toggleGroup = (items: BlitzLesson[]) => setSel((s) => { const x = new Set(s); const all = items.every((l) => x.has(l.id)); for (const l of items) { if (all) x.delete(l.id); else x.add(l.id); } return x; });
-  const [open, setOpen] = useState<Set<string>>(new Set());
+  const [open, setOpen] = useState<Set<string>>(new Set()); const [topicsOpen, setTopicsOpen] = useState(false);
   const flip = (c: string) => setOpen((o) => { const x = new Set(o); if (x.has(c)) x.delete(c); else x.add(c); return x; });
   const playUrl = `/blitz/${encodeURIComponent(code)}/play?l=${chosen.map((l) => l.id).join(",")}&lv=${level}&ty=${type}&n=${count}&o=${order}&st=${styles.size === ALL_TYPES.length ? "all" : [...styles].join(",")}&s=${timed ? secs : 0}`;
   const go = () => start(() => router.push(playUrl));
@@ -63,14 +63,13 @@ export function BlitzBuilder({ code, title, lessons }: { code: string; title: st
       <div className="flex gap-2"><Link href={`/blitz/${encodeURIComponent(code)}/play?resume=1`} className="btn btn-theme flex-1 !min-h-12">Continue Blitz</Link>
         <button type="button" className="btn !min-h-12" onClick={() => { try { localStorage.removeItem(`xs-pq:blitz:${code}`); } catch { /* ignore */ } setSaved(null); }}>Discard</button></div>
     </section>}
-    <section className="bz-card" aria-labelledby="bz-parts">
-      <div className="bz-title"><h2 id="bz-parts">Topics</h2><span className="bz-count">{sel.size} selected</span></div>
-      <div className="bz-chips" role="group" aria-label="Quick picks">
-        <button type="button" className={allOn ? "on" : ""} onClick={() => (allOn ? setSel(new Set()) : set(() => true))}>{grouped ? "Everything" : "Whole map"}</button>
-        <button type="button" onClick={() => set((l) => l.kind === "lesson")}>Lessons only</button>
-        <button type="button" onClick={() => set((l) => l.kind !== "lesson")}>Clinical and boss</button>
-        <button type="button" onClick={() => setSel(new Set())}>Clear</button>
-      </div>
+    <section className="bz-group" aria-labelledby="bz-parts">
+      <button type="button" className="bz-set !gap-0 w-full text-left" aria-expanded={topicsOpen} onClick={() => setTopicsOpen((o) => !o)}>
+        <span className="bz-sh"><span className="bz-ico" style={{ ["--ic" as string]: "var(--color-info)" }}><Icon name="book" size={22} /></span><b id="bz-parts">Topics</b>
+          <span className="bz-val !text-sm">{sel.size ? `${sel.size} selected` : "Pick topics"}</span><span className={`bz-chev ${topicsOpen ? "up" : ""}`} aria-hidden><Icon name="back" size={16} /></span></span></button>
+      {topicsOpen && <div className="bz-set">
+        <select aria-label="Quick select" value="" onChange={(e) => { const v = e.target.value; if (v === "all") set(() => true); else if (v === "lessons") set((l) => l.kind === "lesson"); else if (v === "extra") set((l) => l.kind !== "lesson"); else if (v === "none") setSel(new Set()); }} className="input w-full">
+          <option value="">Quick select</option><option value="all">Everything</option><option value="lessons">Lessons only</option><option value="extra">Clinical levels and bosses</option><option value="none">Clear</option></select>
       <div className="bz-mods">
       {groups.map((g) => { const isOpen = !grouped || open.has(g.code); const n = g.items.filter((l) => sel.has(l.id)).length; const all = n === g.items.length;
         return (<div key={g.code} className={`bz-mod ${n ? "has" : ""}`} style={g.slug ? themeFor(g.slug) : undefined}>
@@ -87,6 +86,7 @@ export function BlitzBuilder({ code, title, lessons }: { code: string; title: st
             <span className="bz-n">{pick(l)}</span></button>))}</div>}
         </div>); })}
       </div>
+      </div>}
     </section>
 
     <section className="bz-group" aria-label="Quiz settings">
@@ -100,7 +100,6 @@ export function BlitzBuilder({ code, title, lessons }: { code: string; title: st
       <div className="bz-set"><div className="bz-sh"><span className="bz-ico" style={{ ["--ic" as string]: "var(--color-ok)" }}><Icon name="bulb" size={22} /></span><b>Focus</b></div>
         <Seg label="Question focus" value={type} options={TYPES} onChange={setType} /></div>
       <div className="bz-set"><div className="bz-sh"><span className="bz-ico" style={{ ["--ic" as string]: "#8B5CF6" }}><Icon name="cards" size={22} /></span><b>Question styles</b></div>
-        <div className="bz-chips" role="group" aria-label="Quick styles"><button type="button" className={styles.size === ALL_TYPES.length ? "on" : ""} onClick={() => setStyles(new Set(ALL_TYPES))}>All styles</button><button type="button" className={styles.size === 1 && styles.has("tfset") ? "on" : ""} onClick={() => setStyles(new Set(["tfset"]))}>True or false only</button></div>
         <TypePicker value={styles} onChange={setStyles} counts={typeCounts} /></div>
       <div className="bz-set"><div className="bz-sh"><span className="bz-ico" style={{ ["--ic" as string]: "var(--color-info)" }}><Icon name="flag" size={22} /></span><b>Order</b></div>
         <Seg label="Order" value={order} options={ORDER} onChange={setOrder} /></div>

@@ -22,6 +22,9 @@ export function SuggestionsReview({ items }: { items: Item[]; lessons?: Les[] })
   };
   if (!items.length) return <p className="card text-muted font-bold">Nothing waiting. Suggestions from students will show up here.</p>;
   return (<div className="space-y-6">
+    <div className="card flex flex-wrap items-center gap-2"><span className="flex-1 text-sm font-black text-muted">{items.length} waiting, all topics</span>
+      <button type="button" disabled={busy} className="btn btn-theme !min-h-11" onClick={() => { if (confirm(`Add all ${items.length} questions to the question bank?`)) decide(items.map((i) => i.id), true); }}>Add all</button>
+      <button type="button" disabled={busy} className="btn !min-h-11" onClick={() => { if (confirm(`Reject all ${items.length} questions?`)) decide(items.map((i) => i.id), false); }}>Reject all</button></div>
     {msg && <p className="text-sm font-black text-info" role="status">{msg}</p>}
     {groups.map(([name, list]) => { const ids = list.filter((i) => pick.has(i.id)).map((i) => i.id); return (
       <section key={name} className="card space-y-3" aria-label={name}>

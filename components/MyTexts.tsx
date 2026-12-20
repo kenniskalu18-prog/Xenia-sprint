@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { buildFromText, htmlToText } from "@/lib/textQuiz";
 import { Icon } from "@/components/Icons";
+import { MakingBar, tick } from "@/components/MakingBar";
 import { pdfjs } from "@/lib/pdf";
 
 type Set = { id: string; title: string; module_code: string | null; nq: number; nc: number };
@@ -15,7 +16,7 @@ type Mod = { code: string; title: string };
 export function MyTexts({ sets, notes, mods }: { sets: Set[]; notes: Note[]; mods: Mod[] }) {
   const router = useRouter(); const sb = supabaseBrowser();
   const [title, setTitle] = useState(""), [mod, setMod] = useState(""), [text, setText] = useState(""), [busy, setBusy] = useState(false), [msg, setMsg] = useState("");
-  const [sendAll, setSendAll] = useState(false), [more, setMore] = useState(false), [pickNotes, setPickNotes] = useState(false), [chosen, setChosen] = useState<string[]>([]), [read, setRead] = useState("");
+  const [prog, setProg] = useState<{ pct: number; label: string } | null>(null), [sendAll, setSendAll] = useState(false), [more, setMore] = useState(false), [pickNotes, setPickNotes] = useState(false), [chosen, setChosen] = useState<string[]>([]), [read, setRead] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
   const addText = (t: string, name?: string) => { setText((p) => (p ? p + "\n\n" : "") + t); if (!title && name) setTitle(name.replace(/\.[a-z0-9]+$/i, "").slice(0, 80)); };
   const useNotes = async () => {
@@ -55,13 +56,17 @@ export function MyTexts({ sets, notes, mods }: { sets: Set[]; notes: Note[]; mod
   const make = async () => {
     setMsg("");
     const t = text.trim(); if (t.length < 200) { setMsg("Add at least a few sentences (about 200 characters)."); return; }
+    setProg({ pct: 10, label: "Reading your text" }); await tick();
+    setProg({ pct: 35, label: "Picking the best sentences" }); await tick();
     const { qs, cards } = buildFromText(t);
-    if (qs.length === 0 && cards.length === 0) { setMsg("Could not find full sentences to build from. Headings alone will not work."); return; }
+    if (qs.length === 0 && cards.length === 0) { setProg(null); setMsg("Could not find full sentences to build from. Headings alone will not work."); return; }
+    setProg({ pct: 65, label: `Writing ${qs.length} questions and ${cards.length} cards` }); await tick();
     setBusy(true);
     const { data: newId, error } = await sb.rpc("text_set_save", { p_title: title.trim() || "My text", p_module: mod, p_body: t.slice(0, 400000), p_qs: qs, p_cards: cards });
     setBusy(false);
-    if (error) { setMsg(error.message.includes("too many") ? "You have reached 200 sets. Delete one first." : "Could not save. Try again."); return; }
-    if (sendAll && newId) await sb.rpc("question_submit", { p_set: newId as string, p_ids: null });
+    if (error) { setProg(null); setMsg(error.message.includes("too many") ? "You have reached 200 sets. Delete one first." : "Could not save. Try again."); return; }
+    if (sendAll && newId) { setProg({ pct: 85, label: "Sending for review" }); await sb.rpc("question_submit", { p_set: newId as string, p_ids: null }); }
+    setProg({ pct: 100, label: "Done" }); await tick(500); setProg(null);
     setText(""); setTitle(""); setMore(false); router.refresh();
   };
   const del = async (id: string) => { await sb.rpc("text_set_delete", { p_id: id }); router.refresh(); };
@@ -90,6 +95,7 @@ export function MyTexts({ sets, notes, mods }: { sets: Set[]; notes: Note[]; mod
       <button type="button" disabled={busy || !!read} onClick={make} className="btn btn-theme w-full !min-h-14 !text-base">{busy ? "Making…" : "MAKE QUIZ AND CARDS"}</button>
       <p className="text-xs font-bold text-muted">Made automatically from your sentences. Check them against your source.</p>
     </section>
+    {prog && <MakingBar pct={prog.pct} label={prog.label} />}
     {pickNotes && <div className="fixed inset-0 z-[80] flex items-end bg-black/50" onClick={() => setPickNotes(false)}><div className="mx-auto w-full max-w-md rounded-t-3xl bg-paper p-5 pb-8 text-ink" onClick={(e) => e.stopPropagation()}>
       <div className="mb-2 flex items-center"><h3 className="flex-1 text-lg font-bold">Pick your notes</h3><button type="button" onClick={() => setChosen(chosen.length === notes.length ? [] : notes.map((n) => n.id))} className="text-sm font-black text-info">{chosen.length === notes.length ? "None" : "All"}</button></div>
       <ul className="max-h-72 overflow-y-auto">{notes.map((n) => { const on = chosen.includes(n.id); return <li key={n.id}><button type="button" onClick={() => setChosen(on ? chosen.filter((x) => x !== n.id) : [...chosen, n.id])} className="flex w-full items-center gap-3 py-3 text-left"><span className="min-w-0 flex-1 truncate font-bold">{n.title || "Untitled note"}</span><span className="grid size-6 place-items-center rounded-full border-2" style={on ? { background: "var(--color-ok)", borderColor: "var(--color-ok)", color: "#fff" } : { borderColor: "var(--color-line)" }}>{on && <Icon name="check" size={14} />}</span></button></li>; })}</ul>

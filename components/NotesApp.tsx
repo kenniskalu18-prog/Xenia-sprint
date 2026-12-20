@@ -5,6 +5,7 @@ import { buildFromText, htmlToText } from "@/lib/textQuiz";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { Icon } from "@/components/Icons";
+import { MakingBar, tick } from "@/components/MakingBar";
 import { NOTE_COLORS, cleanHtml, esc } from "@/lib/notes";
 
 type Book = { id: string; title: string; module_code: string | null; paper: "lined" | "plain" | "grid"; color: string };
@@ -23,14 +24,18 @@ export function NotesApp({ modules, openNote }: { modules: string[]; openNote?: 
   const [notes, setNotes] = useState<Note[]>([]); const [cur, setCur] = useState<Note | null>(null);
   const [filter, setFilter] = useState(""); const [making, setMaking] = useState(false);
   const router = useRouter();
-  const [sel, setSel] = useState<Set<string> | null>(null); const [qmsg, setQmsg] = useState(""); const [qbusy, setQbusy] = useState(false);
+  const [sel, setSel] = useState<Set<string> | null>(null); const [qmsg, setQmsg] = useState(""); const [qbusy, setQbusy] = useState(false); const [prog, setProg] = useState<{ pct: number; label: string } | null>(null);
   const tog = (id: string) => setSel((p) => { const n = new Set(p ?? []); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const moveSel = async (to: string) => { if (!book || !sel?.size || !to) return; await sb.from("notes").update({ book_id: to }).in("id", [...sel]); setSel(null); loadNotes(book); };
   const quizSel = async () => {
     if (!book || !sel?.size) return; setQmsg("");
     const t = notes.filter((n) => sel.has(n.id)).map((n) => `${htmlToText(cleanHtml(n.html || ""))}`).join("\n\n");
     if (t.trim().length < 200) { setQmsg("Those notes are too short. Pick more or write a little more."); return; }
+    setProg({ pct: 15, label: `Reading ${sel.size} note${sel.size === 1 ? "" : "s"}` }); await tick();
+    setProg({ pct: 45, label: "Picking the best sentences" }); await tick();
     const { qs, cards } = buildFromText(t);
-    if (!qs.length && !cards.length) { setQmsg("Could not find full sentences to build from."); return; }
+    if (!qs.length && !cards.length) { setProg(null); setQmsg("Could not find full sentences to build from."); return; }
+    setProg({ pct: 75, label: `Writing ${qs.length} questions` }); await tick();
     setQbusy(true);
     const { data, error } = await sb.rpc("text_set_save", { p_title: `${book.title} quiz`.slice(0, 80), p_module: (book.module_code ?? "").slice(0, 12), p_body: t.slice(0, 400000), p_qs: qs, p_cards: cards });
     setQbusy(false);
@@ -54,8 +59,10 @@ export function NotesApp({ modules, openNote }: { modules: string[]; openNote?: 
       <button type="button" onClick={() => setSel(sel ? null : new Set())} className={btn} style={{ background: sel ? "var(--color-ink)" : "var(--color-ok)", boxShadow: "0 4px 0 rgba(0,0,0,.25)" }}><Icon name="bulb" size={18} />{sel ? "Cancel" : "Quiz"}</button></div>
     {sel && <div className="rounded-2xl border-2 border-line p-3 flex items-center gap-3"><span className="flex-1 text-sm font-bold text-muted">{sel.size ? `${sel.size} selected` : "Tap the pages and sticky notes to quiz on"}</span>
       <button type="button" onClick={() => setSel(new Set(notes.map((n) => n.id)))} className="text-sm font-black text-info">Select all</button>
+      {!!sel.size && (books ?? []).length > 1 && <select aria-label="Move to another notebook" value="" onChange={(e) => moveSel(e.target.value)} className="input !min-h-10 !py-1 !w-auto max-w-[9rem] text-sm"><option value="">Move to</option>{(books ?? []).filter((b) => b.id !== book?.id).map((b) => <option key={b.id} value={b.id}>{b.title}</option>)}</select>}
       <button type="button" disabled={!sel.size || qbusy} onClick={quizSel} className="rounded-xl px-4 min-h-10 font-black text-white disabled:opacity-40" style={{ background: "var(--color-ok)" }}>{qbusy ? "Making" : "Make quiz"}</button></div>}
     {qmsg && <p className="text-sm font-black text-bad" role="alert">{qmsg}</p>}
+    {prog && <MakingBar pct={prog.pct} label={prog.label} />}
     <ul className="grid grid-cols-2 gap-3">{notes.filter((n) => !n.sticky).map((n) => { const text = (n.html || "").replace(/<[^>]+>/g, " ").trim(); return (
       <li key={n.id}><button type="button" onClick={() => (sel ? tog(n.id) : setCur(n))} className="relative w-full text-left rounded-2xl p-3 min-h-[120px] border-2 border-b-4 overflow-hidden" style={{ background: "var(--color-paper)", borderColor: sel?.has(n.id) ? "var(--color-ok)" : "var(--color-line)" }}>{sel && <span className="absolute right-2 top-2 grid size-6 place-items-center rounded-full border-2" style={sel.has(n.id) ? { background: "var(--color-ok)", borderColor: "var(--color-ok)", color: "#fff" } : { borderColor: "var(--color-line)" }}>{sel.has(n.id) && <Icon name="check" size={14} />}</span>}
         <span className="block font-black truncate">{n.title || "Untitled page"}</span><span className="mt-1 block text-sm font-semibold line-clamp-4 opacity-80">{text || "Empty"}</span></button></li>); })}</ul>
