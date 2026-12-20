@@ -91,7 +91,7 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
     map.set(`slides-bk-${bi}-${topic}`, { key: `slides-bk-${bi}-${topic}`, kind: "slides", title: `${topic}: ${bk.name}`, id: bk.id, topic: home.title as string, sort: (home.position as number) + 0.9 + bi * 0.01, where: "", blurb: pageText(BOOK_PAGES[bk.id]?.[topic]) ? `${pageText(BOOK_PAGES[bk.id]?.[topic])} of ${bk.name}` : `Textbook pages from ${bk.name}`, x: words.join(","), n: bk.name, r: BOOK_PAGES[bk.id]?.[topic]?.join("-") });
   }
   // PHS 201a/b and 203: every lesson gets pages from each physiology textbook, found by searching the book for the lesson's own words.
-  if (code === "PHS 201a" || code === "PHS 201b" || code === "PHS 203") {
+  if (code === "PHS 201a" || code === "PHS 201b" || code === "PHS 203" || code === "PHS 205") {
     const STOP = new Set(["and", "the", "of", "in", "to", "for", "with", "from", "its", "their", "how", "what", "that", "this", "into", "level", "final", "boss", "clinical", "start", "here"]);
     for (const l of lessons ?? []) {
       const t = l.title as string; if (/^(final boss|clinical level)/i.test(t)) continue;
