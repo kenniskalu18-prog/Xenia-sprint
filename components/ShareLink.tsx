@@ -20,6 +20,7 @@ export function ShareLink({ path, label, disabled = false, className = "btn !min
   const [note, setNote] = useState("");
   const openSheet = async () => {
     setOpen(true); setNote("");
+    void linkOf();
     if (!friends) { const { data } = await supabaseBrowser().rpc("my_friends"); setFriends(Array.isArray(data) ? data : []); }
   };
   const [sent, setSent] = useState<Set<string>>(new Set()); const [linkFor, setLinkFor] = useState<string | null>(null);
@@ -55,6 +56,10 @@ export function ShareLink({ path, label, disabled = false, className = "btn !min
               <button type="button" onClick={() => invite(f.id)} disabled={sent.has(f.id) || pick.has(f.id)} className="rounded-full px-4 min-h-10 text-sm font-black text-white" style={{ background: sent.has(f.id) ? "var(--color-ok)" : "var(--color-info)", opacity: pick.has(f.id) ? 0.6 : 1 }}>{sent.has(f.id) ? "Invited" : pick.has(f.id) ? "Sending" : "Invite"}</button>
             </div>))}
         </div>
+        <div className="mt-3 border-t-2 border-line pt-3"><p className="mb-2 text-sm font-black text-muted">Invite outside the app</p>
+          <div className="grid grid-cols-4 gap-2 text-center text-xs font-black">{(() => { const u = linkFor ? `${window.location.origin}${linkFor}` : ""; const t = encodeURIComponent(`Try this on Xenia Sprint: ${label}`); const e = encodeURIComponent(u); return [
+            ["WhatsApp", `https://wa.me/?text=${t}%20${e}`, "#25D366"], ["Telegram", `https://t.me/share/url?url=${e}&text=${t}`, "#229ED9"], ["X", `https://twitter.com/intent/tweet?text=${t}&url=${e}`, "#111111"], ["Facebook", `https://www.facebook.com/sharer/sharer.php?u=${e}`, "#1877F2"]].map(([n, h, c]) => <a key={n} href={u ? h : undefined} target="_blank" rel="noopener noreferrer" aria-disabled={!u} className="rounded-2xl py-3 text-white" style={{ background: c, opacity: u ? 1 : 0.5 }}>{n}</a>); })()}</div>
+          <button type="button" onClick={go} className="mt-2 w-full min-h-11 rounded-2xl border-2 border-line font-black">{done ? "Copied" : "Copy link or use phone share"}</button></div>
         {note && <p className="mt-2 text-sm text-muted">{note}</p>}
         <button type="button" onClick={() => setOpen(false)} className="mt-3 w-full min-h-12 font-black text-muted">Done</button>
       </div>

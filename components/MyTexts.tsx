@@ -33,10 +33,22 @@ export function MyTexts({ sets, notes, mods }: { sets: Set[]; notes: Note[]; mod
         const m = await pdfjs(); const doc = await m.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise; let out = "";
         for (let i = 1; i <= Math.min(doc.numPages, 80); i++) { const c = await (await doc.getPage(i)).getTextContent(); out += c.items.map((x: { str?: string }) => x.str ?? "").join(" ") + "\n"; setRead(`Reading page ${i} of ${Math.min(doc.numPages, 80)}`); }
         addText(out, f.name);
+      } else if (/\.(docx|xlsx)$/.test(n)) {
+        const Z = (await import("jszip")).default; const zip = await Z.loadAsync(await f.arrayBuffer());
+        const strip = (x: string) => x.replace(/<\/w:p>|<\/row>/g, "\n").replace(/<\/c>|<w:tab\/>/g, " ").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'");
+        if (n.endsWith(".docx")) addText(strip(await zip.file("word/document.xml")!.async("string")), f.name);
+        else {
+          const shared = zip.file("xl/sharedStrings.xml") ? (await zip.file("xl/sharedStrings.xml")!.async("string")).split(/<\/si>/).map((x) => strip(x)) : [];
+          let out = ""; for (const name of Object.keys(zip.files).filter((k) => /^xl\/worksheets\/sheet\d+\.xml$/.test(k)).sort()) {
+            const xml = await zip.file(name)!.async("string");
+            for (const row of xml.split(/<\/row>/)) { const cells = [...row.matchAll(/<c ([^>]*?)(?:\/>|>(.*?)<\/c>)/g)].map((m) => { const v = /<v>(.*?)<\/v>/.exec(m[2] ?? "")?.[1] ?? ""; return /t="s"/.test(m[1]) ? (shared[Number(v)] ?? "") : strip(/<is>(.*?)<\/is>/.exec(m[2] ?? "")?.[1] ?? v); }).filter(Boolean); if (cells.length) out += cells.join(". ") + "\n"; }
+          }
+          addText(out, f.name);
+        }
       } else if (f.type.startsWith("image/")) {
         const T = await import("tesseract.js"); const w = await T.createWorker("eng", 1, { logger: (x: { status: string; progress: number }) => { if (x.status === "recognizing text") setRead(`Reading the picture ${Math.round(x.progress * 100)}%`); } });
         const r = await w.recognize(f); await w.terminate(); addText(r.data.text, f.name);
-      } else setMsg("That file type is not supported yet. Use a PDF, text file, CSV or a picture.");
+      } else setMsg("That file type is not supported yet. Use a PDF, Word, Excel, text file, CSV or a picture.");
     } catch { setMsg("Could not read that file. Try another or paste the text."); }
     setRead("");
   };
@@ -65,9 +77,9 @@ export function MyTexts({ sets, notes, mods }: { sets: Set[]; notes: Note[]; mod
     <section aria-label="Add text" className="space-y-3">
       <div className="grid grid-cols-2 gap-3">
         {notes.length > 0 && <button type="button" onClick={() => setPickNotes(true)} className="flex flex-col items-center gap-1.5 rounded-2xl border-2 border-b-4 border-line py-4 font-black"><span style={{ color: "var(--color-info)" }}><Icon name="notes" size={26} /></span>My notes</button>}
-        <button type="button" onClick={() => fileRef.current?.click()} className="flex flex-col items-center gap-1.5 rounded-2xl border-2 border-b-4 border-line py-4 font-black"><span style={{ color: "var(--color-ok)" }}><Icon name="plus" size={26} /></span>PDF, text or picture</button>
+        <button type="button" onClick={() => fileRef.current?.click()} className="flex flex-col items-center gap-1.5 rounded-2xl border-2 border-b-4 border-line py-4 font-black"><span style={{ color: "var(--color-ok)" }}><Icon name="plus" size={26} /></span>PDF, Word, Excel or picture</button>
       </div>
-      <input ref={fileRef} type="file" hidden accept=".pdf,.txt,.md,.csv,.tsv,image/*,text/*" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) readFile(f); }} />
+      <input ref={fileRef} type="file" hidden accept=".pdf,.docx,.xlsx,.txt,.md,.csv,.tsv,image/*,text/*" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) readFile(f); }} />
       {read && <p className="text-sm font-bold text-muted" role="status">{read}</p>}
       {long ? <div className="rounded-2xl border-2 border-line p-4"><p className="whitespace-pre-line text-sm font-semibold text-ink">{text.slice(0, 700).trim()}…</p>
         <div className="mt-3 flex items-center gap-4 text-sm font-black"><span className="text-muted">{text.length.toLocaleString()} characters</span><button type="button" onClick={() => setMore(true)} className="text-info">Show more</button><button type="button" onClick={() => setText("")} className="ml-auto text-bad">Clear</button></div></div>
