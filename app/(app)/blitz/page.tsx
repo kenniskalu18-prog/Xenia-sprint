@@ -26,6 +26,7 @@ export default async function BlitzAll() {
   return (<div className="themed space-y-5">
     <Link href="/learn" className="text-sm font-black text-info">‹ Back to Learn</Link>
     <header><h1 className="text-2xl font-black">Blitz</h1><p className="text-sm font-semibold text-muted">Pick topics from any modules, then set up your quiz. Practice only: no hearts lost and no XP.</p></header>
+    <Link href="/blitz/mine" className="flex items-center gap-3 rounded-2xl border-2 border-line px-4 py-3 font-black"><span className="flex-1">Quiz me on my own text or notes<span className="block text-xs font-bold text-muted">Paste text, get a Blitz and flashcards, and share them</span></span><span className="text-muted" aria-hidden>›</span></Link>
     <BlitzBuilder code="all" title="Blitz" lessons={lessons} />
   </div>);
 }

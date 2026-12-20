@@ -15,7 +15,16 @@ export function SchoolPicker({ school, other, show, onSchool, onOther, onShow }:
   const [open, setOpen] = useState(false); const [q, setQ] = useState(""); const [adding, setAdding] = useState(false); const [custom, setCustom] = useState("");
   const list = useMemo(() => { const t = q.trim().toLowerCase(); return t ? SCHOOLS.filter((s) => s.toLowerCase().includes(t)) : SCHOOLS; }, [q]);
   const pick = (s: string) => { onSchool(s); setOpen(false); setQ(""); setAdding(false); };
-  const addOwn = () => { const t = custom.trim(); if (t.length < 3) return; onSchool("Other"); onOther(t); setOpen(false); setQ(""); setAdding(false); setCustom(""); };
+  // Names that look like the one being typed: shared words, or a name that contains the other. The learner says whether one is theirs.
+  const [rejected, setRejected] = useState(false);
+  const like = useMemo(() => {
+    const norm = (x: string) => x.toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length > 2 && !["the", "and", "of", "school", "college", "university", "federal", "state", "polytechnic"].includes(w));
+    const t = custom.trim().toLowerCase(); if (t.length < 3) return [] as string[];
+    const tw = norm(custom);
+    return SCHOOLS.filter((x) => x !== "Other").map((x) => { const xw = norm(x); const hit = tw.filter((w) => xw.some((v) => v === w || (w.length > 4 && (v.startsWith(w.slice(0, 5)) || w.startsWith(v.slice(0, 5)))))).length; const sub = x.toLowerCase().includes(t) || t.includes(x.toLowerCase()); return { x, score: sub ? 99 : hit }; })
+      .filter((r) => r.score >= Math.min(2, Math.max(1, tw.length))).sort((a, b) => b.score - a.score).slice(0, 4).map((r) => r.x);
+  }, [custom]);
+  const addOwn = () => { const t = custom.trim(); if (t.length < 3) return; onSchool("Other"); onOther(t); setOpen(false); setQ(""); setAdding(false); setCustom(""); setRejected(false); };
   return (<div className="space-y-3">
     <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label="Choose a school" className="flex w-full items-center gap-3 rounded-2xl border-2 border-b-4 border-line bg-paper px-3 min-h-14 text-left">
       {school ? <SchoolBadge label={school === "Other" ? other || "Other" : school} /> : <span className="grid size-9 place-items-center rounded-full bg-snow text-muted"><Icon name="atlas" size={20} /></span>}
@@ -44,8 +53,11 @@ export function SchoolPicker({ school, other, show, onSchool, onOther, onShow }:
             {list.length === 0 && <li className="px-4 py-8 text-center font-bold text-muted">No school matches that search.</li>}
           </ul>
           <div className="shrink-0 border-t border-line px-4 pt-3" style={{ paddingBottom: "calc(12px + env(safe-area-inset-bottom, 0px))" }}>
-            {adding ? (<div className="space-y-2"><input autoFocus value={custom} onChange={(e) => setCustom(e.target.value)} maxLength={80} placeholder="Type the full name of your school" aria-label="Your school name" className="input w-full" />
-              <div className="flex gap-2"><button type="button" onClick={() => setAdding(false)} className="btn flex-1">Back</button><button type="button" disabled={custom.trim().length < 3} onClick={addOwn} className="btn btn-info flex-1">Add my school</button></div></div>)
+            {adding ? (<div className="space-y-2"><input autoFocus value={custom} onChange={(e) => { setCustom(e.target.value); setRejected(false); }} maxLength={80} placeholder="Type the full name of your school" aria-label="Your school name" className="input w-full" />
+              {like.length > 0 && !rejected && (<div className="rounded-2xl border-2 border-line p-3 space-y-2"><p className="text-sm font-black">Is your school one of these?</p>
+                {like.map((x) => <button key={x} type="button" onClick={() => pick(x)} className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left active:bg-snow"><SchoolBadge label={x} /><span className="min-w-0 flex-1 font-bold">{x}</span><span className="text-xs font-black text-info">Yes, mine</span></button>)}
+                <button type="button" onClick={() => setRejected(true)} className="w-full min-h-10 text-sm font-black text-muted">No, none of these. Add mine</button></div>)}
+              <div className="flex gap-2"><button type="button" onClick={() => setAdding(false)} className="btn flex-1">Back</button><button type="button" disabled={custom.trim().length < 3 || (like.length > 0 && !rejected)} onClick={addOwn} className="btn btn-info flex-1">Add my school</button></div></div>)
               : (<button type="button" onClick={() => { setAdding(true); setCustom(q.trim()); }} className="flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-line min-h-12 font-black text-info"><Icon name="plus" size={18} />Can&apos;t find your school? Add it</button>)}
           </div>
         </div>
