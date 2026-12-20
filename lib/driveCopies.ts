@@ -118,5 +118,7 @@ export const DRIVE_COPIES: Record<string, string> = {
   "1GIDiCgLsvm1qr0d_PhfG9f5osbd5_woe": "1TDfgAjReeP69gbTCDK5ksJt3xSb7p95v",
   "1ZVmluUy7O7WqQSuPBpgxDSiHwvQJL-Tr": "1361nOHf6qYUCojgp_Cbot6OPOXek-5NY",
   "1qscNxUSVhIaFSHS2DspYk-86O4gP96Gu": "1CunQGmtvIHxlAVunaY882i1VJGQnMS8g",
+  // PHS 201 textbook: Costanzo Physiology (copy in the admin Drive)
+  "12BoI8SiMufQ8hT83zN2PKcYLsPfKi9IY": "1_-Cp151RShky_ZSmscZt2WswRxHrhUX-",
 };
 export const driveId = (id: string) => DRIVE_COPIES[id] ?? id;
