@@ -63,8 +63,6 @@ export function FlashBuilder({ mods, lessons, first }: { mods: FlashMod[]; lesso
     <section className="bz-group" aria-label="Card settings">
       <div className="bz-set"><div className="bz-sh"><span className="bz-ico" style={{ ["--ic" as string]: "var(--color-info)" }}><Icon name="target" size={22} /></span><b>Cards</b><span className="bz-val">{count || n}</span></div>
         <div className="bz-chips" role="group" aria-label="Number of cards">{COUNTS.map((c) => <button key={c} type="button" className={n === c ? "on" : ""} onClick={() => setN(c)}>{c}</button>)}</div></div>
-      <div className="bz-set"><div className="bz-sh"><span className="bz-ico" style={{ ["--ic" as string]: "var(--color-ok)" }}><Icon name="camera" size={22} /></span><b>Card type</b></div>
-        <Seg label="Card type" value={type} options={TYPES} onChange={setType} /></div>
       <div className="bz-set"><div className="bz-sh"><span className="bz-ico" style={{ ["--ic" as string]: "var(--color-info)" }}><Icon name="flag" size={22} /></span><b>Order</b></div>
         <Seg label="Order" value={order} options={ORDER} onChange={setOrder} /></div>
     </section>
