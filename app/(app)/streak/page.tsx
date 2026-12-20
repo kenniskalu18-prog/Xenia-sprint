@@ -6,6 +6,7 @@ import { StreakCalendar } from "@/components/StreakCalendar";
 import { StreakShare } from "@/components/StreakShare";
 import { StreakGoal, StreakSociety } from "@/components/StreakGoal";
 import { Icon } from "@/components/Icons";
+import { FriendStreakHero } from "@/components/FriendStreakHero";
 import { FriendStreaksView } from "@/components/FriendStreaksView";
 
 export const metadata = { title: "Streak" };
@@ -25,10 +26,16 @@ export default async function StreakPage({ searchParams }: { searchParams: Promi
   const society = (soc ?? { member: false, best: 0 }) as { member: boolean; new?: boolean; best: number };
   const today = fmt.format(new Date());
   const n = s?.current_streak ?? 0;
+  const fr = tab === "friends";
+  const head = (<div className="relative z-[1]">
+    {fr && <div aria-hidden className="absolute -z-0 top-[-300px] bottom-0 left-1/2 w-screen max-w-[100vw] -translate-x-1/2" style={{ background: "linear-gradient(180deg,#FF7A2F,#F0552B)" }} />}
+    <div className="relative flex items-center justify-between"><Link href="/learn" aria-label="Close" className={fr ? "text-white" : "text-muted"}><Icon name="close" size={26} /></Link><h1 className={`text-lg font-black ${fr ? "text-white" : ""}`}>Streak</h1>{fr ? <span className="size-7" aria-hidden /> : <StreakShare streak={n} username={profile.display_name} />}</div>
+    <div className="relative mt-3 flex" role="tablist" aria-label="Streak view">{([["me", "Mine"], ["friends", "Friends"]] as const).map(([k, l]) => <Link key={k} role="tab" aria-selected={tab === k} replace href={k === "me" ? "/streak" : "/streak?tab=friends"} className={`flex-1 text-center py-3 font-black text-base border-b-[3px] ${tab === k ? (fr ? "border-white text-white" : "border-gold text-ink") : (fr ? "border-white/25 text-white/70" : "border-line text-muted")}`}>{l}</Link>)}</div>
+    {fr && <FriendStreakHero bare />}
+  </div>);
   return (<div className="max-w-xl mx-auto space-y-5">
-    <div className="flex items-center justify-between"><Link href="/learn" aria-label="Close" className="text-muted"><Icon name="close" size={26} /></Link><h1 className="text-lg font-black">Streak</h1><StreakShare streak={n} username={profile.display_name} /></div>
-    <div className="flex gap-2" role="tablist" aria-label="Streak view">{([["me", "Mine"], ["friends", "Friends"]] as const).map(([k, l]) => <Link key={k} role="tab" aria-selected={tab === k} replace href={k === "me" ? "/streak" : "/streak?tab=friends"} className={`flex-1 text-center px-4 py-2.5 rounded-full border-2 font-black text-sm ${tab === k ? "border-gold bg-gold-soft text-gold-deep" : "border-line text-muted"}`}>{l}</Link>)}</div>
-    {tab === "friends" ? <FriendStreaksView /> : <>
+    {head}
+    {tab === "friends" ? <FriendStreaksView bare /> : <>
     <section className="card flex items-center justify-between gap-4" aria-label="Current streak">
       <div><div className={`text-6xl font-black leading-none ${n ? "text-orange-500" : "text-muted"}`}>{n}</div><div className={`text-xl font-black mt-1 ${n ? "text-orange-500" : "text-muted"}`}>day streak{n ? "!" : ""}</div>
         <div className="text-xs font-bold text-muted mt-2">Best: {s?.best_streak ?? 0} days</div></div>
