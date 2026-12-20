@@ -1,0 +1,243 @@
+0|SPERM1|What structure plays a crucial role in spermiogenesis and is responsible for the repeated formation of a pool of spermatocytes from spermatogonial stem cells?|A Interstitial tissue|B Sertoli canaliculi|C Leydig tubules of testicles|D Seminiferous tubules of testis|KEY D
+1|SPERM2|During spermatocytogenesis, where do primordial germ cells initially appear in the developing male embryo?|A Vitelline duct|B Seminiferous tubules|C Primordial Interstitial tissue|D Wall of the yolk sac|KEY D
+2|SPERM3|In which specific location do the primitive sex cells migrate to during week 5 of intrauterine life?|A Seminiferous membrane|B Limiting membrane|C Leydig canals|D Developing testes|KEY D
+3|SPERM4|What is the primary function of the seminiferous tubules in the context of spermiogenesis?|A Interstitial migration|B Spermatogenic epithelium differentiation|C Spermatocytogenesis|D Sperm formation|KEY D
+4|SPERM5|During the process of spermiogenesis, which cellular component provides structural and nutritional support to developing sperm cells?|A Seminiferous cells|B Sertoli Cell|C Leydig cell|D Androgenic Theca cells|KEY B
+5|SPERM6|Where do the primordial germ cells lie dormant while in embryonic development?|A Spermatogenic epithelium|B Sertolic membrane|C Seminiferous tubule|D Leydig lumen|KEY C
+6|SPERM7|What term describes the repeated formation of spermatocytes during spermiogenesis?|A Spermatocytogenesis|B Limiting membrane|C Interstitial tissue|D Seminiferous tubules of testis|KEY A
+7|SPERM8|Which structure, found in the seminiferous tubules, limits the movement of certain substances and contributes to the microenvironment supporting spermatogenesis?|A Spermatogenic epithelium|B Interstitial tissue|C Leydig cell|D Limiting membrane|KEY D
+8|SPERM9|What is the site of sperm formation during spermiogenesis?|A Leydig lumen|B Interstitial tissue|C Seminiferous tubules of testis|D Spermatic canals|KEY C
+9|SPERM11|During spermatocytogenesis, what is the key characteristic of Dark type A spermatogonia?|A Central nucleoli; dark cytoplasm|B Eccentric nucleoli; light cytoplasm|C Eccentric nucleoli; dark cytoplasm|D Type B differentiation|KEY C
+10|SPERM12|Which type of spermatogonia differentiates into primary spermatocytes during spermatocytogenesis?|A Pale type A|B Dark type A|C Type B eccentric|D Type A extrinsic|KEY C
+11|SPERM13|What is the primary outcome of the meiosis I phase during spermatocytogenesis?|A Formation of primary spermatocytes|B Genetic recombination|C Replication of diploid chromosomes|D Formation of secondary spermatocytes|KEY D
+12|SPERM14|How long does meiosis I last during spermatocytogenesis?|A 16-18 days|B About 22 days|C Throughout puberty|D Until genetic recombination occurs|KEY B
+13|SPERM15|During which phase of meiosis I does the pairing and crossing over of chromosomal segments take place in spermatocytogenesis?|A Prophase 1|B Metaphase 1|C Anaphase 1|D Telophase 1|KEY A
+14|SPERM16|What is the chromosomal content of secondary spermatocytes after the completion of meiosis I during spermatocytogenesis?|A 23 double-structured chromosomes with X and Y sex chromosome complement|B 23 double-structured chromosomes with X or Y sex chromosome complement|C 23 double-centred chromosomes with X or Y sex chromosome complement|D 23 paired chromosomes with X or Y sex chromosome complement|KEY B
+15|SPERM17|Which type of spermatogonia has a central nucleoli and is involved in spermatocytogenesis?|A Pale type A|B Dark type A|C Type B Extrinsic|D None of the above|KEY D
+16|SPERM18|What occurs during anaphase 1 of meiosis I in spermatocytogenesis?|A Genetic recombination|B Homologous pairs arrange on the equator|C Homologous pairs separate to go to opposite poles|D Formation of secondary spermatocytes|KEY C
+17|SPERM19|Which type of spermatogonia has eccentric nucleoli and dark cytoplasm during spermatocytogenesis?|A Pale type A|B Dark type A|C Type B differentiated|D Primary spermatocytes (Type C)|KEY B
+18|SPERM20|How many secondary spermatocytes form after telophase 1 of meiosis I during spermatocytogenesis?|A Undefined due to cytoplasmic connections|B 4|C 2|D Undefined due to incomplete division|KEY C
+19|SPERM21|Which is true concerning meiosis II of spermatocytogenesis, immediately following meiosis I?|A DNA replication|B Only 23 double-centred chromosomes are involved|C Involvement of 46 chromosomes|D Only 23 double-structured chromosomes are involved|KEY D
+20|SPERM22|How many spermatids are formed from the meiosis II of two secondary spermatocytes during spermatocytogenesis?|A 2|B 4|C 6|D 8|KEY B
+21|SPERM23|What is the chromosomal content of each spermatid formed during spermatocytogenesis after meiosis II?|A 46 single-structured chromosomes|B 23 double-structured chromosomes|C 23 single-centred chromosomes and 1N DNA|D none|KEY D
+22|SPERM24|How is the chromosome complement different between two spermatids in spermatocytogenesis?|A Both bear X and Y chromosome complements|B Both bear Y and X chromosome complements|C One bears X chromosome complement, and the other bears Y chromosome complement|D One bears X chromosome complement|KEY C
+23|SPERM25|What is the size of secondary spermatocytes during spermatocytogenesis?|A 6 um|B 12 um|C 18 um|D 23 um|KEY B
+24|SPERM26|During spermatocytogenesis, where do spermatocytes progressively move as spermatogenesis progresses?|A Luminal side of seminiferous tubule|B Basement membrane|C Sertoli cells|D Developing spermatocytes|KEY B
+25|SPERM27|What is the role of Sertoli cells during spermatocytogenesis?|A Providing nutrition and support to spermiocytes|B Movement of spermatocytes|C Providing nutrition and support to developing spermatocytes|D Coordinates DNA replication in spermiocytes|KEY C
+26|SPERM28|What immediately follows meiosis II during spermatocytogenesis?|A Spermiocytogenesis|B DNA replication|C Formation of spermatids|D Involvement of 46 chromosomes|KEY C
+27|SPERM29|How does the chromosomal content of spermatids compare to that of primary spermatocytes?|A 23 single-centred chromosomes and 1N DNA|B 23 single-structured chromosomes and 1N DNA|C Replication of diploid chromosomes|D 46 single-structured chromosomes|KEY B
+28|SPERM31|What structural feature keeps spermatocytes in different stages of development attached during spermatocytogenesis?|A Tight junctions|B Cytoplasmic bridges|C Protoplasmic extensions|D Acrosomal junctions|KEY B
+29|SPERM32|Why are all spermatocytes in the seminiferous tubules not in the same stage of development during spermatocytogenesis?|A Asynchronous development|B Lack of proper nutrition|C Variable cell division rates|D Asymmetric development|KEY C
+30|SPERM33|What is the primary definition of spermiogenesis?|A Formation of spermiocids|B Conversion of rounded spermatids to elongated spermatozoa|C Meiosis II|D Formation of secondary spermatocytes|KEY B
+31|SPERM34|During spermiogenesis, what organelle forms the acrosomal cap with proteolytic enzymes?|A Proteosome|B Golgi apparatus|C Endoplasmic reticulum|D Lysosome|KEY B
+32|SPERM35|What part of the spermatozoon becomes highly condensed during spermiogenesis?|A Golgi apparatus|B Nucleus|C Axoneme|D Residual body|KEY B
+33|SPERM36|Where do centrioles localise during spermiogenesis?|A Neck|B Middle piece|C Axoneme|D Tubular myelin|KEY A
+34|SPERM37|What forms the axoneme of the flagellum during spermiogenesis?|A Microtubules|B Centrioles|C Mitochondria|D Nucleus|KEY A
+35|SPERM38|What is the fate of excess cytoplasm during spermiogenesis?|A Condenses to form extra protoplasm by the action of Leydig cells|B Condenses to form extra protoplasm by the action of Sertoli cells|C Shed off as a residual body and phagocytosed by Sertoli cells|D Forms the axoneme|KEY C
+36|SPERM39|What happens to cytoplasmic bridges during spermiogenesis, leading to the release of sperm from Sertoli cells?|A Formation of axoneme|B Shed off as residual body in the lumen of seminiferous tubules|C Break, releasing sperms to lie free in the lumen of seminiferous tubules|D Condensation to form extra protoplasm|KEY C
+37|SPERM40|How long does it take to go from a spermatogonium to a spermatozoon, including spermiogenesis?|A About 22 days|B 46 days|C About 64 days|D 18 days|KEY C
+38|SPERM41|What are the three main parts of a mature sperm as it completes spermiogenesis?|A Head, acrosomal cap, and middle piece|B Head, neck, and tail|C Nucleus, acrosomal cap, and mitochondria|D Acrosomal cap, centrioles, and flagellum|KEY B
+39|SPERM42|After leaving the lumen of seminiferous tubules, where do sperm cells enter during the process of spermiation?|A Ductus deferens|B Duct of epididymis|C Prostate gland|D Urethra|KEY B
+40|SPERM43|How long does it typically take for sperm to travel through the 4-6 meter long duct of the epididymis?|A 10 days|B 15 days|C 20 days|D 25 days|KEY C
+41|SPERM44|In the absence of ejaculation, what is the fate of sperm cells that have entered the duct of the epididymis?|A They remain dormant|B They undergo further maturation|C They die and degenerate|D They move to the vas deferens|KEY C
+42|SPERM45|Which of the following is not a characteristic of abnormal sperms?|A Two heads|B Two tails|C Dwarf|D Giant|KEY C
+43|SPERM46|In comparison to oocytes, how frequently are abnormal sperms observed?|A Less frequently|B Equally frequently|C More frequently|D Rarely|KEY C
+44|SPERM47|What is the normal sperm count for normozoospermia?|A >10 million sperms/ml|B >20 million sperms/ml or >50 million sperms/ejaculate|C <10 million sperms/ml|D No specific count|KEY B
+45|SPERM48|What term is used to describe a sperm count of less than 10 million/ml of semen, which may lead to infertility?|A Oligoasthenospermia|B Oligozoospermia|C Azoospermia|D Aspermia|KEY B
+46|SPERM49|What condition is characterised by no sperms in the semen?|A Oligozoospermia|B Azoospermia|C Aspermia|D Teratozoospermia|KEY B
+47|SPERM50|Which term refers to the presence of more than 40% abnormal sperms in semen, such as those with duplicated heads or tails?|A Oligoasthenospermia|B Asthenozoospermia|C Teratozoospermia (Correct Answer)|D Normozoospermia|KEY C
+48|SPERM51|What hormone does the hypothalamus release to initiate the hormonal regulation of testicular function?|A FSH|B LH|C Testosterone|D Gonadotropin-releasing hormone (GnRH)|KEY B
+49|SPERM52|Which cells does FSH stimulate in the testes to release androgen-binding protein (ABP)?|A Leydig cells|B Sertoli cells|C Androgenic cells|D Epididymal cells|KEY B
+50|SPERM53|What is the primary role of androgen-binding protein (ABP) in the context of spermatogenesis?|A Binding to Sertoli cells enhancing testosterone synthesis|B Binding to testosterone stimulating Leydig cells|C Binding to testosterone to enhance spermatogenesis|D Promoting feedback inhibition in androgen-binding receptors|KEY C
+51|SPERM54|Which cells does LH stimulate in the testes to release testosterone?|A Sertoli cells|B Leydig cells|C Seminiferous tubules|D Epididymal cells|KEY B
+52|SPERM55|What is the primary feedback mechanism that inhibits the release of GnRH and gonadotropins?|A Rising levels of testosterone|B Increased inhibin|C FSH stimulation|D LH stimulation|KEY C
+53|SPERM56|What is the role of rising levels of testosterone in the feedback inhibition of hormonal regulation?|A Inhibiting Leydig cells|B Enhancing spermatogenesis by inhibiting the release of GNH|C Inhibiting the release of GnRH and gonadotropins|D Binding to androgen-binding protein (ABP)|KEY C
+54|SPERM57|What hormone is secreted by the anterior pituitary in response to GnRH stimulation?|A Gonadothrenone and LHB|B LHB|C ABP|D FSH and LH|KEY D
+55|SPERM58|In addition to FSH, what other hormone causes Sertoli cells to release androgen-binding protein (ABP)?|A LH|B Testosterone|C Inhibin|D None of the above|KEY B
+56|SPERM59|What hormone directly stimulates Leydig cells to release testosterone in the testes?|A FSH|B LH|C Inhibin|D ABP|KEY B
+57|SPERM60|What does ABP bind to in order to enhance spermatogenesis during hormonal regulation of testicular function?|A FSH|B Testosterone|C Inhibin|D LH|KEY B
+58|SPERM61|What is the average size of a spermatozoon, resembling the shape of a tadpole?|A 40 µm|B 50 µm|C 60 µm|D 70 µm|KEY C
+59|SPERM62|How fast is a spermatozoon typically motile in the female reproductive tract?|A 1 mm/min|B 2 mm/min|C 3 mm/min|D 4 mm/min|KEY C
+60|SPERM63|How long is a spermatozoon viable in the female reproductive tract, on average?|A 24 hours|B 36 hours|C 48 hours|D 72 hours|KEY C
+61|SPERM64|What is the chromosome complement of a spermatozoon?|A Diploid (46 chromosomes)|B Haploid (23 chromosomes)|C Tetraploid (92 chromosomes)|D None of the above|KEY B
+62|SPERM65|What is the primary characteristic of the head of a spermatozoon?|A Densely-packed nucleus and acrosomal cap|B Large size|C Elongated shape|D Piriforomal|KEY A
+63|SPERM66|What is the length of the head of a spermatozoon?|A 2 µm|B 3 µm|C 4 µm|D 5 µm|KEY C
+64|SPERM67|What covers the anterior two-thirds of the nucleus in the head of a spermatozoon?|A Zona Pellucida Type 3 Binding Protein|B Acrosomal cap|C Corona-Radiata Type II Binding Proteinture|D Nucleus|KEY B
+65|SPERM68|How is the shape of the anterior end of a spermatozoon described?|A Spherical|B Ovoid or piriform|C Cylindrical|D Conical|KEY B
+66|SPERM69|Which part of the spermatozoon contains a densely-packed nucleus and the acrosomal cap?|A Tail|B Head|C Middle piece|D Flagellum|KEY B
+67|SPERM70|What is the specific size of the head of a spermatozoon at its widest part?|A 2 µm|B 3 µm|C 4 µm|D 5 µm|KEY B
+68|SPERM71|What is the primary size of the head of a spermatozoon at its widest part?|A 2 µm|B 3 µm|C 4 µm|D 5 µm|KEY B
+69|SPERM72|What components are found in the acrosome of a spermatozoon?|A Ribosomal protease|B Enzymes including acrosin, hyaluronidase, neuraminidase, and arylsulphatase|C Nuclease in Golgi apparatus|D Cytoplasm|KEY B
+70|SPERM73|From which cellular organelle is the acrosomal cap derived?|A Endoplasmic reticulum|B Mitochondria|C Golgi apparatus|D Proteasome|KEY C
+71|SPERM74|What is the primary function of acrosin in the acrosome of a spermatozoon?|A Hydrolysis of glycosides|B Hydrolysis of sulphate moiety of glycoproteins|C Proteinase activity|D Hydrolysis of hyaluronic acid|KEY C
+72|SPERM75|Where is the sperm nucleus located within the spermatozoon?|A Head (anterior to the acrosome)|B Head (inferior to acrosome)|C Head (behind acrosome)|D Head (superior to acrosome)|KEY C
+73|SPERM76|What is the nature of the sperm nucleus in terms of its compactness?|A Loose and ribosomal in nature|B Highly condensed/compact|C Fluid-filled and Reticular|D Granular and Condensed|KEY B
+74|SPERM77|What protein is predominantly found in the highly condensed sperm nucleus?|A Nucleosamine|B Densin & Actin|C Protamine|D Nucleosidal apparatus|KEY C
+75|SPERM78|From where does the sperm nucleus form the male pronucleus during fertilisation?|A Head (in front of acrosome)|B Neck|C Superior to acrosomal cap|D Head (behind acrosome)|KEY B
+76|SPERM79|What is the haploid chromosome count of the sperm nucleus?|A 46 chromosomes|B 23 chromosomes|C 92 chromosomes|D Variable chromosome count|KEY B
+77|SPERM80|What is the length of the neck of the sperm?|A 0.1 µm|B 0.2 µm|C 0.3 µm|D 0.4 µm|KEY C
+78|SPERM81|What components are found in the middle piece of a spermatozoon?|A Centrioles and Micro-collagen|B Mitochondria and cytoplasm|C Axoneme and spiral sheath|D Densin and Dynein|KEY B
+79|SPERM82|Where is the middle piece located within the spermatozoon?|A Distal to the tail|B Just proximal to the neck|C At the tip of the head|D Just distal to the tail|KEY B
+80|SPERM83|What is the length of the cylindrical portion of the middle piece?|A 5 µm|B 7 µm|C 10 µm|D 12 µm|KEY B
+81|SPERM84|What is the primary structure of the axoneme in the middle piece?|A Bundle of microtubules surrounded by nine pairs|B Central pair of microtubules surrounded by nine pairs|C Spiral sheath of mitochondria|D Dynein and radial spokes surrounded by nine pairs|KEY B
+82|SPERM85|What is the function of dynein and radial spokes in the axoneme of the middle piece?|A Mitochondrial arrangement|B Sperm motility|C Protein complexes associated with microtubules|D ATP generation|KEY B
+83|SPERM86|What surrounds the axoneme in the middle piece, generating ATP for sperm motility?|A Cytoplasm|B Spiral sheath of mitochondria|C Dyenin|D Centrioles|KEY B
+84|SPERM87|Where are centrioles located in the middle piece of a spermatozoon?|A Distally and proximally|B Surrounding the acrosome|C Caudally and laterally|D Externally and internally|KEY A
+85|SPERM88|What is the length of the tail of a spermatozoon?|A 30 µm|B 40 µm|C 50 µm|D 60 µm|KEY B
+86|SPERM89|What is the width of the tail of a spermatozoon?|A 0.3 µm|B 0.4 µm|C 0.5 µm|D 0.6 µm|KEY C
+87|SPERM90|What is the core of the tail of a spermatozoon primarily composed of?|A Spiral sheath of centrioles|B Dynein|C Axoneme|D Dyenin|KEY C
+88|SPERM91|What envelops the tail externally in a spermatozoon?|A Spiral sheath of mitochondria|B Axoneme|C Plasma membrane|D Acrosome|KEY C
+89|SPERM92|What does the repeated movement of the tail produce in a spermatozoon?|A Mitochondrial ATP generation|B Dynein and radial spokes contraction|C Mitochondrial ATP utilisation|D Sperm motility|KEY B
+90|SPERM93|What is the primary function of the mitochondria in the tail of a spermatozoon?|A DNA replication|B ATP generation for sperm motility|C Protein synthesis|D Enzyme production|KEY B
+91|SPERM94|What is the width of the cylindrical portion of the middle piece?|A 5 µm|B 7 µm|C 10 µm|D 0.3 µm|KEY B
+92|SPERM95|What is the primary function of the centrioles in the middle piece of a spermatozoon?|A ATP generation|B Mitochondrial arrangement|C Initiation of sperm motility|D Dynein stability|KEY C
+93|SPERM96|What is the typical speed of sperm motility in the female reproductive tract?|A 1 mm/minute|B 2 mm/minute|C 3 mm/minute|D 4 mm/minute|KEY C
+94|OOG1|What is the size of a human ovum, approximately?|A 100 µm|B 150 µm|C 200 µm|D 250 µm|KEY C
+95|OOG2|Which of the following best describes the shape of a human ovum?|A Oval|B Rounded|C Elongated|D Irregular|KEY B
+96|OOG3|How long is the human ovum viable post-ovulation?|A 12 hours|B 24 hours|C 36 hours|D 48 hours|KEY B
+97|OOG4|What is the primary characteristic of the cytoplasm in the human ovum?|A Nutritive yolk|B Formative yolk|C Isolecithal content|D All of the above|KEY D
+98|OOG6|Which component of the human ovum contains lecithin and is categorised as nutritive yolk?|A Formative yolk|B Nutritive yolk|C Isolecithal content|D Germinal vesicle|KEY B
+99|OOG7|What is the chromosome count of the nucleus (germinal vesicle) in the human ovum?|A Diploid (46 chromosomes)|B Haploid (23 chromosomes)|C Triploid (69 chromosomes)|D Tetraploid (92 chromosomes)|KEY B
+100|OOG8|What is the term for the germinal spot in the human ovum?|A Nucleus|B Nucleolus|C Vitellus|D Ooplasm|KEY B
+101|OOG9|What is the primary content of the cortical granules in the human ovum?|A Nutrients|B Enzymes|C Lipids|D Hormones|KEY B
+102|OOG10|What structure surrounds the human ovum and is composed of glycoproteins?|A Cell membrane|B Zona pellucida|C Cortical granules|D Vitellus|KEY B
+103|OOG11|In terms of yolk classification, which category does the human ovum fall into?|A Telolecithal|B Centrolecithal|C Isolecithal|D Mesolecithal|KEY C
+104|OOG12|What is the primary function of the zona pellucida in the human ovum?|A Nutrient storage|B Protection of the nucleus|C Prevention of polyspermy|D Enzyme secretion|KEY C
+105|OOG13|What is the primary characteristic of the human ovum's cell membrane?|A Permeable|B Impermeable|C Selectively impermeable|D Semipermeable|KEY D
+106|OOG14|What is the term for the lipid-rich content found in the human ovum?|A Lecithin|B Vitellus|C Nutritive yolk|D Isolecithal|KEY D
+107|OOG15|What is the primary role of cortical granules in the human ovum?|A Nutrient storage|B Enzyme secretion to prevent polyspermy|C Formation of the germinal vesicle|D Maintenance of cell shape|KEY B
+108|OOG16|What is the primary definition of oogenesis?|A Formation of primordial germ cells|B Formation of mature oocytes|C Development of gonads|D Differentiation of oogonia|KEY B
+109|OOG17|Where do primordial germ cells originate during embryonic development?|A Ectoderm|B Mesoderm|C Epiblast|D Endoderm|KEY C
+110|OOG18|At what stage do primordial germ cells appear in the wall of the yolk sac during embryonic development?|A 1st week|B 2nd week|C 3rd week|D 4th week|KEY C
+111|OOG19|When do primordial germ cells arrive in the developing gonads during embryonic development?|A 3rd week|B 4th week|C 5th week|D 6th week|KEY C
+112|OOG20|When does oogenesis commence, and when is it completed?|A Commences after puberty, completed during pregnancy|B Commences in utero, completed after puberty|C Commences during infancy, completed during adolescence|D Commences during adolescence, completed in utero|KEY B
+113|OOG21|What is the origin of the germ cells that differentiate into oogonia during prenatal maturation?|A Hypoblast|B Epiblast|C Trophoblast|D Mesoblast|KEY B
+114|OOG22|What type of cells surround each oogonium during the series of mitosis in prenatal maturation?|A Sertoli cells|B Follicular cells|C Leydig cells|D Interstitial cells|KEY B
+115|OOG23|At what stage, and through what process, do oogonia differentiate into larger cells called primary oocytes?|A 3rd month, mitosis|B 4th month, meiosis|C 5th month, mitosis|D 5th month, meiosis|KEY D
+116|OOG24|What is the fate of most oogonia by the 7th month in utero during prenatal maturation?|A Differentiate into secondary oocytes|B Undergo meiosis II|C Degenerate, and majority become primary oocytes|D Replicate DNA|KEY C
+117|OOG25|What is the composition of a primordial follicle during prenatal maturation?|A Secondary oocyte and surrounding squamous cells|B Primary oocyte and surrounding granulosa cells|C Primary oocyte and surrounding squamous follicular cells|D Oogonium and surrounding theca cells|KEY C
+118|OOG26|At what point has each primary oocyte replicated its DNA during prenatal maturation?|A 3rd month|B 5th month|C 7th month|D Before the 7th month, during the prophase of meiosis I|KEY D
+119|OOG27|What is the key event that occurs in the primary oocytes during the 7th month in utero during prenatal maturation?|A Completion of meiosis I|B Initiation of meiosis II|C Replication of DNA|D Commencement of the prophase of meiosis I|KEY D
+120|OOG28|When does each ovary, during prenatal maturation, have about 7 million germ cells?|A 3rd month|B 5th month|C 7th month|D By the 5th month in utero|KEY D
+121|OOG29|What constitutes a primordial follicle during prenatal maturation?|A Primary oocyte and surrounding granulosa cells|B Oogonium and surrounding theca cells|C Secondary oocyte and surrounding squamous cells|D Primary oocyte and surrounding squamous follicular cells|KEY D
+122|OOG30|What is the developmental fate of most oogonia by the 5th month in utero?|A Form primordial follicles|B Undergo mitosis|C Differentiate into secondary oocytes|D Differentiate into larger cells called primary oocytes|KEY D
+123|OOG31|How many primary oocytes does each ovary have at birth?|A 500,000|B 1 million|C 1.5 million|D 2 million|KEY B
+124|OOG32|At what stage do primary oocytes enter a resting phase until puberty?|A Metaphase I|B Prophase I|C Dictyotene stage|D Anaphase I|KEY C
+125|OOG33|What is the condition of primary oocytes at birth concerning meiotic division?|A Actively proceeding to metaphase I|B Suspended in metaphase I|C In dictyotene stage, suspending meiotic division until puberty|D Completing meiosis I|KEY C
+126|OOG34|How many primary oocytes survive between birth and puberty?|A 100,000|B 200,000|C 400,000|D 800,000|KEY C
+127|OOG35|How many primary oocytes mature and are ovulated during the reproductive life of a female?|A 100|B 200|C 400|D 800|KEY C
+128|OOG36|What is the term for the stage of oocyte maturation arrest between childhood and puberty?|A Metaphase I arrest|B Dictyotene arrest|C Anaphase I arrest|D Prophase I arrest|KEY B
+129|OOG37|What mediates the arrest of oocyte meiotic division during the dictyotene phase?|A Follicular cells|B Oocyte maturation activator|C Oocyte maturation inhibitor (OMI)|D Leydig cells|KEY C
+130|OOG38|How many primary oocytes are surviving at puberty?|A 100,000|B 200,000|C 400,000|D 800,000|KEY C
+131|OOG39|When does the maturation of primary oocytes resume in females?|A During infancy|B During childhood|C At pubery|D After menopause|KEY C
+132|OOG40|What is the age range for puberty in females?|A 8–11 years|B 11–13 years|C 13–16 years|D 16–18 years|KEY B
+133|OOG41|What is the age range for menopause in females?|A 40–48 years|B 48–55 years|C 55–60 years|D 60–65 years|KEY B
+134|OOG42|What is the key substance produced by follicular cells that mediates the arrest of oocyte meiotic division?|A Oocyte maturation activator|B Oocyte maturation inhibitor (OMI)|C Ovarian maturation factor|D Ovulatory hormone|KEY B
+135|OOG43|During what stage do primary oocytes remain in childhood until puberty?|A Dictoyene stage|B Dictyotene stage|C Metaphase I|D Dicotyene stage|KEY B
+136|OOG44|How many primary oocytes are expected to mature and be ovulated during the reproductive life of a female?|A 4000|B 40000|C 400|D 800|KEY C
+137|OOG45|What is the role of Oocyte Maturation Inhibitor (OMI) during the arrest of cell division?|A Promoting meiotic division|B Preventing meiotic division|C Preventing mitotic division|D Promoting mitotic division|KEY B
+138|OOG46|How many follicles typically begin to mature during each ovarian cycle in the ovary?|A 8–15|B 8–18|C 10–15|D 15–20|KEY C
+139|OOG47|What controls the ovarian cycle during postnatal maturation of oocytes?|A Hormones produced by the hypothalamus|B Gonadotropins (FSH & LH)|C Oestrogen and progesterone|D Estrogen and Prolactin|KEY B
+140|OOG48|Under the influence of FSH, what changes occur in the primary oocyte during postnatal maturation?|A Completes mitosis II|B Remains unchanged|C Increases in size|D Completes meiosis II|KEY C
+141|OOG49|What is a primary follicle, and what surrounds it?|A Primary oocyte with a single layer of flat follicular cells|B Primary oocyte with cuboidal and stratified follicular cells|C Secondary oocyte with granulosa cells|D Secondary oocyte with theca interna|KEY B
+142|OOG50|What is produced by the follicular cells and oocyte, surrounding the primary oocyte in a primary follicle?|A Cortical granules|B Zona pellucida|C Corona Radiata|D Thecal fluid|KEY B
+143|OOG51|What is the theca folliculi, and what are its components?|A Connective tissue with fibroblast-like cells|B Secretory cells producing oestrogens and progesterone|C Inner theca interna and outer theca externa|D All of the above|KEY B
+144|OOG52|What role does the theca interna play in postnatal maturation of oocytes?|A Produces a protective glycoprotein layer called Zona reticularis|B Surrounds the primary oocyte in preparation for ovulation|C Secretes oestrogens and progesterone|D Initiates meiotic division|KEY C
+145|OOG53|What is the characteristic feature of a secondary follicle?|A Presence of primary oocyte|B Formation of antrum containing follicular fluid|C Surrounding of oocyte by cumulus oophorus|D Completion of Meiosis II|KEY B
+146|OOG54|What is the cumulus oophorus, and when does it form?|A Follicular cells surrounding the primary oocyte in a primary follicle|B Antrum containing follicular fluid in a secondary follicle|C Follicular cells around primary oocyte forming cumulus oophorus|D Outer layer of theca folliculi|KEY C
+147|OOG55|What enlarges progressively in a secondary follicle, causing the primary oocyte to become eccentric in position?|A Theca interna|B Zona pellucida|C Antrum|D Cumulus oophorus|KEY C
+148|OOG56|What is the term for a mature follicle ready for ovulation?|A Primary follicle|B Secondary follicle|C Graafian follicle|D Grafian follicle|KEY C
+149|OOG57|What happens to the primary oocyte within a Graafian follicle as it reaches maturity?|A It remains in prophase I|B It undergoes meiosis II|C It completes meiosis I|D It remains suspended in metaphase I|KEY C
+150|OOG58|What is the fate of most follicles that begin to mature during each ovarian cycle?|A All mature into Graafian follicles|B Most become atretic, and only a few mature|C Some undergo luteinization to form corpus luteum|D All become secondary follicles|KEY B
+151|OOG59|What is the function of the antrum in a secondary follicle?|A Secretes hormones|B Contains thecal fluid for nutrition|C Surrounds the oocyte with cumulus oophorus|D Contains follicular fluid|KEY D
+152|OOG60|What is the significance of the eccentric position of the primary oocyte in a secondary follicle?|A Enhances meiotic division|B Allows easier access for sperm|C Facilitates ovulation|D Marks the progressive enlargement of the antrum|KEY D
+153|OOG61|What triggers the maturation of the secondary follicle into a Graafian follicle?|A Increased oestrogen levels|B FSH surge|C LH surge|D Elevated progesterone levels|KEY C
+154|OOG62|When does the Graafian follicle typically form during the menstrual cycle?|A Beginning of the cycle|B Middle of the cycle|C End of the cycle|D Randomly throughout the cycle|KEY B
+155|OOG63|What characterises a fully mature Graafian follicle?|A 10 mm diameter|B 15 mm diameter|C 20 mm diameter|D 25 mm diameter|KEY C
+156|OOG64|When does the primary oocyte complete meiosis I in a Graafian follicle?|A Before antrum formation|B During ovulation|C Just before ovulation|D After the FSH surge|KEY C
+157|OOG65|What is formed just before ovulation in a Ovogeneiss?|A Primary oocyte|B Secondary oocyte|C Tertiary oocyte|D Primordial oocyte|KEY B
+158|OOG66|How does the 1st polar body differ from the secondary oocyte in terms of cytoplasm content?|A 1st polar body retains virtually all cytoplasm|B 1st polar body has sparse cytoplasm|C Both only have equal cytoplasm|D Equal share of cytoplasmic granules|KEY B
+159|OOG67|What triggers the ejection of the secondary oocyte from the ruptured Graafian follicle?|A Increased FSH levels|B LH surge|C Elevated oestrogen levels|D Progesterone surge|KEY B
+160|OOG68|At what stage of meiosis II is the secondary oocyte when released into the peritoneal cavity?|A Metaphase I|B Meiosis I|C Anaphase II|D Metaphase II (Correct Answer)|KEY D
+161|OOG69|What happens to the secondary oocyte if it is not fertilised within about 24 hours post-ovulation?|A Completes meiosis II|B Degenerates|C Enters an extended resting phase|D It is reabsorbed into the fallopian tube epithelium|KEY B
+162|OOG70|What allows the secondary oocyte to complete meiosis II?|A LH surge|B FSH surge|C Progesterone surge|D Fertilisation|KEY D
+163|OOG71|What is formed if fertilisation occurs, and the secondary oocyte completes meiosis II?|A Tertiary oocyte|B Mature ovum and 2nd polar body|C Diploid zygote|D A normal zygote|KEY B
+164|OOG72|How many chromosomes does the mature ovum and the 2nd polar body each have?|A Diploid (46 chromosomes)|B Triploid (69 chromosomes)|C Haploid (23 chromosomes)|D Tetraploid (92 chromosomes)|KEY C
+165|OOG73|What is the term for the process of the oocyte completing meiosis II?|A Ovulation|B Oogenesis|C Fertilisation|D Ovum formation|KEY D
+166|OOG74|What stage is the secondary oocyte in during fertilisation?|A Metaphase I|B Anaphase II|C Metaphase II|D Telophase I|KEY C
+167|OOG75|What is formed as a result of fertilisation in the process of oogenesis?|A Zygote|B Tertiary oocyte|C Mature ovum and 2nd polar body|D Secondary oocyte|KEY C
+168|OOG76|What factor contributes to an increased incidence of chromosomal anomalies in gametes?|A Paternal age|B Increased maternal age|C Clomiphene citrate|D Hormonal imbalance|KEY B
+169|OOG77|Which of the following is a numerical chromosomal aberration associated with advanced maternal age?|A Down’s syndrome (trisomy)|B Androplasia (gene mutation)|C Androplasia (Trisomy)|D Klinefeeder’s syndrome (trisomy)|KEY A
+170|OOG78|What structural aberration is associated with gene mutation in chromosomal anomalies?|A Trisomy|B Monosomy|C Gene mutation|D Turner’s syndrome|KEY C
+171|OOG79|How many mature Graafian follicles are usually formed during each ovarian cycle?|A Variable due to blood progesterone levels|B One|C Two|D Multiple|KEY B
+172|OOG80|Under what circumstances may multiple follicles mature during an ovarian cycle?|A Natural ovulation|B Enhanced ovulation with gonadotropins|C Low FSH levels|D Absence of LH surge|KEY B
+173|OOG81|Which drug can be used to enhance ovulation and lead to the maturation of multiple follicles?|A Clomifene phosphate|B Clomiphene citrate|C Serophene sulphate|D Ovamid tartrate|KEY B
+174|OOG82|What is the usual outcome of the maturation of multiple follicles during enhanced ovulation?|A Reduced fertility|B Increased risk of Down’s syndrome|C Multiple pregnancies|D Decreased hormonal levels|KEY C
+175|OOG83|Which syndrome is associated with trisomy and characterised by an extra chromosome 21?|A Klinefelter’s syndrome|B Turner’s syndrome|C Down’s syndrome|D Achondroplasia|KEY C
+176|OOG84|What is the chromosomal makeup of individuals with Turner’s syndrome?|A Trisomy|B Monosomy|C Tetrasomy|D Monoploidy|KEY B
+177|OOG85|What intervention might be considered to enhance ovulation in cases of infertility?|A Clomiphene citrate|B Clomifene phosphate|C Serophene sulphate|D Ovamid tartrate ✦ WEEK 1|KEY A
+178|W11|What process closely follows fertilisation in the development of the morula?|A Compaction|B Cleavage|C Blastulation|D Gastrulation|KEY B
+179|W12|How does cleavage occur in the morula stage?|A Meiosis|B Mitosis|C Binary fission|D Compaction|KEY B
+180|W13|When does the 1st mitotic division of the zygote occur in the morula stage?|A Immediately after fertilisation|B About 30 hours after fertilisation|C About 24 hours after fertilisation|D About 12 hours after fertilisation|KEY B
+181|W14|What happens to the cytoplasm-nucleus ratio of blastomeres as cleavage proceeds?|A It remains constant|B It decreases|C It increases|D It varies|KEY B
+182|W15|At what stage does compaction occur in the morula?|A 2-cell stage|B 4-cell stage|C 8 or 9-cell stage|D 16 or 32-cell stage-cell stage|KEY C
+183|W16|What structural arrangement do blastomeres form during compaction?|A Loose network|B Solid mass held by zona occludentis|C Compact ball of cells|D Compact disc of cells|KEY C
+184|W17|What enhances cell-cell interaction during compaction in the morula?|A Increased gap junction density|B Formation of tight junctions|C Rapid cellular division|D Compaction adherins|KEY B
+185|W18|What occurs after the 3rd cleavage during compaction in the morula?|A Blastulation|B Inner cell mass segregation|C Outer cell mass segregation|D Fusion of blastomeres|KEY B
+186|W19|How do blastomeres communicate in the morula during compaction?|A Synaptic transmission|B Chemical signalling|C Gap junctions|D Transcellular signalling|KEY C
+187|W110|What is the future term for the cells that form the inner cell mass during compaction?|A Trophoblast|B Blastomeres|C Embryoblast|D Cumulus oophorus cells|KEY C
+188|W111|When does the first occurrence of blastomeres becoming closely associated with each other happen?|A During fertilisation|B Before compaction|C During compaction|D After compaction|KEY C
+189|W112|What is the major event associated with the 8 or 9-cell stage in the morula?|A Blastulation|B Gastrulation|C Compaction|D Morulation|KEY C
+190|W113|What brings about the segregation of inner cells during compaction in the morula?|A Tight junction formation|B Cellular division|C Compaction inhibitors|D Compaction|KEY D
+191|W114|What cellular structures are responsible for the communication between inner cells during compaction?|A Tight junctions|B Gap junctions|C Desmosomes|D Adherens junctions|KEY B
+192|W115|Which cellular process is associated with morula development and occurs via mitosis?|A Compaction|B Cleavage|C Differentiation|D Fusion|KEY B
+193|W116|At what stage is a morula formed in embryonic development?|A Blastula|B Gastrula|C 12-16 cell stage|D 16-32 cell stage|KEY C
+194|W117|When does a morula typically form, and how does it appear?|A 3 day pre-fertilization; spherical shape|B 3 days post-fertilization; mulberry shape|C 7 days post-fertilization; disc-shaped|D 3 day post-fertilization; spherical shape|KEY B
+195|W118|What structures segregate within the morula, forming the inner cell core?|A Blastomeres|B Trophoblast|C Embryoblast|D Outer cell mass|KEY C
+196|W119|What is the outer layer of cells surrounding the inner cell mass called?|A Trophoblast|B Blastomeres|C Outer cell mass|D Placentoblast|KEY A
+197|W120|When do monozygotic twins typically form?|A During fertilisation|B After cleavage|C From the 1st mitotic division of the zygote|D From the 1st meiotic division of the oocyte|KEY C
+198|W121|At what stage does the entry of the embryo into the uterine cavity occur?|A 1st day post-fertilization|B End of the 2nd day post-fertilization|C End of the 3rd day post-fertilization|D End of the 4th day post-fertilization|KEY C
+199|W122|What is mosaicism, and what causes it during embryogenesis?|A Development of multiple embryos|B Chimerism|C Nondisjunction or anaphase lag of chromosomes|D Fusion of blastomeres|KEY C
+200|W123|In mosaicism, what characterises an individual with two (or more) cell lines?|A Identical chromosomes in all cell lines|B Different chromosomes in each cell line|C Structural chromosomal aberration|D Monosomy|KEY B
+201|W124|What is an example of a condition resulting from mosaicism?|A Monozygotic twins|B Mosaic Down syndrome|C Chimera development|D Chimerism|KEY B
+202|W125|When does chimerism occur in embryogenesis?|A During fertilisation|B During cleavage|C Early in embryogenesis|D After gastrulation|KEY C
+203|W126|How does chimerism differ from the development of fraternal twins?|A Fraternal twins share identical chromosomes|B Chimeras have different outer cell masses|C Fraternal twins arise from two distinct zygotes|D Chimeras develop independently of each other|KEY C
+204|W127|What characterises an individual resulting from chimerism?|A Identical cell populations|B Two genetically different zygotes|C Mosaic Down syndrome|D Trophoblast segregation|KEY B
+205|W128|What determines the appearance of a chimera with brown and hazel eyes?|A Genetic mutations|B Outer cell mass characteristics|C Inner cell mass arrangement|D Genetic differences in cell populations|KEY D
+206|W129|How does compaction occur in the morula?|A Blastomeres spread out|B Tight junction formation|C Blastomeres become closely associated|D Cytoplasm-nucleus ratio decreases|KEY C
+207|W130|What happens to some cells of the morula during compaction?|A They form a tight layer around the embryo|B They segregate into an inner cell mass|C They circum-differentiate into Pre-trophoblast cells|D They undergo meiosis|KEY B
+208|W131|What is blastogenesis in embryonic development?|A Formation of the morula|B Conversion of the morula to a fluid-filled blastocyst|C Formation of the fluid-filled blastularic fossa|D Cleavage of blastomeres|KEY B
+209|W132|When does blastogenesis typically occur in relation to fertilisation?|A Immediately after fertilisation|B During cleavage|C Once the morula enters the uterine cavity|D During gastrulation|KEY C
+210|W133|What is the key event that converts the morula into a blastocyst during blastogenesis?|A Formation of the inner cell mass|B Development of the blastocyst cavity|C Differentiation of trophoblast|D Maturation of blastomeres|KEY B
+211|W134|What is the source of the fluid that fills the blastocyst cavity during blastogenesis?|A Fluid from the fallopian tube|B Amniotic fluid|C Fluid from the uterine cavity|D Trophoblast secretion|KEY C
+212|W135|What structure is formed once the blastocyst cavity is established?|A Morula|B Blastular antrum|C Blastocyst|D Gastrula|KEY C
+213|W136|How is the embryo referred to once the blastocyst cavity is formed?|A Morula|B Blastula|C Blastocyst|D Gastrula|KEY C
+214|W137|What are the three main parts of the blastocyst?|A Inner cell mass, outer cell mass, and zona pellucida|B Blastocyst cavity, trophoblast, and blastula|C Blastocyst cavity, inner cell mass, and outer cell mass|D Morula, embryoblast, and trophoblast|KEY C
+215|W138|Where is the inner cell mass or embryoblast located within the blastocyst?|A Embryonic pole|B Abembryonic pole|C Blastocyst cavity|D Apical surface|KEY A
+216|W139|What is the outer layer of cells that surrounds the inner cell mass and blastocyst cavity called?|A Trophoblast|B Zona pellucida|C Blastomeres|D Morula|KEY A
+217|W140|What is the role of the outer cell mass in the blastocyst?|A Formation of the embryo|B Contribution to the placenta|C Initiation of gastrulation|D Differentiation into blastomeres|KEY B
+218|W141|What is the zona pellucida in the blastocyst?|A Fluid-filled cavity|B Layer of glycoprotein internal to the trophoblast|C Layer of glycoprotein external to the trophoblast|D Layer of mucoprotein internal to the trophoblast|KEY C
+219|W142|What happens to the zona pellucida once the blastocyst is formed?|A It thickens|B It degenerates|C It forms the placenta|D It undergoes apoptosis|KEY B
+220|W143|When does the blastocyst come into direct contact with the endometrium?|A After implantation|B During cleavage|C Once the zona pellucida degenerates|D During blastogenesis|KEY C
+221|W144|What is the consequence of the degeneration of the zona pellucida in the blastocyst?|A Formation of the outer cell mass|B Direct contact with the ovarian cavity|C Implantation into the endometrium|D Resorption into trophoblast|KEY C
+222|W145|What is the embryonic pole of the blastocyst associated with?|A Outer cell mass|B Inner cell mass|C Uterine cavity|D Zona pellucida|KEY B
+223|W146|When does implantation of the embryo typically begin?|A 4th day|B 5th day|C 6th day|D 7th day|KEY C
+224|W147|What initiates the commencement of implantation?|A Formation of the blastocyst|B Shedding of the zona pellucida|C Maturation of trophoblast|D Syncytialization of inner cell mass|KEY B
+225|W148|Where does implantation usually occur in the endometrium?|A Anterior wall|B Posterior wall|C Superior wall|D Inferior wall|KEY B
+226|W149|What is the duration of the implantation process?|A About a day|B About 6 days|C 2 weeks|D About 10 days|KEY B
+227|W150|What cellular structure is responsible for the erosive action during implantation?|A Cytoplasmic proteases|B Syncytiotrophoblast|C Trophoblastic membrane|D Anti-syncytiotrophoblast|KEY B
+228|W151|At the end of week 1, what is the status of the embryo regarding implantation?|A Partially embedded|B Completely embedded in the endometrium|C Floating in the uterine cavity|D Attaching to the uterine wall by adventitia|KEY B
+229|W152|Where does ectopic implantation of the embryo most commonly occur?|A Uterine tube|B Ovary|C Peritoneal cavity|D Cervix|KEY A
+230|W153|At what stage may rupture of the uterine tube occur in the case of tubal pregnancy?|A About 4 weeks|B About 6 weeks|C About 8 weeks|D 10 weeks|KEY C
+231|W154|What is a potential consequence of rupture in tubal pregnancy?|A Mild discomfort|B Severe bleeding from damaged vessels|C Temporary fertility loss|D Ectopic visceral dis-immunisation|KEY B
+232|W155|Besides the uterine tube, where else can ectopic pregnancy occur?|A Surface of the ovary|B Recto-uterine pouch of Douglas|C Cervix|D All of the above|KEY D
+233|W156|What is Placenta praevia?|A Early placental formation|B Placental abruption behind the superior uterine boundary|C Placenta sited close to the internal os of the cervix|D Placental degeneration|KEY C
+234|W157|What is the consequence of Placenta praevia during vaginal birth?|A No effect|B Intra abdominal foetal distress|C Fatal bleeding from placental rupture|D Extra abdominal foetal distress|KEY C
+235|W158|In what situation might a Caesarean section (CS) be required due to Placenta praevia?|A Low foetal weight|B High maternal age|C Placental proximity to the internal os|D Placental proximity to the external os|KEY C
+236|W159|What is the term used for an embryo implanted outside the uterus?|A Ectogenesis|B Extrauterine implantation|C Ectopic pregnancy|D Extrauterine gestation|KEY C
+237|W160|What is the primary role of the syncytiotrophoblast during implantation?|A Nutrient resorption|B Erosive action for implantation|C Formation of the placenta|D Extra-embryonic protection|KEY B
+238|W161|What marks the completion of implantation during the second week?|A Attachment to the uterine wall (adventitia)|B Formation of the blastocyst disc|C Complete embedding in the endometrium|D Formation of trophoblastic membrane|KEY C
+239|W162|What term is used for a pregnancy involving two or more genetically distinct cell populations?|A Mosaic pregnancy|B Chimerism|C Zygotic variation|D Polyspermy|KEY B
+240|W163|Which layer degenerates once the blastocyst is formed?|A Trophoblast|B Corona Radiata|C Zona pellucida|D Blastocyst cavity|KEY C
+241|W164|What is the significance of the zona pellucida degeneration in implantation?|A Enhances trophoblast formation|B Allows direct contact with the endometrium|C Prevents ectopic pregnancy|D Reduces intra-embryonic hydrostatic pressure|KEY B
+242|W165|When does the embryo typically enter the uterine cavity during implantation?|A 7st day|B 3rd day|C 6th day|D 5th day ✦ WEEK 2|KEY C
