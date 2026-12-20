@@ -17,11 +17,11 @@ export function NodeStart({ href, className, label, title, no, total, xp, state,
     document.addEventListener("pointerdown", off); return () => document.removeEventListener("pointerdown", off);
   }, [open]);
   // Ambient music plays while the lesson card is open and stops when it closes or you leave.
-  useEffect(() => { if (currentSound() !== "off") return; if (open) startAmbient(); else stopAmbient(); return () => { if (currentSound() === "off") stopAmbient(); }; }, [open]);
+  useEffect(() => { if (currentSound() !== "off") return; if (open) startAmbient(true); else stopAmbient(); return () => { if (currentSound() === "off") stopAmbient(); }; }, [open]);
   const cta = state === "locked" ? "READ THE NOTES" : `START +${xp} XP`;
   const lessonId = href.split("/").pop();
   return (<div ref={ref} className="node-wrap">
-    <button type="button" aria-label={label} aria-expanded={open} className={className} onClick={() => { setOpen((v) => !v); if (!open) { sfx.pop(); if (currentSound() === "off") startAmbient(); } }}>{children}</button>
+    <button type="button" aria-label={label} aria-expanded={open} className={className} onClick={() => { setOpen((v) => !v); if (!open) { sfx.pop(); if (currentSound() === "off") startAmbient(true); } }}>{children}</button>
     {shown && <div className={`node-pop ${state} ${open ? "pop-in" : "pop-out"}`} style={{ translate: `calc(-50% - ${off}px) 0`, transformOrigin: `calc(50% + ${off}px) -12px` }} role="dialog" aria-label={title}>
       <span className="node-pop-tip" style={{ marginLeft: off }} aria-hidden />
       <div className="node-pop-t">{title}</div>

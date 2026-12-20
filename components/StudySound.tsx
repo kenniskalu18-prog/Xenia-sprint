@@ -1,27 +1,26 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { usePathname } from "next/navigation";
 import { createPortal } from "react-dom";
 import { unlockAudio } from "@/lib/ambient";
-import { SOUNDS, type SoundId, applyStudyVolume, currentSound, getSound, holdForMedia, playSound, setSoundPref, stopSound } from "@/lib/studySound";
-import { musicOn } from "@/lib/ambient";
+import { SOUNDS, type SoundId, applyStudyVolume, bgOn, bgType, currentSound, holdForMedia, playSound, setBg, stopSound } from "@/lib/studySound";
 import { applyMusicVolume } from "@/lib/ambient";
 import { getVol, setVol } from "@/lib/prefs";
 
 const Note = ({ on }: { on: boolean }) => (<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
   <path d="M9 18V5l11-2v13" /><circle cx="6.5" cy="18" r="2.5" /><circle cx="17.5" cy="16" r="2.5" />{!on && <path d="M3 3l18 18" />}</svg>);
 
-/** Lives once in the app layout. It never starts music by itself: it only softens the sound while a video or audio plays, and switches the sound off when you leave lessons, quizzes, cards and the reader. */
-const STUDY_PATH = /^\/(lesson|atlas|flashcards|blitz|library|view|subjects|match)(\/|$)/;
+/** Lives once in the app layout. With Background music switched on in Settings it plays the chosen type on every screen; otherwise it never starts music by itself. It softens the sound while a video or audio plays. */
 export function StudySoundKeeper() {
   const playing = useRef(new Set<EventTarget>());
-  const path = usePathname();
   useEffect(() => {
-    const study = STUDY_PATH.test(path ?? "");
-    if (!study) { if (currentSound() !== "off") stopSound(); return; }
-    // Opening any lesson, quiz or card set plays the saved study sound (calm pads unless switched off), if ambient music is on.
-    if (currentSound() === "off" && musicOn() && getSound() !== "off") playSound(getSound());
-  }, [path]);
+    const sync = () => { if (bgOn()) { if (currentSound() !== bgType()) playSound(bgType()); } else if (currentSound() !== "off" && bgWas.current) stopSound(); bgWas.current = bgOn(); };
+    const bgWas = { current: bgOn() };
+    const first = () => { if (bgOn() && currentSound() === "off") playSound(bgType()); };
+    sync();
+    window.addEventListener("xs-bg-change", sync);
+    document.addEventListener("pointerdown", first, { capture: true, passive: true });
+    return () => { window.removeEventListener("xs-bg-change", sync); document.removeEventListener("pointerdown", first, true); };
+  }, []);
   useEffect(() => { const u = () => unlockAudio(); document.addEventListener("pointerdown", u, { capture: true, passive: true }); document.addEventListener("touchend", u, { capture: true, passive: true }); return () => { document.removeEventListener("pointerdown", u, true); document.removeEventListener("touchend", u, true); }; }, []);
   useEffect(() => {
     const on = (e: Event) => { if (!(e.target instanceof HTMLMediaElement)) return; playing.current.add(e.target); holdForMedia(true); };
@@ -38,8 +37,8 @@ export function StudySound({ className = "" }: { className?: string }) {
   const playing = useRef(new Set<EventTarget>());
   const [vol, setV] = useState(100);
   useEffect(() => { setMounted(true); setCur(currentSound()); setV(Math.round(getVol("xs-vol-music") * 100)); }, []);
-  useEffect(() => () => stopSound(), []); // leaving the screen that has this button switches the sound off
-  const pick = (id: SoundId) => { setCur(id); if (id === "off") { setSoundPref("off"); stopSound(); } else playSound(id); setOpen(false); };
+  useEffect(() => () => { if (!bgOn()) stopSound(); }, []); // leaving the screen switches a manual sound off; background music keeps going
+  const pick = (id: SoundId) => { setCur(id); if (id === "off") { setBg(false); stopSound(); } else { if (bgOn()) setBg(true, id); playSound(id); } setOpen(false); };
   return (<>
     <button type="button" onClick={() => setOpen(true)} aria-label={cur === "off" ? "Study sounds, off" : "Study sounds, on"} className={`grid size-10 place-items-center rounded-full shrink-0 ${cur === "off" ? "text-muted" : "text-info"} ${className}`}><Note on={cur !== "off"} /></button>
     {mounted && open && createPortal(<div className="confirm-back" role="dialog" aria-modal="true" aria-label="Study sounds" onClick={() => setOpen(false)}>

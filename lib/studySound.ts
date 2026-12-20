@@ -9,7 +9,7 @@ export const SOUNDS = [
 ] as const;
 export type SoundId = (typeof SOUNDS)[number]["id"];
 const KEY = "xs-study-sound";
-export const getSound = (): SoundId => { try { const v = localStorage.getItem(KEY) as SoundId | null; return SOUNDS.some((s) => s.id === v) ? v! : "calm"; } catch { return "calm"; } };   // calm pads are on until someone picks Off
+export const getSound = (): SoundId => { try { const v = localStorage.getItem(KEY) as SoundId | null; return SOUNDS.some((s) => s.id === v) ? v! : "off"; } catch { return "off"; } };
 export const setSoundPref = (id: SoundId) => { try { localStorage.setItem(KEY, id); } catch { /* ignore */ } };
 
 let ctx: AudioContext | null = null, out: GainNode | null = null, stopFns: (() => void)[] = [], active: SoundId = "off", held = false;
@@ -59,3 +59,12 @@ export function holdForMedia(on: boolean) {
 
 /** Apply the music volume to the study sound that is playing now. */
 export function applyStudyVolume() { if (out && ctx && !held) out.gain.setTargetAtTime(0.7 * Math.max(0.02, getVol("xs-vol-music")), ctx.currentTime, 0.1); }
+
+/** Background music: one master switch (off by default) and a chosen type. On = plays on every screen. */
+const BG = "xs-bgmusic", BGT = "xs-bgmusic-type";
+export const bgOn = () => { try { return localStorage.getItem(BG) === "on"; } catch { return false; } };
+export const bgType = (): SoundId => { try { const v = localStorage.getItem(BGT) as SoundId | null; return SOUNDS.some((s) => s.id === v && s.id !== "off") ? v! : "calm"; } catch { return "calm"; } };
+export function setBg(on: boolean, type?: SoundId) {
+  try { localStorage.setItem(BG, on ? "on" : "off"); if (type && type !== "off") localStorage.setItem(BGT, type); } catch { /* ignore */ }
+  if (typeof window !== "undefined") window.dispatchEvent(new Event("xs-bg-change"));
+}
