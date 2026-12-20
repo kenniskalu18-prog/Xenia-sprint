@@ -55,6 +55,6 @@ export const HOW: Record<string, string[]> = {
   team_battle: [...BASIC, "Pick Red or Blue in the lobby. Every player's points add to the team total.", "The team with the most points wins."],
   class_vs_class: [...BASIC, "Each class is a team. Your points count towards your class average.", "The class with the best average wins."],
   school_vs_school: [...BASIC, "Each school is a team. Your points count towards your school average.", "The school with the best average wins."],
-  vs_computer: [...BASIC, "You play against the computer, which gets about 7 in 10 right.", "Score more than it does to win. Single player earns coins but no XP."],
+  vs_computer: [...BASIC, "You play against the computer, which gets about 7 in 10 right.", "Score more than it does to win. Single player earns no XP, coins or diamonds: it is for practice."],
 };
 export const howOf = (id: string) => HOW[id] ?? BASIC;

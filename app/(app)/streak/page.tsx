@@ -4,6 +4,7 @@ import { requireUser, getStats } from "@/lib/session";
 import { StreakFreezeCard } from "@/components/StreakFreezeCard";
 import { StreakCalendar } from "@/components/StreakCalendar";
 import { StreakShare } from "@/components/StreakShare";
+import { StreakGoal, StreakSociety } from "@/components/StreakGoal";
 import { Icon } from "@/components/Icons";
 
 export const metadata = { title: "Streak" };
@@ -13,7 +14,13 @@ export default async function StreakPage() {
   const tz = s?.timezone ?? "Africa/Lagos";
   const { data } = await sb.from("xp_events").select("created_at").eq("user_id", user.id).gte("created_at", new Date(Date.now() - 400 * 86400000).toISOString()).order("created_at", { ascending: false }).limit(5000);
   const fmt = new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" });
-  const days = [...new Set((data ?? []).map((r) => fmt.format(new Date(r.created_at as string))))];
+  const [{ data: td }, { data: da }, { data: soc }] = await Promise.all([
+    sb.from("streak_touch_days").select("day").eq("user_id", user.id).gte("day", new Date(Date.now() - 400 * 86400000).toISOString().slice(0, 10)),
+    sb.from("daily_activity").select("day,lessons").eq("user_id", user.id).gte("day", new Date(Date.now() - 400 * 86400000).toISOString().slice(0, 10)),
+    sb.rpc("society_join"),
+  ]);
+  const days = [...new Set([...(data ?? []).map((r) => fmt.format(new Date(r.created_at as string))), ...(td ?? []).map((r) => r.day as string), ...(da ?? []).filter((r) => (r.lessons as number) >= 1).map((r) => r.day as string)])];
+  const society = (soc ?? { member: false, best: 0 }) as { member: boolean; new?: boolean; best: number };
   const today = fmt.format(new Date());
   const n = s?.current_streak ?? 0;
   return (<div className="max-w-xl mx-auto space-y-5">
@@ -25,5 +32,7 @@ export default async function StreakPage() {
     </section>
     <StreakFreezeCard />
     <section className="space-y-2"><h2 className="text-lg">Streak calendar</h2><StreakCalendar days={days} today={today} /></section>
+    <StreakGoal streak={n} />
+    <StreakSociety member={society.member} isNew={!!society.new} best={Math.max(society.best, s?.best_streak ?? 0)} streak={n} />
   </div>);
 }

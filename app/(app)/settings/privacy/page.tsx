@@ -2,7 +2,7 @@ import { SchoolSetting } from "@/components/SchoolSetting";
 import Link from "next/link";
 import { requireUser } from "@/lib/session";
 import { Icon } from "@/components/Icons";
-import { PrivacyToggle, PrivateAccountToggle, GeneralBoardToggle } from "@/components/PrivacyToggle";
+import { PrivacyToggle, PrivateAccountToggle, GeneralBoardToggle, LeagueBadgeToggle } from "@/components/PrivacyToggle";
 
 export const metadata = { title: "Privacy" };
 export default async function PrivacySettings() {
@@ -18,6 +18,7 @@ export default async function PrivacySettings() {
         <p className="text-xs text-muted mt-2">Everyone appears on the general leaderboard unless they turn this off.</p></section>
       <section className="set-group"><div className="set-card"><PrivacyToggle initial={profile.show_on_leaderboards} /></div>
         <p className="text-xs text-muted mt-2">When this is off you stay off class boards and out of friend search and suggestions, and only people you accept as followers see your progress.</p></section>
+      <section className="set-group"><div className="set-card"><LeagueBadgeToggle initial={(profile as { show_league?: boolean }).show_league !== false} /></div></section>
       <section className="set-group"><div className="set-card"><SchoolSetting /></div></section>
       <section className="set-group"><div className="set-card"><p className="font-black">How rankings work</p>
         <p className="text-sm text-muted font-semibold mt-1">Ranked by XP. Ties are broken by quiz accuracy, then by who reached their XP first. XP rewards learning; it is not an exam score.</p></div></section>

@@ -401,3 +401,13 @@ export async function legendaryPartialAction(lessonId: string, answered: number,
   revalidatePath("/learn");
   return { xp: (data as { xp: number }).xp, passed: false };
 }
+
+export async function setLeagueVisibilityAction(visible: boolean): Promise<boolean> {
+  const sb = await supabaseServer();
+  const { data: { user } } = await sb.auth.getUser();
+  if (!user) return false;
+  const { error } = await sb.from("profiles").update({ show_league: !!visible }).eq("id", user.id);
+  if (error) return false;
+  revalidatePath("/", "layout");
+  return true;
+}

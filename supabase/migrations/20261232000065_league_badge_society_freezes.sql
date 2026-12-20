@@ -1,0 +1,2 @@
+-- Applied via MCP (league_badge_society_freezes, daily_chest, streak_touch, game_sprint): profiles.show_league; class_board returns each member's league tier;
+-- lobby_settle pays no coins or diamonds for single player; streak_state starts everyone with 2 freezes; streak_society + society_join() (25 coins once at a 7 day best streak).
