@@ -24,8 +24,20 @@ export default async function Activity() {
   const days = Array.from({ length: 30 }, (_, i) => { const day = dayOf(29 - i); return { day, minutes: dm.get(day) ?? 0 }; });
   const tot = (n: number) => days.slice(-n).reduce((s, d) => s + d.minutes, 0);
   const max = Math.max(1, ...days.slice(-30).map((d) => d.minutes));
+  const online = rows.filter((r) => !!r.last_ping && now - new Date(r.last_ping).getTime() < 3 * 60 * 1000);
+  const onlineIds = new Set(online.map((r) => r.id));
+  const recent = rows.filter((r) => !onlineIds.has(r.id) && within(r.last_active, 1 / 4)); // seen in the last 6 hours
+  const offline = rows.length - online.length - recent.length;
   return (<>
     <h1 className="text-2xl font-black">Learner activity</h1>
+    <section className="card space-y-3" aria-label="Who is online">
+      <div className="grid grid-cols-3 gap-2 text-center">
+        <div><div className="flex items-center justify-center gap-2 text-3xl font-black text-[#1E9E4B]"><span className="size-3 rounded-full bg-[#1E9E4B]" />{online.length}</div><div className="text-xs font-black uppercase tracking-wider text-muted">Online now</div></div>
+        <div><div className="text-3xl font-black text-[#E08A00]">{recent.length}</div><div className="text-xs font-black uppercase tracking-wider text-muted">Recently online</div></div>
+        <div><div className="text-3xl font-black text-muted">{offline}</div><div className="text-xs font-black uppercase tracking-wider text-muted">Offline</div></div>
+      </div>
+      <p className="text-xs text-muted font-semibold">Online means the app is open right now. Recently online means seen in the last 6 hours. Offline is everyone else.</p>
+    </section>
     <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
       <Stat label="Learners" value={rows.length} />
       <Stat label="Active today" value={rows.filter((r) => within(r.last_active, 1)).length} />

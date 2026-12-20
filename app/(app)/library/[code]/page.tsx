@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/session";
 import { LibraryView, type LibItem } from "@/components/LibraryView";
 import type { DiagramGroup } from "@/components/DiagramDeck";
-import { moduleCover } from "@/lib/moduleArt";
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import path from "node:path";
@@ -45,17 +44,8 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
     const hc = code === "ANA 203" && seed ? HISTO_COVER[seed] : undefined;
     if (hc) return `/hist/${hc}.jpg`;
     if (t && !drawn(t)) return `/media/${t}`;
-    // Never a drawing: a steady pick from the real textbook covers of this subject.
-    const pics = /^PHS/.test(code) ? ["/books/guyton.jpg", "/covers/12BoI8SiMufQ8hT83zN2PKcYLsPfKi9IY.jpg", "/books/essentials.jpg", "/books/competency.jpg"] : code === "ANA 205" ? ["/books/langman.jpg", "/books/developing-human.jpg", "/books/clinical-embryology.jpg"] : /^BCH/.test(code) ? ["/covers/16W8jLlXcwR2Qk4_VTjd2SmrVb_oq4mT3.jpg"] : [];
-    if (pics.length) { let h = 0; for (const c of seed ?? "") h = (h * 31 + c.charCodeAt(0)) >>> 0; return pics[h % pics.length]; }
-    if (seed && thumbed.length) {
-      const w = seed.toLowerCase().match(/[a-z]{5,}/g) ?? [];
-      const hit = thumbed.find((l) => w.some((x) => (l.title as string).toLowerCase().includes(x)));
-      if (hit) return `/media/${hit.thumb}`;
-      let h = 0; for (const c of seed) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-      return `/media/${thumbed[h % thumbed.length].thumb}`;
-    }
-    return cover ? `/media/${cover}` : moduleCover(code, "mbbs");
+    // No real picture for this lesson: the library draws a coloured tile with the topic as a watermark.
+    return "";
   };
   const map = new Map<string, LibItem>();
   const upsert = (it: LibItem) => { const ex = map.get(it.key); if (!ex) { map.set(it.key, it); return it; } if (!ex.where.includes(it.where)) ex.where += (ex.where ? "; " : "") + it.where; return ex; };
@@ -109,7 +99,7 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
       if (!ws.length) continue;
       for (const [bi, bk] of PHS_BOOKS.entries()) {
         const key = `slides-phs-${bi}-${l.id}`;
-        map.set(key, { key, kind: "slides", title: `${t}: ${bk.name}`, id: bk.id, topic: t, sort: (l.position as number) + 0.9 + bi * 0.01, where: "", blurb: `Textbook pages on ${t.toLowerCase()} from ${bk.name}`, x: ws.join(","), n: bk.name, fallback: moduleCover(code, "physiology") });
+        map.set(key, { key, kind: "slides", title: `${t}: ${bk.name}`, id: bk.id, topic: t, sort: (l.position as number) + 0.9 + bi * 0.01, where: "", blurb: `Textbook pages on ${t.toLowerCase()} from ${bk.name}`, x: ws.join(","), n: bk.name, fallback: "" });
       }
     }
   }
