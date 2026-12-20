@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { createPortal } from "react-dom";
+import { unlockAudio } from "@/lib/ambient";
 import { SOUNDS, type SoundId, applyStudyVolume, currentSound, holdForMedia, playSound, stopSound } from "@/lib/studySound";
 import { applyMusicVolume } from "@/lib/ambient";
 import { getVol, setVol } from "@/lib/prefs";
@@ -15,6 +16,7 @@ export function StudySoundKeeper() {
   const playing = useRef(new Set<EventTarget>());
   const path = usePathname();
   useEffect(() => { if (currentSound() !== "off" && !STUDY_PATH.test(path ?? "")) stopSound(); }, [path]);
+  useEffect(() => { const u = () => unlockAudio(); document.addEventListener("pointerdown", u, { capture: true, passive: true }); document.addEventListener("touchend", u, { capture: true, passive: true }); return () => { document.removeEventListener("pointerdown", u, true); document.removeEventListener("touchend", u, true); }; }, []);
   useEffect(() => {
     const on = (e: Event) => { if (!(e.target instanceof HTMLMediaElement)) return; playing.current.add(e.target); holdForMedia(true); };
     const off = (e: Event) => { if (!(e.target instanceof HTMLMediaElement)) return; playing.current.delete(e.target); if (!playing.current.size) holdForMedia(false); };

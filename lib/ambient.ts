@@ -39,6 +39,12 @@ export function startAmbient(force = false) {
     tick(); timer = setInterval(tick, 8000);
   } catch { /* audio unavailable */ }
 }
+/** Call from a tap so phones allow sound later (they only unlock audio inside a user gesture). */
+export function unlockAudio() {
+  if (typeof window === "undefined") return;
+  const C = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext; if (!C) return;
+  try { ctx ??= new C(); if (ctx.state === "suspended") void ctx.resume(); } catch { /* audio unavailable */ }
+}
 export function stopAmbient() {
   if (timer) { clearInterval(timer); timer = null; }
   if (!ctx || !master) return;
