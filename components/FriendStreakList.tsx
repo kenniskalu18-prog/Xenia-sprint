@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Avatar } from "@/components/Avatar";
 import { Icon } from "@/components/Icons";
+import { Bee } from "@/components/Bee";
 import { supabaseBrowser } from "@/lib/supabase/client";
 
 export type FS = { id: string; name: string; avatar: string | null; username: string; streak: number };
@@ -25,9 +26,9 @@ export function FriendStreakList({ list, username, name }: { list: FS[]; usernam
   const [sheet, setSheet] = useState<Who[] | null>(null), [sent, setSent] = useState<Set<string>>(new Set()), [tab, setTab] = useState("All");
   const openSheet = async () => { setTab("All"); const { data } = await supabaseBrowser().rpc("streak_invitables"); setSheet(((data as Who[]) ?? []).filter((w) => !list.some((f) => f.id === w.id))); };
   const sendOne = async (id: string) => { if (sent.has(id)) return; setSent((p) => new Set(p).add(id)); const { data } = await supabaseBrowser().rpc("streak_invite", { p_users: [id] }); if (!(data as { ok: boolean } | null)?.ok) setSent((p) => { const n = new Set(p); n.delete(id); return n; }); };
+  const [ask, setAsk] = useState<FS | null>(null);
   const remove = async (f: FS) => {
-    if (!confirm(`Stop following ${f.name}? This ends your Friend Streak with them.`)) return;
-    setBusy(f.id); await supabaseBrowser().rpc("follow_user", { p_user: f.id, p_on: false }); setBusy(""); router.refresh();
+    setAsk(null); setBusy(f.id); await supabaseBrowser().rpc("follow_user", { p_user: f.id, p_on: false }); setBusy(""); router.refresh();
   };
   const empty = Math.max(list.length < SLOTS ? SLOTS - list.length : 1, 0);
   return (<section aria-label="Friend Streaks" className="space-y-3">
@@ -37,7 +38,7 @@ export function FriendStreakList({ list, username, name }: { list: FS[]; usernam
       {list.map((f) => (<li key={f.id} className="flex items-center gap-3 px-4 py-3">
         <Link href={`/u/${f.username}`} className="flex min-w-0 flex-1 items-center gap-3"><Avatar avatar={f.avatar} name={f.name} size={52} />
           <span className="min-w-0"><span className="block truncate text-lg font-black">{f.name}</span><span className="flex items-center gap-1 text-sm font-black text-muted"><Flame on={f.streak > 0} />{f.streak}</span></span></Link>
-        {edit && <button type="button" aria-label={`Remove ${f.name}`} disabled={busy === f.id} onClick={() => remove(f)} className="grid size-8 place-items-center rounded-full text-white" style={{ background: "var(--color-bad)" }}><span className="block h-[3px] w-4 rounded bg-white" /></button>}
+        {edit && <button type="button" aria-label={`Remove ${f.name}`} disabled={busy === f.id} onClick={() => setAsk(f)} className="grid size-8 place-items-center rounded-full text-white" style={{ background: "var(--color-bad)" }}><span className="block h-[3px] w-4 rounded bg-white" /></button>}
       </li>))}
       {!edit && Array.from({ length: empty }).map((_, i) => (<li key={`e${i}`}><button type="button" onClick={openSheet} className="flex w-full items-center gap-3 px-4 py-4 text-left"><span className="grid size-[52px] place-items-center rounded-full border-2 border-dashed text-muted" style={{ borderColor: "var(--color-muted)" }}><Icon name="plus" size={22} /></span><span className="text-lg font-black text-muted">Invite a friend</span></button></li>))}
     </ul>
@@ -49,6 +50,14 @@ export function FriendStreakList({ list, username, name }: { list: FS[]; usernam
           {sheet.filter((x) => tab === "All" || x.tag === tab).map((x) => { const on = sent.has(x.id); return (<li key={x.id} className="flex items-center gap-3 rounded-2xl border-2 border-line bg-paper px-3 py-2"><Avatar avatar={x.avatar} name={x.name} size={40} /><span className="min-w-0 flex-1"><span className="block truncate font-black">{x.name}</span><span className="text-[11px] font-black uppercase tracking-wide text-muted">{x.tag}</span></span>
             <button type="button" onClick={() => sendOne(x.id)} disabled={on} className="rounded-full px-4 min-h-9 text-sm font-black text-white" style={{ background: on ? "var(--color-ok)" : "var(--color-info)" }}>{on ? "Invited" : "Invite"}</button></li>); })}</ul>
         <div className="grid gap-2"><button type="button" onClick={invite} className="btn btn-info w-full">Share an invite link</button><button type="button" onClick={() => setSheet(null)} className="w-full min-h-11 font-black text-muted">Close</button></div>
+      </div></div>, document.body)}
+    {ask && createPortal(<div className="fixed inset-0 z-[95] flex flex-col justify-end" role="dialog" aria-modal="true" aria-label="Remove from Friend Streak" style={{ background: "rgba(0,0,0,.55)" }} onClick={() => setAsk(null)}>
+      <div onClick={(e) => e.stopPropagation()} className="mx-auto w-full max-w-2xl bg-paper rounded-t-3xl px-5 pt-5 space-y-4 text-center" style={{ paddingBottom: "max(1.25rem, env(safe-area-inset-bottom))" }}>
+        <div className="grid place-items-center"><Bee pose="encourage" size={110} label="" /></div>
+        <h2 className="text-2xl leading-tight">{ask.streak > 0 ? `Wait! Removing ${ask.name} ends your ${ask.streak}-day Friend Streak` : `Remove ${ask.name}?`}</h2>
+        <p className="font-semibold text-muted">{ask.streak > 0 ? "You built this streak together, and it cannot be brought back once it ends. Removing them also unfollows them. Stay friends to keep it going." : "This also unfollows them, and their lessons will leave your feed. You can follow again any time."}</p>
+        <button type="button" className="btn btn-theme w-full !min-h-14 !text-base" onClick={() => setAsk(null)}>KEEP THE STREAK</button>
+        <button type="button" className="w-full min-h-12 font-black text-bad-dark" onClick={() => remove(ask)}>Remove</button>
       </div></div>, document.body)}
     {msg && <p className="text-center text-sm font-black text-ok" role="status">{msg}</p>}
   </section>);
