@@ -92,12 +92,16 @@ function Likers({ k, n, onClose }: { k: string; n: number; onClose: () => void }
 }
 
 function Actions({ k, f, onComments, tip }: { k: string; f: Partial<F>; onComments?: () => void; tip?: boolean }) {
+  const lsKey = "xs-like:" + k;
   const [st, setSt] = useState({ liked: !!f.liked, n: f.likes ?? 0 });
+  useEffect(() => { try { const r = JSON.parse(localStorage.getItem(lsKey) || "null"); if (r && Date.now() - r.t < 7 * 864e5) setSt({ liked: !!r.liked, n: r.n as number }); } catch {} }, [lsKey]);
+  const keep = (v: { liked: boolean; n: number }) => { try { localStorage.setItem(lsKey, JSON.stringify({ ...v, t: Date.now() })); } catch {} };
   const [showL, setShowL] = useState(false);
   const like = async () => {
-    setSt((o) => ({ liked: !o.liked, n: Math.max(0, o.n + (o.liked ? -1 : 1)) }));
+    const nx = { liked: !st.liked, n: Math.max(0, st.n + (st.liked ? -1 : 1)) };
+    setSt(nx); keep(nx);
     const { data } = await supabaseBrowser().rpc("toggle_like", { p_key: k });
-    const d = data as { liked: boolean; count: number } | null; if (d) setSt({ liked: d.liked, n: d.count });
+    const d = data as { liked: boolean; count: number } | null; if (d) { const v = { liked: d.liked, n: d.count }; setSt(v); keep(v); }
   };
   const lk = f.likers ?? [];
   return (<div className="mt-2.5">

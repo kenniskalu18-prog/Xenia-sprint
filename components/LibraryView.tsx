@@ -18,6 +18,9 @@ const href = (it: LibItem, code: string, page?: number) => /^https:\/\//.test(it
 
 const TONES = ["#7C3AED", "#0EA5E9", "#F59E0B", "#10B981", "#EF4444", "#EC4899"];
 const COVERS = [["#0F766E", "#14B8A6"], ["#1E3A8A", "#3B82F6"], ["#B91C1C", "#F87171"], ["#166534", "#4ADE80"], ["#6D28D9", "#A78BFA"], ["#C2410C", "#FB923C"]];
+/** Front covers of the class textbooks, kept as small files in the app so they are always there. */
+const BOOK_COVERS: [RegExp, string][] = [[/yogesh/i, "yogesh"], [/textbook of clinical embryology/i, "clinical-embryology"], [/developing human/i, "developing-human"], [/langman/i, "langman"]];
+const bookCover = (title: string) => { const h = BOOK_COVERS.find(([r]) => r.test(title)); return h ? `/books/${h[1]}.jpg` : undefined; };
 function BookCover({ it }: { it: LibItem }) {
   // eslint-disable-next-line @next/next/no-img-element
   if (it.fallback) return <img src={it.fallback} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover" }} />;
@@ -74,13 +77,18 @@ function TopicCover({ it }: { it: LibItem }) {
   if (it.kind === "slides" && it.cov && cv) { // eslint-disable-next-line @next/next/no-img-element
     return <img src={it.cov} alt="" decoding="async" onError={() => setCv(false)} />; }
   // The lesson's own picture is a small file served from the app, so it shows at once; drawing a page of the file is only the fallback.
+  if (it.kind === "textbook" && bookCover(it.title)) { // eslint-disable-next-line @next/next/no-img-element
+    return <img src={bookCover(it.title)} alt="" decoding="async" style={{ objectPosition: "top" }} />; }
   if (it.kind === "textbook" && own && it.fallback) { // eslint-disable-next-line @next/next/no-img-element
     return <img src={it.fallback} alt="" decoding="async" onError={() => setOwn(false)} />; }
   if (it.kind === "video") { const yt = `https://i.ytimg.com/vi/${it.id}/mqdefault.jpg`; // eslint-disable-next-line @next/next/no-img-element
     return bad ? <span className="lib-tile-ph" aria-hidden /> : <img src={yt} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBad(1)} />; }
   if (bad) { // eslint-disable-next-line @next/next/no-img-element
     return bad === 1 ? <img src={`/api/thumb/${it.id}`} alt="" loading="lazy" onError={() => setBad(2)} /> : <span className="lib-tile-ph" aria-hidden />; }
-  return <SlideCover id={it.id} onFail={() => setBad(1)} />;
+  // Never draw a page on the phone or show a loading box: a slide file with no stored cover shows the lesson's own picture, which is a small file kept by the browser.
+  if (it.fallback && own) { // eslint-disable-next-line @next/next/no-img-element
+    return <img src={it.fallback} alt="" decoding="async" onError={() => setOwn(false)} />; }
+  return <span className="lib-tile-ph" aria-hidden />;
 }
 function Ring({ pct }: { pct: number }) {
   return <span className="lib-ring" style={{ ["--p" as string]: pct }} role="img" aria-label={`${pct} percent done`}><span>{pct}%</span></span>;
@@ -90,6 +98,8 @@ function TextbookThumb({ it }: { it: LibItem }) {
   const [own, setOwn] = useState(true);
   if (/^https:\/\//.test(it.id)) return (<span className="lib-thumb book" style={{ overflow: "hidden" }}><span className="book-cover"><span><b>Open textbook</b><i>Free to read</i></span><s /></span></span>);
   if (it.id === CLIN) return (<span className="lib-thumb book" style={{ overflow: "hidden" }}><span className="book-cover"><span><b>Clinical Anatomy</b><i>Applied anatomy for students and junior doctors</i></span><s /></span></span>);
+  const bc = bookCover(it.title);
+  if (bc) return (<span className="lib-thumb book" style={{ overflow: "hidden" }}>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={bc} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" }} /></span>);
   return (<span className="lib-thumb book" style={{ overflow: "hidden" }}>{own /* eslint-disable-next-line @next/next/no-img-element */ ? <img src={`/covers/${it.id}.jpg`} alt="" loading="lazy" onError={() => setOwn(false)} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <PdfCover id={it.id} fallback={<BookCover it={it} />} />}</span>);
 }
 function Thumb({ it }: { it: LibItem }) {
