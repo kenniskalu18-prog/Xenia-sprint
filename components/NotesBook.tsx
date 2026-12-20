@@ -32,8 +32,8 @@ const Row = ({ label, onClick, tone }: { label: string; onClick: () => void; ton
 
 type Target = { kind: "page"; note: Note } | { kind: "sticky"; note: Note; idx: number; color: string; text: string } | { kind: "loose"; note: Note };
 
-export function NotesBook({ book, books, openNote, onBack, onDeleted }: { book: Book; books: Book[]; openNote?: string; onBack: () => void; onDeleted: () => void }) {
-  const sb = supabaseBrowser(); const router = useRouter();
+export function NotesBook({ book: bookIn, books, openNote, onBack, onDeleted }: { book: Book; books: Book[]; openNote?: string; onBack: () => void; onDeleted: () => void }) {
+  const sb = supabaseBrowser(); const router = useRouter(); const [book, setBook] = useState(bookIn); const [editing, setEditing] = useState(false);
   const [notes, setNotes] = useState<Note[]>([]); const [loaded, setLoaded] = useState(false);
     const [sel, setSel] = useState<Set<string> | null>(null); const [sheet, setSheet] = useState<Target | null>(null); const [picker, setPicker] = useState<null | { act: "copy" | "move"; t: Target }>(null);
   const [send, setSend] = useState<null | { title: string; build: () => unknown }>(null);
@@ -87,6 +87,7 @@ export function NotesBook({ book, books, openNote, onBack, onDeleted }: { book: 
   return (<div ref={wrap} className="bk-wrap space-y-3" style={{ ["--bk-edge" as string]: (NOTE_COLORS[book.color] ?? NOTE_COLORS.blue).edge }}>
     <div className="flex items-center gap-3"><button type="button" aria-label="Back to notebooks" onClick={() => { flush(); onBack(); }} className="grid size-10 place-items-center rounded-xl border-2 border-line text-muted"><Icon name="back" size={20} /></button>
       <div className="min-w-0 flex-1"><h1 className="text-xl truncate">{book.title}</h1><p className="text-xs font-bold text-muted">{book.module_code ?? "General"} · {pages.length} page{pages.length === 1 ? "" : "s"}</p></div>
+      <button type="button" aria-label="Edit notebook" onClick={() => setEditing(true)} className="grid size-10 place-items-center rounded-xl border-2 border-line text-muted shrink-0"><Icon name="gear" size={20} /></button>
       <button type="button" onClick={() => setMenu(true)} className={pill} style={{ color: "var(--color-info)" }}><Icon name="share" size={18} />Share book</button></div>
     <div className="grid grid-cols-2 gap-3" role="toolbar" aria-label="Book tools">
       <button type="button" onClick={() => setSel(sel ? null : new Set())} className="bk-tool" aria-pressed={!!sel}><span className="bk-ico"><Icon name="check" size={22} /></span><span>{sel ? "Done" : "Select pages"}</span></button>
@@ -103,6 +104,7 @@ export function NotesBook({ book, books, openNote, onBack, onDeleted }: { book: 
       <button type="button" className={pill} onClick={() => setSel(new Set(pages.map((n) => n.id)))}>All</button>
       <button type="button" disabled={!sel.size} className="rounded-xl px-4 min-h-10 font-black text-white disabled:opacity-40" style={{ background: "var(--color-info)" }} onClick={() => setSend({ title: `${book.title} (${sel.size} pages)`, build: () => payloadOf(pages.filter((n) => sel.has(n.id))) })}>Send pages</button>
       <button type="button" disabled={!sel.size} className="rounded-xl px-4 min-h-10 font-black text-white disabled:opacity-40" style={{ background: "var(--color-ok)" }} onClick={() => quiz(pages.filter((n) => sel.has(n.id)), `${book.title} quiz`)}>Make quiz</button></div>}
+    {editing && <Sheet title="Edit notebook" onClose={() => setEditing(false)}><BookEdit book={book} onSave={async (v) => { await sb.from("note_books").update(v).eq("id", book.id); setBook({ ...book, ...v }); setEditing(false); }} /></Sheet>}
     {menu && <Sheet title="Share this book" onClose={() => setMenu(false)}>
       <Row label="Send the whole book to a friend" onClick={() => { setMenu(false); setSend({ title: book.title, build: bookPayload }); }} />
       <Row label="Pick pages to share" onClick={() => { setMenu(false); setSel(new Set()); }} /></Sheet>}
@@ -118,6 +120,17 @@ export function NotesBook({ book, books, openNote, onBack, onDeleted }: { book: 
     {picker && <Sheet title={`${picker.act === "copy" ? "Copy" : "Move"} to which notebook?`} onClose={() => setPicker(null)}>
       {books.filter((b) => b.id !== book.id).map((b) => <Row key={b.id} label={b.title} onClick={() => copyTo(b.id, picker.t, picker.act === "move")} />)}</Sheet>}
   </div>);
+}
+
+function BookEdit({ book, onSave }: { book: Book; onSave: (v: { title: string; color: string; paper: Book["paper"] }) => void }) {
+  const [title, setTitle] = useState(book.title); const [color, setColor] = useState(book.color); const [paper, setPaper] = useState(book.paper);
+  return (<div className="space-y-3">
+    <input value={title} maxLength={60} onChange={(e) => setTitle(e.target.value)} aria-label="Notebook name" className="input w-full" />
+    <p className="text-xs font-black text-muted uppercase tracking-widest">Colour</p>
+    <div className="flex gap-3">{COLORS.map((k) => <button key={k} type="button" aria-label={k} onClick={() => setColor(k)} className="size-10 rounded-full border-4" style={{ background: NOTE_COLORS[k].edge, borderColor: color === k ? "var(--color-ink)" : "transparent" }} />)}</div>
+    <p className="text-xs font-black text-muted uppercase tracking-widest">Paper</p>
+    <div className="grid grid-cols-3 gap-2">{(["lined", "plain", "grid"] as const).map((p) => <button key={p} type="button" onClick={() => setPaper(p)} className="rounded-xl border-2 h-16 text-xs font-black uppercase" style={{ borderColor: paper === p ? "var(--color-info)" : "var(--color-line)", background: "var(--color-paper)", backgroundImage: LINES[p], color: "var(--color-ink)" }}>{p}</button>)}</div>
+    <button type="button" disabled={!title.trim()} onClick={() => onSave({ title: title.trim(), color, paper })} className="w-full rounded-2xl min-h-12 font-black text-white disabled:opacity-50" style={{ background: "var(--color-ok)" }}>Save</button></div>);
 }
 
 function StickyEdit({ t, onSave }: { t: { text: string; color: string; kind?: string; note?: Note; idx?: number }; onSave: (text: string, color: string) => void }) {
