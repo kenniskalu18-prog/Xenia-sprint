@@ -35,3 +35,9 @@ Loaded straight into the database with `_gen_many` (no migration file): every co
 extras. Final Boss lessons were topped up with `_fill_boss(mod, boss_pos, 25, 12)` so each holds 98-136 cards.
 Twelve section videos were attached (channels unconfirmed, nothing watched). Still to do: own handwritten
 decks, slide/textbook extraction and Drive slides for BCH, then the same for PHS 201/203/205.
+
+## ANA 205 rebuild (embryology)
+- Every lesson has 4 sections (about 24 cards each, 94 or more section cards per lesson); Final Boss refilled with `_fill_boss`.
+- New lessons: 232 (week 4), 241 to 244 (weeks 5 to 8), 251 to 256 (fetal weeks 9 to 38). Clinical Level lessons (80, 150, 240, 310, 360) now hold case-set sections.
+- Rebuild method: `_reset_sections(mod, pos)` (keeps picture cards), then `_gen_many` with 12 facts per section. Helpers live in `20261232000080_anatomy_rebuild_helpers.sql`.
+- Still open: videos per section, slides and textbook page attachments, real slide images in cards, Clinical Levels for weeks 5 to 8 and the fetal weeks.
