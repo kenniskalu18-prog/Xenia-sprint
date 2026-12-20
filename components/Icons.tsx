@@ -1,4 +1,4 @@
-export type IconName = "mic" | "learn" | "compete" | "badges" | "profile" | "fire" | "bolt" | "cards" | "lock" | "check" | "star" | "book" | "admin" | "plus" | "close" | "camera" | "flask" | "heart" | "bulb" | "target" | "flag" | "trophy" | "gear" | "back" | "speaker" | "atlas" | "library" | "planner" | "friends" | "qr" | "share" | "notes";
+export type IconName = "trash" | "mic" | "learn" | "compete" | "badges" | "profile" | "fire" | "bolt" | "cards" | "lock" | "check" | "star" | "book" | "admin" | "plus" | "close" | "camera" | "flask" | "heart" | "bulb" | "target" | "flag" | "trophy" | "gear" | "back" | "speaker" | "atlas" | "library" | "planner" | "friends" | "qr" | "share" | "notes";
 const P: Record<IconName, React.ReactNode> = {
   learn: <path d="M12 2.8 2.6 10.6a1 1 0 0 0-.35.76V20a1.4 1.4 0 0 0 1.4 1.4H9v-6.2h6v6.2h5.35a1.4 1.4 0 0 0 1.4-1.4v-8.64a1 1 0 0 0-.35-.76z" />,
   compete: <><path d="M6.5 3h11v6.2a5.5 5.5 0 0 1-11 0z" /><path d="M6.5 5H3.6v1.7A3.3 3.3 0 0 0 6.9 10M17.5 5h2.9v1.7A3.3 3.3 0 0 1 17.1 10" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /><path d="M10.8 14.6h2.4v3.6h-2.4zM8 18.4h8v2.6H8z" /></>,
@@ -31,6 +31,7 @@ const P: Record<IconName, React.ReactNode> = {
   speaker: <><path d="M3 9.500h4l5-4.300v13.600l-5-4.300H3z" /><path d="M15.500 8.500a5 5 0 0 1 0 7M18.300 5.700a9 9 0 0 1 0 12.600" fill="none" stroke="currentColor" strokeWidth="2.400" strokeLinecap="round" /></>,
   flag: <path d="M5 2.5h2.2v19H5zM8.4 4h11l-3 4.6 3 4.6h-11z" />,
   trophy: <><path d="M6.5 3h11v6.2a5.5 5.5 0 0 1-11 0z" /><path d="M6.5 5H3.6v1.7A3.3 3.3 0 0 0 6.9 10M17.5 5h2.9v1.7A3.3 3.3 0 0 1 17.1 10" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /><path d="M10.8 14.6h2.4v3.6h-2.4zM8 18.4h8v2.6H8z" /></>,
+  trash: <path d="M4.5 6.5h15M9.5 6.5V4.2h5v2.3M6.5 6.5l.9 13a1.6 1.6 0 0 0 1.6 1.5h6a1.6 1.6 0 0 0 1.6-1.5l.9-13M10 10.5v6M14 10.5v6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />,
   camera: <><path d="M4 8.2A2.2 2.2 0 0 1 6.2 6h1.5l1.2-1.8h6.2L16.3 6h1.5A2.2 2.2 0 0 1 20 8.2v8.6a2.2 2.2 0 0 1-2.2 2.2H6.2A2.2 2.2 0 0 1 4 16.8z" /><circle cx="12" cy="12.6" r="3.3" fill="#fff" /></>,
 };
 export function Icon({ name, size = 24, className }: { name: IconName; size?: number; className?: string }) {

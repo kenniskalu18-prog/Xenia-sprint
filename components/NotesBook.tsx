@@ -28,7 +28,7 @@ function Sheet({ title, onClose, children }: { title: string; onClose: () => voi
       <div className="flex items-center gap-2"><p className="flex-1 text-lg font-black truncate">{title}</p><button type="button" aria-label="Close" onClick={onClose} className="grid size-10 place-items-center rounded-xl border-2 border-line text-muted"><Icon name="close" size={18} /></button></div>
       {children}</div></div>, document.body);
 }
-type Ed = { save: () => void; html: () => string; add: (s: Sticky) => number; take: (i: number) => Sticky | undefined; update: (i: number, p: Partial<Sticky>) => void };
+type Ed = { save: () => void; html: () => string; add: (s: Partial<Sticky> & { c: string; t: string }) => number; take: (i: number) => Sticky | undefined; update: (i: number, p: Partial<Sticky>) => void };
 const Row = ({ label, onClick, tone }: { label: string; onClick: () => void; tone?: string }) => <button type="button" onClick={onClick} className="w-full text-left rounded-2xl border-2 border-line px-4 min-h-12 font-black" style={{ color: tone }}>{label}</button>;
 
 type Target = { kind: "page"; note: Note } | { kind: "sticky"; note: Note; idx: number; color: string; text: string } | { kind: "loose"; note: Note };
@@ -110,18 +110,20 @@ export function NotesBook({ book: bookIn, books, openNote, onBack, onDeleted }: 
       <button type="button" onClick={addPage} className="w-full rounded-2xl border-2 border-dashed border-line min-h-14 font-black text-info inline-flex items-center justify-center gap-2"><Icon name="plus" size={18} />Add page</button>
       <button type="button" onClick={delBook} className="w-full min-h-11 font-black text-bad">Delete notebook</button>
       <div className="h-16" /></>}
-    {sel && <div className="bk-bar"><span className="flex-1 text-sm font-bold text-muted">{sel.size ? `${sel.size} page${sel.size === 1 ? "" : "s"} selected` : "Tap the circle on each page"}</span>
-      <button type="button" className={pill} onClick={() => setSel(new Set(pages.map((n) => n.id)))}>All</button>
-      <button type="button" disabled={!sel.size} className="rounded-xl px-4 min-h-10 font-black text-white disabled:opacity-40" style={{ background: "var(--color-info)" }} onClick={() => setSend({ title: `${book.title} (${sel.size} pages)`, build: () => payloadOf(pages.filter((n) => sel.has(n.id))) })}>Send pages</button>
-      <button type="button" disabled={!sel.size} className="rounded-xl px-4 min-h-10 font-black text-white disabled:opacity-40" style={{ background: "var(--color-ok)" }} onClick={() => quiz(pages.filter((n) => sel.has(n.id)), `${book.title} quiz`)}>Make quiz</button>
-      <button type="button" disabled={!sel.size} className="rounded-xl px-4 min-h-10 font-black text-white disabled:opacity-40" style={{ background: "var(--color-bad)" }} onClick={delSelected}>Delete</button></div>}
+    {sel && <div className="bk-bar">
+      <span className="bk-count">{sel.size ? `${sel.size} selected` : "Tap the circle on each page"}</span>
+      <div className="bk-acts">
+        <button type="button" className="bk-act" aria-label="Select all pages" onClick={() => setSel(new Set(pages.map((n) => n.id)))}><Icon name="check" size={20} /><span>All</span></button>
+        <button type="button" className="bk-act" aria-label="Send selected pages" disabled={!sel.size} onClick={() => setSend({ title: `${book.title} (${sel.size} pages)`, build: () => payloadOf(pages.filter((n) => sel.has(n.id))) })}><Icon name="share" size={20} /><span>Send</span></button>
+        <button type="button" className="bk-act" aria-label="Make a quiz from selected pages" disabled={!sel.size} onClick={() => quiz(pages.filter((n) => sel.has(n.id)), `${book.title} quiz`)}><Icon name="bulb" size={20} /><span>Quiz</span></button>
+        <button type="button" className="bk-act del" aria-label="Delete selected pages" disabled={!sel.size} onClick={delSelected}><Icon name="trash" size={20} /><span>Delete</span></button></div></div>}
     {editing && <Sheet title="Edit notebook" onClose={() => setEditing(false)}><BookEdit book={book} onSave={async (v) => { await sb.from("note_books").update(v).eq("id", book.id); setBook({ ...book, ...v }); setEditing(false); }} /></Sheet>}
     {menu && <Sheet title="Share this book" onClose={() => setMenu(false)}>
       <Row label="Send the whole book to a friend" onClick={() => { setMenu(false); setSend({ title: book.title, build: bookPayload }); }} />
       <Row label="Pick pages to share" onClick={() => { setMenu(false); setSel(new Set()); }} /></Sheet>}
     {send && <SendToFriends kind="book" title={send.title} onClose={() => setSend(null)} build={send.build as () => Promise<unknown>} />}
-    {sheet && sheet.kind === "sticky" && !picker && <StickyZoom t={sheet} many={books.length > 1}
-      onSave={(text, color) => { const e = editors.current.get(sheet.note.id); if (e) { if (!text.trim()) e.take(sheet.idx); else e.update(sheet.idx, { t: text, c: color }); } setSheet(null); }}
+    {sheet && sheet.kind === "sticky" && !picker && <StickyZoom t={sheet} many={books.length > 1 && sheet.idx >= 0}
+      onSave={(text, color) => { const e = editors.current.get(sheet.note.id); if (e && text.trim()) { if (sheet.idx < 0) e.add({ c: color, t: text }); else e.update(sheet.idx, { t: text, c: color }); } else if (e && sheet.idx >= 0) e.take(sheet.idx); setSheet(null); }}
       onSend={(text, color) => { setSheet(null); setSend({ title: "Sticky note", build: () => ({ book: { title: book.title, module_code: book.module_code, paper: book.paper, color: book.color }, notes: [{ title: "", html: `<p>${text.replace(/</g, "&lt;")}</p>`, sticky: true, color }] }) }); }}
       onCopy={() => setPicker({ act: "copy", t: sheet })} onMove={() => setPicker({ act: "move", t: sheet })} onDelete={() => { removeInline(sheet); setSheet(null); }} />}
     {sheet && sheet.kind !== "sticky" && !picker && <Sheet title={sheet.kind === "page" ? `Page ${pages.findIndex((p) => p.id === sheet.note.id) + 1}` : "Sticky note"} onClose={() => setSheet(null)}>
@@ -180,15 +182,15 @@ function PageEditor({ note, num, paper, dark, selecting, onSelect, onMenu, onSti
   const [focus, setFocus] = useState(false); const [live, setLive] = useState(""); const [listening, setListening] = useState(false); const rec = useRef<SR | null>(null);
   const [stk, setStk] = useState<Sticky[]>([]); const stkRef = useRef<Sticky[]>([]); const setS = (n: Sticky[]) => { stkRef.current = n; setStk(n); };
   const drag = useRef<{ i: number; sx: number; sy: number; moved: boolean } | null>(null); const [dragging, setDragging] = useState<{ i: number; x: number; y: number } | null>(null);
-  const fullHtml = () => joinStickies(cleanHtml(ref.current?.innerHTML ?? ""), stkRef.current);
+  const fullHtml = () => { const c = ref.current?.cloneNode(true) as HTMLElement | undefined; c?.querySelectorAll(".live-int").forEach((g) => g.remove()); return joinStickies(cleanHtml(c?.innerHTML ?? ""), stkRef.current); };
   const doSave = useCallback(async () => { if (timer.current) clearTimeout(timer.current); timer.current = null; if (!ref.current) return; await sb.from("notes").update({ title: titleRef.current.slice(0, 80), html: fullHtml(), updated_at: new Date().toISOString() }).eq("id", note.id); setState("saved"); }, [sb, note.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const save = () => { setState("saving"); if (timer.current) clearTimeout(timer.current); timer.current = setTimeout(doSave, 700); };
   const spot = () => ({ x: 82, y: 9 + (stkRef.current.length % 7) * 12 });
-  const api: Ed = { save: doSave, html: fullHtml, add: (s) => { setS([...stkRef.current, s]); save(); return stkRef.current.length - 1; }, take: (i) => { const s = stkRef.current[i]; if (!s) return undefined; setS(stkRef.current.filter((_, k) => k !== i)); save(); return s; }, update: (i, p) => { setS(stkRef.current.map((s, k) => (k === i ? { ...s, ...p } : s))); save(); } };
-  useEffect(() => { const sp = splitStickies(cleanHtml(note.html)); if (ref.current) ref.current.innerHTML = sp.text; setS(sp.stickies); register(api); return () => { rec.current?.stop(); if (timer.current) void doSave(); register(null); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const api: Ed = { save: doSave, html: fullHtml, add: (s) => { setS([...stkRef.current, { ...spot(), ...s }]); save(); return stkRef.current.length - 1; }, take: (i) => { const s = stkRef.current[i]; if (!s) return undefined; setS(stkRef.current.filter((_, k) => k !== i)); save(); return s; }, update: (i, p) => { setS(stkRef.current.map((s, k) => (k === i ? { ...s, ...p } : s))); save(); } };
+  useEffect(() => { const sp = splitStickies(cleanHtml(note.html)); if (ref.current) ref.current.innerHTML = sp.text; setS(sp.stickies.filter((x) => x.t.trim())); register(api); return () => { rec.current?.stop(); if (timer.current) void doSave(); register(null); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const insertHere = (html: string) => { ref.current?.focus(); const s = window.getSelection(); if (!s || !s.rangeCount || !ref.current?.contains(s.anchorNode)) { const r = document.createRange(); r.selectNodeContents(ref.current!); r.collapse(false); s?.removeAllRanges(); s?.addRange(r); } document.execCommand("insertHTML", false, html); save(); };
   const addSticky = (text: string) => { api.add({ c: "yellow", t: text, ...spot() }); };
-  const pasteSticky = () => { const i = api.add({ c: "yellow", t: "", ...spot() }); onSticky(i, "yellow", ""); };
+  const pasteSticky = () => onSticky(-1, "yellow", "");
   const chipDown = (e: React.PointerEvent<HTMLElement>, i: number) => { e.stopPropagation(); e.currentTarget.setPointerCapture(e.pointerId); drag.current = { i, sx: e.clientX, sy: e.clientY, moved: false }; };
   const chipMove = (e: React.PointerEvent<HTMLElement>) => {
     const d = drag.current; if (!d) return; if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 7) return; d.moved = true; setDragging({ i: d.i, x: e.clientX, y: e.clientY });
@@ -197,13 +199,25 @@ function PageEditor({ note, num, paper, dark, selecting, onSelect, onMenu, onSti
   const chipUp = (e: React.PointerEvent<HTMLElement>) => { const d = drag.current; drag.current = null; setDragging(null); if (!d) return; if (!d.moved) { const s = stkRef.current[d.i]; if (s) onSticky(d.i, s.c, s.t); return; } onDrop(note.id, d.i, e.clientX, e.clientY); };
   const cmd = (c: string, v?: string) => { ref.current?.focus(); document.execCommand(c, false, v); save(); };
   const hl = () => { const t = window.getSelection()?.toString() ?? ""; if (t) cmd("insertHTML", `<mark>${t.replace(/</g, "&lt;")}</mark>`); };
+  // The words being heard appear on the paper itself, at the cursor, in grey until they are final.
+  const ghost = useRef<HTMLSpanElement | null>(null);
+  const dropGhost = () => { ghost.current?.remove(); ghost.current = null; };
+  const showGhost = (t: string) => {
+    const el = ref.current; if (!el) return;
+    if (!ghost.current || !el.contains(ghost.current)) {
+      const g = document.createElement("span"); g.className = "live-int"; g.contentEditable = "false"; ghost.current = g;
+      const s = window.getSelection();
+      if (s && s.rangeCount && el.contains(s.anchorNode)) { const r = s.getRangeAt(0); r.collapse(false); r.insertNode(g); } else el.appendChild(g);
+    }
+    ghost.current.textContent = t; ghost.current.scrollIntoView({ block: "center", behavior: "smooth" });
+  };
   const toggleMic = () => {
     if (listening) { rec.current?.stop(); return; }
     const W = window as unknown as { SpeechRecognition?: new () => SR; webkitSpeechRecognition?: new () => SR }; const C = W.SpeechRecognition || W.webkitSpeechRecognition;
     if (!C) { setLive("Voice notes are not supported in this browser. Try Chrome or Safari."); return; }
     ref.current?.focus(); const r = new C(); r.continuous = true; r.interimResults = true; r.lang = "en-GB"; rec.current = r;
-    r.onresult = (e) => { let interim = ""; for (let i = e.resultIndex; i < e.results.length; i++) { const res = e.results[i]; const txt = res[0].transcript; if (res.isFinal) { const f = formatSpoken(txt); if (f.html) insertHere(f.html); f.stickies.forEach(addSticky); } else interim += txt; } setLive(interim); };
-    r.onend = () => { setListening(false); setLive(""); }; r.onerror = (e) => { setLive(e.error === "not-allowed" ? "Allow the microphone to use voice notes." : ""); };
+    r.onresult = (e) => { let interim = ""; for (let i = e.resultIndex; i < e.results.length; i++) { const res = e.results[i]; const txt = res[0].transcript; if (res.isFinal) { dropGhost(); const f = formatSpoken(txt); if (f.html) insertHere(f.html); f.stickies.forEach(addSticky); } else interim += txt; } if (interim) showGhost(interim); else if (!listening) dropGhost(); setLive(interim ? "~" : "Listening..."); };
+    r.onend = () => { dropGhost(); setListening(false); setLive(""); }; r.onerror = (e) => { setLive(e.error === "not-allowed" ? "Allow the microphone to use voice notes." : ""); };
     try { r.start(); setListening(true); setLive("Listening..."); } catch { setListening(false); }
   };
   const tb = "grid size-9 place-items-center rounded-lg border-2 border-line font-black shrink-0";
@@ -213,7 +227,7 @@ function PageEditor({ note, num, paper, dark, selecting, onSelect, onMenu, onSti
       <span className="text-[11px] font-bold text-muted">{state === "saving" ? "Saving" : ""}</span>
       <button type="button" className="pg-btn" aria-label="Add a sticky note to this page" title="Add sticky note" onClick={pasteSticky} style={{ color: "#B08D00" }}><Icon name="plus" size={18} /></button>
       <button type="button" className="pg-btn" aria-label="Page options" onClick={onMenu}><Icon name="share" size={18} /></button></div>
-    {focus && <div className="flex gap-1.5 overflow-x-auto px-3 pb-2" role="toolbar" aria-label="Format">
+    <div className="bk-fmt" role="toolbar" aria-label="Format">
       <button type="button" className={tb} aria-label={listening ? "Stop voice note" : "Start voice note"} onMouseDown={(e) => e.preventDefault()} onClick={toggleMic} style={listening ? { background: "var(--color-bad)", color: "#fff", borderColor: "var(--color-bad)" } : { color: "var(--color-info)" }}><Icon name="mic" size={16} /></button>
       <button type="button" className={tb} aria-label="Bold" onMouseDown={(e) => e.preventDefault()} onClick={() => cmd("bold")}><b>B</b></button>
       <button type="button" className={tb} aria-label="Italic" onMouseDown={(e) => e.preventDefault()} onClick={() => cmd("italic")}><i>I</i></button>
@@ -221,8 +235,8 @@ function PageEditor({ note, num, paper, dark, selecting, onSelect, onMenu, onSti
       <button type="button" className={tb} aria-label="Highlight" onMouseDown={(e) => e.preventDefault()} onClick={hl}><span style={{ background: "#FFE66D", color: "#222", padding: "0 4px", borderRadius: 3 }}>H</span></button>
       <button type="button" className={tb} aria-label="Heading" onMouseDown={(e) => e.preventDefault()} onClick={() => cmd("formatBlock", "H3")}>H</button>
       <button type="button" className={tb} aria-label="Bullet list" onMouseDown={(e) => e.preventDefault()} onClick={() => cmd("insertUnorderedList")}>&bull;</button>
-      <button type="button" className="shrink-0 rounded-lg px-3 h-9 font-black text-xs" aria-label="Add a sticky note" onMouseDown={(e) => e.preventDefault()} onClick={pasteSticky} style={{ background: "#FFF3B0", color: "#3a2b00" }}>+ Sticky</button></div>}
-    {live && <div className="bk-live" role="status">{live}</div>}
+      <button type="button" className="shrink-0 rounded-lg px-3 h-9 font-black text-xs" aria-label="Add a sticky note" onMouseDown={(e) => e.preventDefault()} onClick={pasteSticky} style={{ background: "#FFF3B0", color: "#3a2b00" }}>+ Sticky</button></div>
+    {/supported|Allow/.test(live) ? <div className="bk-live" role="status">{live}</div> : null}
     <div ref={stage} data-stage={note.id} className="bk-stage">
       <div ref={ref} contentEditable suppressContentEditableWarning role="textbox" aria-multiline aria-label={`Page ${num} text`} className="note-body outline-none"
         onInput={save} onFocus={() => { setFocus(true); onActive(); }} onBlur={() => setTimeout(() => setFocus(false), 250)}
