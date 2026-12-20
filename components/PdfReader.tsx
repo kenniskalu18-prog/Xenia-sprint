@@ -286,6 +286,8 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
       locked.current = true; return true;
     } catch { return false; }
   };
+  // Follow the phone's own auto-rotate: never leave an old orientation lock on while a book or slides are open.
+  useEffect(() => { try { (screen.orientation as unknown as { unlock?: () => void })?.unlock?.(); } catch { /* not supported */ } }, [full]);
   const unlockLandscape = () => { if (!locked.current && !document.fullscreenElement) return; try { (screen.orientation as unknown as { unlock?: () => void }).unlock?.(); } catch { /* ignore */ } locked.current = false; if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); };
   useEffect(() => () => { try { (screen.orientation as unknown as { unlock?: () => void }).unlock?.(); if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); } catch { /* ignore */ } }, []);
   useEffect(() => { const f = () => { if (!document.fullscreenElement && locked.current) { locked.current = false; try { (screen.orientation as unknown as { unlock?: () => void }).unlock?.(); } catch { /* ignore */ } userOff.current = true; setRot(false); setFull(false); } }; document.addEventListener("fullscreenchange", f); return () => document.removeEventListener("fullscreenchange", f); }, []);
