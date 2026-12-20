@@ -49,3 +49,11 @@ decks, slide/textbook extraction and Drive slides for BCH, then the same for PHS
 - `components/Swipe.tsx` gives drag-to-swipe on flashcards; `SwipeDocs` pages slides/textbooks in the same module folder from `/view`.
 - Admin content lists lessons five at a time (`LessonPager`) with a per-module search and a top search.
 - ANA 205 later: videos raised to 100 distinct (search-found, unwatched); 37 old unsectioned text cards moved into the section they match best (45 left: 22 picture cards, 23 with no clear section).
+
+## Physiology rebuild: PHS 203 and PHS 205 (Dec 2026)
+- Built with `_xs_build` (no admin impersonation), so everything new is a draft. The owner publishes with "Publish module" in Admin, which also sets the lock chain.
+- PHS 203 (Blood): 21 lessons at positions 10 to 220 plus the Final Boss at 2700. New lessons: 40 haemopoiesis, 60 haemoglobin, 100 polycythaemia and indices, 120 phagocytosis, 150 to 220 immunology, haemostasis, blood groups, transfusion, spleen and lymphatics.
+- PHS 205 (Cardiovascular): 17 lessons at positions 10 to 170 plus the Final Boss at 2700. New lessons: 20, 40, 60, 110, 130, 150, 160, 170.
+- Each lesson: 4 sections, 12 specific facts each (24 cards), 2 hand-written questions per section plus auto questions. Use specific terms, never one-word generic terms, because the auto-MCQ picks distractors from other terms in the lesson.
+- Citations are Guyton and Hall 14th ed. by chapter only, and only where the chapter number is certain. Everything is AI-written and not verified by the lecturer.
+- Still open: videos per section, slides (no class decks known), thumbnails, Final Boss refresh for both modules, lock-chain check after the owner publishes.
