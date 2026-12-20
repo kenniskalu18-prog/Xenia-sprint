@@ -146,7 +146,7 @@ export function PartQuiz({ qs, count, title = "Quiz", timed = true, limit = 20, 
         <button type="button" onClick={giveUp} className="w-full min-h-12 font-black text-bad-dark">Lose my progress</button>
       </div></div>)}
     <div className="flex-1 overflow-y-auto"><section className="max-w-2xl mx-auto px-4 py-5 space-y-5 select-none" aria-label="Practice quiz">
-      <div className="text-xs font-black uppercase tracking-widest text-muted flex items-center gap-2">{good} of {set.length} correct{q.kind === "clinical" && <span className="sec-chip !bg-bad-soft !text-bad-dark">Clinical</span>}</div>
+      <div className="text-xs font-black uppercase tracking-widest text-muted flex items-center gap-2">Question {Math.min(set.length, i + 1)} of {set.length} <span className="opacity-50">·</span> {good} correct{q.kind === "clinical" && <span className="sec-chip !bg-bad-soft !text-bad-dark">Clinical</span>}</div>
       <h2 id={`q-${q.id}`} className="text-2xl leading-snug">{q.stem}</h2>
       {q.image && <figure className="qfig"><img key={q.image} src={`/media/${q.image}`} alt="Diagram for this question." loading="eager" decoding="async" /></figure>}
       {x ? <XAnswer q={q} value={val} onChange={setVal} locked={!!fb} result={fb ? { correct: fb.correct, key: fb.key } : null} />

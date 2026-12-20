@@ -14,7 +14,7 @@ type Mod = { code: string; title: string };
 export function MyTexts({ sets, notes, mods }: { sets: Set[]; notes: Note[]; mods: Mod[] }) {
   const router = useRouter(); const sb = supabaseBrowser();
   const [title, setTitle] = useState(""), [mod, setMod] = useState(""), [text, setText] = useState(""), [busy, setBusy] = useState(false), [msg, setMsg] = useState("");
-  const [help, setHelp] = useState(false);
+  const [help, setHelp] = useState(false), [sendAll, setSendAll] = useState(false);
   const fromNote = async (id: string) => { const { data } = await sb.from("notes").select("title,html").eq("id", id).maybeSingle(); if (!data) return; setText(htmlToText(data.html as string)); if (!title) setTitle((data.title as string) || "My note"); };
   const make = async () => {
     setMsg("");
@@ -22,9 +22,10 @@ export function MyTexts({ sets, notes, mods }: { sets: Set[]; notes: Note[]; mod
     const { qs, cards } = buildFromText(t);
     if (qs.length === 0 && cards.length === 0) { setMsg("Could not find sentences to build from. Paste full sentences, not just headings."); return; }
     setBusy(true);
-    const { error } = await sb.rpc("text_set_save", { p_title: title.trim() || "My text", p_module: mod, p_body: t.slice(0, 400000), p_qs: qs, p_cards: cards });
+    const { data: newId, error } = await sb.rpc("text_set_save", { p_title: title.trim() || "My text", p_module: mod, p_body: t.slice(0, 400000), p_qs: qs, p_cards: cards });
     setBusy(false);
     if (error) { setMsg(error.message.includes("too many") ? "You have reached 200 sets. Delete one first." : "Could not save. Try again."); return; }
+    if (sendAll && newId) await sb.rpc("question_submit", { p_set: newId as string, p_ids: null });
     setText(""); setTitle(""); router.refresh();
   };
   const del = async (id: string) => { await sb.rpc("text_set_delete", { p_id: id }); router.refresh(); };
@@ -39,6 +40,7 @@ export function MyTexts({ sets, notes, mods }: { sets: Set[]; notes: Note[]; mod
       <textarea value={text} onChange={(e) => setText(e.target.value)} rows={9} placeholder="Paste your text here. As long as you like." aria-label="Text" className="input w-full" style={{ minHeight: 180 }} />
       <div className="flex items-center justify-between text-xs font-bold text-muted"><span>{text.length.toLocaleString()} characters</span><button type="button" onClick={() => setHelp(!help)} className="font-black text-info">Handwritten notes?</button></div>
       {help && <p className="rounded-2xl bg-snow p-3 text-sm font-semibold">Take a clear photo of the page and upload it to any AI assistant. Ask it to turn the handwriting into plain text, then copy that text and paste it here.</p>}
+      <label className="flex items-start gap-3 text-sm font-bold"><input type="checkbox" checked={sendAll} onChange={(e) => setSendAll(e.target.checked)} className="size-5 mt-0.5 shrink-0" />Send all these questions to the admins for review. The ones they pick are added to the app question bank.</label>
       {msg && <p className="text-sm font-black text-bad-dark" role="alert">{msg}</p>}
       <button type="button" disabled={busy} onClick={make} className="btn btn-theme w-full !min-h-14 !text-base">{busy ? "Making…" : "MAKE QUESTIONS AND CARDS"}</button>
       <p className="text-xs font-bold text-muted">Questions are made automatically from your sentences, so check them against your source. They are kept in your own bank for the module you pick.</p>

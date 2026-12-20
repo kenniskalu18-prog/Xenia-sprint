@@ -8,6 +8,7 @@ import type { GenQ, GenCard } from "@/lib/textQuiz";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { Icon } from "@/components/Icons";
 import { Bee } from "@/components/Bee";
+import { SuggestQuestions } from "@/components/SuggestQuestions";
 
 type Res = { name: string; username: string; score: number; total: number; at: string };
 
@@ -26,7 +27,7 @@ function Cards({ cards }: { cards: GenCard[] }) {
 
 /** Quiz, flashcards and sharing for a set made from the learner's own text. */
 export function TextSetRunner({ setId, title, qs, cards, by, mine, code, back, initialCode }: { setId: string | null; title: string; qs: GenQ[]; cards: GenCard[]; by?: string | null; mine: boolean; code?: string | null; back: string; initialCode?: string | null }) {
-  const [tab, setTab] = useState<"quiz" | "cards" | "share">("quiz");
+  const [tab, setTab] = useState<"quiz" | "cards" | "share" | "bank">("quiz");
   const [playing, setPlaying] = useState(false), [see, setSee] = useState(false), [shareCode, setShareCode] = useState<string | null>(initialCode ?? code ?? null);
   const [res, setRes] = useState<Res[] | null>(null), [msg, setMsg] = useState("");
   const [n, setN] = useState(Math.min(15, qs.length));
@@ -46,7 +47,7 @@ export function TextSetRunner({ setId, title, qs, cards, by, mine, code, back, i
 
   return (<div className="max-w-xl mx-auto space-y-5">
     <div className="flex items-center gap-3"><Link href={back} aria-label="Back" className="text-ink"><Icon name="back" size={26} /></Link><div className="min-w-0"><h1 className="text-2xl leading-tight truncate">{title}</h1>{by && <p className="text-sm font-bold text-muted">Shared by {by}</p>}</div></div>
-    <div className="flex gap-2" role="tablist">{(["quiz", "cards", ...(mine ? ["share"] : [])] as const).map((k) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => { setTab(k as "quiz"); if (k === "share") void loadRes(); }} className={`px-4 py-2 rounded-full border-2 font-black text-sm ${tab === k ? "border-gold bg-gold-soft text-gold-deep" : "border-line"}`}>{k === "quiz" ? "Blitz" : k === "cards" ? "Flashcards" : "Share"}</button>)}</div>
+    <div className="flex gap-2" role="tablist">{(["quiz", "cards", ...(mine ? (setId ? ["share", "bank"] : ["share"]) : [])] as const).map((k) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => { setTab(k as "quiz"); if (k === "share") void loadRes(); }} className={`px-4 py-2 rounded-full border-2 font-black text-sm ${tab === k ? "border-gold bg-gold-soft text-gold-deep" : "border-line"}`}>{k === "quiz" ? "Blitz" : k === "cards" ? "Flashcards" : k === "bank" ? "Suggest" : "Share"}</button>)}</div>
     {tab === "quiz" && (qs.length === 0
       ? <div className="text-center space-y-2 py-6"><Bee pose="encourage" size={120} /><p className="font-bold text-muted">Not enough in this text to make questions. Paste a longer passage with full sentences.</p></div>
       : <div className="space-y-4"><div className="rounded-2xl border-2 border-line p-4 space-y-3">
@@ -55,6 +56,7 @@ export function TextSetRunner({ setId, title, qs, cards, by, mine, code, back, i
           {!mine && setId && <label className="flex items-center gap-3 text-sm font-bold"><input type="checkbox" checked={see} onChange={(e) => setSee(e.target.checked)} className="size-5" />Let {by ?? "the owner"} see my result</label>}
         </div><button type="button" className="btn btn-theme w-full !min-h-14 !text-base" onClick={() => setPlaying(true)}>START BLITZ</button></div>)}
     {tab === "cards" && <Cards cards={cards} />}
+    {tab === "bank" && mine && setId && <SuggestQuestions setId={setId} qs={qs} />}
     {tab === "share" && mine && (<div className="space-y-4">
       <p className="font-semibold text-muted">Send this link to friends. They get the same questions and flashcards, and can tick a box to let you see how they did.</p>
       {shareCode ? <div className="rounded-2xl border-2 border-line p-3 break-all font-bold text-sm">{link}</div> : <button type="button" className="btn w-full" onClick={makeLink}>Make a link</button>}

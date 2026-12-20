@@ -9,6 +9,7 @@ import { FreezeIcon } from "@/components/FreezeIcon";
 
 type Ev =
   | { kind: "saved"; days: number; streak: number; freezes: number }
+  | { kind: "broken"; lost: number; freezes: number }
   | { kind: "milestone"; milestone: number; streak: number; freezes: number; earned: boolean };
 
 const LINE: Record<number, string> = {
@@ -59,6 +60,24 @@ export function StreakCelebration() {
     setEv(null);
     void supabaseBrowser().rpc("streak_ack", { p_milestone: m }).then(() => check());
   };
+  if (ev.kind === "broken") return createPortal(
+    <div className="sc-overlay sc-sad" role="dialog" aria-modal="true" aria-label="Streak ended">
+      <div className="sc-glow sc-glow-dim" aria-hidden="true" />
+      <div className="sc-body">
+        <div className="sc-drop"><Bee pose="sleep" size={150} /></div>
+        <div className="sc-count sc-out">
+          <span className="sc-flame sc-flame-out"><Icon name="fire" size={92} /></span>
+          <span className="sc-num sc-num-out">{ev.lost}</span>
+        </div>
+        <h1 className="sc-title">Streak ended</h1>
+        <p className="sc-line">Your {ev.lost}-day streak ran out. It happens to everyone. A new one starts with a single quiz today.</p>
+        <div className="sc-freeze-note">
+          <FreezeIcon size={22} />
+          <span>{ev.freezes > 0 ? `You still have ${ev.freezes} streak freeze${ev.freezes === 1 ? "" : "s"} for next time.` : "Earn a streak freeze for every 7 days in a row. It covers a missed day."}</span>
+        </div>
+        <button type="button" className="sc-go" onClick={done} aria-label="Start again" autoFocus><Icon name="check" size={34} /></button>
+      </div>
+    </div>, document.body);
   const saved = ev.kind === "saved";
   return createPortal(
     <div className="sc-overlay" role="dialog" aria-modal="true" aria-label={saved ? "Streak saved" : `${ev.streak} day streak`}>

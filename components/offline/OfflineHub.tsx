@@ -2,6 +2,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { mixStyles } from "@/lib/mixStyles";
 import Link from "next/link";
+import { Mascot } from "@/components/Mascot";
+import { Bee } from "@/components/Bee";
 import { Icon, type IconName } from "@/components/Icons";
 import { Md } from "@/components/ui";
 import { MixDeck } from "@/components/MixDeck";
@@ -105,6 +107,7 @@ export default function OfflineHub() {
       <div className="flex-1 min-w-0"><h1 className="text-2xl font-black leading-tight">Offline mode</h1><p className="text-sm font-semibold text-muted">{online ? "You are online. Everything below also works with data off." : "No connection. Everything below works from this device."}</p></div>
     </header>
 
+    {view === "home" && <div className="flex justify-center -mt-1 mb-1" aria-hidden>{online ? <Bee pose="laptop" size={120} /> : <div className="flex items-end gap-2"><Bee pose="study" size={110} /><Mascot name="stetho" size={84} motion="bob" /></div>}</div>}
     {meta === undefined && <p className="text-muted font-bold">Loading</p>}
 
     {meta === null && <section className="bz-card">
