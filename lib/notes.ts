@@ -8,6 +8,11 @@ export function cleanHtml(html: string): string {
     if (n.nodeType !== 1) return "";
     const el = n as Element; const inner = Array.from(el.childNodes).map(walk).join("");
     if (!OK_TAGS.has(el.tagName)) return el.tagName === "SCRIPT" || el.tagName === "STYLE" ? "" : inner;
+    if (el.tagName === "SPAN" && el.classList.contains("isn")) {
+      const c = (el.getAttribute("data-c") ?? "yellow").replace(/[^a-z]/g, "").slice(0, 10) || "yellow";
+      const tx = (el.getAttribute("data-t") ?? "").slice(0, 400).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      return `<span class="isn" data-c="${c}" data-t="${tx}">&#8203;</span>`;
+    }
     const t = el.tagName.toLowerCase(); return t === "br" ? "<br>" : `<${t}>${inner}</${t}>`;
   };
   return Array.from(doc.body.childNodes).map(walk).join("");
@@ -17,3 +22,7 @@ export const NOTE_COLORS: Record<string, { bg: string; edge: string }> = {
   blue: { bg: "#DDEEFF", edge: "#1CB0F6" }, green: { bg: "#DDF7CB", edge: "#58CC02" }, orange: { bg: "#FFE7C7", edge: "#FF9600" },
   purple: { bg: "#EADDFF", edge: "#8B5CF6" }, pink: { bg: "#FFD9EC", edge: "#EC4899" }, yellow: { bg: "#FFF3B0", edge: "#E6B800" },
 };
+
+/** Text of every inline sticky in a page's html, for quizzes and previews. */
+export const stickyList = (html: string) => Array.from(html.matchAll(/<span class="isn" data-c="([a-z]*)" data-t="([^"]*)">/g)).map((m) => ({ color: m[1], text: m[2].replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&") }));
+export const stickyHtml = (text: string, color = "yellow") => `<span class="isn" data-c="${color}" data-t="${esc(text).replace(/"/g, "&quot;")}" contenteditable="false">&#8203;</span>`;
