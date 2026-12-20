@@ -184,8 +184,8 @@ export function LibraryView({ items: all, code, title = "", diagrams = [], done:
     const vlevel = (t: string) => /intro|overview|basics?|what is|terminology|general|fundamental|start here|orientation/i.test(t) ? 0 : /bones?|osteology|skeleton|surface anatomy|muscles?|joints?|compartment/i.test(t) ? 1 : /nerves?|plexus|arter|vein|vessel|lymph|supply|innervation|blood/i.test(t) ? 2 : /clinical|injur|fracture|palsy|syndrome|dislocation|lesion|case|approach/i.test(t) ? 3 : /revision|review|mcq|quiz|mock|recap|summary|high.?yield|past /i.test(t) ? 4 : 1.5;
     if (tab === "video") for (const x of all) x.list.sort((a, b) => a.sort - b.sort || vlevel(a.title) - vlevel(b.title) || a.title.localeCompare(b.title));
     else if (tab !== "textbook") for (const x of all) x.list.sort((a, b) => rank(a.title) - rank(b.title) || a.sort - b.sort || a.title.localeCompare(b.title));
-    // Videos: never leave a dropdown with fewer than three. Neighbouring topics (already in learning order) are joined until each holds three or more.
-    if (tab === "video") {
+    // Never leave a dropdown with fewer than three (videos, slides, notes, textbooks). Neighbouring topics (already in learning order) are joined until each holds three or more.
+    if (tab !== "diagrams") {
       const out: { head: string; list: LibItem[]; min: number; heads: string[] }[] = [];
       let cur: { head: string; list: LibItem[]; min: number; heads: string[] } | null = null;
       for (const x of all) {
