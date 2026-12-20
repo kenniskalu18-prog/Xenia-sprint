@@ -6,8 +6,9 @@ import { BOOKS } from "@/lib/ownSlides";
 import { studyFor, spreadVideos, type Study } from "@/lib/attach";
 import type { QuizState } from "../../(app)/actions";
 
-export default async function LessonPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function LessonPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ from?: string }> }) {
   const { id } = await params;
+  const from = (await searchParams).from; const backTo = typeof from === "string" && /^\/(plan|library|learn|blitz|flashcards)(\/|\?|$)/.test(from) ? from : null;
   const { sb, user } = await requireUser();
   const { data: lesson } = await sb.from("lessons").select("id,title,body,objectives,source_ref,is_sample,module_id,prerequisite_lesson_id").eq("id", id).maybeSingle();
   if (!lesson) notFound();
@@ -45,5 +46,5 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
   const titles = sections.map((z) => z.title as string);
   const withNotes = sections.map((x, i) => ({ ...x, slides: studyFor(code, lesson.title, titles, i, (x.slides as Study[] | null) ?? [], blocked) }));
   return <LessonFlow firstTrial={(tried ?? 0) === 0} cards={cardRows ?? []} lessonNo={lessonNo} lessonTotal={lessonTotal} lockedBy={lockedBy} sections={withNotes as never} sectionsDone={(sprog ?? []).map((r) => r.section_id)} lessonId={lesson.id} title={lesson.title} body={lesson.body || (lesson.title.startsWith("Clinical Level") ? "**This is a clinical level.** It tests the last five lessons with clinical cases only: injuries, signs, nerve and vessel damage and what you would do. You need 70 percent to pass and unlock the next lessons. Revise the lessons before you start." : lesson.title.startsWith("Final Boss") ? "**This is the final boss.** It mixes everything in this module, including clinical cases. You need 70 percent to pass." : "Add approved class content here.")} objectives={lesson.objectives ?? []}
-    sourceRef={lesson.source_ref} isSample={lesson.is_sample} courseSlug={course?.slug ?? null} backHref={course ? `/learn?c=${course.slug}&m=${lesson.module_id}&l=${lesson.id}` : "/learn"} questions={questions} saved={(qstate as QuizState | null) ?? null} ticks={(chk?.ticks as Record<string, boolean> | undefined) ?? {}} alreadyDone={!!done} hearts={hearts.hearts} nextIn={hearts.next_in} />;
+    sourceRef={lesson.source_ref} isSample={lesson.is_sample} courseSlug={course?.slug ?? null} backHref={backTo ?? (course ? `/learn?c=${course.slug}&m=${lesson.module_id}&l=${lesson.id}` : "/learn")} questions={questions} saved={(qstate as QuizState | null) ?? null} ticks={(chk?.ticks as Record<string, boolean> | undefined) ?? {}} alreadyDone={!!done} hearts={hearts.hearts} nextIn={hearts.next_in} />;
 }

@@ -12,7 +12,7 @@ import { type Card } from "@/components/Sections";
 import { MixDeck } from "@/components/MixDeck";
 import { libraryFlashAction, setLibraryDoneAction, saveLibraryTotalAction } from "@/app/(app)/actions";
 
-export type LibItem = { key: string; kind: "slides" | "textbook" | "video"; title: string; id: string; topic: string; sort: number; where: string; blurb?: string; channel?: string; fallback?: string; x?: string; n?: string; r?: string; pages?: { label: string; page: number }[] };
+export type LibItem = { key: string; kind: "slides" | "textbook" | "video"; title: string; id: string; topic: string; sort: number; where: string; blurb?: string; channel?: string; fallback?: string; cov?: string; x?: string; n?: string; r?: string; pages?: { label: string; page: number }[] };
 const TABS = [["slides", "Slides"], ["textbook", "Textbooks"], ["video", "Videos"], ["diagrams", "Cards"]] as const;
 const href = (it: LibItem, code: string, page?: number) => /^https:\/\//.test(it.id) ? it.id : `/view?k=${it.x ? "textbook" : it.kind}${it.x ? `&x=${encodeURIComponent(it.x)}&n=${encodeURIComponent(it.n ?? "")}${it.r ? `&r=${it.r}` : ""}` : ""}&id=${encodeURIComponent(it.id)}${page ? `&p=${page}` : ""}&b=${encodeURIComponent(`/library/${code}`)}`;
 
@@ -24,7 +24,7 @@ function BookCover({ it }: { it: LibItem }) {
   return (<span className="lib-thumb book" style={{ width: "100%", height: "100%", background: "#F2F2F5", color: "#9a9aa6", display: "grid", placeItems: "center" }}><Icon name="book" size={30} /></span>);
 }
 function TopicPic({ it }: { it: LibItem }) {
-  const srcs = (it.kind === "video" ? [`https://i.ytimg.com/vi/${it.id}/mqdefault.jpg`, it.fallback] : [it.fallback, `/api/thumb/${it.id}`]).filter(Boolean) as string[];
+  const srcs = (it.kind === "video" ? [`https://i.ytimg.com/vi/${it.id}/mqdefault.jpg`, it.fallback] : [it.cov, it.fallback, `/api/thumb/${it.id}`]).filter(Boolean) as string[];
   const [i, setI] = useState(0);
   // eslint-disable-next-line @next/next/no-img-element
   return <span className="shrink-0 overflow-hidden rounded-xl bg-snow" style={{ width: 56, height: 56 }}>{i < srcs.length && <img src={srcs[i]} alt="" width={56} height={56} loading="lazy" referrerPolicy="no-referrer" onError={() => setI(i + 1)} style={{ width: 56, height: 56, objectFit: "cover" }} />}</span>;
@@ -70,6 +70,9 @@ function SlideCover({ id, onFail }: { id: string; onFail: () => void }) {
 function TopicCover({ it }: { it: LibItem }) {
   const [bad, setBad] = useState(0);
   const [own, setOwn] = useState(true);
+  const [cv, setCv] = useState(true);
+  if (it.kind === "slides" && it.cov && cv) { // eslint-disable-next-line @next/next/no-img-element
+    return <img src={it.cov} alt="" decoding="async" onError={() => setCv(false)} />; }
   // The lesson's own picture is a small file served from the app, so it shows at once; drawing a page of the file is only the fallback.
   if (it.kind === "textbook" && own && it.fallback) { // eslint-disable-next-line @next/next/no-img-element
     return <img src={it.fallback} alt="" decoding="async" onError={() => setOwn(false)} />; }
@@ -94,6 +97,7 @@ function Thumb({ it }: { it: LibItem }) {
   const first = it.kind === "video" ? `https://i.ytimg.com/vi/${it.id}/mqdefault.jpg` : `https://drive.google.com/thumbnail?id=${it.id}&sz=w400`;
   const srcs = [first];
   const [i, setI] = useState(0);
+  if (it.kind === "slides" && it.cov) return (<span className="lib-thumb slides" style={{ overflow: "hidden" }}>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={it.cov} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover" }} /></span>);
   if (it.kind === "slides") return (<span className="lib-thumb slides" style={{ overflow: "hidden" }}><PdfCover id={it.id} fallback={<span className="lib-thumb-ph" style={{ width: "100%", height: "100%", display: "block" }} />} /></span>);
   return (<span className={`lib-thumb ${it.kind}`}>
     {i < srcs.length && /* eslint-disable-next-line @next/next/no-img-element */ <img src={srcs[i]} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setI(i + 1)} />}

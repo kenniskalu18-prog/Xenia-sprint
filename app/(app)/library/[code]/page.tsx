@@ -5,6 +5,9 @@ import { requireUser } from "@/lib/session";
 import { LibraryView, type LibItem } from "@/components/LibraryView";
 import type { DiagramGroup } from "@/components/DiagramDeck";
 import { moduleCover } from "@/lib/moduleArt";
+import { createHash } from "node:crypto";
+import { existsSync } from "node:fs";
+import path from "node:path";
 import { blockedIds } from "@/lib/driveProbe";
 import { OWN_DECKS, OWN_KEY, BOOKS, BOOK_WORDS, BOOK_PAGES, BOOK_SEARCH, HISTO_BOOKS, HISTO_EXTRACTS, HISTO_COVER, INTRO_EXTRACTS, pageText, DEAD_TITLE } from "@/lib/ownSlides";
 
@@ -96,7 +99,8 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
   // Anything a learner could not open is left out.
   const blocked = await blockedIds([...map.values()].filter((i) => i.kind !== "video" && !i.id.startsWith("own-")).map((i) => i.id));
   for (const [k, v] of [...map]) if (v.kind !== "video" && !v.id.startsWith("own-") && blocked.has(v.id)) map.delete(k);
-  const items = [...map.values()].map((i) => i.kind === "textbook" ? { ...i, topic: "Textbooks", pages: i.pages?.sort((a, b) => a.page - b.page) } : i);
+  const covOf = (id: string) => { if (id.startsWith("own-")) return `/own/${id.slice(4)}.jpg`; const n = `sc-${createHash("md5").update(id).digest("hex").slice(0, 20)}`; return existsSync(path.join(process.cwd(), "private-assets", "lessons", `${n}.webp`)) ? `/media/${n}` : undefined; };
+  const items = [...map.values()].map((i) => i.kind === "slides" ? { ...i, cov: covOf(i.id) } : i).map((i) => i.kind === "textbook" ? { ...i, topic: "Textbooks", pages: i.pages?.sort((a, b) => a.page - b.page) } : i);
   const { data: dc } = await sb.from("diagram_cards").select("id,lesson_id,position,title,labeled,unlabeled").in("lesson_id", ids).order("position");
   const { data: fc } = await sb.rpc("flash_counts", { p_modules: [code] });
   const fcm = new Map(((fc as { lesson_id: string; with_img: number; no_img: number }[] | null) ?? []).map((r) => [r.lesson_id, r]));
@@ -106,7 +110,7 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
   for (const l of lessons ?? []) {
     const cards = (dc ?? []).filter((c) => c.lesson_id === l.id).map((c) => ({ id: c.id as string, title: c.title as string, labeled: c.labeled as string, unlabeled: c.unlabeled as string }));
     const f = fcm.get(l.id as string);
-    if (cards.length || f) diagrams.push({ lesson: l.title as string, sort: l.position as number, cards, lessonId: l.id as string, img: f?.with_img ?? 0, text: f?.no_img ?? 0, thumb: code === "ANA 203" && HISTO_COVER[l.title as string] ? `/hist/${HISTO_COVER[l.title as string]}.jpg` : realImg.get(l.id as string) ? `/media/${realImg.get(l.id as string)}` : cards[0]?.labeled && !/^el-/.test(cards[0].labeled) ? `/media/${cards[0].labeled}` : fb(l.thumb as string | null, l.title as string) });
+    if (cards.length || f) diagrams.push({ lesson: l.title as string, sort: l.position as number, cards, lessonId: l.id as string, img: f?.with_img ?? 0, text: f?.no_img ?? 0, thumb: realImg.get(l.id as string) ? `/media/${realImg.get(l.id as string)}` : (items.find((x) => x.kind === "slides" && x.topic === l.title && x.cov)?.cov ?? (code === "ANA 203" && HISTO_COVER[l.title as string] ? `/hist/${HISTO_COVER[l.title as string]}.jpg` : fb(l.thumb as string | null, l.title as string))) });
   }
   const { data: pr } = await sb.from("library_progress").select("item_key").eq("user_id", user.id);
   const done = (pr ?? []).map((r) => r.item_key as string);
