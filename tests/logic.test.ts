@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clampPrize, localDay, rankRows, streaks, xpForQuiz } from "../lib/logic";
+import { localDay, rankRows, streaks, xpForQuiz } from "../lib/logic";
 
 const rules = { correct_answer: 2, quiz_complete: 5, perfect_quiz: 10, lesson_complete: 10 };
 
@@ -28,12 +28,6 @@ describe("leaderboard tie-break", () => {
       { name: "c", xp: 50, accuracy: 80, reachedAt: 1 }, { name: "a", xp: 60, accuracy: 50, reachedAt: 9 },
       { name: "b", xp: 50, accuracy: 90, reachedAt: 5 }, { name: "d", xp: 50, accuracy: 80, reachedAt: 0 }]);
     expect(out.map((r) => r.name)).toEqual(["a", "b", "d", "c"]);
-  });
-});
-describe("monthly prize cap", () => {
-  it("never exceeds NGN 2,000 and rejects nonsense", () => {
-    expect(clampPrize(5000)).toBe(2000); expect(clampPrize(1500)).toBe(1500);
-    expect(clampPrize(-1)).toBe(0); expect(clampPrize(NaN)).toBe(0); expect(clampPrize(Infinity)).toBe(0);
   });
 });
 describe("XP rules (mirrors database logic)", () => {

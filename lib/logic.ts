@@ -26,11 +26,6 @@ export function rankRows(rows: Row[]): Row[] {
   return [...rows].sort((a, b) => b.xp - a.xp || b.accuracy - a.accuracy || a.reachedAt - b.reachedAt);
 }
 
-/** Monthly prize can never exceed the cap. */
-export function clampPrize(valueNgn: number, cap = 2000): number {
-  if (!Number.isFinite(valueNgn) || valueNgn < 0) return 0;
-  return Math.min(Math.floor(valueNgn), cap);
-}
 
 export function xpForQuiz(opts: { rules: { correct_answer: number; quiz_complete: number; perfect_quiz: number; lesson_complete: number };
   newCorrect: number; total: number; score: number; isFirstAttempt: boolean; alreadyCompletedLesson: boolean; alreadyGotQuizBonus: boolean }) {

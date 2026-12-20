@@ -8,4 +8,3 @@ export const BRAND = {
   gold: "#D6AD18",
   ink: "#111111",
 } as const;
-export const PRIZE_CAP_NGN = 2000;

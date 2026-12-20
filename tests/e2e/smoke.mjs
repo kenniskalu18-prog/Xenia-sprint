@@ -73,7 +73,7 @@ await a.waitForURL(/onboarding|learn/, { timeout: 20000 });
 await a.goto(base + "/admin");
 ok("super admin can open admin console", await a.locator("text=Admin console").count() > 0);
 await a.screenshot({ path: "shots/admin-desktop.png" });
-for (const p of ["/admin/content", "/admin/review", "/admin/people", "/admin/settings", "/admin/audit", "/admin/awards", "/admin/announcements", "/admin/reports"]) {
+for (const p of ["/admin/content", "/admin/review", "/admin/people", "/admin/settings", "/admin/audit", "/admin/announcements", "/admin/reports"]) {
   const r = await a.goto(base + p); ok(`admin page ${p} renders`, r.status() === 200 && await a.locator("h1").count() > 0);
 }
 await a.goto(base + "/admin/content"); await a.screenshot({ path: "shots/admin-content.png", fullPage: true });

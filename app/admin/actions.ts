@@ -1,7 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@/lib/supabase/server";
-import { clampPrize } from "@/lib/logic";
 import { createClient } from "@supabase/supabase-js";
 
 const TABLES = ["courses", "modules", "lessons", "questions"] as const;
@@ -123,18 +122,6 @@ export async function resolveReport(fd: FormData) {
 }
 export async function resolveUserReport(fd: FormData) {
   const { sb } = await ctx(); await sb.from("user_reports").update({ resolved: s(fd, "on") !== "0" }).eq("id", s(fd, "id")); done();
-}
-export async function saveAward(_: R, fd: FormData): Promise<R> {
-  const { sb } = await ctx();
-  const type = s(fd, "prize_type"); const requested = n(fd, "value");
-  const value = type === "recognition_only" ? 0 : clampPrize(requested);
-  if (type !== "recognition_only" && requested > 2000) return { error: "The monthly prize cannot exceed ₦2,000." };
-  const status = s(fd, "approval_status") || "pending";
-  if (status === "approved" && type !== "recognition_only" && value <= 0) return { error: "Approved cash or data prizes need a value above ₦0 (maximum ₦2,000)." };
-  return res((await sb.from("monthly_awards").upsert({
-    month: s(fd, "month") + "-01", cohort_id: s(fd, "cohort_id"), winner_id: s(fd, "winner_id") || null, prize_type: type, approved_value_ngn: value,
-    approval_status: status, fulfilment_status: s(fd, "fulfilment_status") || "not_started", adjustment_reason: s(fd, "adjustment_reason"),
-  }, { onConflict: "month,cohort_id" })).error, "Award record saved and audited.");
 }
 
 export async function publishModule(_: R, fd: FormData): Promise<R> {

@@ -13,5 +13,5 @@ export default async function Settings() {
       <AForm action={saveSettings}><div className="grid sm:grid-cols-3 gap-3">
         {[["lesson_complete", "Complete a lesson"], ["correct_answer", "Correct answer (first time seen)"], ["quiz_complete", "Quiz completion bonus"], ["perfect_quiz", "Perfect first-attempt quiz"], ["unit_complete", "Complete a unit"]].map(([k, l]) => <F key={k} label={l} name={k} type="number" min={0} defaultValue={r[k]} />)}
         <F label="Early Start before hour (0-23)" name="early_start_hour" type="number" min={0} max={23} defaultValue={data?.early_start_hour} /></div></AForm></section>
-    <section className="card text-sm"><b>Timezone:</b> {data?.timezone} (day and week boundaries; weeks run Monday to Sunday). <b>Monthly prize cap:</b> ₦{data?.monthly_prize_cap_ngn} (fixed in the database).</section></>);
+    <section className="card text-sm"><b>Timezone:</b> {data?.timezone} (day and week boundaries; weeks run Monday to Sunday).</section></>);
 }
