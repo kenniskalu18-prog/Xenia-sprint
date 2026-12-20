@@ -1,4 +1,5 @@
 "use client";
+import { ShareLink } from "@/components/ShareLink";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -50,7 +51,8 @@ export function BlitzBuilder({ code, title, lessons }: { code: string; title: st
   const toggleGroup = (items: BlitzLesson[]) => setSel((s) => { const x = new Set(s); const all = items.every((l) => x.has(l.id)); for (const l of items) { if (all) x.delete(l.id); else x.add(l.id); } return x; });
   const [open, setOpen] = useState<Set<string>>(new Set());
   const flip = (c: string) => setOpen((o) => { const x = new Set(o); if (x.has(c)) x.delete(c); else x.add(c); return x; });
-  const go = () => start(() => router.push(`/blitz/${encodeURIComponent(code)}/play?l=${chosen.map((l) => l.id).join(",")}&lv=${level}&ty=${type}&n=${count}&o=${order}&st=${styles.size === ALL_TYPES.length ? "all" : [...styles].join(",")}&s=${timed ? secs : 0}`));
+  const playUrl = `/blitz/${encodeURIComponent(code)}/play?l=${chosen.map((l) => l.id).join(",")}&lv=${level}&ty=${type}&n=${count}&o=${order}&st=${styles.size === ALL_TYPES.length ? "all" : [...styles].join(",")}&s=${timed ? secs : 0}`;
+  const go = () => start(() => router.push(playUrl));
   const kindLabel = (l: BlitzLesson) => (l.kind === "clinical" ? "Clinical level" : l.kind === "boss" ? "Final boss" : "");
 
   return (<div className="bz">
@@ -118,6 +120,7 @@ export function BlitzBuilder({ code, title, lessons }: { code: string; title: st
 
     <div className="bz-go">
       <p>{sel.size === 0 ? "Pick at least one part of the map." : max === 0 ? "No questions match these choices yet." : count < n ? `Only ${max} questions match.` : `${count} questions from ${sel.size} part${sel.size > 1 ? "s" : ""}${timed ? `, ${secs}s each` : ", not timed"}. Practice only.`}</p>
+      <ShareLink path={playUrl} label={`${title} Blitz`} disabled={sel.size === 0 || max === 0} />
       <button type="button" className="btn btn-theme !min-h-12" disabled={sel.size === 0 || max === 0 || pending} onClick={go} aria-label={`Start Blitz for ${title}`}><Icon name="bolt" size={22} />{pending ? "Starting" : "Start"}</button>
     </div>
   </div>);

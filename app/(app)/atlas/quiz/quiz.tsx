@@ -4,6 +4,7 @@ import { FbMascot } from "@/components/Mascot";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { sectionCheckAction, gradeXAction, legendaryChargeAction, legendaryRefillAction } from "../../actions";
+import { ShareLink } from "@/components/ShareLink";
 import { Gem, Gold } from "@/components/Currency";
 import { XAnswer, OptText, AnsText } from "@/components/XQuestion";
 import { isX, keepOrder, xInit, xReady, xAnswerText, timeFactor } from "@/lib/xq";
@@ -130,7 +131,7 @@ export function PartQuiz({ qs, count, title = "Quiz", timed = true, limit = 20, 
       <p className="text-xs font-bold text-muted">{practiceNote ?? `${title}. Practice only: no hearts lost and no XP.`}</p>
       {log.length > 0 && <div className="space-y-2 text-left"><h2 className="text-lg">Review</h2>{log.map((m, k) => <div key={k} className={`rounded-2xl border-2 p-3 ${m.ok ? "border-ok bg-ok-soft" : "border-bad bg-bad-soft"}`}><p className="font-black text-sm">{k + 1}. {m.stem}</p>{!m.ok && m.mine && <p className="text-sm font-bold text-bad-dark mt-1">Your answer: {m.mine}</p>}<p className="text-sm font-bold text-ok-dark mt-1">{m.ok ? "Correct: " : "Right answer: "}{m.right}</p></div>)}</div>}
     </div></div>
-    {foot(<><button type="button" className="btn flex-1 !min-h-14" onClick={again}>Try again</button><Link href={leave} className="btn btn-theme flex-1 !min-h-14 !text-base">Done</Link></>)}
+    {foot(<><button type="button" className="btn flex-1 !min-h-14" onClick={again}>Try again</button>{typeof window !== "undefined" && /\/blitz\/[^/]+\/play$/.test(window.location.pathname) && window.location.search.includes("l=") && <ShareLink path={window.location.pathname + window.location.search} label="this Blitz" className="btn !min-h-14 !px-4" />}<Link href={leave} className="btn btn-theme flex-1 !min-h-14 !text-base">Done</Link></>)}
   </>);
 
   return shell(<>

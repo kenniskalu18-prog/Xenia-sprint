@@ -1,4 +1,5 @@
 "use client";
+import { ShareLink } from "@/components/ShareLink";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/Icons";
@@ -33,7 +34,8 @@ export function FlashBuilder({ mods, lessons, first }: { mods: FlashMod[]; lesso
   const toggleMod = (c: string) => setMsel((s) => { const x = new Set(s); if (x.has(c)) x.delete(c); else x.add(c); return x; });
   const toggle = (id: string) => setSel((s) => { const x = new Set(s); if (x.has(id)) x.delete(id); else x.add(id); return x; });
   const all = shown.length > 0 && shown.every((l) => sel.has(l.id));
-  const go = () => start(() => router.push(`/flashcards/play?l=${chosen.map((l) => l.id).join(",")}&ty=${type}&n=${count}&o=${order}&m=${[...msel].join(",")}`));
+  const playUrl = `/flashcards/play?l=${chosen.map((l) => l.id).join(",")}&ty=${type}&n=${count}&o=${order}&m=${[...msel].join(",")}`;
+  const go = () => start(() => router.push(playUrl));
   const clean = (t: string) => t.replace(/^(Clinical Level|Final Boss):\s*/, "");
 
   return (<div className="bz">
@@ -77,6 +79,7 @@ export function FlashBuilder({ mods, lessons, first }: { mods: FlashMod[]; lesso
 
     <div className="bz-go">
       <p>{chosen.length === 0 ? "Pick at least one part." : avail === 0 ? "No cards match these choices." : count < n ? `Only ${avail} cards match.` : `${count} cards from ${chosen.length} part${chosen.length > 1 ? "s" : ""}.`}</p>
+      <ShareLink path={playUrl} label="Flashcards" disabled={chosen.length === 0 || avail === 0} />
       <button type="button" className="btn btn-theme !min-h-12" disabled={chosen.length === 0 || avail === 0 || pending} onClick={go}><Icon name="cards" size={22} />{pending ? "Starting" : "Start"}</button>
     </div>
   </div>);
