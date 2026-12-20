@@ -43,7 +43,7 @@ export function Nav({ isStaff }: { isStaff: boolean }) {
         {isStaff && <Link href="/admin" className="flex items-center gap-4 rounded-2xl border-2 border-transparent px-4 py-3 font-black uppercase tracking-wide text-sm text-muted hover:bg-snow"><Icon name="admin" size={28} />Admin</Link>}
       </nav>
     </aside>
-    <nav aria-label="Main" className="md:hidden fixed z-30 inset-x-0 bottom-0 botbar pb-[env(safe-area-inset-bottom)]">
+    <nav aria-label="Main" className="md:hidden fixed z-30 inset-x-0 bottom-0 botbar pb-[calc(env(safe-area-inset-bottom)*0.3)]">
       <ul className="flex max-w-md mx-auto">
         {items.map((i) => { const on = active(i.href); return (
           <li key={i.href} className="flex-1">
