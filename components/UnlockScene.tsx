@@ -22,7 +22,7 @@ export function UnlockScene({ title, href, backHref, onBack, image, text, label 
             <circle cx="75" cy="112" r="11" fill="#7A5A00" /><rect x="70" y="112" width="10" height="26" rx="5" fill="#7A5A00" />
           </svg>
         </div>
-        {image && (/* eslint-disable-next-line @next/next/no-img-element */ <div className="bu-pic"><img src={`/media/${image}`} alt="" /></div>)}
+        {image && !/^(e|p|fc|q)-/.test(image) && (/* eslint-disable-next-line @next/next/no-img-element */ <div className="bu-pic"><img src={`/media/${image}`} alt="" /></div>)}
         {label && <p className="bu-lab">{label}</p>}
         <p className="bu-ttl">{title}</p>
         <p className="bu-desc bu-sub">You cleared the last one, so this lesson is open now.</p>

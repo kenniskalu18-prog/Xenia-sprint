@@ -25,5 +25,8 @@ export function SafeStrip() {
     o.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-top"] });
     return () => { clearTimeout(t); o.disconnect(); };
   }, [path]);
-  return <div aria-hidden="true" className="safe-strip fixed inset-x-0 top-0 z-[60] pointer-events-none" style={{ height: "env(safe-area-inset-top, 0px)" }} />;
+  return (<>
+    <div aria-hidden="true" className="safe-strip fixed inset-x-0 top-0 z-[60] pointer-events-none" style={{ height: "env(safe-area-inset-top, 0px)" }} />
+    <div aria-hidden="true" className="safe-bottom fixed inset-x-0 bottom-0 z-[29] pointer-events-none" style={{ height: "env(safe-area-inset-bottom, 0px)" }} />
+  </>);
 }

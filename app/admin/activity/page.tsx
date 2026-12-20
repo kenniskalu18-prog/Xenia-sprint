@@ -5,7 +5,7 @@ import { hrs } from "@/lib/hrs";
 
 export const metadata = { title: "Learner activity" };
 export const dynamic = "force-dynamic";
-type Base = { id: string; name: string | null; email: string | null; status: string; last_active: string | null; xp: number };
+type Base = { id: string; name: string | null; email: string | null; status: string; last_active: string | null; last_ping: string | null; xp: number };
 type Sum = { days: { day: string; minutes: number; users: number }[]; per_user: { id: string; d1: number; d7: number; d30: number }[] };
 
 export default async function Activity() {
@@ -15,7 +15,7 @@ export default async function Activity() {
   const avs = (av ?? {}) as Record<string, { avatar: string | null }>;
   const sum = (u ?? { days: [], per_user: [] }) as Sum;
   const pu = new Map(sum.per_user.map((p) => [p.id, p]));
-  const rows: ARow[] = ((a ?? []) as Base[]).map((r) => ({ avatar: avs[r.id]?.avatar ?? null, id: r.id, name: r.name, email: r.email, status: r.status, last_active: r.last_active, xp: r.xp, d1: pu.get(r.id)?.d1 ?? 0, d7: pu.get(r.id)?.d7 ?? 0, d30: pu.get(r.id)?.d30 ?? 0 }));
+  const rows: ARow[] = ((a ?? []) as Base[]).map((r) => ({ avatar: avs[r.id]?.avatar ?? null, id: r.id, name: r.name, email: r.email, status: r.status, last_active: r.last_active, last_ping: r.last_ping, xp: r.xp, d1: pu.get(r.id)?.d1 ?? 0, d7: pu.get(r.id)?.d7 ?? 0, d30: pu.get(r.id)?.d30 ?? 0 }));
   const now = Date.now();
   const within = (t: string | null, d: number) => !!t && now - new Date(t).getTime() < d * 864e5;
   const todayKey = new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Lagos" });

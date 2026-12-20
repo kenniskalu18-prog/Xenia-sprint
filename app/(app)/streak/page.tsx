@@ -7,6 +7,7 @@ import { StreakCalendar } from "@/components/StreakCalendar";
 import { StreakShare } from "@/components/StreakShare";
 import { StreakGoal, StreakSociety } from "@/components/StreakGoal";
 import { Icon } from "@/components/Icons";
+import { StreakClock } from "@/components/StreakClock";
 import { FriendStreakHero } from "@/components/FriendStreakHero";
 import { FriendStreaksView } from "@/components/FriendStreaksView";
 
@@ -44,6 +45,7 @@ export default async function StreakPage({ searchParams }: { searchParams: Promi
         <div className="text-xs font-bold text-muted mt-2">Best: {s?.best_streak ?? 0} days</div></div>
       <Mascot name="mito" size={120} motion="hop" label="" />
     </section>
+    <StreakClock streak={n} doneToday={days.includes(today)} tz={tz} />
     <StreakFreezeCard />
     <section className="space-y-2"><h2 className="text-lg">Streak calendar</h2><StreakCalendar days={days} today={today} /></section>
     <StreakGoal streak={n} />

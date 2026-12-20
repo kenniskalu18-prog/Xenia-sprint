@@ -8,6 +8,7 @@ import { Icon, type IconName } from "@/components/Icons";
 import { Avatar, splitAv } from "@/components/Avatar";
 import { Chest } from "@/components/Chest";
 import { ConfirmPay } from "@/components/ConfirmPay";
+import { Celebrate } from "@/components/Celebrate";
 
 type W = { early?: string; owl?: string; timer_until?: string | null; gems: number; gold: number; bonus: number; boost_until: string | null; freezes: number; frames: string[]; frame: string };
 const FRAMES = [{ id: "gold", name: "Gold" }, { id: "aurora", name: "Aurora" }, { id: "flame", name: "Flame" }, { id: "ocean", name: "Ocean" }];
@@ -30,7 +31,7 @@ export function ShopClient({ payReady, packs }: { payReady: boolean; packs: Pack
   useEffect(() => { sb.auth.getUser().then(async ({ data }) => { const id = data.user?.id; if (!id) return; const { data: p } = await sb.from("profiles").select("avatar,display_name").eq("id", id).maybeSingle(); if (p) setMe({ avatar: (p as { avatar: string | null }).avatar, name: (p as { display_name: string }).display_name }); }); }, [sb]);
   type Ask = { title: string; body?: string; cost: number; currency: "gems" | "gold"; run: () => void; preview?: React.ReactNode; label?: string };
   const [ask, setAsk] = useState<Ask | null>(null);
-  const [w, setW] = useState<W | null>(null); const [msg, setMsg] = useState(""); const [busy, setBusy] = useState(""); const [, tick] = useState(0);
+  const [w, setW] = useState<W | null>(null); const [msg, setMsg] = useState(""); const [won, setWon] = useState<{ id: string; title: string; body: string } | null>(null); const [busy, setBusy] = useState(""); const [, tick] = useState(0);
   const pull = useCallback(async () => { const { data } = await sb.rpc("my_wallet"); if (data) setW(data as W); }, [sb]);
   useEffect(() => { fetch("/api/pay/recheck", { method: "POST" }).then((r) => r.json()).then((j: { credited?: number }) => { if (j?.credited) { window.dispatchEvent(new Event("xs-wallet")); pull(); } }).catch(() => {}); }, [pull]);
   useEffect(() => { pull(); const t = setInterval(() => tick((n) => n + 1), 30000); return () => clearInterval(t); }, [pull]);
@@ -39,7 +40,8 @@ export function ShopClient({ payReady, packs }: { payReady: boolean; packs: Pack
     let ok = false, why = "";
     if (id === "hearts") { const { data } = await sb.rpc("buy_hearts", { p_with: "gems" }); const d = data as { ok: boolean; why?: string } | null; ok = !!d?.ok; why = d?.why ?? ""; if (ok) window.dispatchEvent(new CustomEvent("xs-hearts", { detail: { hearts: 5 } })); }
     else { const { data } = await sb.rpc("shop_buy", { p_item: id }); const d = data as { ok: boolean; why?: string } | null; ok = !!d?.ok; why = d?.why ?? ""; }
-    setBusy(""); setMsg(ok ? "Done" : why === "poor" ? "Not enough diamonds yet" : why === "full" ? (id === "hearts" ? "Your hearts are already full" : "You already hold 2 freezes") : "Could not buy that");
+    setBusy(""); if (ok) { const co = COINS.find((c) => c.id === id), it = ITEMS.find((x) => x.id === id); setWon({ id, title: co ? `${co.coins} coins added` : `${it?.title ?? "Item"} added`, body: co ? "They are in your wallet now." : (it?.body ?? "It is yours now.") }); }
+    setMsg(ok ? "" : why === "poor" ? "Not enough diamonds yet" : why === "full" ? (id === "hearts" ? "Your hearts are already full" : "You already hold 2 freezes") : "Could not buy that");
     window.dispatchEvent(new Event("xs-wallet")); pull();
   };
   const pay = async (id: string) => {
@@ -84,7 +86,7 @@ export function ShopClient({ payReady, packs }: { payReady: boolean; packs: Pack
       <button type="button" disabled={!!busy} onClick={() => setAsk({ title: `${c.coins} coins`, body: "Coins pay for Match Madness and bonus rounds.", cost: c.cost, currency: "gems", run: () => buy(c.id), label: "Buy" })} aria-label={`Buy ${c.coins} coins for ${c.cost} diamonds`} className="w-full rounded-2xl min-h-11 font-black text-white inline-flex items-center justify-center gap-1.5 disabled:opacity-45 active:translate-y-[3px] transition-transform" style={{ background: "var(--color-info)", boxShadow: "0 4px 0 color-mix(in srgb, var(--color-info) 70%, black)" }}><Gem size={16} />{c.cost}</button></li>))}</ul>
     <h2 className="text-xl pt-2">Special offers</h2>
     <ul className="space-y-3">
-      {([["early", "Early bird chest", "Finish a lesson between 6:00 am and noon to unlock it.", "rare"], ["owl", "Night owl chest", "Finish a lesson between 6:00 pm and midnight to unlock it.", "epic"]] as const).map(([k, t, b, tier]) => { const st = (w?.[k] as string | undefined) ?? "locked"; return (
+      {([["early", "Early bird chest", "Finish a lesson between 6:00 am and noon. Holds 5 diamonds and 25 coins.", "rare"], ["owl", "Night owl chest", "Finish a lesson between 6:00 pm and midnight. Holds 5 diamonds and 25 coins.", "epic"]] as const).map(([k, t, b, tier]) => { const st = (w?.[k] as string | undefined) ?? "locked"; return (
         <li key={k} className="flex items-center gap-3 rounded-3xl border-2 border-b-4 border-line p-4">
           <span className="grid size-16 place-items-center shrink-0" style={{ opacity: st === "locked" ? .75 : 1 }}><Chest tier={tier} open={st === "claimed"} size={60} /></span>
           <span className="min-w-0 flex-1"><span className="block font-black">{t}</span><span className="block text-sm font-semibold text-muted">{st === "ready" ? "Unlocked. Tap Open to collect it." : st === "claimed" ? "Collected today. A new one comes tomorrow." : b}</span></span>
@@ -107,6 +109,7 @@ export function ShopClient({ payReady, packs }: { payReady: boolean; packs: Pack
           style={{ background: on ? "var(--color-muted)" : "var(--color-info)", boxShadow: "0 4px 0 color-mix(in srgb, " + (on ? "var(--color-muted)" : "var(--color-info)") + " 70%, black)" }}>{on ? "Take off" : own ? "Wear" : <><Gem size={18} />25</>}</button>
       </li>); })}</ul>
     {ask && <ConfirmPay title={ask.title} body={ask.body} cost={ask.cost} currency={ask.currency} have={ask.currency === "gems" ? (w?.gems ?? null) : (w?.gold ?? null)} preview={ask.preview} confirmLabel={ask.label} busy={!!busy} onCancel={() => setAsk(null)} onConfirm={async () => { const r = ask.run; setAsk(null); await r(); }} />}
+    {won && <Celebrate kicker="Purchase complete" title={won.title} body={won.body} tone={won.id.startsWith("coins") ? "gold" : "orange"} art={won.id.startsWith("coins") ? <Gold size={150} /> : <span className="grid place-items-center size-40 rounded-full text-white" style={{ background: "#FF7A2F", boxShadow: "0 8px 0 #C95A1B" }}><Icon name={won.id === "hearts" ? "heart" : won.id.includes("freeze") ? "fire" : "bolt"} size={72} /></span>} onDone={() => setWon(null)} />}
     {msg && <p role="status" className="text-center font-black text-muted">{msg}</p>}
   </div>);
 }

@@ -4,7 +4,7 @@ import { Stat } from "@/components/ui";
 import { hrs } from "@/lib/hrs";
 
 export const dynamic = "force-dynamic";
-type Base = { id: string; name: string | null; email: string | null; status: string; joined: string; last_sign_in: string | null; last_active: string | null; xp: number; lessons_done: number; sections_done: number; answers_total: number; accuracy: number | null; active_days_30: number; violations: number; courses: string[]; current: { lesson: string; module: string; at: string } | null };
+type Base = { id: string; name: string | null; email: string | null; status: string; joined: string; last_sign_in: string | null; last_active: string | null; last_ping?: string | null; xp: number; lessons_done: number; sections_done: number; answers_total: number; accuracy: number | null; active_days_30: number; violations: number; courses: string[]; current: { lesson: string; module: string; at: string } | null };
 type Det = { usage: { day: string; minutes: number }[]; recent_lessons: { lesson?: string; title?: string; at?: string; completed_at?: string }[]; by_module: { module: string; done: number; total: number }[]; recent_answers: Record<string, unknown>[]; violations: Record<string, unknown>[] };
 const when = (t: string | null | undefined) => t ? new Date(t).toLocaleString("en-GB", { timeZone: "Africa/Lagos", day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "never";
 
@@ -64,7 +64,7 @@ export default async function Person({ params, searchParams }: { params: Promise
     <section className="card space-y-2"><h2 className="font-black">Overview</h2>
       <dl className="grid grid-cols-2 gap-y-2 text-sm">
         <dt className="text-muted">Last sign-in</dt><dd className="font-bold text-right">{when(r.last_sign_in)}</dd>
-        <dt className="text-muted">Last active</dt><dd className="font-bold text-right">{when(r.last_active)}</dd>
+        <dt className="text-muted">Last active</dt><dd className="font-bold text-right">{r.last_ping && Date.now() - new Date(r.last_ping).getTime() < 180000 ? "Online now" : when(r.last_active)}</dd>
         <dt className="text-muted">Joined</dt><dd className="font-bold text-right">{when(r.joined)}</dd>
         <dt className="text-muted">Active days (30)</dt><dd className="font-bold text-right">{r.active_days_30}</dd>
         <dt className="text-muted">XP</dt><dd className="font-bold text-right">{r.xp}</dd>
