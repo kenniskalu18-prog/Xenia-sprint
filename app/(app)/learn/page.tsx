@@ -18,6 +18,7 @@ import { Avatar } from "@/components/Avatar";
 import { ProgressBar, Notice } from "@/components/ui";
 import { themeFor } from "@/lib/theme";
 import { moduleCover } from "@/lib/moduleArt";
+import { ClinicalArt } from "@/components/ClinicalArt";
 import { BonusChar } from "@/components/BonusChar";
 import { CHAR_NAMES } from "@/components/Mascot";
 
@@ -160,7 +161,7 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
                                 <path d="M24 2 43 9v15c0 13-8.5 21.500-19 27C13.500 45.500 5 37 5 24V9z" fill={`url(#cg-${l.id})`} stroke="#8A5A00" strokeWidth="1.500" strokeLinejoin="round" />
                                 <path d="M24 7 38.500 12.500V24c0 10-6.500 17.500-14.500 22C16 41.500 9.500 34 9.500 24V12.500z" fill={`url(#ci-${l.id})`} />
                                 <path d="M21.500 16h5v7h7v5h-7v7h-5v-7h-7v-5h7z" fill="#fff" /><path d="M13 10.500 24 6.500" stroke="#fff" strokeOpacity=".55" strokeWidth="2" strokeLinecap="round" /></svg>
-                              <span className="clin-medal">{done ? <span className="np-tick" aria-hidden><Icon name="check" size={46} /></span> : <img className="np-img" src={pic} alt="" loading="lazy" decoding="async" draggable={false} />}</span>
+                              <span className="clin-medal">{done ? <span className="np-tick" aria-hidden><Icon name="check" size={46} /></span> : <ClinicalArt />}</span>
                               {locked && <span className="clin-lock" aria-hidden><Icon name="lock" size={15} /></span>}
                             </NodeStart>); }
                             return <NodeStart href={`/lesson/${l.id}`} label={locked ? `${label}. You can read the notes, but the quiz unlocks after the previous lesson` : label} className={`node node-pic ${cls}`} title={l.title} no={num} total={activeMod.lessons.filter((x) => !x.title.startsWith("Clinical Level")).length} xp={15} state={locked ? "locked" : done ? "done" : "open"} off={off}>{inner}</NodeStart>;
