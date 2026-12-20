@@ -14,7 +14,7 @@ import { type Card } from "@/components/Sections";
 import { MixDeck } from "@/components/MixDeck";
 import { libraryFlashAction, setLibraryDoneAction, saveLibraryTotalAction } from "@/app/(app)/actions";
 
-export type LibItem = { key: string; kind: "slides" | "textbook" | "video"; title: string; id: string; topic: string; sort: number; where: string; blurb?: string; channel?: string; fallback?: string; cov?: string; x?: string; n?: string; r?: string; pages?: { label: string; page: number }[] };
+export type LibItem = { key: string; kind: "slides" | "textbook" | "video"; title: string; id: string; topic: string; sort: number; where: string; blurb?: string; channel?: string; art?: string; fallback?: string; cov?: string; x?: string; n?: string; r?: string; pages?: { label: string; page: number }[] };
 const TABS = [["slides", "Slides"], ["textbook", "Textbooks"], ["video", "Videos"], ["diagrams", "Cards"]] as const;
 const href = (it: LibItem, code: string, page?: number) => /^https:\/\//.test(it.id) ? it.id : `/view?k=${it.x ? "textbook" : it.kind}${it.x ? `&x=${encodeURIComponent(it.x)}&n=${encodeURIComponent(it.n ?? "")}${it.r ? `&r=${it.r}` : ""}` : ""}&id=${encodeURIComponent(it.id)}${page ? `&p=${page}` : ""}&b=${encodeURIComponent(`/library/${code}`)}`;
 
@@ -94,6 +94,13 @@ function ExtractBook({ it }: { it: LibItem }) {
   if (bc) return <img src={bc} alt="" decoding="async" style={{ objectPosition: "top" }} />;
   // eslint-disable-next-line @next/next/no-img-element
   return own ? <img src={`/covers/${it.id}.jpg`} alt="" decoding="async" loading="lazy" onError={() => setOwn(false)} style={{ objectPosition: "top" }} /> : <PdfCover id={it.id} fallback={<BookCover it={{ ...it, title: name }} />} />;
+}
+/** The item whose picture fronts a dropdown: never a textbook extract, whose cover belongs inside the dropdown. */
+function headItem(list: LibItem[]): LibItem {
+  const o = list.find((i) => !(i.kind === "slides" && i.x));
+  if (o) return o;
+  const f = list[0]; const art = list.find((i) => i.art)?.art;
+  return art ? { ...f, x: undefined, cov: undefined, fallback: art } : f;
 }
 function TopicCover({ it, name }: { it: LibItem; name?: string }) {
   const nm = name || it.topic || it.title;
@@ -291,14 +298,14 @@ export function LibraryView({ items: all, code, title = "", diagrams = [], done:
       return (<>
         {flt === "all" && cont.length > 0 && <section className="space-y-2" aria-label="Continue where you left off"><h2 className="text-base font-black">Continue</h2><div className="lib-cont">{cont.map(({ g, p }) => (
           <button key={g.head} type="button" onClick={() => openT(g.head)} className="lib-card items-center lib-cont-item text-left">
-            <span className="shrink-0 overflow-hidden rounded-xl bg-snow" style={{ width: 56, height: 56 }}><span className="lib-mini"><TopicCover it={g.list[0]} name={g.head} /></span></span>
+            <span className="shrink-0 overflow-hidden rounded-xl bg-snow" style={{ width: 56, height: 56 }}><span className="lib-mini"><TopicCover it={headItem(g.list)} name={g.head} /></span></span>
             <span className="min-w-0 flex-1"><span className="block font-black leading-tight truncate">{g.head}</span><span className="mt-1.5 flex items-center gap-2"><span className="flex-1 h-2 rounded-full bg-line overflow-hidden"><span className="block h-full rounded-full" style={{ width: `${p}%`, background: "var(--color-ok)" }} /></span><span className="text-xs font-black tabular-nums text-muted">{p}%</span></span></span>
           </button>))}</div></section>}
         {groups.length > 4 && <div className="lib-chips" role="group" aria-label="Filter topics">{([["all", "All"], ["progress", "In progress"], ["done", "Done"]] as const).map(([k, l]) => <button key={k} type="button" className="lib-chip" aria-pressed={flt === k} onClick={() => setFlt(k)}>{l}</button>)}</div>}
         {vis.length === 0 && <p className="card text-center font-bold text-muted">{flt === "done" ? "Nothing finished yet." : "Nothing in progress yet. Open a topic to get started."}</p>}
         <ul className="lib-grid">{vis.map(({ g, gi, p }) => (
           <li key={g.head}><button type="button" onClick={() => openT(g.head)} className="lib-tile w-full text-left" style={{ borderTop: `5px solid ${LABELS[gi % LABELS.length]}` }}>
-            <span className="lib-item-cov lib-tile-cov"><TopicCover it={g.list[0]} name={g.head} />{p >= 0 && <Ring pct={p} />}</span>
+            <span className="lib-item-cov lib-tile-cov"><TopicCover it={headItem(g.list)} name={g.head} />{p >= 0 && <Ring pct={p} />}</span>
             <span className="lib-tile-tx"><span className="block font-black lib-tile-name">{g.head}</span><span className="block text-xs font-semibold text-muted">{(() => { const t = g.list.filter(tickable); return t.length ? `${t.filter((x) => done.has(x.key)).length} of ${t.length} ${tab === "video" ? "watched" : "read"}` : `${g.list.length} to browse`; })()}</span></span>
           </button></li>))}</ul>
       </>);
