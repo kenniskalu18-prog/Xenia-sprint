@@ -9,7 +9,7 @@ export default function FriendStreaks() {
   return (<div className="max-w-xl mx-auto space-y-5">
     <div className="relative z-[1]">
       <div aria-hidden className="absolute -z-0 top-[-300px] bottom-0 left-1/2 w-screen max-w-[100vw] -translate-x-1/2" style={{ background: "linear-gradient(180deg,#FF7A2F,#F0552B)" }} />
-      <div className="relative flex justify-end"><Link href="/friends" aria-label="Back" className="grid size-10 place-items-center rounded-full bg-white/20 text-white"><Icon name="back" size={24} /></Link></div>
+      <div className="relative flex justify-start"><Link href="/friends" aria-label="Back" className="grid size-10 place-items-center rounded-full bg-white/20 text-white"><Icon name="back" size={24} /></Link></div>
       <FriendStreakHero bare />
     </div>
     <FriendStreaksView bare />
