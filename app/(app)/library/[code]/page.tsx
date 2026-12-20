@@ -96,7 +96,7 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
   if (code === "PHS 201a" || code === "PHS 201b" || code === "PHS 203" || code === "PHS 205") {
     const STOP = new Set(["and", "the", "of", "in", "to", "for", "with", "from", "its", "their", "how", "what", "that", "this", "into", "level", "final", "boss", "clinical", "start", "here"]);
     for (const l of lessons ?? []) {
-      const t = l.title as string; if (/^(final boss|clinical level)/i.test(t)) continue;
+      const t = l.title as string; if (/^final boss/i.test(t)) continue;
       const ws = [...new Set(t.toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length > 3 && !STOP.has(w)))].slice(0, 3);
       if (!ws.length) continue;
       for (const [bi, bk] of PHS_BOOKS.entries()) {

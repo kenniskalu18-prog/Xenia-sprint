@@ -2312,6 +2312,86 @@ export const OWN_DECKS: OwnDeck[] = [
  "title": "Heart failure management",
  "sub": "Written notes, 7 slides",
  "sort": 170.73999999999998
+},
+{
+ "id": "own-phs203-clinical-level-body-fluids-plasma-and-re-1-v1",
+ "module": "PHS 203",
+ "topic": "Clinical Level: Body fluids, plasma and red cells",
+ "title": "Fluid compartments and plasma cases",
+ "sub": "Written notes, 8 slides",
+ "sort": 55.71
+},
+{
+ "id": "own-phs203-clinical-level-body-fluids-plasma-and-re-2-v1",
+ "module": "PHS 203",
+ "topic": "Clinical Level: Body fluids, plasma and red cells",
+ "title": "Red cell cases",
+ "sub": "Written notes, 7 slides",
+ "sort": 55.720000000000006
+},
+{
+ "id": "own-phs203-clinical-level-haemoglobin-iron-and-anae-1-v1",
+ "module": "PHS 203",
+ "topic": "Clinical Level: Haemoglobin, iron and anaemia",
+ "title": "Anaemia cases",
+ "sub": "Written notes, 8 slides",
+ "sort": 105.71000000000001
+},
+{
+ "id": "own-phs203-clinical-level-haemoglobin-iron-and-anae-2-v1",
+ "module": "PHS 203",
+ "topic": "Clinical Level: Haemoglobin, iron and anaemia",
+ "title": "Haemoglobin and oxygen carriage cases",
+ "sub": "Written notes, 7 slides",
+ "sort": 105.72
+},
+{
+ "id": "own-phs203-clinical-level-white-cells-and-immunity-1-v1",
+ "module": "PHS 203",
+ "topic": "Clinical Level: White cells and immunity",
+ "title": "Infection and inflammation cases",
+ "sub": "Written notes, 8 slides",
+ "sort": 155.70999999999998
+},
+{
+ "id": "own-phs203-clinical-level-white-cells-and-immunity-2-v1",
+ "module": "PHS 203",
+ "topic": "Clinical Level: White cells and immunity",
+ "title": "Adaptive immunity cases",
+ "sub": "Written notes, 7 slides",
+ "sort": 155.72
+},
+{
+ "id": "own-phs203-clinical-level-haemostasis-and-clotting-1-v1",
+ "module": "PHS 203",
+ "topic": "Clinical Level: Haemostasis and clotting",
+ "title": "Bleeding cases",
+ "sub": "Written notes, 8 slides",
+ "sort": 195.70999999999998
+},
+{
+ "id": "own-phs203-clinical-level-haemostasis-and-clotting-2-v1",
+ "module": "PHS 203",
+ "topic": "Clinical Level: Haemostasis and clotting",
+ "title": "Thrombosis cases",
+ "sub": "Written notes, 7 slides",
+ "sort": 195.72
+},
+{
+ "id": "own-phs203-clinical-level-blood-groups-transfusion--1-v1",
+ "module": "PHS 203",
+ "topic": "Clinical Level: Blood groups, transfusion and the spleen",
+ "title": "Blood group and transfusion cases",
+ "sub": "Written notes, 8 slides",
+ "sort": 225.70999999999998
+},
+{
+ "id": "own-phs203-clinical-level-blood-groups-transfusion--2-v1",
+ "module": "PHS 203",
+ "topic": "Clinical Level: Blood groups, transfusion and the spleen",
+ "title": "Spleen and lymph cases",
+ "sub": "Written notes, 7 slides",
+ "sort": 225.72
 }
 ];
 
