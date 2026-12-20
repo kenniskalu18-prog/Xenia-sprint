@@ -1,0 +1,5 @@
+-- Applied live through the SQL console:
+-- 1. quiz_finish: the streak XP shown on the result screen now counts only this session (created_at >= s.started_at), not every old streak bonus for the lesson.
+-- 2. _syn: contralateral / on opposite sides -> "opposite"; ipsilateral / same side -> "same".
+-- 3. _autocorrect(key, response) (fuzzystrmatch levenshtein): one-letter slips in words of 6+ letters are corrected against the key's own words,
+--    never for real anatomical words that differ (median/medial, ulna/ulnar ...), and grade_x tries it as one more way to accept a typed answer.
