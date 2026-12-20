@@ -9,7 +9,6 @@ import { SendToFriends } from "@/components/SendToFriends";
 import { NOTE_COLORS, cleanHtml, stickyHtml, stickyList } from "@/lib/notes";
 import { buildFromText, htmlToText } from "@/lib/textQuiz";
 import { formatSpoken } from "@/lib/voiceFormat";
-import { startAmbient, stopAmbient } from "@/lib/ambient";
 
 export type Book = { id: string; title: string; module_code: string | null; paper: "lined" | "plain" | "grid"; color: string };
 export type Note = { id: string; book_id: string; title: string; html: string; sticky: boolean; color: string; created_at?: string; updated_at: string };
@@ -36,8 +35,7 @@ type Target = { kind: "page"; note: Note } | { kind: "sticky"; note: Note; idx: 
 export function NotesBook({ book, books, openNote, onBack, onDeleted }: { book: Book; books: Book[]; openNote?: string; onBack: () => void; onDeleted: () => void }) {
   const sb = supabaseBrowser(); const router = useRouter();
   const [notes, setNotes] = useState<Note[]>([]); const [loaded, setLoaded] = useState(false);
-  const [mode, setMode] = useState<"scroll" | "reader">("scroll"); const [ri, setRi] = useState(0); const [dark, setDark] = useState(false); const [music, setMusic] = useState(false);
-  const [sel, setSel] = useState<Set<string> | null>(null); const [sheet, setSheet] = useState<Target | null>(null); const [picker, setPicker] = useState<null | { act: "copy" | "move"; t: Target }>(null);
+    const [sel, setSel] = useState<Set<string> | null>(null); const [sheet, setSheet] = useState<Target | null>(null); const [picker, setPicker] = useState<null | { act: "copy" | "move"; t: Target }>(null);
   const [send, setSend] = useState<null | { title: string; build: () => unknown }>(null);
   const [msg, setMsg] = useState(""); const [prog, setProg] = useState<{ pct: number; label: string } | null>(null); const [menu, setMenu] = useState(false);
   const active = useRef<string | null>(null); const editors = useRef(new Map<string, { el: HTMLDivElement; save: () => void }>());
@@ -45,9 +43,18 @@ export function NotesBook({ book, books, openNote, onBack, onDeleted }: { book: 
   const load = useCallback(async () => { const { data } = await sb.from("notes").select(COLS).eq("book_id", book.id).order("created_at", { ascending: true }); setNotes((data ?? []) as Note[]); setLoaded(true); }, [sb, book.id]);
   useEffect(() => { load(); }, [load]);
   useEffect(() => { if (loaded && openNote) document.getElementById(`pg-${openNote}`)?.scrollIntoView({ block: "start" }); }, [loaded, openNote]);
-  useEffect(() => () => stopAmbient(), []);
   const pages = notes.filter((n) => !n.sticky), loose = notes.filter((n) => n.sticky);
-  const addPage = async () => { const { data: u } = await sb.auth.getUser(); const { data } = await sb.from("notes").insert({ user_id: u.user!.id, book_id: book.id, sticky: false, color: "yellow", title: "" }).select(COLS).single(); if (data) { setNotes((n) => [...n, data as Note]); setRi(pages.length); setTimeout(() => document.getElementById(`pg-${(data as Note).id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 60); } };
+  useEffect(() => { // old standalone stickies get pasted onto the last page
+    if (!loaded || !loose.length) return;
+    (async () => {
+      let host = pages[pages.length - 1]; const { data: u } = await sb.auth.getUser();
+      if (!host) { const { data } = await sb.from("notes").insert({ user_id: u.user!.id, book_id: book.id, sticky: false, color: "yellow", title: "" }).select(COLS).single(); host = data as Note; }
+      const add = loose.map((n) => stickyHtml(htmlToText(n.html).slice(0, 400) || "Sticky", n.color)).join(" ");
+      await sb.from("notes").update({ html: `${host.html || ""}<p>${add}</p>` }).eq("id", host.id);
+      await sb.from("notes").delete().in("id", loose.map((n) => n.id)); load();
+    })();
+  }, [loaded]); // eslint-disable-line react-hooks/exhaustive-deps
+  const addPage = async () => { const { data: u } = await sb.auth.getUser(); const { data } = await sb.from("notes").insert({ user_id: u.user!.id, book_id: book.id, sticky: false, color: "yellow", title: "" }).select(COLS).single(); if (data) { setNotes((n) => [...n, data as Note]); setTimeout(() => document.getElementById(`pg-${(data as Note).id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 60); } };
   const flush = () => editors.current.forEach((e) => e.save());
   const bookPayload = async () => { flush(); const { data } = await sb.from("notes").select("title,html,sticky,color").eq("book_id", book.id).order("created_at"); return { book: { title: book.title, module_code: book.module_code, paper: book.paper, color: book.color }, notes: (data ?? []).slice(0, 200) }; };
   const payloadOf = (list: Note[]) => ({ book: { title: book.title, module_code: book.module_code, paper: book.paper, color: book.color }, notes: list.slice(0, 200).map((n) => ({ title: n.title, html: htmlOf(n), sticky: n.sticky, color: n.color })) });
@@ -75,30 +82,21 @@ export function NotesBook({ book, books, openNote, onBack, onDeleted }: { book: 
     await sb.from("notes").delete().eq("id", t.note.id); setNotes((n) => n.filter((x) => x.id !== t.note.id)); setSheet(null);
   };
   const delBook = async () => { if (!confirm(`Delete "${book.title}" and all its pages?`)) return; await sb.from("note_books").delete().eq("id", book.id); onDeleted(); };
-  const fs = () => { const el = wrap.current; if (!el) return; if (document.fullscreenElement) void document.exitFullscreen(); else void el.requestFullscreen?.(); };
-  const toggleMusic = () => { if (music) stopAmbient(); else startAmbient(true); setMusic(!music); };
   const tog = (id: string) => setSel((p) => { const n = new Set(p ?? []); if (n.has(id)) n.delete(id); else n.add(id); return n; });
-  const shown = mode === "reader" ? pages.slice(ri, ri + 1) : pages; const startNum = mode === "reader" ? ri : 0;
 
   return (<div ref={wrap} className="bk-wrap space-y-3" style={{ ["--bk-edge" as string]: (NOTE_COLORS[book.color] ?? NOTE_COLORS.blue).edge }}>
     <div className="flex items-center gap-3"><button type="button" aria-label="Back to notebooks" onClick={() => { flush(); onBack(); }} className="grid size-10 place-items-center rounded-xl border-2 border-line text-muted"><Icon name="back" size={20} /></button>
       <div className="min-w-0 flex-1"><h1 className="text-xl truncate">{book.title}</h1><p className="text-xs font-bold text-muted">{book.module_code ?? "General"} · {pages.length} page{pages.length === 1 ? "" : "s"}</p></div>
       <button type="button" onClick={() => setMenu(true)} className={pill} style={{ color: "var(--color-info)" }}><Icon name="share" size={18} />Share book</button></div>
-    <div className="flex gap-2 overflow-x-auto pb-1" role="toolbar" aria-label="Book tools">
-      <button type="button" className={pill} onClick={() => setMode(mode === "scroll" ? "reader" : "scroll")}>{mode === "scroll" ? "Reader view" : "Scroll view"}</button>
-      <button type="button" className={pill} onClick={() => setDark(!dark)}>{dark ? "Light pages" : "Dark pages"}</button>
-      <button type="button" className={pill} onClick={fs}>Full screen</button>
-      <button type="button" className={pill} onClick={toggleMusic}>{music ? "Music off" : "Music on"}</button>
-      <button type="button" className={pill} onClick={() => setSel(sel ? null : new Set())}>{sel ? "Done selecting" : "Select pages"}</button>
-      <button type="button" className={pill} onClick={() => quiz(pages, `${book.title} quiz`)}>Quiz the book</button></div>
+    <div className="grid grid-cols-2 gap-3" role="toolbar" aria-label="Book tools">
+      <button type="button" onClick={() => setSel(sel ? null : new Set())} className="bk-tool" aria-pressed={!!sel}><span className="bk-ico"><Icon name="check" size={22} /></span><span>{sel ? "Done" : "Select pages"}</span></button>
+      <button type="button" onClick={() => quiz(pages, `${book.title} quiz`)} className="bk-tool"><span className="bk-ico"><Icon name="bulb" size={22} /></span><span>Quiz the book</span></button></div>
     {msg && <p className="text-sm font-black" role="status" style={{ color: "var(--color-info)" }}>{msg}</p>}
     {prog && <MakingBar pct={prog.pct} label={prog.label} />}
     {!loaded ? <p className="text-center font-bold text-muted py-8">Loading...</p> : <>
-      {shown.map((n, k) => <PageEditor key={n.id} note={n} num={startNum + k + 1} paper={book.paper} dark={dark} selecting={sel ? sel.has(n.id) : null} onSelect={() => tog(n.id)} onMenu={() => setSheet({ kind: "page", note: n })}
+      {pages.map((n, k) => <PageEditor key={n.id} note={n} num={k + 1} paper={book.paper} dark={false} selecting={sel ? sel.has(n.id) : null} onSelect={() => tog(n.id)} onMenu={() => setSheet({ kind: "page", note: n })}
         onSticky={(idx, color, text) => setSheet({ kind: "sticky", note: n, idx, color, text })} onActive={() => { active.current = n.id; }} register={(e) => { if (e) editors.current.set(n.id, e); else editors.current.delete(n.id); }} />)}
-      {mode === "reader" && pages.length > 1 && <div className="flex items-center justify-between gap-3 pb-2"><button type="button" className={pill} disabled={ri === 0} onClick={() => setRi(ri - 1)}>Previous</button><span className="text-sm font-black text-muted">{ri + 1} / {pages.length}</span><button type="button" className={pill} disabled={ri >= pages.length - 1} onClick={() => setRi(ri + 1)}>Next</button></div>}
       <button type="button" onClick={addPage} className="w-full rounded-2xl border-2 border-dashed border-line min-h-14 font-black text-info inline-flex items-center justify-center gap-2"><Icon name="plus" size={18} />Add page</button>
-      {loose.length > 0 && <div className="flex flex-wrap gap-2 pt-1" aria-label="Loose sticky notes">{loose.map((n) => { const c = NOTE_COLORS[n.color] ?? NOTE_COLORS.yellow; return <button key={n.id} type="button" onClick={() => setSheet({ kind: "loose", note: n })} className="rounded-lg px-3 py-2 text-xs font-bold text-left max-w-[10rem] truncate" style={{ background: c.bg, color: "#1f2933", boxShadow: "0 3px 6px rgba(0,0,0,.25)" }}>{htmlToText(n.html).slice(0, 40) || "Sticky"}</button>; })}</div>}
       <button type="button" onClick={delBook} className="w-full min-h-11 font-black text-bad">Delete notebook</button>
       <div className="h-16" /></>}
     {sel && <div className="bk-bar"><span className="flex-1 text-sm font-bold text-muted">{sel.size ? `${sel.size} page${sel.size === 1 ? "" : "s"} selected` : "Tap the circle on each page"}</span>
@@ -148,6 +146,11 @@ function PageEditor({ note, num, paper, dark, selecting, onSelect, onMenu, onSti
   };
   const insertHere = (html: string) => { ref.current?.focus(); const s = window.getSelection(); if (!s || !s.rangeCount || !ref.current?.contains(s.anchorNode)) { const r = document.createRange(); r.selectNodeContents(ref.current!); r.collapse(false); s?.removeAllRanges(); s?.addRange(r); } document.execCommand("insertHTML", false, html); save(); };
   const addSticky = (text: string) => insertHere(stickyHtml(text, "yellow") + " ");
+  const pasteSticky = () => {
+    if (!ref.current) return; const el = document.createElement("span"); el.className = "isn"; el.setAttribute("contenteditable", "false"); el.dataset.c = "yellow"; el.dataset.t = ""; el.textContent = "\u200b";
+    const s = window.getSelection(); if (s && s.rangeCount && ref.current.contains(s.anchorNode)) { const r = s.getRangeAt(0); r.collapse(false); r.insertNode(el); } else ref.current.appendChild(el);
+    save(); const all = Array.from(ref.current.querySelectorAll<HTMLElement>(".isn")); onSticky(all.indexOf(el), "yellow", "");
+  };
   const onPointerDown = (e: React.PointerEvent) => { if ((e.target as HTMLElement).closest(".isn")) return; const x = e.clientX, y = e.clientY; if (lp.current) clearTimeout(lp.current); lp.current = setTimeout(() => insertAtPoint(x, y), 650); };
   const cancelLp = () => { if (lp.current) clearTimeout(lp.current); };
   const onClick = (e: React.MouseEvent) => {
@@ -172,6 +175,7 @@ function PageEditor({ note, num, paper, dark, selecting, onSelect, onMenu, onSti
     <div className="bk-head">{selecting !== null && <button type="button" role="checkbox" aria-checked={selecting} aria-label={`Select page ${num}`} onClick={onSelect} className="grid size-7 place-items-center rounded-full border-2 shrink-0" style={selecting ? { background: "var(--color-ok)", borderColor: "var(--color-ok)", color: "#fff" } : { borderColor: "var(--color-line)" }}>{selecting && <Icon name="check" size={14} />}</button>}
       <input className="pg-title" value={title} maxLength={80} placeholder="Page title" aria-label={`Page ${num} title`} onChange={(e) => { setTitle(e.target.value); titleRef.current = e.target.value; save(); }} />
       <span className="text-[11px] font-bold text-muted">{state === "saving" ? "Saving" : ""}</span>
+      <button type="button" className="pg-btn" aria-label="Add a sticky note to this page" title="Add sticky note" onClick={pasteSticky} style={{ color: "#B08D00" }}><Icon name="plus" size={18} /></button>
       <button type="button" className="pg-btn" aria-label="Page options" onClick={onMenu}><Icon name="share" size={18} /></button></div>
     {focus && <div className="flex gap-1.5 overflow-x-auto px-3 pb-2" role="toolbar" aria-label="Format">
       <button type="button" className={tb} aria-label={listening ? "Stop voice note" : "Start voice note"} onMouseDown={(e) => e.preventDefault()} onClick={toggleMic} style={listening ? { background: "var(--color-bad)", color: "#fff", borderColor: "var(--color-bad)" } : { color: "var(--color-info)" }}><Icon name="mic" size={16} /></button>
@@ -184,7 +188,7 @@ function PageEditor({ note, num, paper, dark, selecting, onSelect, onMenu, onSti
       <button type="button" className="shrink-0 rounded-lg px-3 h-9 font-black text-xs" aria-label="Add a sticky note here" onMouseDown={(e) => e.preventDefault()} onClick={() => addSticky("New sticky")} style={{ background: "#FFF3B0", color: "#3a2b00" }}>+ Sticky</button></div>}
     {live && <div className="bk-live" role="status">{live}</div>}
     <div ref={ref} contentEditable suppressContentEditableWarning role="textbox" aria-multiline aria-label={`Page ${num} text`} className="note-body outline-none"
-      onInput={save} onFocus={() => { setFocus(true); onActive(); }} onBlur={() => setTimeout(() => setFocus(false), 250)} onPointerDown={onPointerDown} onPointerUp={cancelLp} onPointerMove={cancelLp} onPointerCancel={cancelLp} onClick={onClick}
+      onInput={save} onFocus={() => { setFocus(true); onActive(); }} onBlur={() => setTimeout(() => setFocus(false), 250)} onClick={onClick}
       style={{ background: dark ? "none" : `${LINES[paper]}`, backgroundAttachment: "local", lineHeight: paper === "lined" ? "30px" : "1.7", color: dark ? "#e8ecf3" : "var(--color-ink)", touchAction: "pan-y" }} />
     <p className="pg-num">PAGE {num}</p>
   </section>);
