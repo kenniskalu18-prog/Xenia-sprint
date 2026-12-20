@@ -9,7 +9,7 @@ export const SOUNDS = [
 ] as const;
 export type SoundId = (typeof SOUNDS)[number]["id"];
 const KEY = "xs-study-sound";
-export const getSound = (): SoundId => { try { const v = localStorage.getItem(KEY) as SoundId | null; return SOUNDS.some((s) => s.id === v) ? v! : "off"; } catch { return "off"; } };
+export const getSound = (): SoundId => { try { const v = localStorage.getItem(KEY) as SoundId | null; return SOUNDS.some((s) => s.id === v) ? v! : "calm"; } catch { return "calm"; } };   // calm pads are on until someone picks Off
 export const setSoundPref = (id: SoundId) => { try { localStorage.setItem(KEY, id); } catch { /* ignore */ } };
 
 let ctx: AudioContext | null = null, out: GainNode | null = null, stopFns: (() => void)[] = [], active: SoundId = "off", held = false;
