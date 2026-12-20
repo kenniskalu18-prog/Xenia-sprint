@@ -84,11 +84,12 @@ function Watermark({ title, label }: { title: string; label: string }) {
     {art && /* eslint-disable-next-line @next/next/no-img-element */ <img src={art} alt="" decoding="async" style={{ position: "absolute", left: "50%", top: "50%", height: "86%", width: "auto", maxWidth: "70%", transform: "translate(-50%,-50%)", objectFit: "contain", filter: "drop-shadow(0 3px 6px rgba(0,0,0,.25))" }} />}
   </span>);
 }
-function TopicCover({ it }: { it: LibItem }) {
+function TopicCover({ it, name }: { it: LibItem; name?: string }) {
+  const nm = name || it.topic || it.title;
   const [bad, setBad] = useState(0);
   const [own, setOwn] = useState(true);
   const [cv, setCv] = useState(true);
-  if (it.kind === "slides" && it.x) return <ExtractCover id={it.id} words={it.x.split(",")} fallback={it.fallback ? <img src={it.fallback} alt="" decoding="async" /> : <Watermark title={it.topic || it.title} label="Slides" />} />;
+  if (it.kind === "slides" && it.x) return <ExtractCover id={it.id} words={it.x.split(",")} fallback={it.fallback ? <img src={it.fallback} alt="" decoding="async" /> : <Watermark title={nm} label="Slides" />} />;
   if (it.kind === "slides" && it.cov && cv) { // eslint-disable-next-line @next/next/no-img-element
     return <img src={it.cov} alt="" decoding="async" onError={() => setCv(false)} />; }
   // The lesson's own picture is a small file served from the app, so it shows at once; drawing a page of the file is only the fallback.
@@ -97,13 +98,13 @@ function TopicCover({ it }: { it: LibItem }) {
   if (it.kind === "textbook") { // eslint-disable-next-line @next/next/no-img-element
     return own ? <img src={`/covers/${it.id}.jpg`} alt="" decoding="async" loading="lazy" onError={() => setOwn(false)} style={{ objectPosition: "top" }} /> : <BookCover it={it} />; }
   if (it.kind === "video") { const yt = `https://i.ytimg.com/vi/${it.id}/mqdefault.jpg`; // eslint-disable-next-line @next/next/no-img-element
-    return bad ? <Watermark title={it.topic || it.title} label="Video" /> : <img src={yt} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBad(1)} />; }
+    return bad ? <Watermark title={nm} label="Video" /> : <img src={yt} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBad(1)} />; }
   if (bad) { // eslint-disable-next-line @next/next/no-img-element
-    return bad === 1 ? <img src={`/api/thumb/${it.id}`} alt="" loading="lazy" onError={() => setBad(2)} /> : <Watermark title={it.topic || it.title} label="Slides" />; }
+    return bad === 1 ? <img src={`/api/thumb/${it.id}`} alt="" loading="lazy" onError={() => setBad(2)} /> : <Watermark title={nm} label="Slides" />; }
   // Never draw a page on the phone or show a loading box: a slide file with no stored cover shows the lesson's own picture, which is a small file kept by the browser.
   if (it.fallback && own) { // eslint-disable-next-line @next/next/no-img-element
     return <img src={it.fallback} alt="" decoding="async" onError={() => setOwn(false)} />; }
-  return <Watermark title={it.topic || it.title} label="Slides" />;
+  return <Watermark title={nm} label="Slides" />;
 }
 function Ring({ pct }: { pct: number }) {
   return <span className="lib-ring" style={{ ["--p" as string]: pct }} role="img" aria-label={`${pct} percent done`}><span>{pct}%</span></span>;
@@ -279,14 +280,14 @@ export function LibraryView({ items: all, code, title = "", diagrams = [], done:
       return (<>
         {flt === "all" && cont.length > 0 && <section className="space-y-2" aria-label="Continue where you left off"><h2 className="text-base font-black">Continue</h2><div className="lib-cont">{cont.map(({ g, p }) => (
           <button key={g.head} type="button" onClick={() => openT(g.head)} className="lib-card items-center lib-cont-item text-left">
-            <span className="shrink-0 overflow-hidden rounded-xl bg-snow" style={{ width: 56, height: 56 }}><span className="lib-mini"><TopicCover it={g.list[0]} /></span></span>
+            <span className="shrink-0 overflow-hidden rounded-xl bg-snow" style={{ width: 56, height: 56 }}><span className="lib-mini"><TopicCover it={g.list[0]} name={g.head} /></span></span>
             <span className="min-w-0 flex-1"><span className="block font-black leading-tight truncate">{g.head}</span><span className="mt-1.5 flex items-center gap-2"><span className="flex-1 h-2 rounded-full bg-line overflow-hidden"><span className="block h-full rounded-full" style={{ width: `${p}%`, background: "var(--color-ok)" }} /></span><span className="text-xs font-black tabular-nums text-muted">{p}%</span></span></span>
           </button>))}</div></section>}
         {groups.length > 4 && <div className="lib-chips" role="group" aria-label="Filter topics">{([["all", "All"], ["progress", "In progress"], ["done", "Done"]] as const).map(([k, l]) => <button key={k} type="button" className="lib-chip" aria-pressed={flt === k} onClick={() => setFlt(k)}>{l}</button>)}</div>}
         {vis.length === 0 && <p className="card text-center font-bold text-muted">{flt === "done" ? "Nothing finished yet." : "Nothing in progress yet. Open a topic to get started."}</p>}
         <ul className="lib-grid">{vis.map(({ g, gi, p }) => (
           <li key={g.head}><button type="button" onClick={() => openT(g.head)} className="lib-tile w-full text-left" style={{ borderTop: `5px solid ${TONES[gi % TONES.length]}` }}>
-            <span className="lib-tile-cov"><TopicCover it={g.list[0]} />{p >= 0 && <Ring pct={p} />}</span>
+            <span className="lib-tile-cov"><TopicCover it={g.list[0]} name={g.head} />{p >= 0 && <Ring pct={p} />}</span>
             <span className="lib-tile-tx"><span className="block font-black lib-tile-name">{g.head}</span><span className="block text-xs font-semibold text-muted">{(() => { const t = g.list.filter(tickable); return t.length ? `${t.filter((x) => done.has(x.key)).length} of ${t.length} ${tab === "video" ? "watched" : "read"}` : `${g.list.length} to browse`; })()}</span></span>
           </button></li>))}</ul>
       </>);
@@ -323,9 +324,9 @@ function CardsCover({ g, items }: { g: DiagramGroup; items: LibItem[] }) {
   const it = items.find((i) => i.kind === "slides" && i.topic === g.lesson) ?? items.find((i) => i.kind === "video" && i.topic === g.lesson);
   const [bad, setBad] = useState(false);
   // eslint-disable-next-line @next/next/no-img-element
-  if (it?.x) return <TopicCover it={it} />;
+  if (it?.x) return <TopicCover it={it} name={g.lesson} />;
   if (g.thumb && !bad) return <img src={g.thumb} alt="" decoding="async" onError={() => setBad(true)} />;
-  if (it && (it.cov || it.fallback || it.kind === "video")) return <TopicCover it={it} />;
+  if (it && (it.cov || it.fallback || it.kind === "video")) return <TopicCover it={it} name={g.lesson} />;
   return <Watermark title={g.lesson} label="Cards" />;
 }
 function CardsTab({ groups, q, code, items }: { groups: DiagramGroup[]; q: string; code: string; items: LibItem[] }) {
