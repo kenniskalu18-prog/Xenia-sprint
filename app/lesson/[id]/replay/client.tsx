@@ -23,7 +23,7 @@ export function Replay({ id, mode, qs, title, gold, gems }: { id: string; mode: 
   const [go, setGo] = useState(!leg);
   if (!go) return (
     <div className="themed fixed inset-0 z-40 flex flex-col bg-paper">
-      <header className="shrink-0 flex items-center gap-3 px-4 h-14" style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}>
+      <header className="shrink-0 flex items-center gap-3 px-4 min-h-14" style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}>
         <Link href="/learn" aria-label="Leave" className="grid place-items-center size-10 -ml-2 rounded-full text-muted"><Icon name="close" size={26} /></Link>
         <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-snow px-2.5 py-1 text-sm font-black"><Gold size={18} />{gold}</span>
         <span className="inline-flex items-center gap-1 rounded-full bg-snow px-2.5 py-1 text-sm font-black"><Gem size={18} />{gems}</span>
