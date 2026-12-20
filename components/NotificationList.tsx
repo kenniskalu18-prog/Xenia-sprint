@@ -38,7 +38,7 @@ export function NotificationList({ pendingIds }: { pendingIds: string[] }) {
     const pic = classy && cls ? <span className="relative shrink-0"><ClassLogo avatar={cls.avatar} name={cls.name} size={52} />{n.actor_name && <span className="absolute -bottom-1 -right-1 rounded-full border-2 border-paper"><Avatar avatar={n.actor_avatar} name={n.actor_name} size={24} /></span>}</span>
       : n.actor_name ? <span className="relative shrink-0"><Avatar avatar={n.actor_avatar} name={n.actor_name} size={52} /><Mini kind={n.kind} /></span>
       : <span className="shrink-0 grid size-[52px] place-items-center rounded-full bg-snow"><Bee pose="welcome" size={40} /></span>;
-    const text = (<span className="min-w-0 flex-1"><span className="block font-black leading-snug">{n.title}</span>{n.body && <span className="block text-sm font-semibold text-muted truncate">{n.body}</span>}<span className="block text-xs font-bold text-muted mt-0.5">{ago(n.created_at)}</span></span>);
+    const text = (<span className="min-w-0 flex-1"><span className="block font-black leading-snug">{n.title}</span>{n.body && <span className="block text-sm font-semibold text-muted line-clamp-3">{n.body}</span>}<span className="block text-xs font-bold text-muted mt-0.5">{ago(n.created_at)}</span></span>);
     const inner = <>{pic}{text}{!n.read && <span className="shrink-0 size-2.5 rounded-full" style={{ background: "var(--color-info)" }} aria-label="New" />}</>;
     const ask = n.kind === "join_request" && n.request_id && pending.has(n.request_id);
     return (<li key={n.id} className="card !p-3 space-y-2" style={n.read ? undefined : { borderColor: "color-mix(in srgb, var(--color-info) 55%, transparent)" }}>

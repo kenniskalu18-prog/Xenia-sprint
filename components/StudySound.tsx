@@ -14,8 +14,8 @@ export function StudySoundKeeper() {
   useEffect(() => {
     const s = getSound();
     // Browsers block sound before a tap, so resume on the first tap after a reload.
-    const kick = () => { const t = getSound(); if (t !== "off" && currentSound() === "off") playSound(t); window.removeEventListener("pointerdown", kick); };
-    if (s !== "off" && currentSound() === "off") window.addEventListener("pointerdown", kick, { once: true });
+    const kick = () => { const t = getSound(); if (t !== "off" && currentSound() === "off") playSound(t); };
+    window.addEventListener("pointerdown", kick);
     const on = (e: Event) => { if (!(e.target instanceof HTMLMediaElement)) return; playing.current.add(e.target); holdForMedia(true); };
     const off = (e: Event) => { if (!(e.target instanceof HTMLMediaElement)) return; playing.current.delete(e.target); if (!playing.current.size) holdForMedia(false); };
     document.addEventListener("play", on, true); document.addEventListener("pause", off, true); document.addEventListener("ended", off, true);

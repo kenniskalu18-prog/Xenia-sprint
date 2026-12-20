@@ -1402,12 +1402,14 @@ html[data-theme="dark"] .gear-btn svg, html[data-theme="black"] .gear-btn svg { 
 
 /* Shop badge: jingle at intervals, then a "Shop" tag drops down and goes away. */
 .shop-badge { transform-origin: 70% 30%; }
-.shop-gem, .shop-coin { display: inline-block; transform-origin: 50% 20%; animation: shopjingle 60s ease-in-out 25s infinite; }
-.shop-coin { animation-delay: 25.08s; }
-.shop-tag { position: absolute; left: 50%; top: 100%; margin-top: 4px; transform: translate(-50%, -8px); opacity: 0; pointer-events: none; white-space: nowrap; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 900; letter-spacing: .02em; background: var(--color-ink); color: var(--color-paper); box-shadow: 0 2px 6px rgba(0,0,0,.25); animation: shoptag 60s ease-in-out 25s infinite; }
+.shop-gem, .shop-coin { display: inline-block; transform-origin: 50% 20%; }
+.shop-on .shop-gem, .shop-on .shop-coin { animation: shopjingle 1.5s ease-in-out 1; }
+.shop-on .shop-coin { animation-delay: .08s; }
+.shop-tag { position: absolute; left: 50%; top: 100%; margin-top: 4px; transform: translate(-50%, -8px); opacity: 0; pointer-events: none; white-space: nowrap; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 900; letter-spacing: .02em; background: var(--color-ink); color: var(--color-paper); box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+.shop-on .shop-tag { animation: shoptag 4.5s ease-in-out 1 both; }
 .shop-tag::before { content: ""; position: absolute; left: 50%; top: -4px; width: 8px; height: 8px; background: inherit; transform: translateX(-50%) rotate(45deg); border-radius: 2px; }
-@keyframes shopjingle { 0%, 2.4%, 100% { transform: rotate(0) scale(1); } 0.3% { transform: rotate(-16deg) scale(1.12); } 0.6% { transform: rotate(14deg) scale(1.12); } 0.9% { transform: rotate(-11deg) scale(1.08); } 1.2% { transform: rotate(8deg) scale(1.05); } 1.6% { transform: rotate(-4deg) scale(1.02); } }
-@keyframes shoptag { 0%, 0.4% { opacity: 0; transform: translate(-50%, -10px); } 1.2%, 6% { opacity: 1; transform: translate(-50%, 0); } 7.5%, 100% { opacity: 0; transform: translate(-50%, -8px); } }
+@keyframes shopjingle { 0%, 100% { transform: rotate(0) scale(1); } 12% { transform: rotate(-16deg) scale(1.12); } 24% { transform: rotate(14deg) scale(1.12); } 36% { transform: rotate(-11deg) scale(1.08); } 48% { transform: rotate(8deg) scale(1.05); } 64% { transform: rotate(-4deg) scale(1.02); } }
+@keyframes shoptag { 0%, 5% { opacity: 0; transform: translate(-50%, -10px); } 16%, 80% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, -8px); } }
 @media (prefers-reduced-motion: reduce) { .shop-gem, .shop-coin, .shop-tag { animation: none; } }
 html[data-noanim] .shop-gem, html[data-noanim] .shop-coin, html[data-noanim] .shop-tag { animation: none; }
 

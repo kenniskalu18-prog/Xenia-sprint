@@ -3,6 +3,7 @@ import { NoteClipper } from "@/components/NoteClipper";
 import { StudySound } from "@/components/StudySound";
 import { cheerFor } from "@/lib/cheer";
 import { FlagButton } from "@/components/FlagButton";
+import { StreakTouch } from "@/components/StreakTouch";
 import { FbMascot, Mascot, CHAR_NAMES } from "@/components/Mascot";
 import { ShareQuestion, ExplainAnswer, RowCelebration, QuizRules } from "@/components/AnswerExtras";
 import Link from "next/link";
@@ -326,7 +327,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
     expireRef.current = () => { if (fb || checking) return; if (ready) doCheck(); else doTimeout(); };
     const again = state?.status[q.id] === "bad" && !fb;
     const urgent = left <= 5;
-    return (<div className="themed" style={themeFor(courseSlug)}>
+    return (<div className="themed" style={themeFor(courseSlug)}><StreakTouch />
       {bar}
       {cele && <RowCelebration n={cele.n} xp={cele.xp} onDone={() => setCele(null)} />}
       {pop && <div style={{ top: "calc(env(safe-area-inset-top, 0px) + 5rem)" }} className="fixed inset-x-0 z-30 flex justify-center pointer-events-none" role="status" aria-live="polite"><div className="xp-pop rounded-2xl border-2 border-gold bg-gold-soft text-gold-deep px-5 py-3 shadow-lg text-center"><div className="text-3xl font-black flex items-center justify-center gap-1"><Icon name="bolt" size={28} />+{pop.xp} XP</div><div className="text-xs font-black uppercase tracking-widest">{(pop as { streak?: boolean }).streak ? `${pop.n} in a row bonus` : "Correct answer"}</div></div></div>}

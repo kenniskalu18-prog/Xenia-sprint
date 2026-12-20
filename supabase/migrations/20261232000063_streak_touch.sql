@@ -1,0 +1,3 @@
+-- Starting any quiz (or reviewing a finished lesson) counts for today's streak. Applied via MCP: table streak_touch_days,
+-- _streak_cur now also reads it, and streak_touch() records today and returns {first, streak}. Also announcement_notify trigger
+-- (every published announcement lands in each profile's notifications).

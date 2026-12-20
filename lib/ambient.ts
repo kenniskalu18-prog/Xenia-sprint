@@ -28,8 +28,8 @@ function bell(c: AudioContext, notes: number[]) {
 }
 /** Apply a new music volume at once to whatever is playing. */
 export function applyMusicVolume() { if (!ctx) return; const v = getVol("xs-vol-music"), t = ctx.currentTime; try { if (master && timer) { master.gain.cancelScheduledValues(t); master.gain.setTargetAtTime(Math.max(0.0001, 0.9 * v), t, 0.1); } if (gMaster && gTimer) { gMaster.gain.cancelScheduledValues(t); gMaster.gain.setTargetAtTime(Math.max(0.0001, 0.55 * v), t, 0.1); } } catch { /* ignore */ } }
-export function startAmbient() {
-  if (!musicOn() || typeof window === "undefined" || timer) return;
+export function startAmbient(force = false) {
+  if ((!force && !musicOn()) || typeof window === "undefined" || timer) return;
   const C = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext; if (!C) return;
   try {
     ctx ??= new C(); if (ctx.state === "suspended") void ctx.resume();

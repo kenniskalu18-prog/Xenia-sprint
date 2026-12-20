@@ -36,7 +36,7 @@ function make(id: SoundId) {
 export function playSound(id: SoundId) {
   teardown(); active = id; setSoundPref(id);
   if (id === "off") return;
-  if (id === "calm") { if (!held) startAmbient(); return; }
+  if (id === "calm") { if (!held) startAmbient(true); return; }
   if (typeof window === "undefined") return;
   const C = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext; if (!C) return;
   try { ctx ??= new C(); if (ctx.state === "suspended") void ctx.resume(); out = ctx.createGain(); out.gain.value = 0.0001; out.connect(ctx.destination); make(id); if (!held) out.gain.setTargetAtTime(0.7 * Math.max(0.02, getVol("xs-vol-music")), ctx.currentTime, 0.8); } catch { /* audio unavailable */ }
@@ -53,7 +53,7 @@ export const currentSound = () => active;
 /** Called while a video or audio element plays: mute the study sound; bring it back when they all stop. */
 export function holdForMedia(on: boolean) {
   held = on;
-  if (active === "calm") { if (on) stopAmbient(); else startAmbient(); return; }
+  if (active === "calm") { if (on) stopAmbient(); else startAmbient(true); return; }
   if (out && ctx) out.gain.setTargetAtTime(on ? 0.0001 : 0.7 * Math.max(0.02, getVol("xs-vol-music")), ctx.currentTime, 0.3);
 }
 
