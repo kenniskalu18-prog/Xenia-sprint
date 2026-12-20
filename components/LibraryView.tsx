@@ -5,7 +5,7 @@ import { Icon } from "@/components/Icons";
 import { ProgressRing } from "@/components/ProgressRing";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { PdfCover } from "@/components/PdfCover";
+import { PdfCover, ExtractCover } from "@/components/PdfCover";
 import { openPdf } from "@/lib/pdf";
 import { DiagramDeck, type DiagramGroup } from "@/components/DiagramDeck";
 import { type Card } from "@/components/Sections";
@@ -75,6 +75,7 @@ function TopicCover({ it }: { it: LibItem }) {
   const [bad, setBad] = useState(0);
   const [own, setOwn] = useState(true);
   const [cv, setCv] = useState(true);
+  if (it.kind === "slides" && it.x) return <ExtractCover id={it.id} words={it.x.split(",")} fallback={<BookCover it={it} />} />;
   if (it.kind === "slides" && it.cov && cv) { // eslint-disable-next-line @next/next/no-img-element
     return <img src={it.cov} alt="" decoding="async" onError={() => setCv(false)} />; }
   // The lesson's own picture is a small file served from the app, so it shows at once; drawing a page of the file is only the fallback.
@@ -109,6 +110,7 @@ function Thumb({ it }: { it: LibItem }) {
   const first = it.kind === "video" ? `https://i.ytimg.com/vi/${it.id}/mqdefault.jpg` : `https://drive.google.com/thumbnail?id=${it.id}&sz=w400`;
   const srcs = [first];
   const [i, setI] = useState(0);
+  if (it.kind === "slides" && it.x) return (<span className="lib-thumb slides" style={{ overflow: "hidden" }}><ExtractCover id={it.id} words={it.x.split(",")} fallback={<BookCover it={it} />} /></span>);
   if (it.kind === "slides" && it.cov) return (<span className="lib-thumb slides" style={{ overflow: "hidden" }}>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={it.cov} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover" }} /></span>);
   if (it.kind === "slides") return (<span className="lib-thumb slides" style={{ overflow: "hidden" }}><PdfCover id={it.id} fallback={<span className="lib-thumb-ph" style={{ width: "100%", height: "100%", display: "block" }} />} /></span>);
   return (<span className={`lib-thumb ${it.kind}`}>
@@ -311,6 +313,7 @@ function CardsCover({ g, items }: { g: DiagramGroup; items: LibItem[] }) {
   const it = items.find((i) => i.kind === "slides" && i.topic === g.lesson) ?? items.find((i) => i.kind === "video" && i.topic === g.lesson);
   const [bad, setBad] = useState(false);
   // eslint-disable-next-line @next/next/no-img-element
+  if (it?.x) return <TopicCover it={it} />;
   if (g.thumb && !bad) return <img src={g.thumb} alt="" decoding="async" onError={() => setBad(true)} />;
   if (it) return <TopicCover it={it} />;
   return <span className="lib-tile-ph" aria-hidden />;

@@ -18,7 +18,7 @@ import { Avatar } from "@/components/Avatar";
 import { ProgressBar, Notice } from "@/components/ui";
 import { themeFor } from "@/lib/theme";
 import { moduleCover } from "@/lib/moduleArt";
-import { ClinicalArt } from "@/components/ClinicalArt";
+import { ClinicalArt, BossArt } from "@/components/ClinicalArt";
 import { BonusChar } from "@/components/BonusChar";
 import { CHAR_NAMES } from "@/components/Mascot";
 
@@ -142,9 +142,12 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
                           {current && <span className="halo" aria-hidden />}
                           {current && <span className="node-pulse" aria-hidden />}
                           {(() => {
+                            const pic = moduleCover(activeMod.code, course.slug);
                             const inner = (<>
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
                               {done ? <span className="np-tick" aria-hidden><Icon name="check" size={46} /></span>
-                                : <span className="np-img" style={{ display: "grid", placeItems: "center", background: locked ? "var(--color-snow)" : boss ? "#FF6A3D" : "var(--t, #FFC800)", color: locked ? "var(--color-muted)" : "#fff" }}><Icon name={boss ? "trophy" : current ? "star" : "book"} size={44} /></span>}
+                                : boss && !locked ? <span className="np-img" style={{ overflow: "hidden" }}><BossArt src={pic} /></span>
+                                : <img className="np-img" src={pic} alt="" loading={i < 4 ? "eager" : "lazy"} decoding="async" draggable={false} style={{ objectFit: "contain", padding: "9%", background: "#ffffff" }} />}
                               {!locked && !done && (() => { const pc = quizPct.get(l.id) ?? 0; const C = 2 * Math.PI * 47; return (
                                 <><svg className="node-ring" viewBox="0 0 100 100" aria-hidden><circle className="rg-bg" cx="50" cy="50" r="47" /><circle className="rg-fg" cx="50" cy="50" r="47" strokeDasharray={C} strokeDashoffset={C * (1 - pc / 100)} /></svg>{pc > 0 && <span className="ring-pct">{pc}%</span>}</>); })()}
                               <span className="np-badge" aria-hidden><Icon name={locked ? "lock" : done ? "check" : clin ? "admin" : boss ? "trophy" : current ? "star" : "book"} size={16} /></span>

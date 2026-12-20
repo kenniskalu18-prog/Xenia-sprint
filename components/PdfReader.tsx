@@ -110,7 +110,7 @@ const D = {
   full: "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5", close: "M6 6l12 12M18 6 6 18", rotate: "M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5", prev: "M15 5l-7 7 7 7", next: "M9 5l7 7-7 7",
 };
 /** Finds the pages of a book that are about the given words: first from its bookmarks, then from its text. */
-async function findPages(d: any, words: string[], on: (p: number) => void): Promise<number[] | null> {
+export async function findPages(d: any, words: string[], on: (p: number) => void): Promise<number[] | null> {
   const ws = words.map((w) => w.toLowerCase()); const n = d.numPages;
   try {
     const o = await d.getOutline();

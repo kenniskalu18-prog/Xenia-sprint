@@ -220,12 +220,12 @@ function PageEditor({ note, num, paper, dark, selecting, onSelect, onMenu, onSti
     ghost.current.textContent = t;
   };
   const want = useRef(false); const [railOpen, setRailOpen] = useState(false);
-  // The tools button can be dragged anywhere on the screen. Its place is remembered.
-  const [railPos, setRailPos] = useState<{ x: number; y: number } | null>(() => { try { const v = JSON.parse(localStorage.getItem("xs-rail") ?? "null"); return v && typeof v.x === "number" ? v : null; } catch { return null; } });
+  // The tools button slides along the left or right edge of the screen and tucks half into it, like a side widget. Its place is remembered.
+  const [railPos, setRailPos] = useState<{ y: number; side: "l" | "r"; x?: number }>(() => { try { const v = JSON.parse(localStorage.getItem("xs-rail2") ?? "null"); return v && typeof v.y === "number" ? v : { y: 132, side: "r" }; } catch { return { y: 132, side: "r" }; } });
   const rd = useRef<{ sx: number; sy: number; ox: number; oy: number; moved: boolean } | null>(null);
-  const railDown = (e: React.PointerEvent<HTMLElement>) => { const b = e.currentTarget.parentElement!.getBoundingClientRect(); e.currentTarget.setPointerCapture(e.pointerId); rd.current = { sx: e.clientX, sy: e.clientY, ox: b.left, oy: b.top, moved: false }; };
-  const railMove = (e: React.PointerEvent<HTMLElement>) => { const d = rd.current; if (!d) return; if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 8) return; d.moved = true; setRailPos({ x: Math.max(4, Math.min(window.innerWidth - 60, d.ox + e.clientX - d.sx)), y: Math.max(4, Math.min(window.innerHeight - 100, d.oy + e.clientY - d.sy)) }); };
-  const railUp = () => { const d = rd.current; rd.current = null; if (!d) return; if (!d.moved) setRailOpen((v) => !v); else setRailPos((p) => { try { localStorage.setItem("xs-rail", JSON.stringify(p)); } catch { /* ignore */ } return p; }); };
+  const railDown = (e: React.PointerEvent<HTMLElement>) => { const b = e.currentTarget.getBoundingClientRect(); e.currentTarget.setPointerCapture(e.pointerId); rd.current = { sx: e.clientX, sy: e.clientY, ox: b.left, oy: b.top, moved: false }; };
+  const railMove = (e: React.PointerEvent<HTMLElement>) => { const d = rd.current; if (!d) return; if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 8) return; d.moved = true; setRailPos((p) => ({ ...p, x: Math.max(0, Math.min(window.innerWidth - 44, d.ox + e.clientX - d.sx)), y: Math.max(60, Math.min(window.innerHeight - 160, d.oy + e.clientY - d.sy)) })); };
+  const railUp = () => { const d = rd.current; rd.current = null; if (!d) return; if (!d.moved) { setRailOpen((v) => !v); return; } setRailPos((p) => { const n = { y: p.y, side: ((p.x ?? 0) + 22 < window.innerWidth / 2 ? "l" : "r") as "l" | "r" }; try { localStorage.setItem("xs-rail2", JSON.stringify(n)); } catch { /* ignore */ } return n; }); };
   const begin = () => {
     const W = window as unknown as { SpeechRecognition?: new () => SR; webkitSpeechRecognition?: new () => SR }; const C = W.SpeechRecognition || W.webkitSpeechRecognition;
     if (!C) { want.current = false; setLive("Voice notes are not supported in this browser. Try Chrome or Safari."); return; }
@@ -271,7 +271,7 @@ function PageEditor({ note, num, paper, dark, selecting, onSelect, onMenu, onSti
       <span className="text-[11px] font-bold text-muted">{state === "saving" ? "Saving" : ""}</span>
       <button type="button" className="pg-btn" aria-label="Add a sticky note to this page" title="Add sticky note" onClick={pasteSticky} style={{ color: "#B08D00" }}><Icon name="plus" size={18} /></button>
       <button type="button" className="pg-btn" aria-label="Page options" onClick={onMenu}><Icon name="share" size={18} /></button></div>
-    {isActive && typeof document !== "undefined" && createPortal(<div className="bk-rail" data-open={railOpen ? "1" : undefined} style={railPos ? { left: railPos.x, top: railPos.y, right: "auto", alignItems: "flex-start" } : undefined}>
+    {isActive && typeof document !== "undefined" && createPortal(<div className="bk-rail" data-open={railOpen ? "1" : undefined} data-side={railPos.side} style={railPos.x !== undefined ? { left: railPos.x, top: railPos.y, right: "auto", alignItems: "flex-start" } : railPos.side === "l" ? { left: 0, right: "auto", top: railPos.y, alignItems: "flex-start" } : { top: railPos.y }}>
       <button type="button" className="bk-rail-tab" aria-label={railOpen ? "Hide tools" : "Show tools"} aria-expanded={railOpen} onMouseDown={(e) => e.preventDefault()} onPointerDown={railDown} onPointerMove={railMove} onPointerUp={railUp} style={{ touchAction: "none", borderRadius: 14, borderRight: "2px solid var(--color-line)", ...(listening ? { background: "var(--color-bad)", color: "#fff", borderColor: "var(--color-bad)" } : {}) }}>{listening ? <Icon name="mic" size={18} /> : <b>Aa</b>}</button>
       {railOpen && <div className="bk-rail-menu" role="toolbar" aria-label="Format">
       <button type="button" className={tb} aria-label={listening ? "Stop voice note" : "Start voice note"} onMouseDown={(e) => e.preventDefault()} onClick={toggleMic} style={listening ? { background: "var(--color-bad)", color: "#fff", borderColor: "var(--color-bad)" } : { color: "var(--color-info)" }}><Icon name="mic" size={16} /></button>

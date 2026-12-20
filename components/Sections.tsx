@@ -1,5 +1,6 @@
 "use client";
 import { bookCover } from "@/components/LibraryView";
+import { ExtractCover } from "@/components/PdfCover";
 import { cheerFor } from "@/lib/cheer";
 import { FlagButton } from "@/components/FlagButton";
 import { Swipe } from "@/components/Swipe";
@@ -33,8 +34,9 @@ function SectionVideos({ vids }: { vids: Sec["videos"] }) {
 }
 
 /** Preview of a textbook: the book's own cover when we have it, else its first page, else its name on a plain card. Never a blank tile. */
-function BookThumb({ id, name }: { id: string; name: string }) {
+function BookThumb({ id, name, words }: { id: string; name: string; words?: string[] }) {
   const own = bookCover(name); const [bad, setBad] = useState(false);
+  if (words?.length) return <ExtractCover id={id} words={words} fallback={<span style={{ display: "grid", placeItems: "center", width: "100%", height: "100%", padding: 6, textAlign: "center", fontWeight: 900, fontSize: 11, color: "#fff", background: "#2F4B7C" }}>{name.slice(0, 40)}</span>} />;
   if (own) return /* eslint-disable-next-line @next/next/no-img-element */ <img src={own} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" }} />;
   if (!bad) return /* eslint-disable-next-line @next/next/no-img-element */ <img src={`/api/thumb/${id}`} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover" }} onError={() => setBad(true)} />;
   return <span style={{ display: "grid", placeItems: "center", width: "100%", height: "100%", padding: 6, textAlign: "center", fontWeight: 900, fontSize: 11, lineHeight: 1.15, color: "#fff", background: "#2F4B7C" }}>{name.slice(0, 40)}</span>;
@@ -45,7 +47,7 @@ function SlideLink({ x }: { x: NonNullable<Sec["slides"]>[number] }) {
   useEffect(() => { if (x.x) try { setGone(!!localStorage.getItem(`xs-miss:${x.id}:${x.x}`)); } catch { /* ignore */ } }, [x.id, x.x]);
   if (gone) return null;
   return (<a className="slide-card" onClick={(e) => { const a = e.currentTarget; if (!a.href.includes("&b=")) a.href += `&b=${encodeURIComponent(location.pathname + location.search)}`; }} href={`/view?k=${book ? "textbook" : "slides"}${x.x && !x.page ? `&x=${encodeURIComponent(x.x)}&n=${encodeURIComponent(x.n ?? "")}${x.r ? `&r=${x.r}` : ""}` : ""}&id=${encodeURIComponent(x.id)}${x.page ? `&p=${x.page}` : ""}`}>
-    <span className={`slide-thumb ${book ? "book" : ""}`} aria-hidden>{book ? <BookThumb id={x.id} name={x.title.includes(": ") ? x.title.slice(x.title.indexOf(": ") + 2) : x.title} /> : <><span className="slide-ico">SLIDES</span><span className="slide-lines"><i /><i /><i /></span></>}</span>
+    <span className={`slide-thumb ${book ? "book" : ""}`} aria-hidden>{book ? <BookThumb id={x.id} words={x.x && !x.page ? x.x.split(",") : undefined} name={x.title.includes(": ") ? x.title.slice(x.title.indexOf(": ") + 2) : x.title} /> : <><span className="slide-ico">SLIDES</span><span className="slide-lines"><i /><i /><i /></span></>}</span>
     <span className="min-w-0 flex-1"><span className="block text-sm font-black leading-snug">{x.title}{book && x.page ? `, page ${x.page}` : ""}</span>
       {x.note && <span className="block text-xs font-semibold text-muted leading-snug">{x.note}</span>}
       <span className="block text-sm font-black text-info mt-0.5">Click to study more →</span></span></a>);

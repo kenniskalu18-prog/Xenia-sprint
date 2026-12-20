@@ -1613,3 +1613,11 @@ html[data-theme="dark"] .bu-top, html[data-theme="black"] .bu-top, html[data-the
 @keyframes cu-hop{0%,55%,100%{transform:translateY(0) scale(1,1)}62%{transform:translateY(0) scale(1.06,.94)}75%{transform:translateY(-22px) scale(.97,1.04)}88%{transform:translateY(0) scale(1.04,.96)}}
 .cu-hop{animation:cu-hop 1.4s ease-in-out infinite;transform-origin:50% 100%}
 @media (prefers-reduced-motion:reduce){.cu-hop{animation:none}}
+/* Tools button: half tucked into the screen edge until opened. */
+.bk-rail[data-side="r"] .bk-rail-tab { transform: translateX(16px); transition: transform .2s; }
+.bk-rail[data-side="l"] .bk-rail-tab { transform: translateX(-16px); transition: transform .2s; }
+.bk-rail[data-open="1"] .bk-rail-tab { transform: none; }
+.bk-rail[data-side="l"] .bk-rail-menu { border-radius: 0 16px 16px 0; border-right: 2px solid var(--color-line); border-left: 0; }
+.bk-page .note-body, .bk-page .note-body *:not(mark):not(mark *) { color: var(--color-ink) !important; }
+.bk-page .note-body .live-int { color: var(--color-muted) !important; }
+html[data-theme="dark"] .bk-page .note-body mark, html[data-theme="black"] .bk-page .note-body mark { color: #111 !important; }
