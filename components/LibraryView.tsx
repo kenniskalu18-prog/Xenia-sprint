@@ -18,6 +18,8 @@ export type LibItem = { key: string; kind: "slides" | "textbook" | "video"; titl
 const TABS = [["slides", "Slides"], ["textbook", "Textbooks"], ["video", "Videos"], ["diagrams", "Cards"]] as const;
 const href = (it: LibItem, code: string, page?: number) => /^https:\/\//.test(it.id) ? it.id : `/view?k=${it.x ? "textbook" : it.kind}${it.x ? `&x=${encodeURIComponent(it.x)}&n=${encodeURIComponent(it.n ?? "")}${it.r ? `&r=${it.r}` : ""}` : ""}&id=${encodeURIComponent(it.id)}${page ? `&p=${page}` : ""}&b=${encodeURIComponent(`/library/${code}`)}`;
 
+// Top label colours: a different one for each neighbouring tile so lessons are easy to tell apart (the rest of the tile keeps the subject colour).
+const LABELS = ["#1CB0F6", "#58CC02", "#FF9600", "#FF4B4B", "#FF86D0", "#14B8A6", "#FFC800", "#2B70C9"];
 const TONES = ["var(--t)", "var(--t-d)", "var(--t-hi)", "var(--t-deep)", "var(--t)", "var(--t-d)"]; // always the subject colour: purple anatomy, peach physiology, blue biochemistry
 const COVERS = [["#0F766E", "#14B8A6"], ["#1E3A8A", "#3B82F6"], ["#B91C1C", "#F87171"], ["#166534", "#4ADE80"], ["#6D28D9", "#A78BFA"], ["#C2410C", "#FB923C"]];
 /** Front covers of the class textbooks, kept as small files in the app so they are always there. */
@@ -270,7 +272,7 @@ export function LibraryView({ items: all, code, title = "", diagrams = [], done:
         <h3 className="text-sm font-black text-muted uppercase tracking-wide">Pages to study</h3>
         <ul className="rounded-2xl border-2 border-line bg-paper divide-y divide-line">{(cur.pages ?? []).map((pg) => <li key={pg.label + pg.page}><a className="flex justify-between gap-3 px-3 py-3 font-bold text-sm" href={href(cur, code, pg.page)}><span>{pg.label}</span><span className="text-info whitespace-nowrap">p. {pg.page}</span></a></li>)}</ul>
       </section>);
-      return (<ul className="lib-grid">{books.map((b, bi) => { const inner = (<><span className="lib-tile-cov lib-tile-book"><Thumb it={b} /></span><span className="lib-tile-tx"><span className="block font-black lib-tile-name">{b.title}</span><span className="block text-xs font-semibold text-muted">{b.key === "past-questions" ? b.blurb : b.pages && b.pages.length ? `${b.pages.length} study section${b.pages.length === 1 ? "" : "s"}` : b.blurb ?? "Open to read"}</span></span></>); const st = { borderTop: `5px solid ${TONES[bi % TONES.length]}` };
+      return (<ul className="lib-grid">{books.map((b, bi) => { const inner = (<><span className="lib-tile-cov lib-tile-book"><Thumb it={b} /></span><span className="lib-tile-tx"><span className="block font-black lib-tile-name">{b.title}</span><span className="block text-xs font-semibold text-muted">{b.key === "past-questions" ? b.blurb : b.pages && b.pages.length ? `${b.pages.length} study section${b.pages.length === 1 ? "" : "s"}` : b.blurb ?? "Open to read"}</span></span></>); const st = { borderTop: `5px solid ${LABELS[bi % LABELS.length]}` };
         return (<li key={b.key}>{b.pages && b.pages.length ? <button type="button" onClick={() => setOpenTopic(b.key)} className="lib-tile w-full text-left" style={st}>{inner}</button> : <a href={href(b, code)} {...(/^https:\/\//.test(b.id) ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="lib-tile" style={st}>{inner}</a>}</li>); })}</ul>);
     })()}
     {accordion && !groups.some((g) => g.head === openTopic) && (() => {
@@ -286,7 +288,7 @@ export function LibraryView({ items: all, code, title = "", diagrams = [], done:
         {groups.length > 4 && <div className="lib-chips" role="group" aria-label="Filter topics">{([["all", "All"], ["progress", "In progress"], ["done", "Done"]] as const).map(([k, l]) => <button key={k} type="button" className="lib-chip" aria-pressed={flt === k} onClick={() => setFlt(k)}>{l}</button>)}</div>}
         {vis.length === 0 && <p className="card text-center font-bold text-muted">{flt === "done" ? "Nothing finished yet." : "Nothing in progress yet. Open a topic to get started."}</p>}
         <ul className="lib-grid">{vis.map(({ g, gi, p }) => (
-          <li key={g.head}><button type="button" onClick={() => openT(g.head)} className="lib-tile w-full text-left" style={{ borderTop: `5px solid ${TONES[gi % TONES.length]}` }}>
+          <li key={g.head}><button type="button" onClick={() => openT(g.head)} className="lib-tile w-full text-left" style={{ borderTop: `5px solid ${LABELS[gi % LABELS.length]}` }}>
             <span className="lib-tile-cov"><TopicCover it={g.list[0]} name={g.head} />{p >= 0 && <Ring pct={p} />}</span>
             <span className="lib-tile-tx"><span className="block font-black lib-tile-name">{g.head}</span><span className="block text-xs font-semibold text-muted">{(() => { const t = g.list.filter(tickable); return t.length ? `${t.filter((x) => done.has(x.key)).length} of ${t.length} ${tab === "video" ? "watched" : "read"}` : `${g.list.length} to browse`; })()}</span></span>
           </button></li>))}</ul>
@@ -367,7 +369,7 @@ function CardsTab({ groups, q, code, items }: { groups: DiagramGroup[]; q: strin
             <span className="min-w-0 flex-1"><span className="block font-black leading-tight truncate">{g.lesson}</span><span className="block text-xs font-semibold text-muted">{n(g)} cards</span></span>
           </button>))}</div></section>}
         <ul className="lib-grid">{list.map((g, gi) => (
-          <li key={keyOf(g)}><button type="button" onClick={() => toggle(g)} className="lib-tile w-full text-left" style={{ borderTop: `5px solid ${TONES[gi % TONES.length]}` }}>
+          <li key={keyOf(g)}><button type="button" onClick={() => toggle(g)} className="lib-tile w-full text-left" style={{ borderTop: `5px solid ${LABELS[gi % LABELS.length]}` }}>
             <span className="lib-tile-cov"><CardsCover g={g} items={items} /><span className="lib-count">{n(g)}</span></span>
             <span className="lib-tile-tx"><span className="block font-black lib-tile-name">{g.lesson}</span><span className="block text-xs font-semibold text-muted">{n(g)} card{n(g) === 1 ? "" : "s"}</span></span>
           </button></li>))}</ul>
