@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/client";
@@ -25,6 +25,7 @@ export function MyTexts({ sets, notes, mods }: { sets: Set[]; notes: Note[]; mod
     const t = (data ?? []).map((d) => htmlToText(d.html as string)).filter(Boolean).join("\n\n");
     addText(t, chosen.length === 1 ? ((data?.[0]?.title as string) || "My note") : "My notes"); setPickNotes(false); setChosen([]);
   };
+  const [kept, setKept] = useState(0);
   const readFile = async (f: File) => {
     setMsg(""); setRead(`Reading ${f.name}`);
     try {
@@ -84,7 +85,8 @@ export function MyTexts({ sets, notes, mods }: { sets: Set[]; notes: Note[]; mod
         {notes.length > 0 && <button type="button" onClick={() => setPickNotes(true)} className="flex flex-col items-center gap-1.5 rounded-2xl border-2 border-b-4 border-line py-4 font-black"><span style={{ color: "var(--color-info)" }}><Icon name="notes" size={26} /></span>My notes</button>}
         <button type="button" onClick={() => fileRef.current?.click()} className="flex flex-col items-center gap-1.5 rounded-2xl border-2 border-b-4 border-line py-4 font-black"><span style={{ color: "var(--color-ok)" }}><Icon name="plus" size={26} /></span>PDF, Word, Excel or picture</button>
       </div>
-      <input ref={fileRef} type="file" hidden accept=".pdf,.docx,.xlsx,.txt,.md,.csv,.tsv,image/*,text/*" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) readFile(f); }} />
+      <input ref={fileRef} type="file" hidden accept=".pdf,.docx,.xlsx,.txt,.md,.csv,.tsv,image/*,text/*" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) { void readFile(f); void keepFile(f).then(() => setKept((k) => k + 1)); } }} />
+      <RecentFiles key={kept} onUse={(f) => void readFile(f)} />
       {read && <p className="text-sm font-bold text-muted" role="status">{read}</p>}
       {long ? <div className="rounded-2xl border-2 border-line p-4"><p className="whitespace-pre-line text-sm font-semibold text-ink">{text.slice(0, 700).trim()}…</p>
         <div className="mt-3 flex items-center gap-4 text-sm font-black"><span className="text-muted">{text.length.toLocaleString()} characters</span><button type="button" onClick={() => setMore(true)} className="text-info">Show more</button><button type="button" onClick={() => setText("")} className="ml-auto text-bad">Clear</button></div></div>
@@ -109,4 +111,25 @@ export function MyTexts({ sets, notes, mods }: { sets: Set[]; notes: Note[]; mod
           <Link href={`/blitz/mine/${s.id}`} className="min-w-0 flex-1"><span className="block font-black truncate">{s.title}</span><span className="block text-xs font-bold text-muted">{s.nq} questions · {s.nc} cards{s.module_code ? ` · ${s.module_code}` : ""}</span></Link>
           <button type="button" aria-label={`Delete ${s.title}`} onClick={() => del(s.id)} className="text-sm font-black text-bad-dark px-2">Delete</button></li>)}</ul>}</section>
   </div>);
+}
+
+const b64 = (buf: ArrayBuffer) => { const u = new Uint8Array(buf); let bin = ""; for (let i = 0; i < u.length; i += 8192) bin += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(bin); };
+/** Keeps a copy of the file for 24 hours (then the database deletes it), so it can be used again without picking it twice. */
+async function keepFile(f: File) {
+  if (f.size > 6_000_000 || f.size === 0) return;
+  try { await supabaseBrowser().from("temp_uploads").insert({ name: f.name.slice(0, 120), mime: f.type.slice(0, 100), size: f.size, data: b64(await f.arrayBuffer()) }); } catch { /* keeping is optional */ }
+}
+function RecentFiles({ onUse }: { onUse: (f: File) => void }) {
+  const sb = supabaseBrowser(); const [items, setItems] = useState<{ id: string; name: string; expires_at: string }[]>([]); const [gone, setGone] = useState<string[]>([]);
+  useEffect(() => { sb.rpc("temp_uploads_list").then(({ data }) => setItems(Array.isArray(data) ? data : [])); }, [sb]);
+  const use = async (id: string, name: string, mime: string) => {
+    const { data } = await sb.from("temp_uploads").select("data,mime").eq("id", id).maybeSingle(); if (!data) return;
+    const bin = atob(data.data as string); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    onUse(new File([u], name, { type: (data.mime as string) || mime }));
+  };
+  const del = async (id: string) => { await sb.from("temp_uploads").delete().eq("id", id); setGone((g) => [...g, id]); };
+  const shown = items.filter((i) => !gone.includes(i.id)); if (!shown.length) return null;
+  const left = (iso: string) => { const h = Math.max(1, Math.round((new Date(iso).getTime() - Date.now()) / 3600000)); return `${h} h left`; };
+  return (<div className="rounded-2xl border-2 border-line p-3 space-y-2"><p className="text-sm font-black">Your recent files <span className="font-bold text-muted">· deleted after 24 hours</span></p>
+    <ul className="space-y-1.5">{shown.map((i) => <li key={i.id} className="flex items-center gap-2"><button type="button" onClick={() => use(i.id, i.name, "")} className="flex-1 min-w-0 text-left rounded-xl bg-snow px-3 py-2 text-sm font-bold truncate">{i.name}</button><span className="text-xs font-bold text-muted shrink-0">{left(i.expires_at)}</span><button type="button" aria-label={`Delete ${i.name} now`} onClick={() => del(i.id)} className="grid size-9 place-items-center rounded-xl border-2 border-line text-bad shrink-0"><Icon name="close" size={16} /></button></li>)}</ul></div>);
 }
