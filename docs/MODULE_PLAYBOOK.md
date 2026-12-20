@@ -27,3 +27,11 @@ No emojis, illustrations, hints in questions, childish visuals, gaps, clipped or
 
 ## Study material relevance (owner rule)
 Each section shows only slides, handwritten notes and textbook pages about its own topic. See `.claude/skills/study-material-relevance/SKILL.md` and audit with `studyFor()` in `lib/attach.ts` before every push, for every module.
+
+## Biochemistry (BCH 201/203/205/209) content build
+
+Loaded straight into the database with `_gen_many` (no migration file): every content lesson has 4-5 sections
+(about 24 flashcards each, so 96+ per lesson), AI-written notes and practice questions, and a few clinical
+extras. Final Boss lessons were topped up with `_fill_boss(mod, boss_pos, 25, 12)` so each holds 98-136 cards.
+Twelve section videos were attached (channels unconfirmed, nothing watched). Still to do: own handwritten
+decks, slide/textbook extraction and Drive slides for BCH, then the same for PHS 201/203/205.
