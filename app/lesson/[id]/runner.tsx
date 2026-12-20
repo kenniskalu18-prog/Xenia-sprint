@@ -36,7 +36,7 @@ const shuffle = <T,>(a: T[]): T[] => { const b = [...a]; for (let i = b.length -
 
 export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSample, backHref, courseSlug, questions, alreadyDone, hearts, nextIn, sections, sectionsDone, lockedBy, saved, ticks, lessonNo, lessonTotal, cards, firstTrial = true }: Props) {
   const [outFold, setOutFold] = useState(false);
-  const [lockFold, setLockFold] = useState(false); const [quizFold, setQuizFold] = useState(false); const [reviewMode, setReviewMode] = useState(false);
+  const [lockFold, setLockFold] = useState(true); const [quizFold, setQuizFold] = useState(false); const [reviewMode, setReviewMode] = useState(false);
   useEffect(() => { try { setReviewMode(new URLSearchParams(window.location.search).get("review") === "1"); } catch { /* ignore */ } }, []);
   const [stage, setStage] = useState<"read" | "quiz" | "result" | "out" | "unlock">("read");
   const [out, setOut] = useState<Out | null>(null);

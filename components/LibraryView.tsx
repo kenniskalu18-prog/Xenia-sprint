@@ -5,6 +5,7 @@ import { Icon } from "@/components/Icons";
 import { ProgressRing } from "@/components/ProgressRing";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { themeFor, subjectOfCode } from "@/lib/theme";
 import { PdfCover, ExtractCover } from "@/components/PdfCover";
 import { openPdf } from "@/lib/pdf";
 import { DiagramDeck, type DiagramGroup } from "@/components/DiagramDeck";
@@ -16,7 +17,7 @@ export type LibItem = { key: string; kind: "slides" | "textbook" | "video"; titl
 const TABS = [["slides", "Slides"], ["textbook", "Textbooks"], ["video", "Videos"], ["diagrams", "Cards"]] as const;
 const href = (it: LibItem, code: string, page?: number) => /^https:\/\//.test(it.id) ? it.id : `/view?k=${it.x ? "textbook" : it.kind}${it.x ? `&x=${encodeURIComponent(it.x)}&n=${encodeURIComponent(it.n ?? "")}${it.r ? `&r=${it.r}` : ""}` : ""}&id=${encodeURIComponent(it.id)}${page ? `&p=${page}` : ""}&b=${encodeURIComponent(`/library/${code}`)}`;
 
-const TONES = ["#7C3AED", "#0EA5E9", "#F59E0B", "#10B981", "#EF4444", "#EC4899"];
+const TONES = ["var(--t)", "var(--t-d)", "var(--t-hi)", "var(--t-deep)", "var(--t)", "var(--t-d)"]; // always the subject colour: purple anatomy, peach physiology, blue biochemistry
 const COVERS = [["#0F766E", "#14B8A6"], ["#1E3A8A", "#3B82F6"], ["#B91C1C", "#F87171"], ["#166534", "#4ADE80"], ["#6D28D9", "#A78BFA"], ["#C2410C", "#FB923C"]];
 /** Front covers of the class textbooks, kept as small files in the app so they are always there. */
 const BOOK_COVERS: [RegExp, string][] = [[/^guyton/i, "guyton"], [/^essentials of (medical )?physiology/i, "essentials"], [/^competency based/i, "competency"], [/yogesh/i, "yogesh"], [/textbook of clinical embryology/i, "clinical-embryology"], [/developing human/i, "developing-human"], [/langman/i, "langman"]];
@@ -226,7 +227,7 @@ export function LibraryView({ items: all, code, title = "", diagrams = [], done:
   const accordion = (tab === "video" || tab === "slides") && !q.trim();
   const bookMode = tab === "textbook" && !q.trim();
   const allList = items.filter((i) => i.kind !== "textbook" && tickable(i)); const modPct = pctOf(allList); const modDone = allList.filter((i) => share(i) >= 1).length;
-  return (<div className="space-y-4">
+  return (<div className="themed space-y-4" style={themeFor(subjectOfCode(code))}>
     <header className="lib-top">
       <div className="min-w-0 flex-1"><Link href="/library" className="text-sm font-black text-info">← Libraries</Link><h1 className="text-2xl font-black truncate">{code} library</h1>{title && <p className="text-sm font-semibold text-muted truncate">{title}</p>}</div>
       <ProgressRing pct={modPct} done={modDone} total={allList.length} code={code} />
