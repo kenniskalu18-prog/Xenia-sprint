@@ -3,7 +3,8 @@ import { PracticeButton } from "@/components/PracticeButton";
 import Link from "next/link";
 import { Icon } from "@/components/Icons";
 import { ProgressRing } from "@/components/ProgressRing";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { moduleCover } from "@/lib/moduleArt";
 import { createPortal } from "react-dom";
 import { themeFor, subjectOfCode } from "@/lib/theme";
 import { PdfCover, ExtractCover } from "@/components/PdfCover";
@@ -72,12 +73,15 @@ function SlideCover({ id, onFail }: { id: string; onFail: () => void }) {
   // eslint-disable-next-line @next/next/no-img-element
   return <span ref={box} className="absolute inset-0 block">{src ? <img src={src} alt="" /> : <span className="lib-tile-ph" aria-hidden />}</span>;
 }
+const ArtCtx = createContext<string>("");
+/** Subject-colour tile: the topic written big and faint behind, the subject picture in the centre (same look as the Clinical Level tile). */
 function Watermark({ title, label }: { title: string; label: string }) {
-  const w = title.replace(/\(.*?\)/g, "").split(/[:,\-–]/)[0].trim().split(/\s+/).filter((x) => x.length > 2 && !/^(and|the|of|in|to|for|with)$/i.test(x));
-  const big = (w.slice(0, 2).join(" ") || title).slice(0, 22);
-  return (<span aria-hidden style={{ position: "absolute", inset: 0, overflow: "hidden", display: "block", background: "linear-gradient(145deg, var(--t, #3B4A66) 0%, var(--t-d, #2B3850) 100%)" }}>
-    <span style={{ position: "absolute", left: -6, right: -6, top: "50%", transform: "translateY(-50%) rotate(-8deg)", color: "rgba(255,255,255,.3)", fontWeight: 900, fontSize: 30, lineHeight: .95, textTransform: "uppercase", letterSpacing: "-.02em", wordBreak: "break-word", textAlign: "center" }}>{big}</span>
-    <span style={{ position: "absolute", left: 10, bottom: 8, color: "rgba(255,255,255,.85)", fontWeight: 900, fontSize: 10, letterSpacing: ".14em", textTransform: "uppercase" }}>{label}</span>
+  const art = useContext(ArtCtx);
+  const w = title.replace(/\(.*?\)/g, "").split(/[:,\-–]/)[0].trim().split(/\s+/).filter((x) => x.length > 2 && !/^(and|the|of|in|to|for|with)$/i.test(x)).map((x) => x.toUpperCase());
+  const lines = w.length <= 1 ? [w[0] ?? label.toUpperCase()] : [w[0], w.slice(1, 3).join(" ")];
+  const svg = encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='200' height='130' viewBox='0 0 200 130' preserveAspectRatio='none'><g fill='white' fill-opacity='.26' font-family='Arial Black,Impact,Arial,sans-serif' font-weight='900' text-anchor='middle' letter-spacing='-2'>${lines.map((t, k) => `<text x='100' y='${lines.length === 1 ? 82 : 62 + k * 60}' font-size='${lines.length === 1 ? 70 : 60}' textLength='186' lengthAdjust='spacingAndGlyphs'>${t.slice(0, 14).replace(/[<>&']/g, "")}</text>`).join("")}</g></svg>`);
+  return (<span aria-hidden style={{ position: "absolute", inset: 0, overflow: "hidden", display: "block", background: `url("data:image/svg+xml,${svg}") center/100% 100% no-repeat, var(--t, #3B4A66)` }}>
+    {art && /* eslint-disable-next-line @next/next/no-img-element */ <img src={art} alt="" decoding="async" style={{ position: "absolute", left: "50%", top: "50%", height: "86%", width: "auto", maxWidth: "70%", transform: "translate(-50%,-50%)", objectFit: "contain", filter: "drop-shadow(0 3px 6px rgba(0,0,0,.25))" }} />}
   </span>);
 }
 function TopicCover({ it }: { it: LibItem }) {
@@ -234,7 +238,7 @@ export function LibraryView({ items: all, code, title = "", diagrams = [], done:
   const accordion = (tab === "video" || tab === "slides") && !q.trim();
   const bookMode = tab === "textbook" && !q.trim();
   const allList = items.filter((i) => i.kind !== "textbook" && tickable(i)); const modPct = pctOf(allList); const modDone = allList.filter((i) => share(i) >= 1).length;
-  return (<div className="themed space-y-4" style={themeFor(subjectOfCode(code))}>
+  return (<ArtCtx.Provider value={moduleCover(code, subjectOfCode(code))}><div className="themed space-y-4" style={themeFor(subjectOfCode(code))}>
     <header className="lib-top">
       <div className="min-w-0 flex-1"><Link href="/library" className="text-sm font-black text-info">← Libraries</Link><h1 className="text-2xl font-black truncate">{code} library</h1>{title && <p className="text-sm font-semibold text-muted truncate">{title}</p>}</div>
       <ProgressRing pct={modPct} done={modDone} total={allList.length} code={code} />
@@ -309,7 +313,7 @@ export function LibraryView({ items: all, code, title = "", diagrams = [], done:
           {i.pages && i.pages.length > 0 && <details className="mt-2"><summary className="text-xs font-black cursor-pointer text-muted">Pages to study ({i.pages.length})</summary>
             <ul className="mt-1 text-xs divide-y divide-line">{i.pages.map((p) => <li key={p.label + p.page}><a className="flex justify-between gap-3 py-1.5 font-bold" href={href(i, code, p.page)}><span>{p.label}</span><span className="text-info whitespace-nowrap">p. {p.page}</span></a></li>)}</ul></details>}
         </div>))}</div>}</section>); })}
-  </>}</div>);
+  </>}</div></ArtCtx.Provider>);
 }
 
 
