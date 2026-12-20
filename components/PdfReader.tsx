@@ -52,7 +52,9 @@ function Pg({ doc, n, width, eager, center, asp }: { doc: any; n: number; width:
     let dead = false; let task: any;
     (async () => {
       const p = await doc.getPage(n); if (dead) return;
-      const base = p.getViewport({ scale: 1 }); const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      const base = p.getViewport({ scale: 1 }); let dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      // Mid-range Android phones silently drop part of a very large canvas (a page that looks cut in half), so keep the pixel count modest.
+      const MAXPX = 4_000_000; const wantPx = (width / base.width) * dpr * base.width * (width / base.width) * dpr * base.height; if (wantPx > MAXPX) dpr = Math.max(1, dpr * Math.sqrt(MAXPX / wantPx));
       const vp = p.getViewport({ scale: (width / base.width) * dpr });
       c.width = vp.width; c.height = vp.height; c.style.width = "100%"; c.style.height = "auto"; setH(vp.height / dpr);
       task = p.render({ canvas: c, canvasContext: c.getContext("2d")!, viewport: vp });
