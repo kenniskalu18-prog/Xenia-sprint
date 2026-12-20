@@ -291,12 +291,12 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
   useEffect(() => { try { (screen.orientation as unknown as { unlock?: () => void })?.unlock?.(); } catch { /* not supported */ } }, [full]);
   const unlockLandscape = () => { if (!locked.current && !document.fullscreenElement) return; try { (screen.orientation as unknown as { unlock?: () => void }).unlock?.(); } catch { /* ignore */ } locked.current = false; if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); };
   useEffect(() => () => { try { (screen.orientation as unknown as { unlock?: () => void }).unlock?.(); if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); } catch { /* ignore */ } }, []);
-  useEffect(() => { const f = () => { if (!document.fullscreenElement && locked.current) { locked.current = false; try { (screen.orientation as unknown as { unlock?: () => void }).unlock?.(); } catch { /* ignore */ } userOff.current = true; setRot(false); setFull(false); } }; document.addEventListener("fullscreenchange", f); return () => document.removeEventListener("fullscreenchange", f); }, []);
+  useEffect(() => { const f = () => { if (!document.fullscreenElement && (locked.current || full)) { locked.current = false; try { (screen.orientation as unknown as { unlock?: () => void }).unlock?.(); } catch { /* ignore */ } userOff.current = true; setRot(false); setFull(false); } }; document.addEventListener("fullscreenchange", f); return () => document.removeEventListener("fullscreenchange", f); }, [full]);
   function toggleFull() {
     if (full) { userOff.current = true; unlockLandscape(); setRot(false); setFull(false); return; }
-    const portrait = window.innerHeight > window.innerWidth;
+    // Full screen keeps whatever way the phone is held (no forced landscape); the phone's auto-rotate does the turning. The Rotate button is the only manual turn.
     setRot(false); peek(); setFull(true);
-    if (portrait) void lockLandscape().then((ok) => { if (!ok && window.innerHeight > window.innerWidth) setRot(true); });
+    try { const el = wrap.current ?? document.documentElement; if (!document.fullscreenElement && el.requestFullscreen) void el.requestFullscreen({ navigationUI: "hide" }).catch(() => {}); } catch { /* not supported */ }
   }
   // Pinch to zoom: the page follows the fingers with a CSS transform, and is sharpened once on release.
   const content = useRef<HTMLDivElement>(null);
