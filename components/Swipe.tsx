@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
  * and the next one slides in from the other side (like paging through files in a Drive folder).
  * nav: the next/prev callbacks navigate to another page (the new page slides itself in on arrival).
  */
-export function Swipe({ children, onNext, onPrev, canNext = true, canPrev = true, nav = false, className, style }: { children: ReactNode; onNext: () => void; onPrev: () => void; canNext?: boolean; canPrev?: boolean; nav?: boolean; className?: string; style?: React.CSSProperties }) {
+export function Swipe({ children, onNext, onPrev, canNext = true, canPrev = true, nav = false, className, style, peekPrev, peekNext }: { children: ReactNode; onNext: () => void; onPrev: () => void; canNext?: boolean; canPrev?: boolean; nav?: boolean; peekPrev?: ReactNode; peekNext?: ReactNode; className?: string; style?: React.CSSProperties }) {
   const t = useRef<{ x: number; y: number; lock: "h" | "v" | null; skip: boolean } | null>(null);
   const [dx, setDx] = useState(0);
   const [anim, setAnim] = useState(false);
@@ -49,6 +49,7 @@ export function Swipe({ children, onNext, onPrev, canNext = true, canPrev = true
       requestAnimationFrame(() => requestAnimationFrame(() => { setAnim(true); setDx(0); busy.current = false; }));
     }, 170);
   };
-  return (<div ref={box} className={className} onTouchStart={start} onTouchMove={move} onTouchEnd={end} onTouchCancel={end}
-    style={{ ...style, touchAction: nav ? undefined : "pan-y", transform: dx ? `translate3d(${dx}px,0,0)` : undefined, opacity: dx ? Math.max(0.35, 1 - Math.abs(dx) / (W() * 1.4)) : 1, transition: anim ? "transform .2s cubic-bezier(.2,.8,.3,1), opacity .2s" : "none", willChange: dx ? "transform" : undefined }}>{children}</div>);
+  const peek = (node: ReactNode, side: "l" | "r") => (node && dx !== 0 && ((side === "r" && dx < 0) || (side === "l" && dx > 0)) ? <div aria-hidden style={{ position: "absolute", top: 0, [side === "r" ? "left" : "right"]: "100%", width: "100%", minHeight: "70dvh", paddingInline: 16, pointerEvents: "none" }}>{node}</div> : null);
+  return (<div style={{ overflowX: "clip", position: "relative" }}><div ref={box} className={className} onTouchStart={start} onTouchMove={move} onTouchEnd={end} onTouchCancel={end}
+    style={{ ...style, position: "relative", touchAction: nav ? undefined : "pan-y", transform: dx ? `translate3d(${dx}px,0,0)` : undefined, opacity: dx ? Math.max(0.35, 1 - Math.abs(dx) / (W() * 1.4)) : 1, transition: anim ? "transform .2s cubic-bezier(.2,.8,.3,1), opacity .2s" : "none", willChange: dx ? "transform" : undefined }}>{children}{peek(peekNext, "r")}{peek(peekPrev, "l")}</div></div>);
 }
