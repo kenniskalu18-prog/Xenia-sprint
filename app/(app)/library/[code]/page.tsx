@@ -15,6 +15,16 @@ export const metadata = { title: "Library" };
 type Slide = { id: string; title: string; kind?: "slides" | "textbook"; note?: string; page?: number };
 type Vid = { id: string; title: string; channel?: string };
 
+const PHS_BOOKS = [
+  { id: "1CyBtTGfPA-uD5p82T3owYNBjksrNyNZq", name: "Guyton and Hall: Textbook of Medical Physiology" },
+  { id: "12BoI8SiMufQ8hT83zN2PKcYLsPfKi9IY", name: "Costanzo: Physiology" },
+  { id: "1Zi0wjQ9zP3FwNaYxRnMaJBzbAJPgol-Y", name: "Sofola: Physiology" },
+  { id: "1EpXHg7AtD5bebg6mQkRXUfT5LLBqnxnB", name: "Essentials of Physiology" },
+  { id: "1NhmwuWVxfw1npQM64Vm1-kkpSgQtvEHF", name: "Medical Physiology" },
+  { id: "1RvQ_UzisYThhmhJGtajAi9wOCoC1409u", name: "Pocket Companion to Guyton and Hall" },
+  { id: "1acPmwz7xj1ZYQ3inHnBzyPXXFlwHKi1P", name: "Ganong's Review of Medical Physiology" },
+];
+
 export default async function ModuleLibrary({ params }: { params: Promise<{ code: string }> }) {
   const code = decodeURIComponent((await params).code);
   const { sb, user } = await requireUser();
@@ -86,6 +96,19 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
     const re = OWN_KEY[topic]; const home = re ? [...(lessons ?? [])].find((l) => re.test(l.title as string) && (!/bone/i.test(l.title as string) || /bone|clavicle|scapula|humer/.test(re.source))) : undefined;
     if (code === "ANA 203" || !home || (!BOOK_PAGES[bk.id]?.[topic] && !BOOK_SEARCH[bk.id]?.includes(topic))) continue;
     map.set(`slides-bk-${bi}-${topic}`, { key: `slides-bk-${bi}-${topic}`, kind: "slides", title: `${topic}: ${bk.name}`, id: bk.id, topic: home.title as string, sort: (home.position as number) + 0.9 + bi * 0.01, where: "", blurb: pageText(BOOK_PAGES[bk.id]?.[topic]) ? `${pageText(BOOK_PAGES[bk.id]?.[topic])} of ${bk.name}` : `Textbook pages from ${bk.name}`, x: words.join(","), n: bk.name, r: BOOK_PAGES[bk.id]?.[topic]?.join("-") });
+  }
+  // PHS 201a/b: every lesson gets pages from each physiology textbook, found by searching the book for the lesson's own words.
+  if (code === "PHS 201a" || code === "PHS 201b") {
+    const STOP = new Set(["and", "the", "of", "in", "to", "for", "with", "from", "its", "their", "how", "what", "that", "this", "into", "level", "final", "boss", "clinical", "start", "here"]);
+    for (const l of lessons ?? []) {
+      const t = l.title as string; if (/^(final boss|clinical level)/i.test(t)) continue;
+      const ws = [...new Set(t.toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length > 3 && !STOP.has(w)))].slice(0, 3);
+      if (!ws.length) continue;
+      for (const [bi, bk] of PHS_BOOKS.entries()) {
+        const key = `slides-phs-${bi}-${l.id}`;
+        map.set(key, { key, kind: "slides", title: `${t}: ${bk.name}`, id: bk.id, topic: t, sort: (l.position as number) + 0.9 + bi * 0.01, where: "", blurb: `Textbook pages on ${t.toLowerCase()} from ${bk.name}`, x: ws.join(","), n: bk.name, fallback: fb(l.thumb as string | null, t) });
+      }
+    }
   }
   // ANA 201a: the Introduction lesson also gets textbook pages that open at the right page.
   if (code === "ANA 201a") { const il = (lessons ?? []).find((l) => /^start here/i.test(l.title as string)); const bk = BOOKS[code]?.find((b) => BOOK_PAGES[b.id]?.["Introduction to the upper limb"]);
