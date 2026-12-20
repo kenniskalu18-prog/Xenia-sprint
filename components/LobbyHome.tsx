@@ -8,6 +8,7 @@ import { GamePreview } from "@/components/GamePreview";
 import { SchoolBadge } from "@/components/SchoolPicker";
 import { moduleCover } from "@/lib/moduleArt";
 import { Icon } from "@/components/Icons";
+import { RulesSheet, rulesOff } from "@/components/RulesSheet";
 
 const WHY: Record<string, string> = { none: "No lobby has that code", started: "That game has already started", full: "That lobby is full", slow: "You opened too many lobbies. Try again later", auth: "Sign in first", pick: "Pick at least two classes", schools: "Pick classes from at least two different schools", notmine: "One of the classes must be a class you are in", class: "Your class is not in this game" };
 const FORMATS = [
@@ -65,6 +66,8 @@ export function LobbyHome() {
   useEffect(() => { if (sheet !== "cls") return; const t = setTimeout(() => sb.rpc("lobby_classes", { p_q: cq.trim() }).then(({ data }) => setClasses((data ?? []) as Cls[])), 200); return () => clearTimeout(t); }, [sheet, cq, sb]);
   const chosen = Object.values(picked); const nSchools = new Set(chosen.map((c) => c.school)).size;
   const clsOk = fmt === "school" ? chosen.length >= 2 && nSchools >= 2 : chosen.length >= 2;
+  const [ask, setAsk] = useState(false);
+  const tryMake = () => { if (rulesOff() || (isCls && !clsOk)) void make(); else setAsk(true); };
   const make = async () => {
     if (isCls && !clsOk) { setSheet("cls"); return; }
     setBusy(true); setMsg("");
@@ -78,6 +81,7 @@ export function LobbyHome() {
   const byS = useMemo(() => { const m = new Map<string, Cls[]>(); for (const c of classes) { const a = m.get(c.school) ?? []; a.push(c); m.set(c.school, a); } return [...m.entries()]; }, [classes]);
   const modTitle = mods.find((m) => m.code === mod)?.title;
   return (<div className="space-y-4 pb-10">
+    {ask && <RulesSheet game={g} onDismiss={() => setAsk(false)} cta={fmt === "solo" ? "Start" : "Open lobby"} onClose={() => { setAsk(false); void make(); }} />}
     <div className="flex items-center gap-3"><button type="button" aria-label="Back" onClick={() => router.push("/compete")} className="grid size-11 shrink-0 place-items-center rounded-full border-2 border-line bg-paper text-ink active:scale-95"><Icon name="back" size={22} /></button><h1 className="text-2xl">Play with friends</h1></div>
     <section className="space-y-3 rounded-3xl border-2 border-b-4 border-line bg-paper p-3.5">
       <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="tablist" aria-label="Who plays">{FORMATS.map((x) => <button key={x.id} type="button" role="tab" onClick={() => setFmt(x.id)} aria-selected={fmt === x.id} className="shrink-0 rounded-full border-2 px-3.5 min-h-10 text-sm font-black" style={chip(fmt === x.id)}>{x.name}</button>)}</div>
@@ -86,7 +90,7 @@ export function LobbyHome() {
       {isCls && <Row label="Classes playing" value={chosen.length ? `${chosen.length} ${chosen.length === 1 ? "class" : "classes"} from ${nSchools} ${nSchools === 1 ? "school" : "schools"}` : "Pick the classes"} sub={chosen.length ? chosen.map((c) => c.name).join(", ") : fmt === "school" ? "At least two schools" : "At least two classes"} thumb={<span className="grid size-full place-items-center" style={{ background: "linear-gradient(135deg,#FF8A3D,#E5484D)", color: "#fff" }}><Icon name="friends" size={26} /></span>} onClick={() => setSheet("cls")} />}
       <Row label="Questions from" value={mod || "Any module"} sub={modTitle ?? "A mix from every module"} thumb={mod ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={moduleCover(mod, "anatomy")} alt="" className="size-full object-cover" /> : <AnyArt className="size-full" />} onClick={() => setSheet("mod")} />
       {(f.id === "ffa" || f.id === "team") && <div className="flex items-center gap-2"><span className="shrink-0 text-xs font-black uppercase tracking-wide text-muted">Players</span><div className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto pb-0.5">{[5, 10, 20, 40, 100].map((n) => <button key={n} type="button" onClick={() => setSize(n)} aria-pressed={size === n} className="shrink-0 rounded-full border-2 px-3 min-h-9 text-sm font-black" style={chip(size === n)}>{n}</button>)}</div></div>}
-      <button type="button" disabled={busy} onClick={make} className="btn btn-info w-full">{isCls && !clsOk ? "Pick the classes" : fmt === "solo" ? "Start" : "Open lobby"}</button>
+      <button type="button" disabled={busy} onClick={tryMake} className="btn btn-info w-full">{isCls && !clsOk ? "Pick the classes" : fmt === "solo" ? "Start" : "Open lobby"}</button>
       {msg && <p role="status" className="text-center text-sm font-black text-bad">{msg}</p>}</section>
     <section className="rounded-3xl border-2 border-b-4 border-line bg-paper p-3.5"><h2 className="mb-2 text-sm font-black uppercase tracking-wide text-muted">Join with a code</h2>
       <div className="flex gap-2"><input value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6))} inputMode="text" autoCapitalize="characters" placeholder="ABC123" aria-label="Lobby code" className="input min-w-0 flex-1 text-center !text-xl font-black tracking-[0.25em]" />

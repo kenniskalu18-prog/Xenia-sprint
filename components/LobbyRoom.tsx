@@ -11,6 +11,7 @@ import { prefOn, setPref } from "@/lib/prefs";
 import { Gem, Gold } from "@/components/Currency";
 import { Icon } from "@/components/Icons";
 import { FlagButton } from "@/components/FlagButton";
+import { RulesSheet, rulesOff } from "@/components/RulesSheet";
 
 type P = { id: string; name: string; avatar: string | null; score: number | null; host: boolean; answered: boolean; out: boolean; lives: number; team: string | null };
 type T = { team: string; members: number; total: number; avg: number };
@@ -58,19 +59,15 @@ export function LobbyRoom({ code }: { code: string }) {
   const flipFx = () => { const v = !fx; setPref("xs-sfx", v); setFx(v); if (v) sfx.pop(); };
   const sIcon = (d: string, off: boolean) => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} />{off && <path d="M4 4l16 16" />}</svg>;
   // The rules open by themselves the first time someone enters a lobby, so nobody starts without knowing how to play.
-  useEffect(() => { if (s?.phase !== "lobby") return; try { const k = `xs-rules:${code}`; if (!sessionStorage.getItem(k)) { sessionStorage.setItem(k, "1"); setRules(true); } } catch { /* ignore */ } }, [s?.phase, code]);
-  const rulesSheet = s && rules ? (<div className="fixed inset-0 z-[80] grid items-end" style={{ background: "rgba(0,0,0,.5)" }} onClick={() => setRules(false)} role="presentation">
-    <div role="dialog" aria-label="How to play" onClick={(e) => e.stopPropagation()} style={{ background: "var(--color-paper)", color: "var(--color-ink)", borderRadius: "28px 28px 0 0", width: "100%", maxWidth: 520, margin: "0 auto", padding: "16px 20px calc(20px + env(safe-area-inset-bottom, 0px))", animation: "sheetup .22s ease-out", maxHeight: "86dvh", overflowY: "auto" }}>
-      <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-line" />
-      <p className="text-xs font-black uppercase tracking-wide text-muted">How to play</p><h3 className="text-2xl font-black">{gameOf(s.game).name}</h3>
-      <ol className="mt-3 space-y-2.5">{howOf(s.game).map((t, i) => (<li key={i} className="flex gap-3"><span className="grid size-6 shrink-0 place-items-center rounded-full text-xs font-black text-white" style={{ background: "var(--color-info)" }}>{i + 1}</span><span className="font-semibold leading-snug">{t}</span></li>))}</ol>
-      <button type="button" onClick={() => setRules(false)} className="btn btn-info mt-5 w-full">Got it</button>
-    </div></div>) : null;
+  useEffect(() => { if (s?.phase !== "lobby") return; try { const k = `xs-rules:${code}`; if (!sessionStorage.getItem(k)) { sessionStorage.setItem(k, "1"); if (!rulesOff()) setRules(true); } } catch { /* ignore */ } }, [s?.phase, code]);
+  const rulesSheet = s && rules ? <RulesSheet game={s.game} onClose={() => setRules(false)} /> : null;
   const bar = s ? (<div className="flex items-center justify-between pb-1">
     <button type="button" aria-label="Back" onClick={() => (s.phase === "done" ? router.push("/lobby") : s.phase === "lobby" ? leave() : setLeaving(true))} className="grid size-11 place-items-center rounded-full border-2 border-line bg-paper text-ink active:scale-95"><Icon name="back" size={22} /></button>
     <div className="flex gap-2">
+      <button type="button" aria-label="How to play" onClick={() => setRules(true)} className="grid size-11 place-items-center rounded-full border-2 border-line bg-paper text-ink active:scale-95 text-xl font-black">?</button>
       <button type="button" aria-label={mu ? "Turn music off" : "Turn music on"} aria-pressed={mu} onClick={flipMu} className="grid size-11 place-items-center rounded-full border-2 border-line bg-paper active:scale-95" style={{ color: mu ? "var(--color-info)" : "var(--color-muted)" }}>{sIcon("M9 18V6l10-2v12M9 18a3 3 0 1 1-3-3 3 3 0 0 1 3 3zM19 16a3 3 0 1 1-3-3 3 3 0 0 1 3 3z", !mu)}</button>
       <button type="button" aria-label={fx ? "Turn sound effects off" : "Turn sound effects on"} aria-pressed={fx} onClick={flipFx} className="grid size-11 place-items-center rounded-full border-2 border-line bg-paper active:scale-95" style={{ color: fx ? "var(--color-info)" : "var(--color-muted)" }}>{sIcon("M4 9v6h4l5 4V5L8 9H4zM16.5 8.5a5 5 0 0 1 0 7", !fx)}</button></div>
+    {rulesSheet}
     {leaving && <div className="confirm-back" onClick={() => setLeaving(false)} role="presentation"><div className="confirm-sheet" role="dialog" aria-label="Leave this game" onClick={(e) => e.stopPropagation()}><h3 className="text-xl font-black">Leave this game?</h3><p className="font-semibold text-muted">The others carry on without you.</p><div className="grid w-full grid-cols-2 gap-3"><button type="button" className="btn" onClick={() => setLeaving(false)}>Stay</button><button type="button" className="btn btn-gold" onClick={leave}>Leave</button></div></div></div>}
   </div>) : null;
   const link = typeof window !== "undefined" ? `${window.location.origin}/lobby/${code}` : "";
@@ -85,7 +82,7 @@ export function LobbyRoom({ code }: { code: string }) {
     {s.phase !== "lobby" && <span className="font-black tabular-nums">{p.out ? "Out" : p.score ?? "?"}</span>}
     {s.phase === "q" && <span className={`size-2.5 rounded-full ${p.answered ? "bg-ok" : "bg-line"}`} aria-label={p.answered ? "Answered" : "Thinking"} />}</li>))}</ul>);
 
-  if (s.phase === "lobby") return (<div className="space-y-5 pb-10">{bar}{rulesSheet}
+  if (s.phase === "lobby") return (<div className="space-y-5 pb-10">{bar}
     <div className="text-center space-y-1"><p className="text-sm font-black uppercase tracking-wide text-muted">Lobby code</p><p className="text-5xl font-black tracking-[0.25em] tabular-nums">{code}</p><p className="text-lg font-black">{gameOf(s.game).name}</p><p className="text-sm font-semibold text-muted">{gameOf(s.game).rule}</p><button type="button" onClick={() => setRules(true)} className="mt-1 inline-flex items-center gap-1.5 rounded-full border-2 border-line px-4 min-h-9 text-sm font-black text-info">How to play</button><p className="text-sm font-bold text-muted">{s.module ?? "Any module"} · up to {s.max} players</p></div>
     {s.game === "team_battle" && <div className="grid grid-cols-2 gap-2">{(["Red", "Blue"] as const).map((t) => <button key={t} type="button" onClick={() => team(t)} aria-pressed={s.mine.team === t} className="rounded-2xl border-2 min-h-12 font-black text-white" style={{ background: t === "Red" ? "#E5484D" : "#1B6EC2", borderColor: s.mine.team === t ? "var(--color-ink)" : "transparent", opacity: s.mine.team === t ? 1 : 0.55 }}>{s.mine.team === t ? `You are on ${t}` : `Join ${t}`}</button>)}</div>}
     {s.format !== "solo" && <button type="button" onClick={share} className="btn btn-info w-full">{copied ? "Link copied" : "Share the invite link"}</button>}
