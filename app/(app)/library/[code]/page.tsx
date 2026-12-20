@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { STUDY_PLAN } from "@/lib/studyPlan";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/session";
 import { LibraryView, type LibItem } from "@/components/LibraryView";
@@ -107,6 +108,7 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
   const { data: pr } = await sb.from("library_progress").select("item_key").eq("user_id", user.id);
   const done = (pr ?? []).map((r) => r.item_key as string);
   return (<>
+    {STUDY_PLAN[code] && <Link href={`/plan/${encodeURIComponent(code)}`} className="card mb-3 flex items-center justify-between font-black"><span>Week-by-week study plan</span><span className="text-info">Open ›</span></Link>}
     <LibraryView items={items} code={code} title={mod.title as string} diagrams={diagrams} done={done} />
   </>);
 }
