@@ -42,5 +42,7 @@ export const sfx = {
   streak: () => play((c, t) => [880, 1108.7, 1318.5].forEach((f, i) => tone(c, f, t + i * 0.07, 0.2, "sine", 0.22))),
   // A hard hit for a spotlight moment.
   boom: () => play((c, t) => { tone(c, 110, t, 0.35, "sine", 0.4, 40); tone(c, 70, t, 0.4, "triangle", 0.3, 35); }),
+  // A new notification arrived: two soft rising chimes.
+  notify: () => play((c, t) => { bell(c, 1046.5, t, 0.18, 0.9); bell(c, 1568, t + 0.13, 0.22, 1.0); }),
   badge: () => play((c, t) => [783.99, 987.77, 1174.66, 1567.98].forEach((f, i) => tone(c, f, t + i * 0.12, 0.4, "sine", 0.22))),
 };

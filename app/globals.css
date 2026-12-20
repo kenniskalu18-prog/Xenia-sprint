@@ -1351,7 +1351,7 @@ html[data-theme="black"] .atlas-box iframe { background: #0A0A0A; }
 /* If the 3D viewer will not take a dark background, key the white stage out so the themed box shows through. */
 html[data-theme="dark"] iframe.sk-knock, html[data-theme="black"] iframe.sk-knock { filter: url(#sk-knock); }
 
-@keyframes toastin { from { opacity: 0; transform: translate(-50%, -16px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes toastin { from { opacity: 0; margin-top: -16px; } to { opacity: 1; margin-top: 0; } }
 .notif-toast { animation: toastin .28s ease-out both; }
 
 /* the search label already draws the focus border; do not draw a second ring on the input inside it */
