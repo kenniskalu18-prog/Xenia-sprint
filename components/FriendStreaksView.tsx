@@ -3,7 +3,7 @@ import { requireUser } from "@/lib/session";
 import { FriendStreakHero } from "@/components/FriendStreakHero";
 import { FriendStreakList } from "@/components/FriendStreakList";
 
-type FS = { id: string; name: string; avatar: string | null; username: string; streak: number };
+type FS = { id: string; name: string; avatar: string | null; username: string; streak: number; broken?: number; me_today?: boolean; they_today?: boolean };
 
 /** The Friend Streaks list: used on the Streak page and on the Friends page. */
 export async function FriendStreaksView({ bare }: { bare?: boolean } = {}) {

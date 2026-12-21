@@ -27,6 +27,9 @@ export function PartnersView({ userId }: { userId: string }) {
   useEffect(() => { void pull(); }, [pull]);
   const respond = async (id: string, ok: boolean) => { setErr(""); await sb.rpc("partner_respond", { p_id: id, p_accept: ok }); await pull(); };
   const end = async (p: P) => { if (!confirm(`Stop reading with ${p.other.name}?`)) return; await sb.rpc("partner_end", { p_id: p.id }); const d = load(userId); save(userId, { ...d, sessions: d.sessions.map((s) => (s.pid === p.id ? { ...s, pid: undefined, pk: undefined } : s)) }); await pull(); };
+  const [nmsg, setNmsg] = useState<Record<string, string>>({});
+  const nudge = async (p: P) => { setNmsg((o) => ({ ...o, [p.id]: "..." })); const { data } = await sb.rpc("partner_nudge", { p_id: p.id }); const r = data as { ok: boolean; why?: string } | null; setNmsg((o) => ({ ...o, [p.id]: r?.ok ? "Nudged" : (r?.why ?? "Try again") })); };
+  const today = ymd(new Date());
   const ws = weekStart();
   return (<div className="max-w-xl mx-auto space-y-4">
     <div className="flex items-center gap-3"><Link href="/planner" aria-label="Back to planner" className="grid size-10 place-items-center rounded-xl border-2 border-line text-muted"><Icon name="back" size={20} /></Link>
@@ -47,7 +50,8 @@ export function PartnersView({ userId }: { userId: string }) {
               const dot = (ticks: typeof mineT) => { const n = planned.filter((x) => ticks.some((t) => t.day === day && t.s === String(x.i))).length; return planned.length === 0 ? "transparent" : n >= planned.length ? "var(--color-ok)" : n > 0 ? "var(--color-gold)" : "var(--color-line)"; };
               return (<div key={dow} className="space-y-1"><div className="text-[11px] font-black text-muted">{l}</div><div className="mx-auto size-5 rounded-full" style={{ background: dot(mineT) }} /><div className="mx-auto size-5 rounded-full" style={{ background: dot(theirT) }} /></div>);
             })}</div>
-            <p className="text-xs font-bold text-muted">Top row is you. Bottom row is {p.other.name}. Green means everything that day is done. Tick sessions in your <Link href="/planner" className="text-info font-black">planner</Link>.</p></>}
+            <p className="text-xs font-bold text-muted">Top row is you. Bottom row is {p.other.name}. Green means everything that day is done. Tick sessions in your <Link href="/planner" className="text-info font-black">planner</Link>.</p>
+            {mineT.some((t) => t.day === today) && !theirT.some((t) => t.day === today) && <button type="button" onClick={() => nudge(p)} disabled={!!nmsg[p.id]} className="w-full rounded-2xl border-2 min-h-11 font-black" style={{ borderColor: "var(--color-info)", color: "var(--color-info)" }}>{nmsg[p.id] && nmsg[p.id] !== "..." ? nmsg[p.id] : `Nudge ${p.other.name.split(" ")[0]} to study today`}</button>}</>}
         </li>);
       })}</ul>}
     {inv && <Invite userId={userId} onClose={() => setInv(false)} onDone={() => { setInv(false); void pull(); }} setErr={setErr} />}
