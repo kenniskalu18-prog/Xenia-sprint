@@ -4,6 +4,7 @@ import { loadLearn } from "@/lib/learn";
 import { subjectCover } from "@/lib/moduleArt";
 import { enrolAction } from "../../actions";
 import { Icon } from "@/components/Icons";
+import { SemesterTabs } from "@/components/SemesterTabs";
 
 export const metadata = { title: "Manage courses" };
 export default async function ManageCourses() {
@@ -24,7 +25,13 @@ export default async function ManageCourses() {
       <h1 className="text-2xl">Manage courses</h1>
     </div>
     <div className="set-card !p-0 overflow-hidden">{mine.length ? mine.map((c) => row(c, true)) : <p className="p-4 font-bold text-muted">You have not joined a course yet.</p>}</div>
-    {other.length > 0 && <section className="set-group"><h2 className="set-h">Add a course</h2><div className="set-card !p-0 overflow-hidden">{other.map((c) => row(c, false))}</div></section>}
+    <section className="set-group"><h2 className="set-h">Add a course</h2>
+      <SemesterTabs panels={[1, 2, 3].map((n) => {
+        const list = other.filter((c) => c.modules.some((m) => m.semester === n) || (n === 1 && c.modules.length === 0));
+        if (list.length) return <div className="set-card !p-0 overflow-hidden">{list.map((c) => row(c, false))}</div>;
+        return n === 1 ? <div className="set-card"><p className="font-bold text-muted">You have added every first semester course.</p></div> : null;
+      })} />
+    </section>
     <p className="text-xs text-muted text-center">Removing a course hides it from your map. Your progress is kept if you add it back.</p>
   </div>);
 }

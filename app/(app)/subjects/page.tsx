@@ -5,6 +5,7 @@ import { subjectCover } from "@/lib/moduleArt";
 import { enrolAction } from "../actions";
 import { ProgressBar } from "@/components/ui";
 import { THEMES } from "@/lib/theme";
+import { SemesterTabs } from "@/components/SemesterTabs";
 
 export const metadata = { title: "Subjects" };
 export default async function Subjects() {
@@ -13,8 +14,16 @@ export default async function Subjects() {
   return (
     <div className="max-w-xl mx-auto space-y-4">
       <div><h1 className="text-2xl">Subjects</h1><p className="text-sm text-muted">Pick what you study. Each subject has its own learning path.</p></div>
+      <SemesterTabs panels={[1, 2, 3].map((n) => {
+        const list = courses.filter((c) => c.modules.some((m) => m.semester === n) || (n === 1 && c.modules.length === 0));
+        return list.length ? card(list) : null;
+      })} />
+    </div>);
+}
+function card(list: Awaited<ReturnType<typeof loadLearn>>["courses"]) {
+  return (
       <div className="space-y-3">
-        {courses.map((c) => (
+        {list.map((c) => (
           <div key={c.id} className="card flex items-center gap-4">
             <img src={subjectCover(c.slug)} alt="" className="size-16 rounded-2xl object-cover shrink-0" style={{ boxShadow: `0 4px 0 ${(THEMES[c.slug] ?? THEMES.default).d}` }} />
             <div className="flex-1 min-w-0 space-y-1.5">
@@ -28,7 +37,5 @@ export default async function Subjects() {
                 <button className={`btn !min-h-10 !px-4 w-full ${c.enrolled ? "" : "btn-gold"}`}>{c.enrolled ? "Leave" : "Enrol"}</button></form>
             </div>
           </div>))}
-        {!courses.length && <div className="card">No courses are published yet.</div>}
-      </div>
-    </div>);
+      </div>);
 }

@@ -5,6 +5,7 @@ import { themeFor } from "@/lib/theme";
 import { moduleCover, subjectCover } from "@/lib/moduleArt";
 import { Ring } from "@/components/Ring";
 import { Icon } from "@/components/Icons";
+import { SemesterSoon } from "@/components/SemesterTabs";
 import { enrolAction } from "@/app/(app)/actions";
 
 export type PMod = { id: string; code: string; title: string; summary: string; semester: number; n: number; d: number; locked: boolean; lockedBy: string };
@@ -65,7 +66,7 @@ export function LearnPicker({ courses, initialSlug, initialSem }: { courses: PCo
         {[1, 2, 3].map((n) => <button key={n} type="button" role="tab" aria-selected={sem === n} className={sem === n ? "on" : ""} onClick={() => setSem(n)}>{SEM[n - 1]}<span className="hidden sm:inline"> semester</span></button>)}
       </div>
 
-      {mods.length === 0 ? <div className="card text-center font-bold py-8">{SEM[sem - 1]} semester modules are coming soon.</div> : (
+      {mods.length === 0 ? <SemesterSoon sem={sem} /> : (
         <div className="snap-row mrow" role="region" aria-label="Modules" tabIndex={0} key={`${slug}-${sem}`}>
           {mods.map((m, i) => {
             const soon = m.n === 0;
