@@ -6,6 +6,7 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { Bee } from "@/components/Bee";
 import { Icon } from "@/components/Icons";
 import { FreezeIcon } from "@/components/FreezeIcon";
+import { StreakMilestone } from "@/components/StreakMilestone";
 
 type Ev =
   | { kind: "saved"; days: number; streak: number; freezes: number }
@@ -33,6 +34,7 @@ const LINE: Record<number, string> = {
 /** Full-screen streak moments: a milestone (3, 7, 14, 30 ... days) or a freeze that just saved your streak. Checked when the app opens and after each lesson. */
 export function StreakCelebration() {
   const [ev, setEv] = useState<Ev | null>(null);
+  const [name, setName] = useState("");
   const busy = useRef(false);
   const path = usePathname();
   const check = useCallback(async () => {
@@ -44,6 +46,7 @@ export function StreakCelebration() {
     } finally { busy.current = false; }
   }, []);
   useEffect(() => { void check(); }, [path, check]);
+  useEffect(() => { void supabaseBrowser().auth.getUser().then(async ({ data }) => { if (!data.user) return; const { data: p } = await supabaseBrowser().from("profiles").select("display_name").eq("id", data.user.id).maybeSingle(); setName((p?.display_name as string) ?? ""); }); }, []);
   useEffect(() => {
     const on = () => { if (document.visibilityState === "visible") void check(); };
     window.addEventListener("focus", on); document.addEventListener("visibilitychange", on);
@@ -78,6 +81,8 @@ export function StreakCelebration() {
         <button type="button" className="sc-go" onClick={done} aria-label="Start again" autoFocus><Icon name="check" size={34} /></button>
       </div>
     </div>, document.body);
+  const mile = ev as Ev;
+  if (mile.kind === "milestone") return createPortal(<StreakMilestone streak={mile.streak} username={name} earned={mile.earned} freezes={mile.freezes} onDone={done} />, document.body);
   const saved = ev.kind === "saved";
   return createPortal(
     <div className="sc-overlay" role="dialog" aria-modal="true" aria-label={saved ? "Streak saved" : `${ev.streak} day streak`}>

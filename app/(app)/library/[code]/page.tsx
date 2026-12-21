@@ -110,6 +110,24 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
       }
     }
   }
+  // Biochemistry: every lesson gets pages from three of the class textbooks, found by searching each book for the lesson's own words.
+  if (/^BCH 20[1359]$/.test(code)) {
+    const STOP = new Set(["and", "the", "of", "in", "to", "for", "with", "from", "its", "their", "how", "what", "that", "this", "into", "level", "final", "boss", "clinical", "start", "here", "introduction", "overview", "first"]);
+    const BCH_BOOKS = [
+      { id: "16W8jLlXcwR2Qk4_VTjd2SmrVb_oq4mT3", name: "Harper: Illustrated Biochemistry, 31st edition" },
+      { id: "1YQR6clKM7gPUYhwyKi7BehYdgHXPblfG", name: "Lehninger: Principles of Biochemistry" },
+      { id: "1zK1KDgBpTOadC9HayTTmUzDrnBxa9oXt", name: "Lippincott Illustrated Reviews: Biochemistry (Richard Harvey)" },
+    ];
+    for (const l of lessons ?? []) {
+      const t = l.title as string; if (/^(final boss|clinical level)/i.test(t)) continue;
+      const ws = [...new Set(t.toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length > 3 && !STOP.has(w)))].slice(0, 3);
+      if (!ws.length) continue;
+      for (const [bi, bk] of BCH_BOOKS.entries()) {
+        const key = `slides-bchx-${bi}-${l.id}`;
+        map.set(key, { key, kind: "slides", title: `${t}: ${bk.name}`, id: bk.id, topic: t, sort: (l.position as number) + 0.9 + bi * 0.01, where: "", blurb: `Textbook pages on ${t.toLowerCase()} from ${bk.name}`, x: ws.join(","), n: bk.name, fallback: "", art: fb(l.thumb as string | null, l.title as string) });
+      }
+    }
+  }
   // ANA 201a: the Introduction lesson also gets textbook pages that open at the right page.
   if (code === "ANA 201a") { const il = (lessons ?? []).find((l) => /^start here/i.test(l.title as string)); const bk = BOOKS[code]?.find((b) => BOOK_PAGES[b.id]?.["Introduction to the upper limb"]);
     if (il && bk) for (const [xi, [, label, a, z, w]] of INTRO_EXTRACTS.entries()) { const key = `slides-ix-${xi}`; map.set(key, { key, kind: "slides", title: label, id: bk.id, topic: il.title as string, sort: (il.position as number) + 0.9 + xi * 0.01, where: "", blurb: `${pageText([a, z])} of ${bk.name}`, x: w, n: bk.name, r: `${a}-${z}`, fallback: fb(il.thumb as string | null, il.title as string) }); } }

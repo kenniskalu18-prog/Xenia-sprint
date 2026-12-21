@@ -1,4 +1,5 @@
 "use client";
+import { DuoFilters, duo } from "@/components/DuoFilters";
 import { PracticeButton } from "@/components/PracticeButton";
 import Link from "next/link";
 import { Icon } from "@/components/Icons";
@@ -110,7 +111,7 @@ function TopicCover({ it, name }: { it: LibItem; name?: string }) {
   const [cv, setCv] = useState(true);
   if (it.kind === "slides" && it.x) return <ExtractBook it={it} />;
   if (it.kind === "slides" && it.cov && cv && !/\/media\/mod-/.test(it.cov)) { // eslint-disable-next-line @next/next/no-img-element
-    return <img src={it.cov} alt="" decoding="async" onError={() => setCv(false)} />; }
+    return <img src={it.cov} alt="" decoding="async" className={duo(it.cov, it.id + it.title)} onError={() => setCv(false)} />; }
   // The lesson's own picture is a small file served from the app, so it shows at once; drawing a page of the file is only the fallback.
   if (it.kind === "textbook" && bookCover(it.title)) { // eslint-disable-next-line @next/next/no-img-element
     return <img src={bookCover(it.title)} alt="" decoding="async" style={{ objectPosition: "top" }} />; }
@@ -122,7 +123,7 @@ function TopicCover({ it, name }: { it: LibItem; name?: string }) {
     return bad === 1 ? <img src={`/api/thumb/${it.id}`} alt="" loading="lazy" onError={() => setBad(2)} /> : <Watermark title={nm} label="Slides" />; }
   // Never draw a page on the phone or show a loading box: a slide file with no stored cover shows the lesson's own picture, which is a small file kept by the browser.
   if (it.fallback && own && !/\/media\/mod-/.test(it.fallback)) { // eslint-disable-next-line @next/next/no-img-element
-    return <img src={it.fallback} alt="" decoding="async" onError={() => setOwn(false)} />; }
+    return <img src={it.fallback} alt="" decoding="async" className={duo(it.fallback, it.id + it.title)} onError={() => setOwn(false)} />; }
   return <Watermark title={nm} label="Slides" />;
 }
 function Ring({ pct }: { pct: number }) {
@@ -259,7 +260,7 @@ export function LibraryView({ items: all, code, title = "", diagrams = [], done:
   const accordion = (tab === "video" || tab === "slides") && !q.trim();
   const bookMode = tab === "textbook" && !q.trim();
   const allList = items.filter((i) => i.kind !== "textbook" && tickable(i)); const modPct = pctOf(allList); const modDone = allList.filter((i) => share(i) >= 1).length;
-  return (<ArtCtx.Provider value={moduleCover(code, subjectOfCode(code))}><div className="themed space-y-4" style={themeFor(subjectOfCode(code))}>
+  return (<ArtCtx.Provider value={moduleCover(code, subjectOfCode(code))}><div className="themed space-y-4" style={themeFor(subjectOfCode(code))}><DuoFilters />
     <header className="lib-top">
       <div className="min-w-0 flex-1"><Link href="/library" className="text-sm font-black text-info">← Libraries</Link><h1 className="text-2xl font-black truncate">{code} library</h1>{title && <p className="text-sm font-semibold text-muted truncate">{title}</p>}</div>
       <ProgressRing pct={modPct} done={modDone} total={allList.length} code={code} />
@@ -344,7 +345,7 @@ function CardsCover({ g, items }: { g: DiagramGroup; items: LibItem[] }) {
   const it = items.find((i) => i.kind === "slides" && !i.x && i.topic === g.lesson) ?? items.find((i) => i.kind === "video" && i.topic === g.lesson);
   const [bad, setBad] = useState(false);
   // eslint-disable-next-line @next/next/no-img-element
-  if (g.thumb && !/\/media\/mod-/.test(g.thumb) && !bad) return <img src={g.thumb} alt="" decoding="async" onError={() => setBad(true)} />;
+  if (g.thumb && !/\/media\/mod-/.test(g.thumb) && !bad) return <img src={g.thumb} alt="" decoding="async" className={duo(g.thumb, g.lessonId ?? g.lesson)} onError={() => setBad(true)} />;
   if (it && ((it.cov && !/\/media\/mod-/.test(it.cov)) || (it.fallback && !/\/media\/mod-/.test(it.fallback)) || it.kind === "video")) return <TopicCover it={it} name={g.lesson} />;
   return <Watermark title={g.lesson} label="Cards" />;
 }
