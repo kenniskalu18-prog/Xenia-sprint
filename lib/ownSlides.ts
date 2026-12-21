@@ -2922,6 +2922,294 @@ export const OWN_DECKS: OwnDeck[] = [
  "sub": "Written notes, 6 slides",
  "sort": 6.74
 },
+ {
+ "id": "own-bch203-what-are-carbohydrates-1-v2",
+ "module": "BCH 203",
+ "topic": "What are carbohydrates?",
+ "title": "Definition, roles and elements of carbohydrates",
+ "sub": "Written notes, 8 slides",
+ "sort": 1.71
+},
+ {
+ "id": "own-bch203-what-are-carbohydrates-2-v2",
+ "module": "BCH 203",
+ "topic": "What are carbohydrates?",
+ "title": "Functional groups and reducing properties",
+ "sub": "Written notes, 8 slides",
+ "sort": 1.72
+},
+ {
+ "id": "own-bch203-what-are-carbohydrates-3-v2",
+ "module": "BCH 203",
+ "topic": "What are carbohydrates?",
+ "title": "Stereochemistry: chirality, D and L, optical activity",
+ "sub": "Written notes, 8 slides",
+ "sort": 1.73
+},
+ {
+ "id": "own-bch203-what-are-carbohydrates-4-v2",
+ "module": "BCH 203",
+ "topic": "What are carbohydrates?",
+ "title": "Digestion, absorption and fate of dietary carbohydrate",
+ "sub": "Written notes, 8 slides",
+ "sort": 1.74
+},
+ {
+ "id": "own-bch203-classification-and-monosaccharides-1-v2",
+ "module": "BCH 203",
+ "topic": "Classification and monosaccharides",
+ "title": "Classification by carbonyl and by carbon number",
+ "sub": "Written notes, 7 slides",
+ "sort": 2.71
+},
+ {
+ "id": "own-bch203-classification-and-monosaccharides-2-v2",
+ "module": "BCH 203",
+ "topic": "Classification and monosaccharides",
+ "title": "Important hexoses: glucose, fructose, galactose, mannose",
+ "sub": "Written notes, 9 slides",
+ "sort": 2.72
+},
+ {
+ "id": "own-bch203-classification-and-monosaccharides-3-v2",
+ "module": "BCH 203",
+ "topic": "Classification and monosaccharides",
+ "title": "Sugar derivatives: alcohols, acids, esters and deoxy sugars",
+ "sub": "Written notes, 8 slides",
+ "sort": 2.73
+},
+ {
+ "id": "own-bch203-classification-and-monosaccharides-4-v2",
+ "module": "BCH 203",
+ "topic": "Classification and monosaccharides",
+ "title": "Glucose in clinical practice: blood sugar, glycation and tolerance",
+ "sub": "Written notes, 8 slides",
+ "sort": 2.74
+},
+ {
+ "id": "own-bch203-ring-forms-anomers-and-reactions-1-v2",
+ "module": "BCH 203",
+ "topic": "Ring forms, anomers and reactions",
+ "title": "Cyclic structures: hemiacetals and the Haworth projection",
+ "sub": "Written notes, 7 slides",
+ "sort": 3.71
+},
+ {
+ "id": "own-bch203-ring-forms-anomers-and-reactions-2-v2",
+ "module": "BCH 203",
+ "topic": "Ring forms, anomers and reactions",
+ "title": "Anomers and mutarotation",
+ "sub": "Written notes, 6 slides",
+ "sort": 3.72
+},
+ {
+ "id": "own-bch203-ring-forms-anomers-and-reactions-3-v2",
+ "module": "BCH 203",
+ "topic": "Ring forms, anomers and reactions",
+ "title": "Reactions: oxidation, reduction and isomerization",
+ "sub": "Written notes, 8 slides",
+ "sort": 3.73
+},
+ {
+ "id": "own-bch203-ring-forms-anomers-and-reactions-4-v2",
+ "module": "BCH 203",
+ "topic": "Ring forms, anomers and reactions",
+ "title": "Glycosides, glycation and clinical examples",
+ "sub": "Written notes, 7 slides",
+ "sort": 3.74
+},
+ {
+ "id": "own-bch203-disaccharides-and-glycosidic-bonds-1-v2",
+ "module": "BCH 203",
+ "topic": "Disaccharides and glycosidic bonds",
+ "title": "The glycosidic bond and its nomenclature",
+ "sub": "Written notes, 7 slides",
+ "sort": 4.71
+},
+ {
+ "id": "own-bch203-disaccharides-and-glycosidic-bonds-2-v2",
+ "module": "BCH 203",
+ "topic": "Disaccharides and glycosidic bonds",
+ "title": "Maltose, lactose, sucrose and trehalose",
+ "sub": "Written notes, 9 slides",
+ "sort": 4.72
+},
+ {
+ "id": "own-bch203-disaccharides-and-glycosidic-bonds-3-v2",
+ "module": "BCH 203",
+ "topic": "Disaccharides and glycosidic bonds",
+ "title": "Disorders of disaccharide digestion",
+ "sub": "Written notes, 8 slides",
+ "sort": 4.73
+},
+ {
+ "id": "own-bch203-disaccharides-and-glycosidic-bonds-4-v2",
+ "module": "BCH 203",
+ "topic": "Disaccharides and glycosidic bonds",
+ "title": "Sweetness, sugar substitutes and nutrition",
+ "sub": "Written notes, 8 slides",
+ "sort": 4.74
+},
+ {
+ "id": "own-bch203-polysaccharides-starch-glycogen-cellulos-1-v2",
+ "module": "BCH 203",
+ "topic": "Polysaccharides: starch, glycogen, cellulose, chitin",
+ "title": "Starch: amylose and amylopectin",
+ "sub": "Written notes, 8 slides",
+ "sort": 5.71
+},
+ {
+ "id": "own-bch203-polysaccharides-starch-glycogen-cellulos-2-v2",
+ "module": "BCH 203",
+ "topic": "Polysaccharides: starch, glycogen, cellulose, chitin",
+ "title": "Glycogen: structure, storage and glycogen storage diseases",
+ "sub": "Written notes, 8 slides",
+ "sort": 5.72
+},
+ {
+ "id": "own-bch203-polysaccharides-starch-glycogen-cellulos-3-v2",
+ "module": "BCH 203",
+ "topic": "Polysaccharides: starch, glycogen, cellulose, chitin",
+ "title": "Cellulose, chitin and dietary fibre",
+ "sub": "Written notes, 7 slides",
+ "sort": 5.73
+},
+ {
+ "id": "own-bch203-polysaccharides-starch-glycogen-cellulos-4-v2",
+ "module": "BCH 203",
+ "topic": "Polysaccharides: starch, glycogen, cellulose, chitin",
+ "title": "Comparison of storage and structural polysaccharides",
+ "sub": "Written notes, 8 slides",
+ "sort": 5.74
+},
+ {
+ "id": "own-bch203-glycosaminoglycans-and-glycoproteins-1-v2",
+ "module": "BCH 203",
+ "topic": "Glycosaminoglycans and glycoproteins",
+ "title": "Glycosaminoglycans: structure",
+ "sub": "Written notes, 7 slides",
+ "sort": 6.71
+},
+ {
+ "id": "own-bch203-glycosaminoglycans-and-glycoproteins-2-v2",
+ "module": "BCH 203",
+ "topic": "Glycosaminoglycans and glycoproteins",
+ "title": "Proteoglycans and the extracellular matrix",
+ "sub": "Written notes, 7 slides",
+ "sort": 6.72
+},
+ {
+ "id": "own-bch203-glycosaminoglycans-and-glycoproteins-3-v2",
+ "module": "BCH 203",
+ "topic": "Glycosaminoglycans and glycoproteins",
+ "title": "Mucopolysaccharidoses",
+ "sub": "Written notes, 8 slides",
+ "sort": 6.73
+},
+ {
+ "id": "own-bch203-glycosaminoglycans-and-glycoproteins-4-v2",
+ "module": "BCH 203",
+ "topic": "Glycosaminoglycans and glycoproteins",
+ "title": "Glycoproteins, glycolipids and blood groups",
+ "sub": "Written notes, 9 slides",
+ "sort": 6.74
+},
+ {
+ "id": "own-bch203-blood-group-substances-and-amino-sugars-1-v2",
+ "module": "BCH 203",
+ "topic": "Blood group substances and amino sugars",
+ "title": "ABO antigens and antibodies",
+ "sub": "Written notes, 6 slides",
+ "sort": 7.71
+},
+ {
+ "id": "own-bch203-blood-group-substances-and-amino-sugars-2-v2",
+ "module": "BCH 203",
+ "topic": "Blood group substances and amino sugars",
+ "title": "The H, A and B genes and the Bombay phenotype",
+ "sub": "Written notes, 6 slides",
+ "sort": 7.72
+},
+ {
+ "id": "own-bch203-blood-group-substances-and-amino-sugars-3-v2",
+ "module": "BCH 203",
+ "topic": "Blood group substances and amino sugars",
+ "title": "Transfusion compatibility and ABO testing",
+ "sub": "Written notes, 6 slides",
+ "sort": 7.73
+},
+ {
+ "id": "own-bch203-blood-group-substances-and-amino-sugars-4-v2",
+ "module": "BCH 203",
+ "topic": "Blood group substances and amino sugars",
+ "title": "Amino sugars and glycoconjugates",
+ "sub": "Written notes, 6 slides",
+ "sort": 7.74
+},
+ {
+ "id": "own-bch203-clinical-level-diabetes-mellitus-and-hyp-1-v2",
+ "module": "BCH 203",
+ "topic": "Clinical level: Diabetes mellitus and hypoglycaemia",
+ "title": "Hyperglycaemia and diabetes mellitus",
+ "sub": "Written notes, 6 slides",
+ "sort": 8.71
+},
+ {
+ "id": "own-bch203-clinical-level-diabetes-mellitus-and-hyp-2-v2",
+ "module": "BCH 203",
+ "topic": "Clinical level: Diabetes mellitus and hypoglycaemia",
+ "title": "Hypoglycaemia: causes and symptoms",
+ "sub": "Written notes, 6 slides",
+ "sort": 8.72
+},
+ {
+ "id": "own-bch203-clinical-level-diabetes-mellitus-and-hyp-3-v2",
+ "module": "BCH 203",
+ "topic": "Clinical level: Diabetes mellitus and hypoglycaemia",
+ "title": "Laboratory tests: fasting glucose, OGTT, HbA1c and urine",
+ "sub": "Written notes, 6 slides",
+ "sort": 8.73
+},
+ {
+ "id": "own-bch203-clinical-level-diabetes-mellitus-and-hyp-4-v2",
+ "module": "BCH 203",
+ "topic": "Clinical level: Diabetes mellitus and hypoglycaemia",
+ "title": "Management: insulin, oral drugs, diet and exercise",
+ "sub": "Written notes, 6 slides",
+ "sort": 8.74
+},
+ {
+ "id": "own-bch203-clinical-level-inherited-disorders-of-ca-1-v2",
+ "module": "BCH 203",
+ "topic": "Clinical level: Inherited disorders of carbohydrate metabolism",
+ "title": "Glycogen storage diseases",
+ "sub": "Written notes, 6 slides",
+ "sort": 9.71
+},
+ {
+ "id": "own-bch203-clinical-level-inherited-disorders-of-ca-2-v2",
+ "module": "BCH 203",
+ "topic": "Clinical level: Inherited disorders of carbohydrate metabolism",
+ "title": "Lactose intolerance",
+ "sub": "Written notes, 6 slides",
+ "sort": 9.72
+},
+ {
+ "id": "own-bch203-clinical-level-inherited-disorders-of-ca-3-v2",
+ "module": "BCH 203",
+ "topic": "Clinical level: Inherited disorders of carbohydrate metabolism",
+ "title": "Galactosaemia",
+ "sub": "Written notes, 6 slides",
+ "sort": 9.73
+},
+ {
+ "id": "own-bch203-clinical-level-inherited-disorders-of-ca-4-v2",
+ "module": "BCH 203",
+ "topic": "Clinical level: Inherited disorders of carbohydrate metabolism",
+ "title": "Mucopolysaccharidoses",
+ "sub": "Written notes, 6 slides",
+ "sort": 9.74
+},
 ];
 
 /** Which lesson titles each deck topic belongs to (matched by words). */
