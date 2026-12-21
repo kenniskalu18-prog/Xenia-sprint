@@ -225,9 +225,9 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
         </>)}
       </div>
 
-      {upNextCard && <div className="lg:hidden sticky z-0 -mt-2" style={{ top: "calc(env(safe-area-inset-top) + 5.5rem)" }}>{upNextCard}</div>}
+      {upNextCard && <div className="lg:hidden relative z-0 mb-4">{upNextCard}</div>}
       {/* Right column (desktop) / below the path on mobile */}
-      <aside className="relative z-10 mt-6 lg:mt-0 space-y-4 lg:sticky lg:top-20 max-w-xl mx-auto w-full lg:max-w-none">
+      <aside className="relative z-10 mt-2 lg:mt-0 space-y-4 lg:sticky lg:top-20 max-w-xl mx-auto w-full lg:max-w-none">
         <section className={`card space-y-3 ${!activeMod && course ? "hidden" : ""}`} aria-labelledby="goal">
           <div className="flex items-center justify-between"><h2 id="goal" className="text-lg">Daily goal</h2><span className="font-black text-gold-deep">{Math.min(today, goal)}/{goal}</span></div>
           <ProgressBar value={today} max={goal} label="Daily goal progress" />

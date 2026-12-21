@@ -8,6 +8,10 @@ import { openPdfFull, type Prog } from "@/lib/pdf";
 
 type Toc = { title: string; dest: any; depth: number };
 
+/** When the reader (or anything on the page) last scrolled; page-height corrections wait until this is quiet. */
+let lastScroll = 0;
+if (typeof document !== "undefined") { const t = () => { lastScroll = Date.now(); }; document.addEventListener("scroll", t, { passive: true, capture: true }); document.addEventListener("touchmove", t, { passive: true, capture: true }); }
+
 /** Finds the photographic parts of a rendered page (many mid-tones, real variation) and copies them to a second canvas that dark mode leaves untouched. */
 function keepPhotos(src: HTMLCanvasElement, dst: HTMLCanvasElement) {
   const W = src.width, H = src.height; dst.width = W; dst.height = H;
@@ -41,12 +45,28 @@ const Pg = memo(function Pg({ doc, n, width, eager, center, asp }: { doc: any; n
   const hc: Record<string, number> = (doc.__h ||= {});
   const [h, setH0] = useState<number | null>(() => hc[`${n}-${width}`] ?? null);
   // A page whose real height differs from the estimate must not push the page you are reading: when one above the view changes size, scroll by the same amount.
+  // Writing scrollTop while a finger or its momentum is moving the page makes iOS drop the momentum (the scroll "breaks"), so a correction waits until scrolling has stopped. The page keeps its old height meanwhile; it is above the view, so nobody sees it.
   const setH = (v: number) => {
     const old = hc[`${n}-${width}`] ?? box.current?.offsetHeight ?? v; hc[`${n}-${width}`] = v;
-    const sc = box.current?.closest("[data-scroller]") as HTMLElement | null;
-    if (sc && box.current && !center && Math.abs(v - old) > 1 && box.current.getBoundingClientRect().top < sc.getBoundingClientRect().top - 2) sc.scrollTop += v - old;
-    setH0(v);
+    const apply = () => {
+      const sc = box.current?.closest("[data-scroller]") as HTMLElement | null;
+      if (sc && box.current && !center && Math.abs(v - old) > 1 && box.current.getBoundingClientRect().top < sc.getBoundingClientRect().top - 2) sc.scrollTop += v - old;
+      setH0(v);
+    };
+    const defer = () => { if (!box.current) return; if (Date.now() - lastScroll < 180) setTimeout(defer, 120); else apply(); };
+    if (!center && Math.abs(v - old) > 1 && Date.now() - lastScroll < 180) defer(); else apply();
   };
+  // Measure a page's real shape well before it is drawn, so its box already has the right height when it arrives.
+  useEffect(() => {
+    if (center || !box.current || hc[`${n}-${width}`]) return;
+    const root = box.current.closest("[data-scroller]") as HTMLElement | null;
+    let done = false;
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting || done) return; done = true; io.disconnect();
+      doc.getPage(n).then((p: any) => { const b = p.getViewport({ scale: 1 }); const hh = Math.round((width * b.height) / b.width); if (!hc[`${n}-${width}`]) setH(hh); }).catch(() => {});
+    }, { root, rootMargin: "4000px 0px" });
+    io.observe(box.current); return () => io.disconnect();
+  }, [center, doc, n, width]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (center || !box.current) return;
     // Watch against the reader's own scroll area, so pages near the view are drawn before they arrive.
