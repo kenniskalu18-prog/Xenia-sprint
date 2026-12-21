@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/session";
 import { Avatar } from "@/components/Avatar";
 import { FollowButton } from "@/components/FollowButton";
 import { Icon } from "@/components/Icons";
+import { subjectCover } from "@/lib/moduleArt";
 
 export const metadata = { title: "People" };
 export const dynamic = "force-dynamic";
@@ -26,7 +27,7 @@ export default async function People({ params }: { params: Promise<{ username: s
     <div className="flex items-center gap-3"><Link href={p.me ? "/profile" : `/u/${username}`} aria-label="Back" className="text-ink"><Icon name="back" size={26} /></Link><h1 className="text-2xl truncate">{p.me ? "You" : p.name}</h1></div>
     <div className="flex" role="tablist">{TABS.map(([k, l]) => <Link key={k} role="tab" aria-selected={kind === k} replace href={`/people/${username}/${k}`} className={`flex-1 text-center py-3 font-black text-sm border-b-4 ${kind === k ? "border-info text-info" : "border-line text-muted"}`}>{l}<span className="block text-xs font-bold">{count(k)}</span></Link>)}</div>
     {p.locked ? <p className="text-center font-bold text-muted py-8">This profile is private.</p>
-      : kind === "courses" ? (courses.length ? <ul className="divide-y divide-line">{courses.map((c) => <li key={c} className="py-3 font-black">{c}</li>)}</ul> : <p className="text-center font-bold text-muted py-8">{first} {p.me ? "have" : "has"} not started a course yet.</p>)
+      : kind === "courses" ? (courses.length ? <ul className="divide-y divide-line">{courses.map((c) => <li key={c} className="flex items-center gap-3 py-3"><span className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-xl border-2 border-line bg-white">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={subjectCover(c.toLowerCase())} alt="" className="size-full object-contain p-1" /></span><span className="font-black text-lg">{c}</span></li>)}</ul> : <p className="text-center font-bold text-muted py-8">{first} {p.me ? "have" : "has"} not started a course yet.</p>)
       : rows.length === 0 ? <p className="text-center font-bold text-muted py-8">{kind === "followers" ? `No followers yet.` : `${first} ${p.me ? "are" : "is"} not following anyone yet.`}</p>
       : <ul className="divide-y divide-line">{rows.map((r) => (<li key={r.id} className="flex items-center gap-3 py-3">
           <Link href={r.id === user.id ? "/profile" : `/u/${r.username}`} className="flex items-center gap-3 min-w-0 flex-1"><Avatar avatar={r.avatar} name={r.display_name} size={50} />

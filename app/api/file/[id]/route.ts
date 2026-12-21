@@ -1,6 +1,8 @@
 import { supabaseServer } from "@/lib/supabase/server";
 import { readFile } from "node:fs/promises";
 import { driveId } from "@/lib/driveCopies";
+import { loadNote, autoSectionId } from "@/lib/autoNotesLoad";
+import { notesPdf } from "@/lib/autoNotes";
 import { hasConverted, convertedPath } from "@/lib/driveProbe";
 
 export const dynamic = "force-dynamic";
@@ -14,6 +16,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const sb = await supabaseServer();
   const { data: u } = await sb.auth.getUser();
   if (!u.user) return new Response("Unauthorized", { status: 401 });
+  const auto = autoSectionId(id);
+  if (auto) { const note = await loadNote(sb, auto); if (!note || !note.facts.length) return new Response("Not found", { status: 404 }); return new Response(Buffer.from(await notesPdf(note)), { headers: { "Content-Type": "application/pdf", "Cache-Control": "private, max-age=3600", "Content-Disposition": "inline" } }); }
   if (id.startsWith("own-")) return Response.redirect(new URL(`/own/${id.slice(4)}.pdf`, req.url), 307);
   const [a, b] = await Promise.all([
     sb.from("library_items").select("drive_id").eq("drive_id", id).limit(1),
