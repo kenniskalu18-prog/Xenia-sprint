@@ -10,6 +10,8 @@ type Toc = { title: string; dest: any; depth: number };
 
 /** When the reader (or anything on the page) last scrolled; page-height corrections wait until this is quiet. */
 let lastScroll = 0;
+/** Pages are drawn one after another, never together. */
+let drawQueue: Promise<void> = Promise.resolve();
 if (typeof document !== "undefined") { const t = () => { lastScroll = Date.now(); }; document.addEventListener("scroll", t, { passive: true, capture: true }); document.addEventListener("touchmove", t, { passive: true, capture: true }); }
 
 /** Finds the photographic parts of a rendered page (many mid-tones, real variation) and copies them to a second canvas that dark mode leaves untouched. */
@@ -79,19 +81,24 @@ const Pg = memo(function Pg({ doc, n, width, eager, center, asp }: { doc: any; n
     if (!on) { c.width = 1; c.height = 1; return; }
     let dead = false; let task: any;
     (async () => {
+      // Drawing a heavy page blocks the phone's main thread, which is what makes a swipe stutter. So pages are drawn one at a time, and only while the finger is not moving the page (the page you are on is drawn at once).
+      if (!eager) { while (!dead && Date.now() - lastScroll < 140) await new Promise((r) => setTimeout(r, 90)); }
+      const turn = drawQueue; let release: () => void = () => {}; drawQueue = new Promise<void>((r) => { release = r; }); await turn;
+      if (dead) { release(); return; }
+      try {
       const p = await doc.getPage(n); if (dead) return;
       const base = p.getViewport({ scale: 1 }); let dpr = Math.min(window.devicePixelRatio || 1, 2);
       // Mid-range Android phones silently drop part of a very large canvas (a page that looks cut in half), so keep the pixel count modest.
-      const MAXPX = 3_000_000; const wantPx = (width / base.width) * dpr * base.width * (width / base.width) * dpr * base.height; if (wantPx > MAXPX) dpr = Math.max(1, dpr * Math.sqrt(MAXPX / wantPx));
+      const MAXPX = 2_200_000; const wantPx = (width / base.width) * dpr * base.width * (width / base.width) * dpr * base.height; if (wantPx > MAXPX) dpr = Math.max(1, dpr * Math.sqrt(MAXPX / wantPx));
       const vp = p.getViewport({ scale: (width / base.width) * dpr });
       c.width = vp.width; c.height = vp.height; c.style.width = "100%"; c.style.height = "auto"; setH(vp.height / dpr);
       task = p.render({ canvas: c, canvasContext: c.getContext("2d")!, viewport: vp });
       try { await task.promise; } catch { /* cancelled */ }
-      
+      } finally { release(); }
     })();
     return () => { dead = true; try { task?.cancel(); } catch { /* ignore */ } };
-  }, [on, doc, n, width]);
-  return (<div ref={box} id={`pg-${n}`} className="pdf-pg" style={{ width, height: h ?? width / asp, overflowAnchor: "none", overflow: "hidden", background: "#fff", margin: center ? "auto" : "0 auto 10px", boxShadow: "0 1px 6px rgba(0,0,0,.18)", position: "relative" }}><canvas ref={cv} style={{ display: "block", width: "100%", height: "auto", maxWidth: "100%" }} /><canvas ref={ov} className="pdf-keep" aria-hidden style={{ position: "absolute", left: 0, top: 0, width: "100%", height: "100%", pointerEvents: "none" }} /></div>);
+  }, [on, doc, n, width, eager]);
+  return (<div ref={box} id={`pg-${n}`} className="pdf-pg" style={{ width, height: h ?? width / asp, overflowAnchor: "none", overflow: "hidden", contain: "strict", background: "#fff", margin: center ? "auto" : "0 auto 10px", boxShadow: "0 1px 6px rgba(0,0,0,.18)", position: "relative" }}><canvas ref={cv} style={{ display: "block", width: "100%", height: "auto", maxWidth: "100%" }} /><canvas ref={ov} className="pdf-keep" aria-hidden style={{ position: "absolute", left: 0, top: 0, width: "100%", height: "100%", pointerEvents: "none" }} /></div>);
 });
 
 
@@ -436,7 +443,7 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
       </div></div>, document.body)}
     {!full && <div className="flex items-center gap-1.5 pb-2.5 overflow-x-auto">{tools(false)}<span className="flex-1" />{extract && range && <span className="shrink-0 rounded-full bg-snow border-2 border-line px-3 py-1 text-xs font-black text-muted">{range.length === 1 ? `Page ${range[0]}` : `Pages ${range[0]} to ${range[range.length - 1]}`}</span>}<IB label="Full screen" d={D.full} onClick={toggleFull} /></div>}
     <div className="relative flex-1 min-h-0">
-      <div ref={scroller} data-scroller="1" data-noswipe={mode === "page" || zoom > 1.05 ? "1" : undefined} className={`absolute inset-0 overflow-auto bg-line ${id.startsWith("own-") ? "pdf-own" : ""} ${full ? "" : "rounded-2xl"}`} style={{ overflowAnchor: "none",  touchAction: turned ? "none" : (mode === "scroll" && zoom <= 1.05 && !full) ? "pan-y" : "pan-x pan-y", padding: full ? 0 : 8, paddingTop: full ? 0 : 8, paddingBottom: full ? "env(safe-area-inset-bottom)" : 8 }} onTouchStart={onTS} onTouchMove={onTM} onTouchEnd={onTE} onClick={() => { if (full) { if (show) setShow(false); else peek(); } }} aria-label={label}>
+      <div ref={scroller} data-scroller="1" data-noswipe={mode === "page" || zoom > 1.05 ? "1" : undefined} className={`absolute inset-0 overflow-auto bg-line ${id.startsWith("own-") ? "pdf-own" : ""} ${full ? "" : "rounded-2xl"}`} style={{ overflowAnchor: "none", overscrollBehavior: "contain", WebkitOverflowScrolling: "touch", touchAction: turned ? "none" : (mode === "scroll" && zoom <= 1.05 && !full) ? "pan-y" : "pan-x pan-y", padding: full ? 0 : 8, paddingTop: full ? 0 : 8, paddingBottom: full ? "env(safe-area-inset-bottom)" : 8 }} onTouchStart={onTS} onTouchMove={onTM} onTouchEnd={onTE} onClick={() => { if (full) { if (show) setShow(false); else peek(); } }} aria-label={label}>
         {!doc && (() => { const pc = prog && prog.total ? Math.min(99, Math.round((prog.loaded / prog.total) * 100)) : null; const el = Math.max(1, ((now || Date.now()) - t0.current) / 1000); const left = prog && prog.total && prog.loaded > 0 ? Math.max(1, Math.round((el * (prog.total - prog.loaded)) / prog.loaded)) : null; return (<div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-10">
           <div className="font-black text-muted">{scan !== null ? `Finding the pages in ${extract?.name ?? "the book"}` : "Opening"}</div>
           <div className="w-full max-w-xs h-3 rounded-full bg-paper border-2 border-line overflow-hidden">{pc != null ? <div className="h-full bg-[#7c3aed] transition-all" style={{ width: `${pc}%` }} /> : <div className="h-full w-1/3 bg-[#7c3aed] rounded-full animate-pulse" />}</div>
