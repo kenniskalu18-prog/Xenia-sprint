@@ -250,7 +250,7 @@ async function MiniBoard({ mod, course }: { mod: string | null; course: string |
   const rows = (board ?? []) as { rank: number; display_name: string; avatar: string; xp: number; is_me: boolean }[];
   return (
     <section className="card space-y-2" aria-labelledby="lb">
-      <div className="flex items-center justify-between"><h2 id="lb" className="text-lg">{mod ? "Module board" : "This week"}</h2><Link className="text-sm font-black uppercase tracking-wide text-info" href={mod ? `/compete?course=${course}&module=${mod}&scope=all` : "/compete"}>View all</Link></div>
+      <div className="flex items-center justify-between"><h2 id="lb" className="text-lg">{mod ? "Module board" : "This week"}</h2><Link className="text-sm font-black uppercase tracking-wide text-info" href={mod ? `/compete/class?scope=all${course ? `&course=${course}` : ""}&module=${mod}` : "/compete"}>View all</Link></div>
       {rows.length ? <ol className="space-y-1">{rows.slice(0, 3).map((r) => (
         <li key={r.rank} className={`flex items-center gap-3 rounded-xl px-2 py-1.5 ${r.is_me ? "bg-gold-soft" : ""}`}>
           <span className="w-5 text-center font-black text-muted">{r.rank}</span><Avatar avatar={r.avatar} name={r.display_name} size={32} />
