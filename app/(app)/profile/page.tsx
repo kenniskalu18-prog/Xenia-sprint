@@ -47,7 +47,7 @@ export default async function Profile() {
             <div className="min-w-0"><div className="text-xl font-black leading-tight truncate">{t.value}</div><div className="text-xs font-bold text-muted leading-tight">{t.label}</div></div></div>))}
         </div></section>
       <section aria-label="Monthly badges" className="space-y-3"><Link href="/profile/badges" className="flex items-center justify-between"><h2 className="prof-h">Monthly badges</h2><span className="set-chev" aria-hidden /></Link>
-        <ul className="flex gap-4 overflow-x-auto pb-1">{months.map((m) => <li key={m.k} className="shrink-0"><MonthBadge month={m.m} year={m.y} xp={m.xp} size={76} /></li>)}</ul></section>
+        <ul className="flex gap-4 overflow-x-auto pb-1">{months.map((m) => <li key={m.k} className="shrink-0"><Link href={`/profile/badges/${m.k}`}><MonthBadge month={m.m} year={m.y} xp={m.xp} size={76} /></Link></li>)}</ul></section>
       <section aria-label="Achievements" className="space-y-3"><Link href="/achievements" className="flex items-center justify-between" aria-label="See all achievements"><h2 className="prof-h">Achievements</h2><span className="set-chev" aria-hidden /></Link>
         {earned?.length ? <ul className="ach-row">{earned.map((a) => <li key={a.code} className="shrink-0"><BadgeArt code={a.code} earned size={72} /></li>)}</ul> : <p className="text-sm text-muted">Earn your first achievement by finishing a lesson.</p>}</section>
       <Link href="/compete/class" className="card flex items-center gap-3 font-black"><span className="text-info"><Icon name="friends" size={26} /></span><span className="flex-1 text-lg">{profile.cohort_id ? "My class" : "Join or create a class"}</span><span className="set-chev" aria-hidden /></Link>

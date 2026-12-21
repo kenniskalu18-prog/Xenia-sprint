@@ -21,6 +21,7 @@ import { GlobalHaptics } from "@/components/GlobalHaptics";
 import { StreakCelebration } from "@/components/StreakCelebration";
 import { DailyChest } from "@/components/DailyChest";
 import { ChestUnlocked } from "@/components/ChestUnlocked";
+import { InstallPrompt } from "@/components/InstallPrompt";
 import { InviteApply } from "@/components/InviteApply";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -35,7 +36,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <AppTour userId={profile.id} fresh={Date.now() - new Date((profile as { created_at?: string }).created_at ?? 0).getTime() < 3 * 86400000} />
       <GlobalHaptics />
       <StreakCelebration /><DailyChest /><ChestUnlocked /><InviteApply />
-      <PushPrompt userId={profile.id} />
+      <PushPrompt userId={profile.id} /><InstallPrompt />
       <ReminderRunner userId={profile.id} />
       <Nav isStaff={isStaff} />
       <DarkImages /><HideOnSettings><TopBar /></HideOnSettings>
