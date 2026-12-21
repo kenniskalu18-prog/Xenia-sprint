@@ -1,0 +1,1 @@
+-- Applied via MCP: _streak_cur, _streak_tick and push_due count only days with a finished lesson (daily_activity.lessons >= 1) plus freeze days. Quiz, map and XP-only days no longer keep a streak.
