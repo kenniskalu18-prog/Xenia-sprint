@@ -1679,3 +1679,4 @@ html[data-theme="dark"] .bk-page .note-body mark, html[data-theme="black"] .bk-p
 .duo-3{filter:url(#duo-3)}
 .duo-4{filter:url(#duo-4)}
 .duo-5{filter:url(#duo-5)}
+.node-pic.node-boss.node-locked { animation: none; overflow: visible; }
