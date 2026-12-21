@@ -59,6 +59,7 @@ export function Planner({ userId, courses }: { userId: string; courses: Course[]
             {([
               { l: "Notes", i: "notes", c: "text-info", h: "/planner/notes" },
               { l: "Reading partners", i: "friends", c: "text-ok", h: "/planner/partners" },
+              { l: "Shared timetables", i: "planner", c: "text-[#7C3AED]", h: "/planner/shared" },
               ...(d.sessions.length > 0 ? [{ l: "Send my timetable", i: "share", c: "text-info", f: () => setSendTt(true) }] : []),
               { l: "Build a whole timetable", i: "planner", c: "text-[#7C3AED]", f: () => setBuild(true) },
               ...(perm === "default" ? [{ l: "Turn on reminders", i: "bell", c: "text-ink", f: ask }] : []),
