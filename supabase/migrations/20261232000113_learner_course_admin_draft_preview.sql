@@ -1,0 +1,5 @@
+-- Applied live as learner_course_admin_draft_preview.
+-- _learner_course required a published lesson, so quiz_start raised "lesson not available" for a draft
+-- being previewed. The app hid the error and returned to the Start button. Admins may now take the quiz
+-- of a draft lesson; learners are unchanged.
+-- (Full function body: see the applied migration; the only change is the is_admin() fallback when no published lesson matches.)
