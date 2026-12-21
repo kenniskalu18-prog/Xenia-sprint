@@ -8,14 +8,13 @@ export default async function Friends() {
   const { data: uname } = await sb.rpc("ensure_username");
   const [{ data: sug }, { data: feed }, { data: fing }, { data: fers }] = await Promise.all([sb.rpc("suggest_people"), sb.rpc("friend_feed"), sb.rpc("follow_list", { p_kind: "following" }), sb.rpc("follow_list", { p_kind: "followers" })]);
   const resume: Resume[] = [];
-  resume.push({ tag: "SHOP", text: "Out of hearts or want double XP? Buy diamonds in the shop and keep studying.", cta: "BUY DIAMONDS", href: "/shop", c: "nephra", tone: "--color-info" });
   const { data: qs } = await sb.from("quiz_sessions").select("lesson_id,qids,answers,updated_at").eq("user_id", profile.id).order("updated_at", { ascending: false }).limit(1);
   const q = qs?.[0];
   if (q) {
     const total = (q.qids as string[] | null)?.length ?? 0; const done = Array.isArray(q.answers) ? q.answers.length : Object.keys((q.answers as object) ?? {}).length;
     const { data: ls } = await sb.from("lessons").select("title,thumb").eq("id", q.lesson_id).maybeSingle();
     if (total > 0 && done < total) { const left = Math.max(1, Math.round(((total - done) / total) * 100));
-      resume.push({ tag: "QUIZ", text: `You were on "${ls?.title ?? "a quiz"}". You are ${left}% from finishing it, so finish your quiz.`, cta: "FINISH MY QUIZ", href: `/lesson/${q.lesson_id}`, c: "stetho", tone: "--color-bad", img: (ls?.thumb as string | null) || undefined, imgAlt: ls?.title ?? "" }); }
+      resume.push({ tag: "QUIZ", text: `You were on "${ls?.title ?? "a quiz"}". You are ${left}% from finishing it, so finish your quiz.`, cta: "FINISH MY QUIZ", href: `/lesson/${q.lesson_id}`, c: "stetho", tone: "--color-bad", img: (() => { const t = ls?.thumb as string | null; return t && /^[a-z0-9-]{1,80}$/.test(t) && !/^(e|p|fc|mod)-/.test(t) ? `/media/${t}` : undefined; })(), imgAlt: ls?.title ?? "" }); }
   }
   const { data: lp } = await sb.from("library_progress").select("item_key,module_code,created_at").eq("user_id", profile.id).order("created_at", { ascending: false }).limit(1);
   if (lp?.[0]) { const k = lp[0].item_key as string; const kind = /^(video|yt)/i.test(k) ? "video" : "slides"; const rid = k.replace(/^(video|slides|yt)-/i, ""); const img = kind === "video" ? `https://i.ytimg.com/vi/${rid}/mqdefault.jpg` : rid.startsWith("own-") ? `/own/${rid.replace(/^own-/, "")}.jpg` : `/api/thumb/${rid}`;

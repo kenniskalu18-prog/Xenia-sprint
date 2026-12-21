@@ -3,7 +3,7 @@ import { Bee } from "@/components/Bee";
 import { pickChar, Mascot, type CharName } from "@/components/Mascot";
 import { BadgeArt } from "@/components/BadgeArt";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Avatar } from "@/components/Avatar";
 import { StatusAvatar } from "@/components/StatusBadge";
@@ -62,15 +62,20 @@ const PROMOS: { tag: string; text: string; cta: string; href: string; c: CharNam
 /** Changes every 30 minutes, so the feed shows different cards through the day. */
 const slotNow = () => Math.floor(Date.now() / 1800000);
 export type Resume = { tag: string; text: string; cta: string; href: string; c: CharName; tone: string; img?: string; imgAlt?: string };
-const TONES = ["#FF9600", "#1CB0F6", "#14B8A6", "#FFC800", "#58CC02", "#FF6FA8", "#9B7BFF"];
-function Promo({ n, slot, card, ti }: { n: number; slot: number; card?: Resume; ti: number }) {
-  const p: Resume = card ?? PROMOS[(n + slot * 2) % PROMOS.length];
-  const tone = p.tag === "STREAK" ? TONES[0] : TONES[(p.tag === "STREAK" ? 0 : ti + 1) % TONES.length];
+/** Orange is kept for the streak card; every other card takes the next colour in turn, so two neighbouring cards never match. */
+const TONES = ["#1CB0F6", "#14B8A6", "#FFC800", "#58CC02", "#FF6FA8", "#9B7BFF"];
+const STREAK_TONE = "#FF9600";
+function PromoImg({ src, alt, tone }: { src: string; alt: string; tone: string }) {
+  const [ok, setOk] = useState(false);
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={src} alt={alt} onLoad={() => setOk(true)} onError={() => setOk(false)} className={`w-full h-32 rounded-2xl object-cover border-2 ${ok ? "" : "hidden"}`} style={{ borderColor: `color-mix(in srgb, ${tone} 35%, transparent)` }} />;
+}
+function Promo({ card: p, tone }: { card: Resume; tone: string }) {
   return (<li className="py-4"><div className="rounded-3xl p-4 flex flex-col gap-3" style={{ background: `color-mix(in srgb, ${tone} 16%, var(--color-paper))`, border: `2px solid color-mix(in srgb, ${tone} 45%, transparent)` }}>
     <div className="flex items-center gap-4"><div className="shrink-0 w-24 grid place-items-center"><Mascot name={p.c} size={84} /></div>
       <div className="min-w-0"><span className="inline-block rounded-lg px-2 py-0.5 text-[11px] font-black tracking-wider" style={{ background: `color-mix(in srgb, ${tone} 28%, transparent)`, color: `color-mix(in srgb, ${tone} 55%, var(--color-ink))` }}>{p.tag}</span>
         <p className="mt-1.5 text-[15px] font-bold leading-snug">{p.text}</p></div></div>
-    {p.img && (/* eslint-disable-next-line @next/next/no-img-element */ <img src={p.img} alt={p.imgAlt ?? ""} loading="lazy" className="w-full h-32 rounded-2xl object-cover border-2" style={{ borderColor: `color-mix(in srgb, ${tone} 35%, transparent)` }} onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }} />)}
+    {p.img && <PromoImg src={p.img} alt={p.imgAlt ?? ""} tone={tone} />}
     <Link href={p.href} className="btn w-full !min-h-12 !text-sm !font-black tracking-wide text-center">{p.cta}</Link></div></li>);
 }
 const when = (s: string) => { const m = Math.max(1, Math.round((Date.now() - new Date(s).getTime()) / 60000)); return m < 60 ? `${m} min` : m < 1440 ? `${Math.round(m / 60)} h` : `${Math.round(m / 1440)} d`; };
@@ -153,6 +158,15 @@ function FeedList({ items, sug = [], resume = [] }: { items: F[]; sug?: P[]; res
   const [cn, setCn] = useState<Record<string, number>>({});
   const [slot, setSlot] = useState(slotNow);
   useEffect(() => { const t = setInterval(() => setSlot(slotNow()), 60000); return () => clearInterval(t); }, []);
+  // Personal cards first, led by a promo that changes through the day (not always the shop); the rest rotate, never repeating a topic.
+  const cards = useMemo(() => {
+    const lead = PROMOS.filter((x) => x.tag !== "STREAK")[(slot * 3) % (PROMOS.length - 1)];
+    const base = [lead, ...resume.filter((x) => x.tag !== lead.tag)];
+    const used = new Set(base.map((x) => x.tag)); const pool = PROMOS.filter((x) => !used.has(x.tag));
+    const all = [...base]; for (let i = 0; i < 12; i++) all.push(pool[(i + slot * 2) % pool.length]);
+    let t = 0, prev = "";
+    return all.map((c) => { let tone = STREAK_TONE; if (c.tag !== "STREAK") { tone = TONES[t++ % TONES.length]; if (tone === prev) tone = TONES[t++ % TONES.length]; } prev = tone; return { c, tone }; });
+  }, [resume, slot]);
   const seen = new Set<string>(); const people = items.filter((f) => !seen.has(f.username) && !!seen.add(f.username)).slice(0, 12);
   const rows: (F | { tip: number } | { sug: number } | { card: number })[] = []; let ci = 0;
   items.forEach((f, i) => { const n = i + 1; rows.push(f);
@@ -170,7 +184,7 @@ function FeedList({ items, sug = [], resume = [] }: { items: F[]; sug?: P[]; res
           <ul className="flex gap-3 overflow-x-auto pb-1 snap-x">{pick.map((p) => <li key={p.id} className="snap-start shrink-0 w-[140px] rounded-2xl border-2 border-line p-3 text-center space-y-2">
             <Link href={`/u/${p.username}`} className="grid justify-items-center gap-1"><Avatar avatar={p.avatar} name={p.name} size={56} /><span className="font-black truncate w-full text-sm">{p.name}</span></Link>
             <FollowButton id={p.id} initial={!!p.i_follow} small /></li>)}</ul></div></li>); }
-      if ("card" in r) return r.card < resume.length ? <Promo key={`rs${i}`} n={0} slot={0} card={resume[r.card]} ti={r.card} /> : <Promo key={`pm${i}-${slot}`} n={r.card - resume.length} slot={slot} ti={r.card} />;
+      if ("card" in r) { const k = cards[r.card % cards.length]; return <Promo key={`pm${i}`} card={k.c} tone={k.tone} />; }
       if ("tip" in r) { const ti = (r.tip + slot * 3 + Math.floor(Date.now() / 86400000)) % TIPS.length; const t = TIPS[ti]; const k = `t:${ti}`;
         return (<li key={`tip${i}`} className="py-4 flex gap-3"><div className="shrink-0 w-11 grid place-items-center"><Mascot name={t.c} size={48} /></div>
           <div className="min-w-0 flex-1"><div className="font-black">{t.who}</div><p className="mt-1 rounded-2xl rounded-tl-md bg-snow px-3.5 py-2.5 text-[15px] font-semibold">{t.say}</p><Actions k={k} f={{}} tip /></div></li>); }
