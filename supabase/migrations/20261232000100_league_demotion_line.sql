@@ -1,0 +1,1 @@
+-- Applied via MCP: league_demote_line(t) = half of the previous league's weekly target; league_settle demotes anyone under it (any league size) as well as the bottom fifth; league_me returns demote_line.

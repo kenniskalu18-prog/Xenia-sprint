@@ -8,7 +8,7 @@ import { LeagueShield } from "@/components/LeagueShield";
 import { StatusAvatar, StatusSheet } from "@/components/StatusBadge";
 import { supabaseBrowser } from "@/lib/supabase/client";
 
-type Me = { tier: number; week_xp: number; target: number; rank: number; size: number; ends_at: string };
+type Me = { tier: number; week_xp: number; target: number; demote_line?: number; rank: number; size: number; ends_at: string };
 type Row = { rank: number; name: string; username?: string | null; avatar: string | null; xp: number; is_me: boolean; status?: string | null; school?: string | null };
 const left = (iso: string) => { const ms = Math.max(0, new Date(iso).getTime() - Date.now()); const d = Math.floor(ms / 86400000), h = Math.floor((ms % 86400000) / 3600000); return d > 0 ? `${d} ${d === 1 ? "DAY" : "DAYS"}` : `${h} ${h === 1 ? "HOUR" : "HOURS"}`; };
 const Arrow = ({ up }: { up: boolean }) => <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden style={{ transform: up ? "none" : "rotate(180deg)" }}><path d="M12 3 3 13h5.5v8h7v-8H21z" /></svg>;
@@ -31,6 +31,8 @@ export function LeagueBoard() {
   const top = me.tier >= LEAGUES.length - 1;
   const zoneAt = top ? -1 : (() => { const k = rows.findIndex((r) => r.xp < me.target); return k; })(); // first row under the target
   const dem = n >= 5 ? Math.ceil(n / 5) : 0;             // bottom fifth drops
+  const dline = me.tier > 0 ? me.demote_line ?? 0 : 0;   // under this many XP at the week's end you drop a league
+  const demAt = me.tier > 0 ? (() => { const k = dline > 0 ? rows.findIndex((r) => r.xp < dline) : -1; const b = dem > 0 ? n - dem : -1; return k >= 0 && b >= 0 ? Math.min(k, b) : Math.max(k, b); })() : -1;
   const mine = rows.find((r) => r.is_me);
   return (<section aria-label="Your league">
     <div className="space-y-3 pt-1 pb-2">
@@ -40,10 +42,11 @@ export function LeagueBoard() {
       {LEAGUES.map((l, i) => <div key={l.key} role="listitem" className="shrink-0 grid justify-items-center gap-0.5"><span className="relative"><LeagueShield league={l} size={i === me.tier ? 70 : 54} locked={i > me.tier} />{i > me.tier && <span className="absolute inset-0 grid place-items-center text-[#6b7280]" aria-label="Locked"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M7 10V8a5 5 0 0 1 10 0v2h1a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zm2 0h6V8a3 3 0 0 0-6 0z" /></svg></span>}</span>{i <= me.tier && <span className={`text-[11px] font-black ${i === me.tier ? "text-ink" : "text-muted"}`}>{l.name}</span>}</div>)}
     </div>
     </div>
+    {me.tier > 0 && dline > 0 && <p className="text-center text-xs font-bold text-muted">Earn at least {dline} XP this week to stay in {L.name}. Under that at the end of the week you drop down a league.</p>}
     <ol className="-mx-1 pt-2" aria-label="League standings">
       {rows.slice(0, cap).map((r) => (<li key={r.rank}>
         {!top && zoneAt >= 0 && r.rank === rows[zoneAt].rank && <div className="my-3 flex items-center justify-center gap-2 font-black uppercase tracking-wide text-ok"><Arrow up />Promotion zone · {me.target} XP needed<Arrow up /></div>}
-        {dem > 0 && r.rank === n - dem + 1 && zoneAt >= 0 && r.rank > rows[zoneAt].rank && <div className="my-3 flex items-center justify-center gap-2 font-black uppercase tracking-wide text-bad"><Arrow up={false} />Demotion zone<Arrow up={false} /></div>}
+        {demAt >= 0 && r.rank === rows[demAt].rank && <div className="my-3 flex items-center justify-center gap-2 font-black uppercase tracking-wide text-bad"><Arrow up={false} />Demotion zone{dline > 0 ? ` · under ${dline} XP` : ""}<Arrow up={false} /></div>}
         <div id={r.is_me ? "lb-me" : undefined} className="flex items-center gap-3 px-3 py-2.5 rounded-2xl cursor-pointer active:scale-[.99] transition-transform" onClick={() => router.push(r.is_me ? "/profile" : `/u/${r.username}`)} role="link" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter") router.push(r.is_me ? "/profile" : `/u/${r.username}`); }} aria-label={`Open ${r.is_me ? "your" : r.name + "'s"} profile`} style={r.is_me ? { background: "color-mix(in srgb, var(--color-info) 16%, transparent)", boxShadow: "inset 0 0 0 2px color-mix(in srgb, var(--color-info) 45%, transparent)" } : undefined}>
           <span className="w-9 grid place-items-center shrink-0">{r.rank <= 3 ? <Medal rank={r.rank} /> : <span className={`font-black ${!top && r.xp >= me.target ? "text-ok" : "text-muted"}`}>{r.rank}</span>}</span>
           {r.is_me ? <button type="button" onClick={(e) => { e.stopPropagation(); setPick(true); }} aria-label="Set your status" className="rounded-full active:scale-95 transition-transform"><StatusAvatar avatar={r.avatar} name={r.name} status={r.status} size={48} mine /></button> : <StatusAvatar avatar={r.avatar} name={r.name} status={r.status} size={48} />}
