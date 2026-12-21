@@ -225,7 +225,7 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
         </>)}
       </div>
 
-      {upNextCard && <div className="lg:hidden relative z-0 mb-4">{upNextCard}</div>}
+      {upNextCard && <div className="lg:hidden relative z-0 mb-4 pt-3 scroll-mt-24">{upNextCard}</div>}
       {/* Right column (desktop) / below the path on mobile */}
       <aside className="relative z-10 mt-2 lg:mt-0 space-y-4 lg:sticky lg:top-20 max-w-xl mx-auto w-full lg:max-w-none">
         <section className={`card space-y-3 ${!activeMod && course ? "hidden" : ""}`} aria-labelledby="goal">
@@ -251,7 +251,7 @@ async function MiniBoard({ mod, course }: { mod: string | null; course: string |
   return (
     <section className="card space-y-2" aria-labelledby="lb">
       <div className="flex items-center justify-between"><h2 id="lb" className="text-lg">{mod ? "Module board" : "This week"}</h2><Link className="text-sm font-black uppercase tracking-wide text-info" href={mod ? `/compete?course=${course}&module=${mod}&scope=all` : "/compete"}>View all</Link></div>
-      {rows.length ? <ol className="space-y-1">{rows.slice(0, 5).map((r) => (
+      {rows.length ? <ol className="space-y-1">{rows.slice(0, 3).map((r) => (
         <li key={r.rank} className={`flex items-center gap-3 rounded-xl px-2 py-1.5 ${r.is_me ? "bg-gold-soft" : ""}`}>
           <span className="w-5 text-center font-black text-muted">{r.rank}</span><Avatar avatar={r.avatar} name={r.display_name} size={32} />
           <span className="flex-1 truncate font-extrabold">{r.display_name}</span><span className="text-sm font-black text-muted">{r.xp} XP</span></li>))}</ol>
