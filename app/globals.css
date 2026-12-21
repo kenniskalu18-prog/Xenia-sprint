@@ -73,7 +73,7 @@ h1, h2, h3 { font-weight: 900; }
 .bar-theme { background: var(--t); }
 
 /* Learning track */
-.track { position: relative; padding: 24px 0 20px; margin: 0; border-radius: 0;
+.track { position: relative; padding: 24px 0 6px; margin: 0; border-radius: 0;
   background:
     radial-gradient(circle at 10% 6%, color-mix(in srgb, var(--t) 20%, transparent) 0 110px, transparent 111px),
     radial-gradient(circle at 96% 30%, color-mix(in srgb, var(--t) 16%, transparent) 0 140px, transparent 141px),

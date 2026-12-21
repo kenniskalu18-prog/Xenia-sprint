@@ -61,13 +61,16 @@ const PROMOS: { tag: string; text: string; cta: string; href: string; c: CharNam
 ];
 /** Changes every 30 minutes, so the feed shows different cards through the day. */
 const slotNow = () => Math.floor(Date.now() / 1800000);
-export type Resume = { tag: string; text: string; cta: string; href: string; c: CharName; tone: string };
-function Promo({ n, slot, card }: { n: number; slot: number; card?: Resume }) {
-  const p = card ?? PROMOS[(n + slot * 2) % PROMOS.length];
-  return (<li className="py-4"><div className="rounded-3xl p-4 flex flex-col gap-3" style={{ background: `color-mix(in srgb, var(${p.tone}) 14%, var(--color-paper))`, border: `2px solid color-mix(in srgb, var(${p.tone}) 35%, transparent)` }}>
+export type Resume = { tag: string; text: string; cta: string; href: string; c: CharName; tone: string; img?: string; imgAlt?: string };
+const TONES = ["#FF9600", "#1CB0F6", "#14B8A6", "#FFC800", "#58CC02", "#FF6FA8", "#9B7BFF"];
+function Promo({ n, slot, card, ti }: { n: number; slot: number; card?: Resume; ti: number }) {
+  const p: Resume = card ?? PROMOS[(n + slot * 2) % PROMOS.length];
+  const tone = p.tag === "STREAK" ? TONES[0] : TONES[(p.tag === "STREAK" ? 0 : ti + 1) % TONES.length];
+  return (<li className="py-4"><div className="rounded-3xl p-4 flex flex-col gap-3" style={{ background: `color-mix(in srgb, ${tone} 16%, var(--color-paper))`, border: `2px solid color-mix(in srgb, ${tone} 45%, transparent)` }}>
     <div className="flex items-center gap-4"><div className="shrink-0 w-24 grid place-items-center"><Mascot name={p.c} size={84} /></div>
-      <div className="min-w-0"><span className="inline-block rounded-lg px-2 py-0.5 text-[11px] font-black tracking-wider" style={{ background: `color-mix(in srgb, var(${p.tone}) 22%, transparent)`, color: `var(${p.tone})` }}>{p.tag}</span>
+      <div className="min-w-0"><span className="inline-block rounded-lg px-2 py-0.5 text-[11px] font-black tracking-wider" style={{ background: `color-mix(in srgb, ${tone} 28%, transparent)`, color: `color-mix(in srgb, ${tone} 55%, var(--color-ink))` }}>{p.tag}</span>
         <p className="mt-1.5 text-[15px] font-bold leading-snug">{p.text}</p></div></div>
+    {p.img && (/* eslint-disable-next-line @next/next/no-img-element */ <img src={p.img} alt={p.imgAlt ?? ""} loading="lazy" className="w-full h-32 rounded-2xl object-cover border-2" style={{ borderColor: `color-mix(in srgb, ${tone} 35%, transparent)` }} onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }} />)}
     <Link href={p.href} className="btn w-full !min-h-12 !text-sm !font-black tracking-wide text-center">{p.cta}</Link></div></li>);
 }
 const when = (s: string) => { const m = Math.max(1, Math.round((Date.now() - new Date(s).getTime()) / 60000)); return m < 60 ? `${m} min` : m < 1440 ? `${Math.round(m / 60)} h` : `${Math.round(m / 1440)} d`; };
@@ -151,8 +154,13 @@ function FeedList({ items, sug = [], resume = [] }: { items: F[]; sug?: P[]; res
   const [slot, setSlot] = useState(slotNow);
   useEffect(() => { const t = setInterval(() => setSlot(slotNow()), 60000); return () => clearInterval(t); }, []);
   const seen = new Set<string>(); const people = items.filter((f) => !seen.has(f.username) && !!seen.add(f.username)).slice(0, 12);
-  const rows: (F | { tip: number } | { promo: number } | { sug: number } | { res: number })[] = []; if (resume.length) rows.push({ res: 0 }); items.forEach((f, i) => { rows.push(f); if (resume.length > 1 && (i + 1) % 4 === 0) rows.push({ res: 1 + Math.floor(i / 4) }); if (sug.length && (i + 1) % 5 === 3) rows.push({ sug: Math.floor(i / 5) }); if ((i + 1) % 3 === 0) rows.push({ tip: Math.floor(i / 3) }); if ((i + 1) % 4 === 2) rows.push({ promo: Math.floor(i / 4) }); });
-  if (items.length && items.length < 3) { rows.push({ tip: 0 }); rows.push({ promo: 0 }); }
+  const rows: (F | { tip: number } | { sug: number } | { card: number })[] = []; let ci = 0;
+  items.forEach((f, i) => { const n = i + 1; rows.push(f);
+    if (n >= 2 && (n - 2) % 3 === 0) rows.push({ card: ci++ });
+    else if (n >= 4 && n % 3 === 1) rows.push({ tip: Math.floor(n / 3) });
+    else if (sug.length && n % 6 === 3) rows.push({ sug: Math.floor(n / 6) }); });
+  if (items.length < 2) rows.push({ card: ci++ });
+  if (items.length && items.length < 4) rows.push({ tip: 0 });
   return (<div>
     {people.length > 0 && <ul className="flex gap-4 overflow-x-auto pb-3 -mx-1 px-1" aria-label="Friends with news">{people.map((p) => <li key={p.username} className="shrink-0 w-16 text-center">
       <Link href={`/u/${p.username}`} className="grid justify-items-center gap-1"><Avatar avatar={p.avatar} name={p.name} size={56} plain /><span className="text-[11px] font-black truncate w-full">{p.name.split(" ")[0]}</span></Link></li>)}</ul>}
@@ -162,8 +170,7 @@ function FeedList({ items, sug = [], resume = [] }: { items: F[]; sug?: P[]; res
           <ul className="flex gap-3 overflow-x-auto pb-1 snap-x">{pick.map((p) => <li key={p.id} className="snap-start shrink-0 w-[140px] rounded-2xl border-2 border-line p-3 text-center space-y-2">
             <Link href={`/u/${p.username}`} className="grid justify-items-center gap-1"><Avatar avatar={p.avatar} name={p.name} size={56} /><span className="font-black truncate w-full text-sm">{p.name}</span></Link>
             <FollowButton id={p.id} initial={!!p.i_follow} small /></li>)}</ul></div></li>); }
-      if ("res" in r) return <Promo key={`rs${i}`} n={0} slot={0} card={resume[r.res % resume.length]} />;
-      if ("promo" in r) return <Promo key={`pm${i}-${slot}`} n={r.promo} slot={slot} />;
+      if ("card" in r) return r.card < resume.length ? <Promo key={`rs${i}`} n={0} slot={0} card={resume[r.card]} ti={r.card} /> : <Promo key={`pm${i}-${slot}`} n={r.card - resume.length} slot={slot} ti={r.card} />;
       if ("tip" in r) { const ti = (r.tip + slot * 3 + Math.floor(Date.now() / 86400000)) % TIPS.length; const t = TIPS[ti]; const k = `t:${ti}`;
         return (<li key={`tip${i}`} className="py-4 flex gap-3"><div className="shrink-0 w-11 grid place-items-center"><Mascot name={t.c} size={48} /></div>
           <div className="min-w-0 flex-1"><div className="font-black">{t.who}</div><p className="mt-1 rounded-2xl rounded-tl-md bg-snow px-3.5 py-2.5 text-[15px] font-semibold">{t.say}</p><Actions k={k} f={{}} tip /></div></li>); }

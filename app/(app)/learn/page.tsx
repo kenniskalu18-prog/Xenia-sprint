@@ -87,6 +87,9 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
   const sem = [1, 2, 3].includes(Number(sParam)) ? Number(sParam) : (activeMod?.semester ?? 1);
   const goal = s?.daily_goal ?? 1, today = s?.today_lessons ?? 0;
 
+  const upNextCard = (() => { if (!course || !activeMod || !activeMod.lessons.length) return null; const mods = course.modules.filter((m) => m.lessons.length); const at = mods.findIndex((m) => m.id === activeMod.id); const nm = at >= 0 ? mods[at + 1] : null; if (!nm) return null;
+    return (<div className="mx-4 mt-2 rounded-2xl border-2 border-line bg-white p-4 text-center space-y-1"><div className="text-xs font-black uppercase tracking-widest text-muted">Up next</div><div className="text-xl font-black">{nm.code}</div><p className="text-sm font-semibold text-muted">{nm.title}</p>
+                  <JumpHere moduleId={nm.id} slug={course.slug} code={nm.code} /></div>); })();
   return (
     <div className="themed lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8 items-start" style={themeFor(course?.slug)}>
       <div className="max-w-xl mx-auto w-full space-y-4">
@@ -111,7 +114,7 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
                   const secs = starts.map((st, k) => { const first = ls.slice(st).find((x) => !x.title.startsWith("Clinical Level")) ?? ls[st]; const c = PALETTE[k % PALETTE.length]; return { id: `sec-${k}`, label: `Unit ${k + 1}`, title: first.title, ...c, top: ls.slice(0, st).length * ROW + k * GAP }; });
                   return <UnitBanner secs={secs} right={<Fabs code={activeMod.code} />} />;
                 })()}
-                <div id="track-inner" className="track-inner" style={{ height: activeMod.lessons.length * ROW + 30 + (sectionsOf(activeMod.lessons.map((x) => x.title)).starts.length) * GAP }}>
+                <div id="track-inner" className="track-inner" style={{ height: activeMod.lessons.length * ROW - 28 + (sectionsOf(activeMod.lessons.map((x) => x.title)).starts.length) * GAP }}>
                   {(() => {
                     const ls = activeMod.lessons; const { starts } = sectionsOf(ls.map((x) => x.title));
                     return starts.map((st, k) => { const first = ls.slice(st).find((x) => !x.title.startsWith("Clinical Level")) ?? ls[st]; const c = PALETTE[k % PALETTE.length];
@@ -214,8 +217,7 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
                   return (<div className="mx-4 mt-10 mb-4 rounded-2xl border-2 border-line p-4 space-y-3"><div className="text-center"><div className="text-xs font-black uppercase tracking-widest text-muted">Keep going</div><p className="text-sm font-semibold text-muted">You reached the end of {activeMod.code}. Jump to another module to keep your streak alive, or revisit one to revise.</p></div>
                     {others.map(({ m, slug }) => (<div key={m.id} className="flex items-center gap-3 rounded-xl border border-line p-3"><div className="min-w-0 flex-1"><div className="font-black">{m.code}</div><p className="truncate text-xs font-semibold text-muted">{m.title}</p></div><div className="w-28 shrink-0"><JumpHere moduleId={m.id} slug={slug} code={m.code} /></div></div>))}</div>);
                 }
-                return (<div className="mx-4 mt-10 rounded-2xl border-2 border-line p-4 text-center space-y-1"><div className="text-xs font-black uppercase tracking-widest text-muted">Up next</div><div className="text-xl font-black">{nm.code}</div><p className="text-sm font-semibold text-muted">{nm.title}</p>
-                  <JumpHere moduleId={nm.id} slug={course.slug} code={nm.code} /></div>); })()}
+                return <div className="hidden lg:block">{upNextCard}</div>; })()}
               {!activeMod.lessons.length && <div className="card text-center space-y-2"><Bee pose="study" size={110} /><p className="font-bold">Lessons for this module are coming soon.</p></div>}
             </section></>)}
           {!course.modules.length && <div className="card text-center space-y-2"><Bee pose="study" size={110} /><p className="font-bold">No lessons here yet.</p><p className="text-sm text-muted">Approved class content will appear on this path.</p></div>}
@@ -223,8 +225,9 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
         </>)}
       </div>
 
+      {upNextCard && <div className="lg:hidden sticky z-0 -mt-2" style={{ top: "calc(env(safe-area-inset-top) + 5.5rem)" }}>{upNextCard}</div>}
       {/* Right column (desktop) / below the path on mobile */}
-      <aside className="mt-6 lg:mt-0 space-y-4 lg:sticky lg:top-20 max-w-xl mx-auto w-full lg:max-w-none">
+      <aside className="relative z-10 mt-6 lg:mt-0 space-y-4 lg:sticky lg:top-20 max-w-xl mx-auto w-full lg:max-w-none">
         <section className={`card space-y-3 ${!activeMod && course ? "hidden" : ""}`} aria-labelledby="goal">
           <div className="flex items-center justify-between"><h2 id="goal" className="text-lg">Daily goal</h2><span className="font-black text-gold-deep">{Math.min(today, goal)}/{goal}</span></div>
           <ProgressBar value={today} max={goal} label="Daily goal progress" />
