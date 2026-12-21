@@ -5,7 +5,7 @@ import { Icon } from "@/components/Icons";
 import { Avatar, AvatarFill } from "@/components/Avatar";
 import { Wordmark } from "@/components/Brand";
 import { ShareSheet } from "@/components/AnswerExtras";
-import { BRAND } from "@/lib/brand";
+import { BADGE_INLINE } from "@/lib/brandInline";
 
 /** Your follow card: photo, name, @username and a QR code with our badge in the middle. Opens straight into the share sheet. */
 export function QrCard({ username, name, avatar, trigger = "qr" }: { username: string; name: string; avatar?: string | null; trigger?: "qr" | "share" | "row" }) {
@@ -30,7 +30,7 @@ export function QrCard({ username, name, avatar, trigger = "qr" }: { username: s
             <div className="size-full [&>svg]:size-full" dangerouslySetInnerHTML={{ __html: svg }} />
             <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 grid place-items-center rounded-lg" style={{ width: 30, height: 30, backgroundColor: "#ffffff" }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={BRAND.emblem} alt="" width={26} height={26} style={{ width: 26, height: 26 }} />
+              <img src={BADGE_INLINE} alt="" width={26} height={26} style={{ width: 26, height: 26, objectFit: "contain" }} />
             </span>
           </div>
         </div>
