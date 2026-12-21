@@ -109,7 +109,11 @@ function TopicCover({ it, name }: { it: LibItem; name?: string }) {
   const [bad, setBad] = useState(0);
   const [own, setOwn] = useState(true);
   const [cv, setCv] = useState(true);
+  const [fp, setFp] = useState(true);
   if (it.kind === "slides" && it.x) return <ExtractBook it={it} />;
+  // A slide pack or handwritten note is always shown by its own first page.
+  if (it.kind === "slides" && fp && !bad) { // eslint-disable-next-line @next/next/no-img-element
+    return <img src={it.id.startsWith("own-") ? `/own/${it.id.replace(/^own-/, "")}.jpg` : `/api/thumb/${it.id}`} alt="" decoding="async" loading="lazy" onError={() => setFp(false)} style={{ objectPosition: "top" }} />; }
   if (it.kind === "slides" && it.cov && cv && !/\/media\/mod-/.test(it.cov)) { // eslint-disable-next-line @next/next/no-img-element
     return <img src={it.cov} alt="" decoding="async" className={duo(it.cov, it.id + it.title)} onError={() => setCv(false)} />; }
   // The lesson's own picture is a small file served from the app, so it shows at once; drawing a page of the file is only the fallback.
