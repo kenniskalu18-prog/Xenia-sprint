@@ -34,10 +34,15 @@ const PALETTE = [
 /** Sections of up to six lessons; a clinical level closes a section. */
 function sectionsOf(titles: string[]) {
   const isClin = (t: string) => t.startsWith("Clinical Level");
-  let starts: number[] = []; let size = 0, prevClin = true;
-  titles.forEach((t, i) => { if ((prevClin && !isClin(t)) || size >= 6 || i === 0) { starts.push(i); size = 0; } size++; prevClin = isClin(t); });
-  // a section of one lesson (for example a lone Final Boss or a lone clinical level) joins the section before it
-  starts = starts.filter((st, k) => k === 0 || (starts[k + 1] ?? titles.length) - st > 1);
+  // Units of four to five lessons. A clinical level closes a unit once it holds four lessons; a clinical level straight after another joins that unit.
+  let starts: number[] = []; let size = 0, closedByClin = false;
+  titles.forEach((t, i) => {
+    if (i === 0 || (size > 0 && !(closedByClin && isClin(t)) && (closedByClin || size >= 6 || (size >= 5 && !isClin(t))))) { starts.push(i); size = 0; closedByClin = false; }
+    size++;
+    if (isClin(t) && size >= 4) closedByClin = true;
+  });
+  // a unit with fewer than three lessons (for example a lone Final Boss) joins the unit before it
+  starts = starts.filter((st, k) => k === 0 || (starts[k + 1] ?? titles.length) - st >= 3 || k === starts.length - 1 && false);
   const secOf = titles.map((_, i) => { let c = 0; starts.forEach((st, k) => { if (i >= st) c = k; }); return c; });
   return { secOf, starts };
 }
