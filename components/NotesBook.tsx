@@ -182,7 +182,7 @@ function PageEditor({ note, num, paper, dark, selecting, onSelect, onMenu, onSti
   const [focus, setFocus] = useState(false); const [live, setLive] = useState(""); const [listening, setListening] = useState(false); const rec = useRef<SR | null>(null);
   const [stk, setStk] = useState<Sticky[]>([]); const stkRef = useRef<Sticky[]>([]); const setS = (n: Sticky[]) => { stkRef.current = n; setStk(n); };
   const drag = useRef<{ i: number; sx: number; sy: number; moved: boolean } | null>(null); const [dragging, setDragging] = useState<{ i: number; x: number; y: number } | null>(null);
-  const fullHtml = () => { const c = ref.current?.cloneNode(true) as HTMLElement | undefined; c?.querySelectorAll(".live-int").forEach((g) => g.remove()); return joinStickies(cleanHtml(c?.innerHTML ?? ""), stkRef.current); };
+  const fullHtml = () => { const c = ref.current?.cloneNode(true) as HTMLElement | undefined; c?.querySelectorAll(".live-int").forEach((g) => g.remove()); return joinStickies(cleanHtml((c?.innerHTML ?? "").replace(/\u200B/g, "")), stkRef.current); };
   const doSave = useCallback(async () => { if (timer.current) clearTimeout(timer.current); timer.current = null; if (!ref.current) return; await sb.from("notes").update({ title: titleRef.current.slice(0, 80), html: fullHtml(), updated_at: new Date().toISOString() }).eq("id", note.id); setState("saved"); }, [sb, note.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const save = () => { setState("saving"); if (timer.current) clearTimeout(timer.current); timer.current = setTimeout(doSave, 700); };
   const spot = () => ({ x: 82, y: 9 + (stkRef.current.length % 7) * 12 });
@@ -190,7 +190,10 @@ function PageEditor({ note, num, paper, dark, selecting, onSelect, onMenu, onSti
   useEffect(() => { const sp = splitStickies(cleanHtml(note.html)); if (ref.current) ref.current.innerHTML = sp.text; setS(sp.stickies.filter((x) => x.t.trim())); register(api); return () => { want.current = false; rec.current?.stop(); void doSave(); register(null); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // Where the cursor was last, kept so dictation lands there even when the keyboard is down and the page is not focused.
   const lastR = useRef<Range | null>(null);
-  useEffect(() => { const f = () => { const sl = window.getSelection(); if (sl && sl.rangeCount && ref.current?.contains(sl.anchorNode)) lastR.current = sl.getRangeAt(0).cloneRange(); }; document.addEventListener("selectionchange", f); return () => document.removeEventListener("selectionchange", f); }, []);
+  const [act, setAct] = useState({ b: false, i: false, u: false, h: false });
+  const inMark = () => { const sl = window.getSelection(); const n = sl?.anchorNode; const el = n && (n.nodeType === 1 ? (n as Element) : n.parentElement); return (el && ref.current?.contains(el) ? el.closest("mark") : null) as HTMLElement | null; };
+  const refreshAct = () => { const sl = window.getSelection(); if (!sl || !sl.rangeCount || !ref.current?.contains(sl.anchorNode)) return; const q = (c: string) => { try { return document.queryCommandState(c); } catch { return false; } }; const n = { b: q("bold"), i: q("italic"), u: q("underline"), h: !!inMark() }; setAct((o) => (o.b === n.b && o.i === n.i && o.u === n.u && o.h === n.h ? o : n)); };
+  useEffect(() => { const f = () => { const sl = window.getSelection(); if (sl && sl.rangeCount && ref.current?.contains(sl.anchorNode)) lastR.current = sl.getRangeAt(0).cloneRange(); refreshAct(); }; document.addEventListener("selectionchange", f); return () => document.removeEventListener("selectionchange", f); }, []);
   const rangeNow = () => { const el = ref.current!; const r = lastR.current && el.contains(lastR.current.startContainer) ? lastR.current : (() => { const x = document.createRange(); x.selectNodeContents(el); x.collapse(false); return x; })(); return r; };
   const insertHere = (html: string) => {
     const el = ref.current; if (!el) return; dropGhost(); const r = rangeNow(); r.deleteContents();
@@ -206,8 +209,24 @@ function PageEditor({ note, num, paper, dark, selecting, onSelect, onMenu, onSti
     if (e.clientY < 120) window.scrollBy(0, -18); else if (e.clientY > window.innerHeight - 180) window.scrollBy(0, 18);
   };
   const chipUp = (e: React.PointerEvent<HTMLElement>) => { const d = drag.current; drag.current = null; setDragging(null); if (!d) return; if (!d.moved) { const s = stkRef.current[d.i]; if (s) onSticky(d.i, s.c, s.t); return; } onDrop(note.id, d.i, e.clientX, e.clientY); };
-  const cmd = (c: string, v?: string) => { ref.current?.focus(); if (lastR.current && document.activeElement === ref.current && !window.getSelection()?.rangeCount) { const sl = window.getSelection(); sl?.removeAllRanges(); sl?.addRange(lastR.current); } document.execCommand(c, false, v); save(); };
-  const hl = () => { const t = window.getSelection()?.toString() ?? ""; if (t) cmd("insertHTML", `<mark>${t.replace(/</g, "&lt;")}</mark>`); };
+  const cmd = (c: string, v?: string) => { ref.current?.focus(); if (lastR.current && document.activeElement === ref.current && !window.getSelection()?.rangeCount) { const sl = window.getSelection(); sl?.removeAllRanges(); sl?.addRange(lastR.current); } document.execCommand(c, false, v); save(); refreshAct(); };
+  const hl = () => {
+    ref.current?.focus(); const sl = window.getSelection(); if (!sl) return;
+    if (!sl.rangeCount && lastR.current) { sl.removeAllRanges(); sl.addRange(lastR.current); }
+    if (!sl.rangeCount) return;
+    const m = inMark();
+    if (sl.isCollapsed) {
+      // Typing mode: switch highlight on or off for what is typed next, until it is switched off.
+      const z = document.createTextNode("\u200B");
+      if (m) { m.after(z); } else { const mk = document.createElement("mark"); mk.appendChild(z); const r = sl.getRangeAt(0); r.insertNode(mk); }
+      const r2 = document.createRange(); if (m) { r2.setStart(z, 1); } else { r2.setStart(z, 1); } r2.collapse(true); sl.removeAllRanges(); sl.addRange(r2); lastR.current = r2;
+    } else if (m) {
+      const t = sl.toString(); document.execCommand("insertText", false, t);
+    } else {
+      const t = sl.toString(); if (t) document.execCommand("insertHTML", false, `<mark>${t.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</mark>`);
+    }
+    save(); refreshAct();
+  };
   // The words being heard appear on the paper itself, at the cursor, in grey until they are final.
   const ghost = useRef<HTMLSpanElement | null>(null);
   const dropGhost = () => { ghost.current?.remove(); ghost.current = null; };
@@ -275,10 +294,10 @@ function PageEditor({ note, num, paper, dark, selecting, onSelect, onMenu, onSti
       <button type="button" className="bk-rail-tab" aria-label={railOpen ? "Hide tools" : "Show tools"} aria-expanded={railOpen} onMouseDown={(e) => e.preventDefault()} onPointerDown={railDown} onPointerMove={railMove} onPointerUp={railUp} style={{ touchAction: "none", borderRadius: 14, borderRight: "2px solid var(--color-line)", ...(listening ? { background: "var(--color-bad)", color: "#fff", borderColor: "var(--color-bad)" } : {}) }}>{listening ? <Icon name="mic" size={18} /> : <b>Aa</b>}</button>
       {railOpen && <div className="bk-rail-menu" role="toolbar" aria-label="Format">
       <button type="button" className={tb} aria-label={listening ? "Stop voice note" : "Start voice note"} onMouseDown={(e) => e.preventDefault()} onClick={toggleMic} style={listening ? { background: "var(--color-bad)", color: "#fff", borderColor: "var(--color-bad)" } : { color: "var(--color-info)" }}><Icon name="mic" size={16} /></button>
-      <button type="button" className={tb} aria-label="Bold" onMouseDown={(e) => e.preventDefault()} onClick={() => cmd("bold")}><b>B</b></button>
-      <button type="button" className={tb} aria-label="Italic" onMouseDown={(e) => e.preventDefault()} onClick={() => cmd("italic")}><i>I</i></button>
-      <button type="button" className={tb} aria-label="Underline" onMouseDown={(e) => e.preventDefault()} onClick={() => cmd("underline")}><u>U</u></button>
-      <button type="button" className={tb} aria-label="Highlight" onMouseDown={(e) => e.preventDefault()} onClick={hl}><span style={{ background: "#FFE66D", color: "#222", padding: "0 4px", borderRadius: 3 }}>H</span></button>
+      <button type="button" className={tb} aria-label="Bold" style={act.b ? { background: "#DDF4FF", borderColor: "#1CB0F6" } : undefined} aria-pressed={act.b} onMouseDown={(e) => e.preventDefault()} onClick={() => cmd("bold")}><b>B</b></button>
+      <button type="button" className={tb} aria-label="Italic" style={act.i ? { background: "#DDF4FF", borderColor: "#1CB0F6" } : undefined} aria-pressed={act.i} onMouseDown={(e) => e.preventDefault()} onClick={() => cmd("italic")}><i>I</i></button>
+      <button type="button" className={tb} aria-label="Underline" style={act.u ? { background: "#DDF4FF", borderColor: "#1CB0F6" } : undefined} aria-pressed={act.u} onMouseDown={(e) => e.preventDefault()} onClick={() => cmd("underline")}><u>U</u></button>
+      <button type="button" className={tb} aria-label="Highlight" style={act.h ? { background: "#DDF4FF", borderColor: "#1CB0F6" } : undefined} aria-pressed={act.h} onMouseDown={(e) => e.preventDefault()} onClick={hl}><span style={{ background: "#FFE66D", color: "#222", padding: "0 4px", borderRadius: 3 }}>H</span></button>
       <button type="button" className={tb} aria-label="Heading" onMouseDown={(e) => e.preventDefault()} onClick={() => cmd("formatBlock", "H3")}>H</button>
       <button type="button" className={tb} aria-label="Bullet list" onMouseDown={(e) => e.preventDefault()} onClick={() => cmd("insertUnorderedList")}>&bull;</button>
       <button type="button" className="grid place-items-center rounded-lg border-2 shrink-0" aria-label="Add a sticky note" onMouseDown={(e) => e.preventDefault()} onClick={pasteSticky} style={{ background: "#FFF3B0", color: "#3a2b00", borderColor: "#E6CF55" }}><Icon name="plus" size={16} /></button></div>}
