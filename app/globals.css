@@ -1626,7 +1626,10 @@ html[data-theme="dark"] .bk-page .note-body mark, html[data-theme="black"] .bk-p
 .fc-face .fc-zoom img{max-height:190px;width:100%}
 
 /* final boss: gold ring, a gold trophy floating above the node */
-.node-pic.node-boss { border-color: #FFC800; box-shadow: 0 8px 0 #B5202F, 0 0 0 4px rgba(255,200,0,.28), 0 14px 26px -6px rgba(196,35,53,.55); overflow: visible; }
-.node-pic.node-boss.node-done { border-color: #FFC800; box-shadow: 0 8px 0 #D9A600; }
+.node-pic.node-boss { border-color: #FFD84D; box-shadow: 0 8px 0 #C98A00, 0 0 0 5px rgba(255,200,0,.32), 0 14px 28px -6px rgba(201,138,0,.6); overflow: visible; }
+.node-pic.node-boss.node-done { border-color: #FFD84D; box-shadow: 0 8px 0 #C98A00, 0 0 0 5px rgba(255,200,0,.4); }
+.node-pic.node-boss .np-badge { background: #C98A00; }
+.node-pic.node-boss.node-done .np-badge { background: #58CC02; }
+.boss-bubble { background: #FFC800 !important; color: #5A3A00 !important; border-color: #C98A00 !important; }
 .boss-trophy { position: absolute; top: -52px; left: 50%; width: 60px; height: 60px; margin-left: -30px; z-index: 4; pointer-events: none; filter: drop-shadow(0 6px 3px rgba(90,30,0,.35)); animation: clinFloat 2.4s ease-in-out infinite; }
 .node-locked .boss-trophy { filter: grayscale(.65) brightness(.95) drop-shadow(0 5px 3px rgba(0,0,0,.25)); animation: none; opacity: .92; }

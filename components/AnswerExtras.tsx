@@ -22,23 +22,28 @@ export function ShareSheet({ onClose, text, label, children, url: link, bare = f
   const copy = async () => { try { await navigator.clipboard.writeText(`${text} ${url}`); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* ignore */ } };
   const cardRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<File | null>(null);
-  /* The card is drawn once the sheet is open, so sharing it later is instant and still counts as a tap. */
+  /* The card is drawn once the sheet is open at high resolution, so sharing it later is instant and still counts as a tap. */
+  const draw = async () => {
+    if (!cardRef.current) return null;
+    const { toBlob } = await import("html-to-image");
+    const blob = await toBlob(cardRef.current, { pixelRatio: 4, cacheBust: true, backgroundColor: "#ffffff" });
+    if (blob) fileRef.current = new File([blob], "xenia-sprint.png", { type: "image/png" });
+    return fileRef.current;
+  };
   useEffect(() => {
     let on = true;
-    const t = setTimeout(async () => {
-      try { if (!cardRef.current) return; const { toBlob } = await import("html-to-image");
-        const blob = await toBlob(cardRef.current, { pixelRatio: 2, cacheBust: true });
-        if (on && blob) fileRef.current = new File([blob], "xenia-sprint.png", { type: "image/png" }); } catch { /* falls back to the link */ }
-    }, 350);
+    const t = setTimeout(async () => { try { if (on) await draw(); } catch { /* retried when a button is tapped */ } }, 350);
     return () => { on = false; clearTimeout(t); };
   }, []);
-  /** Every button shares the card as a picture with the text and link underneath; the link alone is only a fallback. */
+  /** Every button opens the phone's own share sheet with the picture (contacts, chats, apps); the link alone is only a fallback. */
   const sendImage = async (fallback?: string) => {
-    const file = fileRef.current;
+    let file = fileRef.current;
+    if (!file) { try { file = await draw(); } catch { file = null; } }
     try {
       if (file && typeof navigator.canShare === "function" && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text: `${text}\n${url}` }); return; }
+      if (typeof navigator.share === "function") { await navigator.share({ text: `${text}\n${url}`, url }); return; }
     } catch (e) { if ((e as Error)?.name === "AbortError") return; }
-    if (file) { const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = "xenia-sprint.png"; a.click(); }
+    if (file && !fallback) { const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = "xenia-sprint.png"; a.click(); }
     if (fallback) window.open(fallback, "_blank", "noopener,noreferrer"); else void copy();
   };
   const more = () => sendImage();

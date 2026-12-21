@@ -28,7 +28,7 @@ export function PartnersView({ userId }: { userId: string }) {
   const respond = async (id: string, ok: boolean) => { setErr(""); await sb.rpc("partner_respond", { p_id: id, p_accept: ok }); await pull(); };
   const end = async (p: P) => { if (!confirm(`Stop reading with ${p.other.name}?`)) return; await sb.rpc("partner_end", { p_id: p.id }); const d = load(userId); save(userId, { ...d, sessions: d.sessions.map((s) => (s.pid === p.id ? { ...s, pid: undefined, pk: undefined } : s)) }); await pull(); };
   const [nmsg, setNmsg] = useState<Record<string, string>>({});
-  const nudge = async (p: P) => { setNmsg((o) => ({ ...o, [p.id]: "..." })); const { data } = await sb.rpc("partner_nudge", { p_id: p.id }); const r = data as { ok: boolean; why?: string } | null; setNmsg((o) => ({ ...o, [p.id]: r?.ok ? "Nudged" : (r?.why ?? "Try again") })); };
+  const nudge = async (p: P) => { setNmsg((o) => ({ ...o, [p.id]: "..." })); const { data } = await sb.rpc("partner_nudge", { p_id: p.id }); const r = data as { ok: boolean; why?: string } | null; setNmsg((o) => ({ ...o, [p.id]: r?.ok || /nudged them/i.test(r?.why ?? "") ? "Nudged" : /already/i.test(r?.why ?? "") ? "Done" : "Try again" })); };
   const today = ymd(new Date());
   const ws = weekStart();
   return (<div className="max-w-xl mx-auto space-y-4">

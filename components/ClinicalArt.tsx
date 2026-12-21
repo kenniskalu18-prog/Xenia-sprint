@@ -15,28 +15,28 @@ export function ClinicalArt({ src, className = "" }: { src?: string; className?:
     </span>);
 }
 
-/** Picture for the final boss: deep red with gold sunburst rays, the module picture in the middle and a faint copy behind it. The trophy floats above the node (see BossTrophy). Same in every theme. */
+/** Picture for the final boss: gold with white sunburst rays, the module picture in the middle and a faint copy behind it. The trophy floats above the node (see BossTrophy). Same in every theme. */
 export function BossArt({ src }: { src?: string }) {
   const rays = Array.from({ length: 12 }, (_, k) => { const a = (k * 30 * Math.PI) / 180, b = ((k * 30 + 13) * Math.PI) / 180; return `M50 50 L${(50 + 70 * Math.cos(a)).toFixed(1)} ${(50 + 70 * Math.sin(a)).toFixed(1)} L${(50 + 70 * Math.cos(b)).toFixed(1)} ${(50 + 70 * Math.sin(b)).toFixed(1)}Z`; }).join("");
   return (
-    <span aria-hidden style={{ position: "absolute", inset: 0, display: "block", overflow: "hidden", background: "radial-gradient(circle at 50% 38%,#FF7A6B,#C42335 62%,#7A0F1D)" }}>
+    <span aria-hidden style={{ position: "absolute", inset: 0, display: "block", overflow: "hidden", background: "radial-gradient(circle at 50% 35%,#FFF0A0,#FFC800 58%,#C98A00)" }}>
       <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
-        <path d={rays} fill="#FFC800" fillOpacity=".22" />
-        <circle cx="50" cy="50" r="44" fill="none" stroke="#FFC800" strokeOpacity=".55" strokeWidth="2.500" />
+        <path d={rays} fill="#fff" fillOpacity=".34" />
+        <circle cx="50" cy="50" r="44" fill="none" stroke="#8A5A00" strokeOpacity=".35" strokeWidth="2.500" />
       </svg>
       {src && (<>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={src} alt="" decoding="async" draggable={false} style={{ position: "absolute", left: "-18%", top: "-18%", width: "136%", height: "136%", objectFit: "cover", opacity: 0.14, filter: "grayscale(1) brightness(2)", mixBlendMode: "screen" }} />
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={src} alt="" decoding="async" draggable={false} style={{ position: "absolute", inset: "14%", width: "72%", height: "72%", objectFit: "contain", filter: "drop-shadow(0 2px 3px rgba(60,0,10,.5))" }} />
+        <img src={src} alt="" decoding="async" draggable={false} style={{ position: "absolute", inset: "14%", width: "72%", height: "72%", objectFit: "contain", filter: "drop-shadow(0 2px 3px rgba(90,50,0,.55))" }} />
       </>)}
     </span>);
 }
 
 /** Gold trophy that floats above the final boss of every module (the clinical levels have a shield in the same place). */
-export function BossTrophy({ id }: { id: string }) {
+export function BossTrophy({ id, className = "boss-trophy", style }: { id: string; className?: string; style?: React.CSSProperties }) {
   return (
-    <svg className="boss-trophy" viewBox="0 0 64 64" aria-hidden>
+    <svg className={className} style={style} viewBox="0 0 64 64" aria-hidden>
       <defs>
         <linearGradient id={`tg-${id}`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#FFF4B0" /><stop offset=".45" stopColor="#FFC800" /><stop offset="1" stopColor="#C98A00" /></linearGradient>
         <linearGradient id={`tb-${id}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#B5651D" /><stop offset="1" stopColor="#7A3E0E" /></linearGradient>

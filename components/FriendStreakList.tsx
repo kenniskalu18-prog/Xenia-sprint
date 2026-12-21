@@ -34,7 +34,8 @@ export function FriendStreakList({ list, username, name }: { list: FS[]; usernam
     setNudged((p) => ({ ...p, [f.id]: "..." }));
     const { data } = await supabaseBrowser().rpc("friend_nudge", { p_friend: f.id });
     const r = data as { ok: boolean; why?: string } | null;
-    setNudged((p) => ({ ...p, [f.id]: r?.ok ? "Nudged" : (r?.why ?? "Try again") }));
+    const w = r?.why ?? "";
+    setNudged((p) => ({ ...p, [f.id]: r?.ok || /nudged them/i.test(w) ? "Nudged" : /already done/i.test(w) ? "Done" : "Try again" }));
   };
   const remove = async (f: FS) => {
     setAsk(null); setBusy(f.id); await supabaseBrowser().rpc("follow_user", { p_user: f.id, p_on: false }); setBusy(""); router.refresh();
@@ -47,7 +48,7 @@ export function FriendStreakList({ list, username, name }: { list: FS[]; usernam
       {list.map((f) => (<li key={f.id} className="flex items-center gap-3 px-4 py-3">
         <Link href={`/u/${f.username}`} className="flex min-w-0 flex-1 items-center gap-3"><Avatar avatar={f.avatar} name={f.name} size={52} />
           <span className="min-w-0"><span className="block truncate text-lg font-black">{f.name}</span>{f.streak > 0 ? <span className="flex items-center gap-1 text-sm font-black text-muted"><Flame on />{f.streak}</span> : <span className="block text-sm font-bold text-muted">{(f.broken ?? 0) > 0 ? "Streak broken" : "No streak yet"}</span>}</span></Link>
-        {!edit && f.streak > 0 && f.me_today && !f.they_today && <button type="button" onClick={() => nudge(f)} disabled={!!nudged[f.id]} className="rounded-full border-2 px-3 min-h-9 text-xs font-black uppercase tracking-wide" style={{ borderColor: "var(--color-info)", color: "var(--color-info)" }}>{nudged[f.id] && nudged[f.id] !== "..." ? nudged[f.id] : "Nudge"}</button>}
+        {!edit && f.streak > 0 && f.me_today && !f.they_today && <button type="button" onClick={() => nudge(f)} disabled={!!nudged[f.id]} className="shrink-0 whitespace-nowrap rounded-full border-2 px-3 min-h-9 text-xs font-black uppercase tracking-wide" style={{ borderColor: "var(--color-info)", color: "var(--color-info)" }}>{nudged[f.id] && nudged[f.id] !== "..." ? nudged[f.id] : "Nudge"}</button>}
         {edit && <button type="button" aria-label={`Remove ${f.name}`} disabled={busy === f.id} onClick={() => setAsk(f)} className="grid size-8 place-items-center rounded-full text-white" style={{ background: "var(--color-bad)" }}><span className="block h-[3px] w-4 rounded bg-white" /></button>}
       </li>))}
       {!edit && Array.from({ length: empty }).map((_, i) => (<li key={`e${i}`}><button type="button" onClick={openSheet} className="flex w-full items-center gap-3 px-4 py-4 text-left"><span className="grid size-[52px] place-items-center rounded-full border-2 border-dashed text-muted" style={{ borderColor: "var(--color-muted)" }}><Icon name="plus" size={22} /></span><span className="text-lg font-black text-muted">Invite a friend</span></button></li>))}

@@ -154,7 +154,7 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
                             const pic = moduleCover(activeMod.code, course.slug);
                             const inner = (<>
                               {/* eslint-disable-next-line @next/next/no-img-element */}
-                              {done ? <span className="np-tick" aria-hidden><Icon name="check" size={46} /></span>
+                              {done && !boss ? <span className="np-tick" aria-hidden><Icon name="check" size={46} /></span>
                                 : boss ? <span className="np-img" style={{ overflow: "hidden" }}><BossArt src={pic} /></span>
                                 : <img className="np-img" src={pic} alt="" loading={i < 4 ? "eager" : "lazy"} decoding="async" draggable={false} style={{ objectFit: "contain", padding: "9%", background: "#ffffff" }} />}
                               {!locked && !done && (() => { const pc = quizPct.get(l.id) ?? 0; const C = 2 * Math.PI * 47; return (
