@@ -21,7 +21,7 @@ export function Planner({ userId, courses }: { userId: string; courses: Course[]
   const [edit, setEdit] = useState<Session | null>(null);
   const [view, setView] = useState<"week" | "day">("day");
   const [perm, setPerm] = useState<string>("granted");
-  useEffect(() => { setD(load(userId)); setReady(true); if (typeof Notification !== "undefined") setPerm(Notification.permission); else setPerm("unsupported"); }, [userId]);
+  useEffect(() => { { const l = load(userId); const seen = new Set<string>(); const u = l.sessions.filter((x) => { if (x.tt || x.pid) return true; const k = `${x.course}|${x.goal}|${[...x.days].sort().join(",")}|${x.start}|${x.mins}`; if (seen.has(k)) return false; seen.add(k); return true; }); if (u.length !== l.sessions.length) { const n = { ...l, sessions: u }; save(userId, n); setD(n); } else setD(l); } setReady(true); if (typeof Notification !== "undefined") setPerm(Notification.permission); else setPerm("unsupported"); }, [userId]);
   const [menu, setMenu] = useState(false);
   const [sendTt, setSendTt] = useState(false);
   const commit = (n: PlannerData) => { setD(n); save(userId, n); };
@@ -50,14 +50,15 @@ export function Planner({ userId, courses }: { userId: string; courses: Course[]
 
   return (<div className="max-w-xl mx-auto space-y-4">
     <div className="flex items-center gap-3">
-      <h1 className="text-2xl flex-1">Planner</h1>
+      <h1 className="text-2xl flex-1">Planner &amp; Notes</h1>
       {sendTt && <SendToFriends kind="timetable" title="My timetable" onClose={() => setSendTt(false)} build={() => ({ sessions: d.sessions.map(({ course, goal, days, start, mins, remind }) => ({ course, goal, days, start, mins, remind })) })} />}
+      <button type="button" aria-label="Add a study session" title="Add a study session" onClick={() => setEdit(blank())} className="h-11 w-11 rounded-full bg-gold text-ink flex items-center justify-center shadow-[0_3px_0_var(--color-gold-dark)] active:translate-y-0.5"><Icon name="plus" size={22} /></button>
+      <Link href="/planner/notes" aria-label="Notes" title="Notes" className="h-11 w-11 rounded-full border-2 border-line bg-paper flex items-center justify-center text-info"><Icon name="notes" size={22} /></Link>
       <div className="relative">
         <button type="button" aria-label="More" title="More" aria-expanded={menu} onClick={() => setMenu((v) => !v)} className="h-11 w-11 rounded-full border-2 border-line bg-paper flex items-center justify-center text-ink"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden><path d="M5 12h.01M12 12h.01M19 12h.01" /></svg></button>
         {menu && <><div className="fixed inset-0 z-40" onClick={() => setMenu(false)} />
           <div className="absolute right-0 top-12 z-50 w-64 rounded-2xl border-2 border-line bg-paper p-1.5 shadow-xl" role="menu">
             {([
-              { l: "Notes", i: "notes", c: "text-info", h: "/planner/notes" },
               { l: "Reading partners", i: "friends", c: "text-ok", h: "/planner/partners" },
               { l: "Shared timetables", i: "planner", c: "text-[#7C3AED]", h: "/planner/shared" },
               ...(d.sessions.length > 0 ? [{ l: "Send my timetable", i: "share", c: "text-info", f: () => setSendTt(true) }] : []),
@@ -70,7 +71,6 @@ export function Planner({ userId, courses }: { userId: string; courses: Course[]
             })}
           </div></>}
       </div>
-      <button type="button" aria-label="Add a study session" title="Add a study session" onClick={() => setEdit(blank())} className="h-11 w-11 rounded-full bg-gold text-ink flex items-center justify-center shadow-[0_3px_0_var(--color-gold-dark)] active:translate-y-0.5"><Icon name="plus" size={22} /></button>
     </div>
 
     {ready && d.sessions.length === 0 && <div className="rounded-2xl border-2 border-line bg-paper p-4 space-y-3">
@@ -181,11 +181,10 @@ function Timetable({ d, week, courses, tone, today, dateOf, onOpen, onPick }: { 
     <div className="relative flex" style={{ height: hours.length * H }}>
       <div className="w-10 shrink-0 relative">{hours.map((h, i) => <span key={h} className="absolute right-1 text-[10px] font-bold text-muted" style={{ top: i * H - 6 }}>{i === 0 ? "" : `${((h + 11) % 12) + 1}${h < 12 ? "a" : "p"}`}</span>)}</div>
       {DAYS.map((n, di) => {
-        const list = week[di].list; const lanes: number[] = []; const place = list.map((s) => { const a = toMin(s.start), b = a + s.mins; let l = lanes.findIndex((end) => end <= a); if (l < 0) { l = lanes.length; lanes.push(b); } else lanes[l] = b; return { s, l }; });
-        const n2 = Math.max(1, lanes.length);
+        const list = week[di].list; const place: { s: Session; l: number; n: number }[] = []; { let cl: { s: Session; l: number; n: number }[] = []; let lanes: number[] = []; let cend = -1; const flush = () => { cl.forEach((x) => { x.n = Math.max(1, lanes.length); place.push(x); }); cl = []; lanes = []; }; for (const s of list) { const a = toMin(s.start), b = a + s.mins; if (cl.length && a >= cend) { flush(); cend = -1; } let l = lanes.findIndex((end) => end <= a); if (l < 0) { l = lanes.length; lanes.push(b); } else lanes[l] = b; cl.push({ s, l, n: 1 }); cend = Math.max(cend, b); } flush(); }
         return (<div key={n} className={`flex-1 relative border-l border-line ${di === today ? "bg-[#7C3AED]/5" : ""}`}>
           {hours.map((h, i) => <div key={h} className="absolute inset-x-0 border-t border-line/70" style={{ top: i * H }} />)}
-          {place.map(({ s, l }) => { const top = ((toMin(s.start) - lo * 60) / 60) * H, ht = Math.max(26, (s.mins / 60) * H - 2); return (
+          {place.map(({ s, l, n: n2 }) => { const top = ((toMin(s.start) - lo * 60) / 60) * H, ht = Math.max(26, (s.mins / 60) * H - 2); return (
             <button key={s.id} type="button" onClick={() => onOpen(s)} aria-label={`${s.course} ${fmt(s.start)} to ${fmt(endOf(s))}`} className="absolute rounded-lg text-white text-[10px] font-black leading-tight p-1 overflow-hidden text-left" style={{ top, height: ht, left: `${(l / n2) * 100}%`, width: `calc(${100 / n2}% - 2px)`, background: tone(s.course) }}>{s.course.replace(/\s/g, "")}</button>); })}
         </div>);
       })}

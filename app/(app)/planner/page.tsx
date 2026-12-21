@@ -3,7 +3,7 @@ import { Planner } from "@/components/Planner";
 import { moduleCover } from "@/lib/moduleArt";
 import { THEMES } from "@/lib/theme";
 
-export const metadata = { title: "Planner" };
+export const metadata = { title: "Planner & Notes" };
 
 export default async function PlannerPage() {
   const { sb, profile } = await requireUser();

@@ -16,9 +16,14 @@ export function SharedView({ item, userId }: { item: Item; userId: string }) {
   const accept = async () => {
     setBusy(true); setErr(""); const sb = supabaseBrowser();
     try {
+      const { data: first, error: ae } = await sb.rpc("shared_accept", { p_id: item.id });
+      if (ae) throw new Error("accept");
+      if (first === false) { setDone(true); setBusy(false); return; }
       if (item.kind === "timetable") {
         const cur = load(userId); const add: Session[] = (p.sessions ?? []).slice(0, 60).map((s, i) => ({ id: `sh${Date.now().toString(36)}${i}`, course: str(s.course, 20), goal: str(s.goal, 120), days: Array.isArray(s.days) ? s.days.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6) : [], start: /^\d{2}:\d{2}$/.test(str(s.start, 5)) ? str(s.start, 5) : "18:00", mins: Math.min(600, Math.max(5, Number(s.mins) || 30)), remind: typeof s.remind === "number" ? s.remind : null }));
-        save(userId, { ...cur, sessions: [...cur.sessions, ...add] }); setDest("/planner");
+        const sig = (s: Session) => `${s.course}|${s.goal}|${[...s.days].sort().join(",")}|${s.start}|${s.mins}`;
+        const have = new Set(cur.sessions.map(sig)); const fresh = add.filter((s) => { const k = sig(s); if (have.has(k)) return false; have.add(k); return true; });
+        save(userId, { ...cur, sessions: [...cur.sessions, ...fresh] }); setDest("/planner");
       } else {
         const b = p.book ?? {}; const paper = ["lined", "plain", "grid"].includes(str(b.paper, 8)) ? str(b.paper, 8) : "lined";
         const { data: nb, error } = await sb.from("note_books").insert({ user_id: userId, title: `${str(b.title || item.title, 70)} (from ${item.from_name.slice(0, 20)})`, module_code: str(b.module_code, 12) || null, paper, color: str(b.color, 20) || "blue" }).select("id").single();
@@ -27,7 +32,7 @@ export function SharedView({ item, userId }: { item: Item; userId: string }) {
         if (rows.length) { const { error: e2 } = await sb.from("notes").insert(rows); if (e2) throw new Error("notes"); }
         setDest("/planner/notes");
       }
-      await sb.rpc("shared_accept", { p_id: item.id }); setDone(true);
+      setDone(true);
     } catch { setErr("Could not save it. Try again."); }
     setBusy(false);
   };

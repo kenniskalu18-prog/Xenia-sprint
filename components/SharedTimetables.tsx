@@ -16,6 +16,7 @@ const ds = (d: number[]) => d.map((x) => DAYS[x].slice(0, 3)).join(", ");
 export function SharedTimetables({ userId, initialCode }: { userId: string; initialCode: string }) {
   const sb = supabaseBrowser();
   const [list, setList] = useState<T[] | null>(null);
+  const [sent, setSent] = useState<{ id: string; title: string; accepted: boolean; to_name: string }[]>([]);
   const [code, setCode] = useState(initialCode), [msg, setMsg] = useState(""), [busy, setBusy] = useState(false);
   const [make, setMake] = useState(false), [invFor, setInvFor] = useState<T | null>(null);
   const flash = (m: string) => { setMsg(m); setTimeout(() => setMsg(""), 2600); };
@@ -29,7 +30,7 @@ export function SharedTimetables({ userId, initialCode }: { userId: string; init
       if (JSON.stringify(have.map(({ id, course, goal, days, start, mins, remind }) => ({ id, course, goal, days, start, mins, remind }))) !== JSON.stringify(fresh.map(({ id, course, goal, days, start, mins, remind }) => ({ id, course, goal, days, start, mins, remind })))) sessions = [...sessions.filter((s) => s.tt !== t.id), ...fresh]; }
     if (sessions.length !== d.sessions.length || sessions.some((s, i) => s !== d.sessions[i])) save(userId, { ...d, sessions });
   }, [userId]);
-  const pull = useCallback(async () => { const { data } = await sb.rpc("tt_list"); const l = Array.isArray(data) ? (data as T[]) : []; setList(l); sync(l); }, [sb, sync]);
+  const pull = useCallback(async () => { const { data } = await sb.rpc("tt_list"); const l = Array.isArray(data) ? (data as T[]) : []; setList(l); sync(l); const { data: sn } = await sb.rpc("shared_sent"); setSent(Array.isArray(sn) ? sn : []); }, [sb, sync]);
   useEffect(() => { void pull(); }, [pull]);
 
   const join = async (c = code) => {
@@ -55,6 +56,11 @@ export function SharedTimetables({ userId, initialCode }: { userId: string; init
   return (<div className="max-w-xl mx-auto space-y-4">
     <div className="flex items-center gap-3"><Link href="/planner" aria-label="Back to planner" className="grid size-10 place-items-center rounded-xl border-2 border-line text-muted"><Icon name="back" size={20} /></Link>
       <div className="min-w-0 flex-1"><h1 className="text-2xl">Shared timetables</h1><p className="text-xs font-bold text-muted">Your own timetable stays yours. Join others and their sessions appear beside it.</p></div></div>
+
+    {sent.length > 0 && <div className="rounded-2xl border-2 border-line bg-paper p-3 space-y-2">
+      <p className="text-sm font-black">Sent to friends</p>
+      {sent.map((x) => <div key={x.id} className="flex items-center justify-between gap-2 text-sm"><span className="min-w-0 truncate font-bold">{x.title} to {x.to_name}</span><span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-black ${x.accepted ? "bg-ok/15 text-ok" : "bg-snow text-muted"}`}>{x.accepted ? "Added to their planner" : "Waiting"}</span></div>)}
+    </div>}
 
     <div className="rounded-2xl border-2 border-line bg-paper p-3 space-y-2">
       <p className="text-sm font-black">Join with a code</p>
