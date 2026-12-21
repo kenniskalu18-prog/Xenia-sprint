@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 export type Tile = { code: string; title: string; cover: string; pct: number };
 export type Group = { id: string; title: string; tiles: Tile[] };
@@ -14,6 +14,9 @@ function Ring({ pct }: { pct: number }) {
 /** Module picker for the Library: a Continue strip, filter chips and a two-column grid of cover tiles. Scales to many courses. */
 export function LibraryModules({ groups, recent }: { groups: Group[]; recent: string[] }) {
   const [f, setF] = useState<string>("all");
+  /* Coming back from a module must land on the tab you were on, so the choice is remembered. */
+  useEffect(() => { try { const v = sessionStorage.getItem("xs-lib-tab"); if (v && (v === "all" || v === "progress" || groups.some((g) => g.id === v))) setF(v); } catch { /* ignore */ } }, [groups]);
+  const pick = (v: string) => { setF(v); try { sessionStorage.setItem("xs-lib-tab", v); } catch { /* ignore */ } };
   const all = useMemo(() => groups.flatMap((g) => g.tiles), [groups]);
   const byCode = useMemo(() => new Map(all.map((t) => [t.code, t])), [all]);
   const cont = recent.map((c) => byCode.get(c)).filter((t): t is Tile => !!t).slice(0, 4);
@@ -43,7 +46,7 @@ export function LibraryModules({ groups, recent }: { groups: Group[]; recent: st
       {showChips && (
         <div className="lib-chips" role="group" aria-label="Filter modules">
           {[{ id: "all", title: "All" }, ...groups.map((g) => ({ id: g.id, title: g.title })), { id: "progress", title: "In progress" }].map((c) => (
-            <button key={c.id} type="button" className="lib-chip" aria-pressed={f === c.id} onClick={() => setF(c.id)}>{c.title}</button>))}
+            <button key={c.id} type="button" className="lib-chip" aria-pressed={f === c.id} onClick={() => pick(c.id)}>{c.title}</button>))}
         </div>)}
       {shown.length === 0 && <p className="card text-center font-bold text-muted">Nothing in progress yet. Open a module to get started.</p>}
       {shown.map((g) => (

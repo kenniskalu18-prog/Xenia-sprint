@@ -19,5 +19,15 @@ export async function GET(req: Request) {
     try { await webpush.sendNotification({ endpoint: r.endpoint, keys: { p256dh: r.p256dh, auth: r.auth } }, JSON.stringify({ title: "Xenia Sprint", body, url: "/learn", tag: "daily" })); sent++; }
     catch (e) { const code = (e as { statusCode?: number }).statusCode; if (code === 404 || code === 410) { await sb.rpc("push_drop", { p_secret: secret, p_endpoint: r.endpoint }); dropped++; } }
   }
-  return Response.json({ sent, dropped });
+  /* Friend-streak and study-partner reminders are written as notifications by the database a few minutes before this runs; send them as phone pushes now. */
+  let flushed = 0;
+  const { data: pend } = await sb.rpc("push_pending", { p_secret: secret });
+  if (pend?.length) {
+    await sb.rpc("push_mark", { p_secret: secret });
+    for (const r of pend as { title: string; body: string | null; link: string; endpoint: string; p256dh: string; auth: string }[]) {
+      try { await webpush.sendNotification({ endpoint: r.endpoint, keys: { p256dh: r.p256dh, auth: r.auth } }, JSON.stringify({ title: r.title, body: r.body ?? "", url: r.link })); flushed++; }
+      catch (e) { const code = (e as { statusCode?: number }).statusCode; if (code === 404 || code === 410) await sb.rpc("push_drop", { p_secret: secret, p_endpoint: r.endpoint }); }
+    }
+  }
+  return Response.json({ sent, dropped, flushed });
 }

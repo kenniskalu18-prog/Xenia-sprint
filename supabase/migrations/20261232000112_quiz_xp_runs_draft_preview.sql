@@ -1,0 +1,5 @@
+-- Applied through the Supabase MCP as quiz_xp_small_runs_draft_preview:
+--  * _streak_bonus: runs of 5, 10, 20, 40 pay 2, 3, 5, 8 XP (doubled when fast), never above 10. No 1-in-a-row and no 15.
+--  * quiz_start: a draft lesson's draft questions are used when its owner previews it (the quiz no longer fails silently).
+--  * quiz_finish: the perfect-accuracy bonus needs a first try with no leaving or being sent back.
+-- Reminder jobs moved to 18:55 UTC so the 19:00 UTC cron sends them as phone pushes.

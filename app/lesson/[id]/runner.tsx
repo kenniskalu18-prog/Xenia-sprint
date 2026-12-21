@@ -81,7 +81,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
   const [toast, setToast] = useState<string | null>(null);
   const [timedOut, setTimedOut] = useState(false);
   const expireRef = useRef<() => void>(() => {});
-  /* Live streak: mirrors the server rule (5/10/15/20 in a row, doubled when every answer in the run was within half the time limit). */
+  /* Live streak: mirrors the server rule (5/10/20/40 in a row, small XP, doubled when every answer in the run was within half the time limit, never above 10). */
   const run = useRef({ n: 0, slow: 0 });
   const qStart = useRef(0);
   const [pop, setPop] = useState<{ xp: number; n: number; fast: boolean } | null>(null);
@@ -159,7 +159,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
     setError(null);
     const pf = !fresh ? pre.current : null; pre.current = null;
     const r = await (pf ?? quizStartAction(lessonId, fresh));
-    if (r.error || !r.state) { setError(r.error ?? "Could not start the quiz."); return; }
+    if (r.error || !r.state) { const m = r.error ?? "Could not start the quiz."; setError(m); setToast(/no quiz/i.test(m) ? "This lesson has no quiz questions yet." : m); return; }
     t0.current = Date.now(); setClaimed(false);
     setState(r.state); setOut(null); setFb(null); setChosen(null); setReview(false);
     const qu = buildQueue(r.state);
@@ -334,10 +334,10 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
     return (<div className="themed" style={themeFor(courseSlug)}><StreakTouch />
       {bar}
       {cele && <RowCelebration n={cele.n} xp={cele.xp} onDone={() => setCele(null)} />}
-      {pop && <div style={{ top: "calc(env(safe-area-inset-top, 0px) + 5rem)" }} className="fixed inset-x-0 z-30 flex justify-center pointer-events-none" role="status" aria-live="polite"><div className="xp-pop rounded-2xl border-2 border-gold bg-gold-soft text-gold-deep px-5 py-3 shadow-lg text-center"><div className="text-3xl font-black flex items-center justify-center gap-1"><Icon name="bolt" size={28} />+{pop.xp} XP</div><div className="text-xs font-black uppercase tracking-widest">{(pop as { streak?: boolean }).streak ? `${pop.n} in a row bonus` : "Correct answer"}</div></div></div>}
+      {pop && <div style={{ top: "calc(env(safe-area-inset-top, 0px) + 5rem)" }} className="fixed inset-x-0 z-30 flex justify-center pointer-events-none" role="status" aria-live="polite"><div className="xp-pop rounded-2xl border-2 border-gold bg-gold-soft text-gold-deep px-5 py-3 shadow-lg text-center"><div className="text-3xl font-black flex items-center justify-center gap-1"><Icon name="bolt" size={28} />+{pop.xp} XP</div><div className="text-xs font-black uppercase tracking-widest">{[5, 10, 20, 40].includes(pop.n) ? `${pop.n} in a row bonus` : "In a row bonus"}</div></div></div>}
       <section className="max-w-2xl mx-auto px-4 pt-6 pb-56 space-y-5 select-none" style={{ WebkitUserSelect: "none", WebkitTouchCallout: "none" }} aria-label="Practice quiz">
         <div className="flex items-center justify-between gap-3">
-          <div className="text-xs font-black uppercase tracking-widest text-muted flex items-center gap-2">{total > 0 && <>Question {Math.min(total, fb ? answeredN : answeredN + 1)} of {total} <span className="opacity-50">·</span> </>}{correctN} correct{q.kind === "clinical" && <span className="sec-chip !bg-bad-soft !text-bad-dark">Clinical</span>}{again && <span className="sec-chip !bg-gold-soft !text-gold-deep">Try again</span>}</div>
+          <div className="text-xs font-black uppercase tracking-widest text-muted flex items-center gap-2">{total > 0 && <>Question {Math.min(total, Math.max(1, correctN + (fb && !fb.correct ? 1 : fb ? 0 : 1)))} of {total} <span className="opacity-50">·</span> </>}{correctN} correct{q.kind === "clinical" && <span className="sec-chip !bg-bad-soft !text-bad-dark">Clinical</span>}{again && <span className="sec-chip !bg-gold-soft !text-gold-deep">Try again</span>}</div>
         </div>
         {(() => { const h = [...q.id].reduce((a, c) => a + c.charCodeAt(0), 0); return h % 4 === 0 ? (
           <div className="flex items-center gap-3"><Mascot name={CHAR_NAMES[h % CHAR_NAMES.length]} size={72} label="" /><h2 id={`q-${q.id}`} className="text-2xl leading-snug flex-1">{q.stem}</h2></div>
