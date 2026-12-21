@@ -64,7 +64,7 @@ export function NotesBook({ book: bookIn, books, openNote, onBack, onDeleted }: 
     setMsg(""); flush(); const t = list.map((n) => htmlToText(cleanHtml(htmlOf(n))) + " " + stickyList(htmlOf(n)).map((s) => s.text).join(". ")).join("\n\n");
     if (t.trim().length < 200) { setMsg("That is too short to quiz on. Write a little more."); return; }
     setProg({ pct: 20, label: "Reading your notes" }); await tick(); setProg({ pct: 55, label: "Picking the best sentences" }); await tick();
-    const { qs, cards } = buildFromText(t); if (!qs.length && !cards.length) { setProg(null); setMsg("Could not find full sentences to build from."); return; }
+    const { qs, cards } = buildFromText(t, 50); if (!qs.length && !cards.length) { setProg(null); setMsg("Could not find full sentences to build from."); return; }
     setProg({ pct: 85, label: `Writing ${qs.length} questions` });
     const { data, error } = await sb.rpc("text_set_save", { p_title: title.slice(0, 80), p_module: (book.module_code ?? "").slice(0, 12), p_body: t.slice(0, 400000), p_qs: qs, p_cards: cards });
     setProg(null); if (error || !data) { setMsg("Could not make the quiz. Try again."); return; } router.push(`/blitz/mine/${data as string}`);

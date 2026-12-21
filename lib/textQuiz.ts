@@ -9,7 +9,7 @@ const ABBR = /\b(e\.g|i\.e|etc|vs|fig|dr|prof|approx|cf)\.$/i;
 function rng(seed: number) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
 function hash(t: string) { let h = 2166136261; for (let i = 0; i < Math.min(t.length, 4000); i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 
-export function sentences(text: string): string[] {
+export function sentences(text: string, loose = false): string[] {
   const clean = text.replace(/\r/g, "\n").replace(/[ \t]+/g, " ").replace(/\u00a0/g, " ");
   const out: string[] = [];
   for (const line of clean.split(/\n+/)) {
@@ -23,7 +23,7 @@ export function sentences(text: string): string[] {
     }
     if (cur) out.push(cur.trim());
   }
-  return out.filter(good);
+  return out.filter((x) => (loose ? goodLoose(x) : good(x)));
 }
 
 const VERB = /\b(is|are|was|were|be|been|has|have|had|can|may|must|will|lies|lie|passes|pass|arises|arise|supplies|supply|forms|form|contains|contain|connects|connect|attaches|attach|inserts|insert|originates|originate|runs|run|divides|divide|drains|drain|joins|join|covers|cover|receives|receive|gives|give|causes|cause|produces|produce|helps|help|allows|allow|carries|carry|leads|lead|extends|extend|begins|begin|ends|end|separates|crosses|cross|enters|enter|leaves|leave|becomes|become|includes|include|consists|consist|occurs|occur|supports|support|flexes|moves|holds|protects|surrounds|located|found|called|known|divided|attached|supplied|innervated|derived|means|refers|stores|lines|relates|depends|controls|regulates|increases|decreases|binds|converts|releases|transmits|detects|prevents|results|involves|bounded|situated|formed|composed|made)\b/i;
@@ -35,6 +35,13 @@ function good(s: string) {
   if (INSTRUCTION.test(s) || titleCase(s) || !VERB.test(s)) return false;
   if (!/^[A-Z0-9(]/.test(s)) return false;
   return /[a-z]{3}/.test(s);
+}
+
+function goodLoose(s: string) {
+  const n = s.split(" ").length;
+  if (s.length < 28 || s.length > 400 || n < 5 || n > 60) return false;
+  if (/\?$/.test(s) || /^(draw|label|self-?test|tip|exercise)\b/i.test(s) || titleCase(s)) return false;
+  return /[a-z]{3}/.test(s) && /^[A-Z0-9(]/.test(s);
 }
 
 /** Candidate key terms in a sentence: capitalised phrases (not the first word), hyphenated words, numbers with units, and long words. */
@@ -58,40 +65,58 @@ function terms(s: string, ctx: { lower: Set<string>; caps: Map<string, number> }
 
 const kind = (t: string) => (/^\d/.test(t) ? "n" : /^[A-Z]/.test(t) ? "c" : "w");
 
-export function buildFromText(text: string, cap = 120): { qs: GenQ[]; cards: GenCard[] } {
-  const ss = sentences(text);
-  if (ss.length === 0) return { qs: [], cards: [] };
+/** Make up to `want` questions (and as many cards) from the text. It goes back over the text, taking a different key term from each sentence on every pass, and relaxes its rules when the strict ones run dry, so a count of 20, 50 or 100 is met whenever the text can carry it. */
+export function buildFromText(text: string, want = 20): { qs: GenQ[]; cards: GenCard[] } {
+  want = Math.max(1, Math.min(400, Math.round(want) || 20));
   const rand = rng(hash(text));
   const lower = new Set<string>(); const caps = new Map<string, number>();
   for (const m of text.matchAll(/[A-Za-z][A-Za-z-]+/g)) { const w = m[0]; const lw = w.toLowerCase(); if (w === lw) lower.add(lw); else if (/^[A-Z]/.test(w)) caps.set(lw, (caps.get(lw) ?? 0) + 1); }
-  const per = ss.map((x) => terms(x, { lower, caps }));
-  const freq = new Map<string, number>(); for (const ts of per) for (const t of new Set(ts)) freq.set(t.toLowerCase(), (freq.get(t.toLowerCase()) ?? 0) + 1);
-  const pool = new Map<string, string>(); for (const ts of per) for (const t of ts) if (!pool.has(t.toLowerCase())) pool.set(t.toLowerCase(), t);
-  const all = [...pool.values()];
-  const qs: GenQ[] = []; const cards: GenCard[] = []; const used = new Set<string>();
-  const order = ss.map((_, i) => i).sort(() => rand() - 0.5);
-  for (const i of order) {
-    if (qs.length >= cap && cards.length >= cap) break;
-    const s = ss[i];
-    // Definition sentences make the best cards: "X is ...", "X are ...", "X refers to ...".
-    const def = s.match(/^(?:The |A |An )?([A-Z][A-Za-z0-9 \-/()]{2,50}?) (?:is|are|refers to|means|is defined as|are defined as|consists of|consist of) (.{15,})$/);
-    if (def && cards.length < cap) cards.push({ front: `What ${/ are /.test(s.slice(def[1].length, def[1].length + 6)) ? "are" : "is"} ${def[1].replace(/^(The|A|An) /, "").toLowerCase() === def[1].toLowerCase() ? def[1] : def[1]}?`, back: s });
-    const ts = per[i].filter((t) => !used.has(t.toLowerCase()) && s.toLowerCase().indexOf(t.toLowerCase()) > 8);
-    if (!ts.length) continue;
-    // Prefer capitalised or rarer terms, and longer ones.
-    const pick = ts.map((t) => ({ t, w: (kind(t) === "c" ? 3 : kind(t) === "n" ? 2 : 1) + t.length / 10 - (freq.get(t.toLowerCase()) ?? 1) * 0.4 + rand() })).sort((a, b) => b.w - a.w)[0].t;
-    const k = kind(pick);
-    const sameKind = all.filter((t) => t.toLowerCase() !== pick.toLowerCase() && kind(t) === k && !s.toLowerCase().includes(t.toLowerCase()));
-    const near = sameKind.sort((a, b) => Math.abs(a.length - pick.length) - Math.abs(b.length - pick.length) + (rand() - 0.5) * 3).slice(0, 8);
-    const dis: string[] = []; for (const d of near.sort(() => rand() - 0.5)) { if (dis.length < 3 && !dis.some((x) => x.toLowerCase() === d.toLowerCase())) dis.push(d); }
-    const stem = s.replace(new RegExp(pick.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"), "_____");
-    if (stem === s) continue;
-    used.add(pick.toLowerCase());
-    if (cards.length < cap && !def) cards.push({ front: stem, back: pick });
-    if (dis.length < 3 || qs.length >= cap) continue;
-    const opts = [pick, ...dis].sort(() => rand() - 0.5);
-    const id = `g${qs.length}`;
-    qs.push({ id, stem: `Fill in the blank: ${stem}`, options: opts.map((t, j) => ({ id: `${id}o${j}`, text: t })), ok: `${id}o${opts.indexOf(pick)}`, ex: s });
+  const qs: GenQ[] = []; const cards: GenCard[] = []; const seenStem = new Set<string>(); const seenCard = new Set<string>();
+  const esc = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  // Words from the whole text to fall back on when a sentence's own kind has too few look-alikes.
+  const words = [...new Set([...text.matchAll(/[A-Za-z][A-Za-z-]{5,}/g)].map((m) => m[0].toLowerCase()).filter((w) => !STOP.has(w)))];
+  for (const loose of [false, true]) {
+    if (qs.length >= want && cards.length >= want) break;
+    const ss = sentences(text, loose);
+    if (ss.length === 0) continue;
+    const per = ss.map((x) => terms(x, { lower, caps }));
+    const freq = new Map<string, number>(); for (const ts of per) for (const t of new Set(ts)) freq.set(t.toLowerCase(), (freq.get(t.toLowerCase()) ?? 0) + 1);
+    const pool = new Map<string, string>(); for (const ts of per) for (const t of ts) if (!pool.has(t.toLowerCase())) pool.set(t.toLowerCase(), t);
+    for (const w of words) if (!pool.has(w)) pool.set(w, w);
+    const all = [...pool.values()];
+    const order = ss.map((_, i) => i).sort(() => rand() - 0.5);
+    const taken = ss.map(() => new Set<string>());
+    // Up to 8 passes: each pass takes the next best term from every sentence.
+    for (let pass = 0; pass < 8 && qs.length < want; pass++) {
+      let made = 0;
+      for (const i of order) {
+        if (qs.length >= want && cards.length >= want) break;
+        const s = ss[i];
+        if (pass === 0) {
+          const def = s.match(/^(?:The |A |An )?([A-Z][A-Za-z0-9 \-/()]{2,50}?) (?:is|are|refers to|means|is defined as|are defined as|consists of|consist of) (.{15,})$/);
+          if (def && cards.length < want && !seenCard.has(s)) { seenCard.add(s); cards.push({ front: `What ${/ are /.test(s.slice(def[1].length, def[1].length + 6)) ? "are" : "is"} ${def[1]}?`, back: s }); }
+        }
+        if (qs.length >= want) continue;
+        const ts = per[i].filter((t) => !taken[i].has(t.toLowerCase()) && s.toLowerCase().indexOf(t.toLowerCase()) > (pass === 0 ? 8 : 0));
+        if (!ts.length) continue;
+        const pick = ts.map((t) => ({ t, w: (kind(t) === "c" ? 3 : kind(t) === "n" ? 2 : 1) + t.length / 10 - (freq.get(t.toLowerCase()) ?? 1) * 0.4 + rand() })).sort((a, b) => b.w - a.w)[0].t;
+        taken[i].add(pick.toLowerCase());
+        const k = kind(pick);
+        const cand = (same: boolean) => all.filter((t) => t.toLowerCase() !== pick.toLowerCase() && (!same || kind(t) === k) && !s.toLowerCase().includes(t.toLowerCase()));
+        const near = [...cand(true).sort((a, b) => Math.abs(a.length - pick.length) - Math.abs(b.length - pick.length) + (rand() - 0.5) * 3).slice(0, 10), ...cand(false).sort(() => rand() - 0.5).slice(0, 10)];
+        const dis: string[] = []; for (const d of near) { if (dis.length < 3 && !dis.some((x) => x.toLowerCase() === d.toLowerCase())) dis.push(d); }
+        const stem = s.replace(new RegExp(esc(pick), "i"), "_____");
+        if (stem === s || seenStem.has(stem)) continue;
+        if (dis.length < 3) continue;
+        seenStem.add(stem);
+        if (cards.length < want && !seenCard.has(s)) { seenCard.add(s); cards.push({ front: stem, back: pick }); }
+        const opts = [pick, ...dis].sort(() => rand() - 0.5);
+        const id = `g${qs.length}`;
+        qs.push({ id, stem: `Fill in the blank: ${stem}`, options: opts.map((t, j) => ({ id: `${id}o${j}`, text: t })), ok: `${id}o${opts.indexOf(pick)}`, ex: s });
+        made++;
+      }
+      if (!made) break;
+    }
   }
   return { qs, cards };
 }

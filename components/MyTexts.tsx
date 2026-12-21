@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { buildFromText, htmlToText } from "@/lib/textQuiz";
+import { CountPicker } from "@/components/CountPicker";
 import { Icon } from "@/components/Icons";
 import { MakingBar, tick } from "@/components/MakingBar";
 import { pdfjs } from "@/lib/pdf";
@@ -54,12 +55,13 @@ export function MyTexts({ sets, notes, mods }: { sets: Set[]; notes: Note[]; mod
     } catch { setMsg("Could not read that file. Try another or paste the text."); }
     setRead("");
   };
+  const [want, setWant] = useState(30);
   const make = async () => {
     setMsg("");
     const t = text.trim(); if (t.length < 200) { setMsg("Add at least a few sentences (about 200 characters)."); return; }
     setProg({ pct: 10, label: "Reading your text" }); await tick();
     setProg({ pct: 35, label: "Picking the best sentences" }); await tick();
-    const { qs, cards } = buildFromText(t);
+    const { qs, cards } = buildFromText(t, want);
     if (qs.length === 0 && cards.length === 0) { setProg(null); setMsg("Could not find full sentences to build from. Headings alone will not work."); return; }
     setProg({ pct: 65, label: `Writing ${qs.length} questions and ${cards.length} cards` }); await tick();
     setBusy(true);
@@ -94,6 +96,7 @@ export function MyTexts({ sets, notes, mods }: { sets: Set[]; notes: Note[]; mod
         <div className="flex items-center justify-between text-xs font-bold text-muted"><span>{text.length.toLocaleString()} characters</span>{text.length > 1500 && <button type="button" onClick={() => setMore(false)} className="font-black text-info">Show less</button>}</div></>}
       <button type="button" onClick={() => setSendAll(!sendAll)} role="switch" aria-checked={sendAll} className={row + " w-full text-left"}><Icon name="flag" size={22} /><span className="flex-1 font-black">Send the questions to the admins</span><span className={`tgl ${sendAll ? "is-on" : ""}`} aria-hidden><i /></span></button>
       {msg && <p className="text-sm font-black text-bad-dark" role="alert">{msg}</p>}
+      <CountPicker value={want} onChange={setWant} />
       <button type="button" disabled={busy || !!read} onClick={make} className="btn btn-theme w-full !min-h-14 !text-base">{busy ? "Making…" : "MAKE QUIZ AND CARDS"}</button>
       <p className="text-xs font-bold text-muted">Made automatically from your sentences. Check them against your source.</p>
     </section>
