@@ -84,7 +84,7 @@ function Watermark({ title, label }: { title: string; label: string }) {
   const lines = w.length <= 1 ? [w[0] ?? label.toUpperCase()] : [w[0], w.slice(1, 3).join(" ")];
   const svg = encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='200' height='130' viewBox='0 0 200 130' preserveAspectRatio='none'><g fill='white' fill-opacity='.26' font-family='Arial Black,Impact,Arial,sans-serif' font-weight='900' text-anchor='middle' letter-spacing='-2'>${lines.map((t, k) => `<text x='100' y='${lines.length === 1 ? 82 : 62 + k * 60}' font-size='${lines.length === 1 ? 70 : 60}' textLength='186' lengthAdjust='spacingAndGlyphs'>${t.slice(0, 14).replace(/[<>&']/g, "")}</text>`).join("")}</g></svg>`);
   return (<span aria-hidden style={{ position: "absolute", inset: 0, overflow: "hidden", display: "block", background: `url("data:image/svg+xml,${svg}") center/100% 100% no-repeat, var(--t, #3B4A66)` }}>
-    {art && /\/media\/bt-/.test(art) && <img src={art} alt="" decoding="async" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />}
+    {art && /\/media\/bt-/.test(art) && <img src={art} alt="" decoding="async" className={duo(art, title + label)} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />}
     {art && !/\/media\/bt-/.test(art) && <span style={{ position: "absolute", left: "50%", top: "50%", width: "78%", height: "86%", transform: "translate(-50%,-50%)", display: "grid", placeItems: "center" }}>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={art} alt="" decoding="async" style={{ width: "100%", height: "100%", objectFit: "contain", filter: "drop-shadow(0 4px 6px rgba(0,0,0,.28))" }} /></span>}
   </span>);
 }
@@ -221,7 +221,7 @@ export function LibraryView({ items: all, code, title = "", diagrams = [], done:
     const vlevel = (t: string) => /intro|overview|basics?|what is|terminology|general|fundamental|start here|orientation/i.test(t) ? 0 : /bones?|osteology|skeleton|surface anatomy|muscles?|joints?|compartment/i.test(t) ? 1 : /nerves?|plexus|arter|vein|vessel|lymph|supply|innervation|blood/i.test(t) ? 2 : /clinical|injur|fracture|palsy|syndrome|dislocation|lesion|case|approach/i.test(t) ? 3 : /revision|review|mcq|quiz|mock|recap|summary|high.?yield|past /i.test(t) ? 4 : 1.5;
     if (tab === "video") for (const x of all) x.list.sort((a, b) => a.sort - b.sort || vlevel(a.title) - vlevel(b.title) || a.title.localeCompare(b.title));
     else if (tab === "textbook" && code.startsWith("BCH")) for (const x of all) x.list.sort((a, b) => a.sort - b.sort);
-    else if (tab !== "textbook") for (const x of all) x.list.sort((a, b) => rank(a.title) - rank(b.title) || a.sort - b.sort || a.title.localeCompare(b.title));
+    else if (tab !== "textbook") for (const x of all) x.list.sort((a, b) => Number(!!a.x) - Number(!!b.x) || rank(a.title) - rank(b.title) || a.sort - b.sort || a.title.localeCompare(b.title));
     // Never leave a dropdown with fewer than three (videos, slides, notes, textbooks). Neighbouring topics (already in learning order) are joined until each holds three or more.
     if (tab !== "diagrams") {
       const out: { head: string; list: LibItem[]; min: number; heads: string[] }[] = [];
