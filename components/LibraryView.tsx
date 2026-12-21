@@ -23,7 +23,7 @@ const LABELS = ["#1CB0F6", "#58CC02", "#FF9600", "#FF4B4B", "#FF86D0", "#14B8A6"
 const TONES = ["var(--t)", "var(--t-d)", "var(--t-hi)", "var(--t-deep)", "var(--t)", "var(--t-d)"]; // always the subject colour: purple anatomy, peach physiology, blue biochemistry
 const COVERS = [["#0F766E", "#14B8A6"], ["#1E3A8A", "#3B82F6"], ["#B91C1C", "#F87171"], ["#166534", "#4ADE80"], ["#6D28D9", "#A78BFA"], ["#C2410C", "#FB923C"]];
 /** Front covers of the class textbooks, kept as small files in the app so they are always there. */
-const BOOK_COVERS: [RegExp, string][] = [[/^guyton/i, "guyton"], [/^essentials of (medical )?physiology/i, "essentials"], [/^competency based/i, "competency"], [/yogesh/i, "yogesh"], [/textbook of clinical embryology/i, "clinical-embryology"], [/developing human/i, "developing-human"], [/langman/i, "langman"]];
+const BOOK_COVERS: [RegExp, string][] = [[/^guyton/i, "guyton"], [/^essentials of (medical )?physiology/i, "essentials"], [/^competency based/i, "competency"], [/yogesh/i, "yogesh"], [/textbook of clinical embryology/i, "clinical-embryology"], [/developing human/i, "developing-human"], [/langman/i, "langman"], [/^lehninger/i, "lehninger"], [/^vasudevan/i, "vasudevan"]];
 export const bookCover = (title: string) => { const h = BOOK_COVERS.find(([r]) => r.test(title)); return h ? `/books/${h[1]}.jpg` : undefined; };
 const TXT = ["#0F766E", "#1E3A8A", "#9F1239", "#166534", "#6D28D9", "#B45309"];
 /** A plain title cover for a book whose first page could not be drawn: the book's own name, never a picture. */

@@ -69,6 +69,7 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
   const byWords = (title: string) => { for (const re of Object.values(KEY)) if (re.test(title)) { const l = (lessons ?? []).find((x) => re.test(x.title as string) && (!/bone/i.test(x.title as string) || re.source.includes("bone") || /clavicle|scapula|humer/.test(re.source))); if (l) return l; } return undefined; };
   for (const e of extra ?? []) {
     const k = `${e.kind}-${e.drive_id}`;
+    if (e.kind === "textbook" && /^Harper: .*(newer|older) edition$/i.test(e.title as string)) continue; // duplicate Harper entries are hidden
     if (e.kind === "textbook") { const it = upsert({ key: k, kind: "textbook", title: e.title as string, id: e.drive_id as string, topic: "Textbooks", sort: 0, where: "", blurb: e.blurb as string, fallback: fb(null) }); it.blurb = it.blurb ?? (e.blurb as string); it.title = e.title as string; it.sort = e.sort as number; }
     else if (e.kind === "video") {
       if (map.has(k)) continue;
