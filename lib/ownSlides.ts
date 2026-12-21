@@ -3282,6 +3282,21 @@ export const OWN_DECKS: OwnDeck[] = [
   {"id": "own-bch201-introduction-to-enzymes-1-v2", "module": "BCH 201", "topic": "Introduction to enzymes", "title": "What enzymes are", "sub": "Written notes, 5 slides", "sort": 30.71},
   {"id": "own-bch201-introduction-to-enzymes-2-v2", "module": "BCH 201", "topic": "Introduction to enzymes", "title": "Cofactors and enzyme classes", "sub": "Written notes, 5 slides", "sort": 30.72},
   {"id": "own-bch201-introduction-to-enzymes-3-v2", "module": "BCH 201", "topic": "Introduction to enzymes", "title": "Factors affecting enzyme activity", "sub": "Written notes, 5 slides", "sort": 30.73},
+  {"id": "own-bch201-carbohydrates-a-first-overview-1-v2", "module": "BCH 201", "topic": "Carbohydrates: a first overview", "title": "What carbohydrates are", "sub": "Written notes, 5 slides", "sort": 4.71},
+  {"id": "own-bch201-carbohydrates-a-first-overview-2-v2", "module": "BCH 201", "topic": "Carbohydrates: a first overview", "title": "Important sugars and polysaccharides", "sub": "Written notes, 5 slides", "sort": 4.72},
+  {"id": "own-bch201-carbohydrates-a-first-overview-3-v2", "module": "BCH 201", "topic": "Carbohydrates: a first overview", "title": "Functions of carbohydrates", "sub": "Written notes, 5 slides", "sort": 4.73},
+  {"id": "own-bch201-lipids-a-first-overview-1-v2", "module": "BCH 201", "topic": "Lipids: a first overview", "title": "What lipids are", "sub": "Written notes, 5 slides", "sort": 5.71},
+  {"id": "own-bch201-lipids-a-first-overview-2-v2", "module": "BCH 201", "topic": "Lipids: a first overview", "title": "Membrane lipids and steroids", "sub": "Written notes, 5 slides", "sort": 5.72},
+  {"id": "own-bch201-lipids-a-first-overview-3-v2", "module": "BCH 201", "topic": "Lipids: a first overview", "title": "Functions of lipids", "sub": "Written notes, 5 slides", "sort": 5.73},
+  {"id": "own-bch201-amino-acids-and-proteins-a-first-overvie-1-v2", "module": "BCH 201", "topic": "Amino acids and proteins: a first overview", "title": "Amino acids", "sub": "Written notes, 5 slides", "sort": 6.71},
+  {"id": "own-bch201-amino-acids-and-proteins-a-first-overvie-2-v2", "module": "BCH 201", "topic": "Amino acids and proteins: a first overview", "title": "Peptide bonds and levels of structure", "sub": "Written notes, 5 slides", "sort": 6.72},
+  {"id": "own-bch201-amino-acids-and-proteins-a-first-overvie-3-v2", "module": "BCH 201", "topic": "Amino acids and proteins: a first overview", "title": "Functions of proteins", "sub": "Written notes, 5 slides", "sort": 6.73},
+  {"id": "own-bch201-nucleic-acids-and-nucleotides-a-first-ov-1-v2", "module": "BCH 201", "topic": "Nucleic acids and nucleotides: a first overview", "title": "Nucleotides", "sub": "Written notes, 5 slides", "sort": 7.71},
+  {"id": "own-bch201-nucleic-acids-and-nucleotides-a-first-ov-2-v2", "module": "BCH 201", "topic": "Nucleic acids and nucleotides: a first overview", "title": "DNA and RNA", "sub": "Written notes, 5 slides", "sort": 7.72},
+  {"id": "own-bch201-nucleic-acids-and-nucleotides-a-first-ov-3-v2", "module": "BCH 201", "topic": "Nucleic acids and nucleotides: a first overview", "title": "Other roles of nucleotides", "sub": "Written notes, 5 slides", "sort": 7.73},
+  {"id": "own-bch201-from-gene-to-protein-an-overview-1-v2", "module": "BCH 201", "topic": "From gene to protein: an overview", "title": "The central dogma", "sub": "Written notes, 5 slides", "sort": 24.71},
+  {"id": "own-bch201-from-gene-to-protein-an-overview-2-v2", "module": "BCH 201", "topic": "From gene to protein: an overview", "title": "Transcription and translation", "sub": "Written notes, 5 slides", "sort": 24.72},
+  {"id": "own-bch201-from-gene-to-protein-an-overview-3-v2", "module": "BCH 201", "topic": "From gene to protein: an overview", "title": "Mutations and disease", "sub": "Written notes, 5 slides", "sort": 24.73},
 ];
 
 /** Which lesson titles each deck topic belongs to (matched by words). */
