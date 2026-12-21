@@ -18,7 +18,7 @@ import { Avatar } from "@/components/Avatar";
 import { ProgressBar, Notice } from "@/components/ui";
 import { themeFor } from "@/lib/theme";
 import { moduleCover } from "@/lib/moduleArt";
-import { ClinicalArt, BossArt } from "@/components/ClinicalArt";
+import { ClinicalArt, BossArt, BossTrophy } from "@/components/ClinicalArt";
 import { BonusChar } from "@/components/BonusChar";
 import { CHAR_NAMES } from "@/components/Mascot";
 
@@ -146,7 +146,7 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
                     return (
                       <li key={l.id} id={`node-${l.id}`} className="track-row" style={{ top: i * ROW + 10 + (secOfAll[i] + 1) * GAP, left: off, "--t": PALETTE[secOfAll[i] % PALETTE.length].t, "--t-d": PALETTE[secOfAll[i] % PALETTE.length].d, "--t-hi": PALETTE[secOfAll[i] % PALETTE.length].h } as React.CSSProperties}>
                         {!clin && <span className={`row-num ${off > 0 ? "r" : "l"}`} aria-hidden>{num}</span>}
-                        {clin ? null : boss && !done && !locked ? <span className="bubble boss-bubble" style={{ top: -22 }}>BOSS</span> : current && <span className="bubble" style={{ top: -22 }}>{quizPct.get(l.id) ? "Continue" : "Start"}</span>}
+                        {clin ? null : boss && !done && !locked ? <span className="bubble boss-bubble" style={{ top: -92 }}>BOSS</span> : current && <span className="bubble" style={{ top: -22 }}>{quizPct.get(l.id) ? "Continue" : "Start"}</span>}
                         <div className={`relative ${!locked ? `float float-${(i % 3) + 1}` : ""}`} style={{ isolation: "isolate" }}>
                           {current && <span className="halo" aria-hidden />}
                           {current && <span className="node-pulse" aria-hidden />}
@@ -155,11 +155,12 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
                             const inner = (<>
                               {/* eslint-disable-next-line @next/next/no-img-element */}
                               {done ? <span className="np-tick" aria-hidden><Icon name="check" size={46} /></span>
-                                : boss && !locked ? <span className="np-img" style={{ overflow: "hidden" }}><BossArt src={pic} /></span>
+                                : boss ? <span className="np-img" style={{ overflow: "hidden" }}><BossArt src={pic} /></span>
                                 : <img className="np-img" src={pic} alt="" loading={i < 4 ? "eager" : "lazy"} decoding="async" draggable={false} style={{ objectFit: "contain", padding: "9%", background: "#ffffff" }} />}
                               {!locked && !done && (() => { const pc = quizPct.get(l.id) ?? 0; const C = 2 * Math.PI * 47; return (
                                 <><svg className="node-ring" viewBox="0 0 100 100" aria-hidden><circle className="rg-bg" cx="50" cy="50" r="47" /><circle className="rg-fg" cx="50" cy="50" r="47" strokeDasharray={C} strokeDashoffset={C * (1 - pc / 100)} /></svg>{pc > 0 && <span className="ring-pct">{pc}%</span>}</>); })()}
                               <span className="np-badge" aria-hidden><Icon name={locked ? "lock" : done ? "check" : clin ? "admin" : boss ? "trophy" : current ? "star" : "book"} size={16} /></span>
+                              {boss && <BossTrophy id={l.id} />}
                             </>);
                             if (clin) { let a = i; while (a > 0 && !activeMod.lessons[a - 1].title.startsWith("Clinical Level")) a--; const grp = activeMod.lessons.slice(a, i); const rem = grp.filter((x) => !doneIds.has(x.id)).length;
                               const cbody = done ? "Clinical level complete" : locked ? `Finish ${rem} more lesson${rem === 1 ? "" : "s"} above to unlock this clinical level.` : `Patient cases that test the last ${grp.length} lesson${grp.length === 1 ? "" : "s"}. Take it when you are ready.`;
