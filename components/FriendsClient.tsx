@@ -61,8 +61,9 @@ const PROMOS: { tag: string; text: string; cta: string; href: string; c: CharNam
 ];
 /** Changes every 30 minutes, so the feed shows different cards through the day. */
 const slotNow = () => Math.floor(Date.now() / 1800000);
-function Promo({ n, slot }: { n: number; slot: number }) {
-  const p = PROMOS[(n + slot * 2) % PROMOS.length];
+export type Resume = { tag: string; text: string; cta: string; href: string; c: CharName; tone: string };
+function Promo({ n, slot, card }: { n: number; slot: number; card?: Resume }) {
+  const p = card ?? PROMOS[(n + slot * 2) % PROMOS.length];
   return (<li className="py-4"><div className="rounded-3xl p-4 flex flex-col gap-3" style={{ background: `color-mix(in srgb, var(${p.tone}) 14%, var(--color-paper))`, border: `2px solid color-mix(in srgb, var(${p.tone}) 35%, transparent)` }}>
     <div className="flex items-center gap-4"><div className="shrink-0 w-24 grid place-items-center"><Mascot name={p.c} size={84} /></div>
       <div className="min-w-0"><span className="inline-block rounded-lg px-2 py-0.5 text-[11px] font-black tracking-wider" style={{ background: `color-mix(in srgb, var(${p.tone}) 22%, transparent)`, color: `var(${p.tone})` }}>{p.tag}</span>
@@ -144,13 +145,13 @@ function CommentSheet({ k, who, onClose, onCount }: { k: string; who: string; on
     </div></div>, document.body);
 }
 
-function FeedList({ items, sug = [] }: { items: F[]; sug?: P[] }) {
+function FeedList({ items, sug = [], resume = [] }: { items: F[]; sug?: P[]; resume?: Resume[] }) {
   const [open, setOpen] = useState<string | null>(null);
   const [cn, setCn] = useState<Record<string, number>>({});
   const [slot, setSlot] = useState(slotNow);
   useEffect(() => { const t = setInterval(() => setSlot(slotNow()), 60000); return () => clearInterval(t); }, []);
   const seen = new Set<string>(); const people = items.filter((f) => !seen.has(f.username) && !!seen.add(f.username)).slice(0, 12);
-  const rows: (F | { tip: number } | { promo: number } | { sug: number })[] = []; items.forEach((f, i) => { rows.push(f); if (sug.length && (i + 1) % 5 === 3) rows.push({ sug: Math.floor(i / 5) }); if ((i + 1) % 3 === 0) rows.push({ tip: Math.floor(i / 3) }); if ((i + 1) % 4 === 2) rows.push({ promo: Math.floor(i / 4) }); });
+  const rows: (F | { tip: number } | { promo: number } | { sug: number } | { res: number })[] = []; if (resume.length) rows.push({ res: 0 }); items.forEach((f, i) => { rows.push(f); if (resume.length > 1 && (i + 1) % 4 === 0) rows.push({ res: 1 + Math.floor(i / 4) }); if (sug.length && (i + 1) % 5 === 3) rows.push({ sug: Math.floor(i / 5) }); if ((i + 1) % 3 === 0) rows.push({ tip: Math.floor(i / 3) }); if ((i + 1) % 4 === 2) rows.push({ promo: Math.floor(i / 4) }); });
   if (items.length && items.length < 3) { rows.push({ tip: 0 }); rows.push({ promo: 0 }); }
   return (<div>
     {people.length > 0 && <ul className="flex gap-4 overflow-x-auto pb-3 -mx-1 px-1" aria-label="Friends with news">{people.map((p) => <li key={p.username} className="shrink-0 w-16 text-center">
@@ -161,6 +162,7 @@ function FeedList({ items, sug = [] }: { items: F[]; sug?: P[] }) {
           <ul className="flex gap-3 overflow-x-auto pb-1 snap-x">{pick.map((p) => <li key={p.id} className="snap-start shrink-0 w-[140px] rounded-2xl border-2 border-line p-3 text-center space-y-2">
             <Link href={`/u/${p.username}`} className="grid justify-items-center gap-1"><Avatar avatar={p.avatar} name={p.name} size={56} /><span className="font-black truncate w-full text-sm">{p.name}</span></Link>
             <FollowButton id={p.id} initial={!!p.i_follow} small /></li>)}</ul></div></li>); }
+      if ("res" in r) return <Promo key={`rs${i}`} n={0} slot={0} card={resume[r.res % resume.length]} />;
       if ("promo" in r) return <Promo key={`pm${i}-${slot}`} n={r.promo} slot={slot} />;
       if ("tip" in r) { const ti = (r.tip + slot * 3 + Math.floor(Date.now() / 86400000)) % TIPS.length; const t = TIPS[ti]; const k = `t:${ti}`;
         return (<li key={`tip${i}`} className="py-4 flex gap-3"><div className="shrink-0 w-11 grid place-items-center"><Mascot name={t.c} size={48} /></div>
@@ -178,7 +180,7 @@ function FeedList({ items, sug = [] }: { items: F[]; sug?: P[] }) {
       </li>); })}</ul></div>);
 }
 
-export function FriendsClient({ me, suggestions, feed, following, followers }: { me: { username: string; name: string; avatar?: string | null }; suggestions: P[]; feed: F[]; following: P[]; followers: P[] }) {
+export function FriendsClient({ me, suggestions, feed, following, followers, resume = [] }: { resume?: Resume[]; me: { username: string; name: string; avatar?: string | null }; suggestions: P[]; feed: F[]; following: P[]; followers: P[] }) {
   const [q, setQ] = useState(""); const [res, setRes] = useState<P[] | null>(null);
   const [tab, setTab] = useState<"feed" | "following" | "followers">("feed");
   const [gone, setGone] = useState<string[]>([]);   // people just followed: leave the suggestions at once
@@ -206,7 +208,7 @@ export function FriendsClient({ me, suggestions, feed, following, followers }: {
           <Link href={`/u/${p.username}`} className="grid justify-items-center gap-1"><Avatar avatar={p.avatar} name={p.name} size={64} /><span className="font-black truncate w-full">{p.name}</span><span className="text-xs font-bold text-muted leading-tight min-h-[2.2em] line-clamp-2">{p.why ?? `@${p.username}`}</span></Link>
           <FollowButton id={p.id} initial={!!p.i_follow} small onChange={(on) => { if (on) setTimeout(() => setGone((g) => [...g, p.id]), 700); }} /></li>)}</ul></section>}
       <div className="flex gap-2" role="tablist">{(["feed", "following", "followers"] as const).map((k) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`px-4 py-2 rounded-full border-2 font-black text-sm capitalize ${tab === k ? "border-gold bg-gold-soft text-gold-deep" : "border-line text-muted"}`}>{k}{k === "following" ? ` ${following.length}` : k === "followers" ? ` ${followers.length}` : ""}</button>)}</div>
-      {tab === "feed" && <FeedList items={feed} sug={suggestions.filter((p) => !gone.includes(p.id))} />}
+      {tab === "feed" && <FeedList items={feed} resume={resume} sug={suggestions.filter((p) => !gone.includes(p.id))} />}
       {tab === "feed" && !feed.length && <div className="text-center space-y-3 py-6"><Bee pose="welcome" size={150} />
         <h3 className="text-xl">Your feed is quiet</h3>
         <p className="text-sm font-semibold text-muted max-w-xs mx-auto">When people you follow finish lessons, keep streaks or win badges, it shows up here. Follow a few classmates to get it going.</p>

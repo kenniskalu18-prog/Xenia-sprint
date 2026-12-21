@@ -36,7 +36,7 @@ export function StreakMilestone({ streak, username, earned, freezes, onDone, pre
       <div className="sm-body">
         <span className="sm-ribbon">{t.label}</span>
         <div className="sm-stage">
-          <span className="sm-ring sm-ring-a" aria-hidden="true" /><span className="sm-ring sm-ring-b" aria-hidden="true" />
+          
           <div className="sm-flame"><Icon name="fire" size={190} /></div>
           <div className="sm-bee"><Bee pose={t.pose} size={128} /></div>
         </div>
@@ -55,7 +55,7 @@ export function StreakMilestone({ streak, username, earned, freezes, onDone, pre
           <div className="grid place-items-center pt-3" style={{ color: t.flame2 }}><Icon name="fire" size={120} /></div>
           <div className="text-8xl font-black leading-none" style={{ color: t.flame }}>{streak}</div>
           <div className="text-xl font-black uppercase tracking-widest pt-1">day streak</div>
-          <div className="inline-block mt-3 rounded-full px-4 py-1 text-sm font-black" style={{ background: "rgba(255,255,255,.22)" }}>{t.label}</div>
+          <div className="mt-3 text-sm font-black uppercase tracking-widest">{t.label}</div>
           <div className="flex justify-between text-xs font-bold pt-4" style={{ color: "rgba(255,255,255,.85)" }}><span>@{username}</span><span>{new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</span></div>
         </div>
       </ShareSheet>}

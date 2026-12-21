@@ -31,10 +31,9 @@ function makeEntry(layer: string, uid: string, partKeyFn: (n: string) => string)
         a.addEventListener("viewerready", () => {
           e.state = "ready"; ping();
           const th = document.documentElement.getAttribute("data-theme");
-          if (th === "dark" || th === "black") {
-            const col = th === "black" ? [0.03, 0.03, 0.04, 1] : [0.1, 0.12, 0.24, 1];
-            try { a.setBackground({ color: col }, (err: unknown) => { if (err) iframe.classList.add("sk-knock"); }); } catch { iframe.classList.add("sk-knock"); }
-          }
+          // A solid backdrop (never a transparent canvas, which draws the bones as a black silhouette on iPhone).
+          const col = th === "black" ? [0.04, 0.04, 0.05, 1] : th === "dark" ? [0.1, 0.12, 0.24, 1] : [0.88, 0.92, 1, 1];
+          try { a.setBackground({ color: col }, () => {}); } catch { /* keep the default backdrop */ }
           a.getNodeMap((err: unknown, map: Record<string, any>) => {
             if (err || !map) return; e.nodes = map;
             const seen = new Set<string>(); const out: Struct[] = [];
@@ -48,7 +47,7 @@ function makeEntry(layer: string, uid: string, partKeyFn: (n: string) => string)
         });
       },
       error() { e.state = "noapi"; ping(); },
-      dnt: 1, ui_hint: 0, autostart: 1, transparent: 1, ui_infos: 0, ui_watermark: 0, ui_stop: 0, ui_ar: 0,
+      dnt: 1, ui_hint: 0, autostart: 1, transparent: 0, ui_infos: 0, ui_watermark: 0, ui_stop: 0, ui_ar: 0,
     });
   }).catch(() => { e.state = "noapi"; ping(); });
   return e;
@@ -107,7 +106,7 @@ export function AtlasViewer({ parts }: { parts: PartInfo[] }) {
         const bot = navs.length ? Math.min(...navs.map((x) => x.top)) : window.innerHeight;
         const cutT = Math.max(0, top - r.top), cutB = Math.max(0, r.bottom - bot);
         const clip = `inset(${cutT}px 0 ${cutB}px 0 round 26px)`;
-        f.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;border:0;visibility:${e.state === "ready" && r.bottom > top && r.top < bot ? "visible" : "hidden"};pointer-events:auto;clip-path:${clip};background:transparent`;
+        f.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;border:0;visibility:${e.state === "ready" && r.bottom > top && r.top < bot ? "visible" : "hidden"};pointer-events:auto;clip-path:${clip}`;
         if (o) { o.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;clip-path:${clip};pointer-events:none;z-index:21`; }
       }
       raf = requestAnimationFrame(place);
