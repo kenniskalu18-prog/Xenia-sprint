@@ -12,7 +12,18 @@ const GENERIC_BOOK = /^vishram singh:/i;
  * so nothing is added to it automatically. Otherwise each deck is shown once per lesson, in the section whose title it fits best,
  * and decks that fit no section of the lesson are dropped. Textbook pages are attached only when the topic names this section.
  */
+function shape(l: Study[]): Study[] {
+  const seen = new Set<string>(); const u = l.filter((y) => { const k = `${y.id}|${y.title}`; if (seen.has(k)) return false; seen.add(k); return true; });
+  const own = (y: Study) => y.id.startsWith("own-");
+  const cls = u.filter((y) => y.kind !== "textbook" && !own(y)).slice(0, 2);
+  const notes = u.filter((y) => y.kind !== "textbook" && own(y)).sort((a, b) => Number(a.id.startsWith("own-auto-")) - Number(b.id.startsWith("own-auto-"))).slice(0, 3);
+  const books = u.filter((y) => y.kind === "textbook").slice(0, 2);
+  return [...cls, ...notes, ...books];
+}
 export function studyFor(code: string | undefined, lessonTitle: string, titles: string[], i: number, stored: Study[], blocked: Set<string>): Study[] {
+  return shape(studyRaw(code, lessonTitle, titles, i, stored, blocked));
+}
+function studyRaw(code: string | undefined, lessonTitle: string, titles: string[], i: number, stored: Study[], blocked: Set<string>): Study[] {
   const keep = stored.filter((y) => !blocked.has(y.id) && !DEAD_TITLE.test(y.title) && !GENERIC_BOOK.test(y.title) && !(y.kind === "textbook" && y.x && !y.r && !y.s));
   if (stored.some((y) => y.curated)) return keep;
   const bks = code ? BOOKS[code] ?? [] : [];
