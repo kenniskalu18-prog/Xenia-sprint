@@ -3,7 +3,7 @@
 import { StudySound } from "@/components/StudySound";
 import { PdfQuizSheet } from "@/components/PdfQuizSheet";
 import { createPortal } from "react-dom";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { openPdfFull, type Prog } from "@/lib/pdf";
 
 type Toc = { title: string; dest: any; depth: number };
@@ -32,7 +32,7 @@ function keepPhotos(src: HTMLCanvasElement, dst: HTMLCanvasElement) {
   for (let ty = 0; ty < rows; ty++) { let tx = 0; while (tx < cols) { if (!g2[ty * cols + tx]) { tx++; continue; } let e = tx; while (e < cols && g2[ty * cols + e]) e++; g.drawImage(src, tx * T, ty * T, (e - tx) * T, T, tx * T, ty * T, (e - tx) * T, T); tx = e; } }
 }
 
-function Pg({ doc, n, width, eager, center, asp }: { doc: any; n: number; width: number; eager?: boolean; center?: boolean; asp: number }) {
+const Pg = memo(function Pg({ doc, n, width, eager, center, asp }: { doc: any; n: number; width: number; eager?: boolean; center?: boolean; asp: number }) {
   const box = useRef<HTMLDivElement>(null);
   const cv = useRef<HTMLCanvasElement>(null);
   const ov = useRef<HTMLCanvasElement>(null);
@@ -51,7 +51,7 @@ function Pg({ doc, n, width, eager, center, asp }: { doc: any; n: number; width:
     if (center || !box.current) return;
     // Watch against the reader's own scroll area, so pages near the view are drawn before they arrive.
     const root = box.current.closest("[data-scroller]") as HTMLElement | null;
-    const io = new IntersectionObserver(([e]) => setSeen(e.isIntersecting), { root, rootMargin: "1400px 0px" });
+    const io = new IntersectionObserver(([e]) => setSeen(e.isIntersecting), { root, rootMargin: "1000px 0px" });
     io.observe(box.current); return () => io.disconnect();
   }, [center]);
   useEffect(() => {
@@ -60,9 +60,9 @@ function Pg({ doc, n, width, eager, center, asp }: { doc: any; n: number; width:
     let dead = false; let task: any;
     (async () => {
       const p = await doc.getPage(n); if (dead) return;
-      const base = p.getViewport({ scale: 1 }); let dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      const base = p.getViewport({ scale: 1 }); let dpr = Math.min(window.devicePixelRatio || 1, 2);
       // Mid-range Android phones silently drop part of a very large canvas (a page that looks cut in half), so keep the pixel count modest.
-      const MAXPX = 4_000_000; const wantPx = (width / base.width) * dpr * base.width * (width / base.width) * dpr * base.height; if (wantPx > MAXPX) dpr = Math.max(1, dpr * Math.sqrt(MAXPX / wantPx));
+      const MAXPX = 3_000_000; const wantPx = (width / base.width) * dpr * base.width * (width / base.width) * dpr * base.height; if (wantPx > MAXPX) dpr = Math.max(1, dpr * Math.sqrt(MAXPX / wantPx));
       const vp = p.getViewport({ scale: (width / base.width) * dpr });
       c.width = vp.width; c.height = vp.height; c.style.width = "100%"; c.style.height = "auto"; setH(vp.height / dpr);
       task = p.render({ canvas: c, canvasContext: c.getContext("2d")!, viewport: vp });
@@ -72,7 +72,7 @@ function Pg({ doc, n, width, eager, center, asp }: { doc: any; n: number; width:
     return () => { dead = true; try { task?.cancel(); } catch { /* ignore */ } };
   }, [on, doc, n, width]);
   return (<div ref={box} id={`pg-${n}`} className="pdf-pg" style={{ width, height: h ?? width / asp, overflowAnchor: "none", overflow: "hidden", background: "#fff", margin: center ? "auto" : "0 auto 10px", boxShadow: "0 1px 6px rgba(0,0,0,.18)", position: "relative" }}><canvas ref={cv} style={{ display: "block", width: "100%", height: "auto", maxWidth: "100%" }} /><canvas ref={ov} className="pdf-keep" aria-hidden style={{ position: "absolute", left: 0, top: 0, width: "100%", height: "100%", pointerEvents: "none" }} /></div>);
-}
+});
 
 
 /**
@@ -234,9 +234,20 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
     if (mode !== "scroll" || !scroller.current) return;
     const el = scroller.current;
     // The page may scroll inside the reader (full screen) or with the whole window (inline), so listen to both and measure against what is visible.
-    const f = () => { const top = Math.max(el.getBoundingClientRect().top, 0); for (let i = 0; i < vis.length; i++) { const e = document.getElementById(`pg-${vis[i]}`); if (e && e.getBoundingClientRect().bottom - top > 120) { setCur(i); break; } } };
+    // Throttled to one measurement per frame, and it starts from the page already in view, so a 700-page book does not measure every page on every scroll event.
+    let raf = 0, last = 0;
+    const run = () => {
+      raf = 0; const top = Math.max(el.getBoundingClientRect().top, 0);
+      const at = (i: number) => { const e = document.getElementById(`pg-${vis[i]}`); return e ? e.getBoundingClientRect().bottom - top : null; };
+      let i = Math.min(last, vis.length - 1); if (i < 0) return;
+      let b = at(i);
+      while (i > 0 && (b === null || b > 120)) { const p = at(i - 1); if (p !== null && p <= 120) break; i--; b = p; }
+      while (i < vis.length - 1 && b !== null && b <= 120) { i++; b = at(i); }
+      last = i; setCur((c) => (c === i ? c : i));
+    };
+    const f = () => { if (!raf) raf = requestAnimationFrame(run); };
     document.addEventListener("scroll", f, { passive: true, capture: true }); window.addEventListener("resize", f); f();
-    return () => { document.removeEventListener("scroll", f, true); window.removeEventListener("resize", f); };
+    return () => { document.removeEventListener("scroll", f, true); window.removeEventListener("resize", f); if (raf) cancelAnimationFrame(raf); };
   }, [mode, vis]);
 
   // Show the page pill on every scroll or swipe, anywhere on the screen, and hide it 1.2 s after movement stops.

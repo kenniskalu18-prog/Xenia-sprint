@@ -114,7 +114,7 @@ function TopicCover({ it, name }: { it: LibItem; name?: string }) {
   if (it.kind === "textbook" && bookCover(it.title)) { // eslint-disable-next-line @next/next/no-img-element
     return <img src={bookCover(it.title)} alt="" decoding="async" style={{ objectPosition: "top" }} />; }
   if (it.kind === "textbook") { // eslint-disable-next-line @next/next/no-img-element
-    return own ? <img src={`/covers/${it.id}.jpg`} alt="" decoding="async" loading="lazy" onError={() => setOwn(false)} style={{ objectPosition: "top" }} /> : <BookCover it={it} />; }
+    return own ? <img src={`/covers/${it.id}.jpg`} alt="" decoding="async" loading="lazy" onError={() => setOwn(false)} style={{ objectPosition: "top" }} /> : <span className="lib-thumb book" style={{ overflow: "hidden", display: "block", width: "100%", height: "100%" }}><PdfCover id={it.id} fallback={<BookCover it={it} />} /></span>; }
   if (it.kind === "video") { const yt = `https://i.ytimg.com/vi/${it.id}/mqdefault.jpg`; // eslint-disable-next-line @next/next/no-img-element
     return bad ? <Watermark title={nm} label="Video" /> : <img src={yt} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBad(1)} />; }
   if (bad) { // eslint-disable-next-line @next/next/no-img-element
@@ -218,6 +218,7 @@ export function LibraryView({ items: all, code, title = "", diagrams = [], done:
     // Videos follow the curated order (sort). The keyword level only breaks ties, because words like "intro" also appear in later topics such as staining.
     const vlevel = (t: string) => /intro|overview|basics?|what is|terminology|general|fundamental|start here|orientation/i.test(t) ? 0 : /bones?|osteology|skeleton|surface anatomy|muscles?|joints?|compartment/i.test(t) ? 1 : /nerves?|plexus|arter|vein|vessel|lymph|supply|innervation|blood/i.test(t) ? 2 : /clinical|injur|fracture|palsy|syndrome|dislocation|lesion|case|approach/i.test(t) ? 3 : /revision|review|mcq|quiz|mock|recap|summary|high.?yield|past /i.test(t) ? 4 : 1.5;
     if (tab === "video") for (const x of all) x.list.sort((a, b) => a.sort - b.sort || vlevel(a.title) - vlevel(b.title) || a.title.localeCompare(b.title));
+    else if (tab === "textbook" && code.startsWith("BCH")) for (const x of all) x.list.sort((a, b) => a.sort - b.sort);
     else if (tab !== "textbook") for (const x of all) x.list.sort((a, b) => rank(a.title) - rank(b.title) || a.sort - b.sort || a.title.localeCompare(b.title));
     // Never leave a dropdown with fewer than three (videos, slides, notes, textbooks). Neighbouring topics (already in learning order) are joined until each holds three or more.
     if (tab !== "diagrams") {
