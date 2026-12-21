@@ -1,0 +1,1 @@
+-- Applied via MCP: practice days (quiz, map, XP, lesson) keep the streak again; freezes on practised days refunded.

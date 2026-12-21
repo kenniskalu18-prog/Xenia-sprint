@@ -24,7 +24,7 @@ export default async function StreakPage({ searchParams }: { searchParams: Promi
     sb.from("daily_activity").select("day,lessons").eq("user_id", user.id).gte("day", new Date(Date.now() - 400 * 86400000).toISOString().slice(0, 10)),
     sb.rpc("society_join"),
   ]);
-  const days = [...new Set([...(da ?? []).filter((r) => (r.lessons as number) >= 1).map((r) => r.day as string)])];
+  const days = [...new Set([...(data ?? []).map((r) => fmt.format(new Date(r.created_at as string))), ...(td ?? []).map((r) => r.day as string), ...(da ?? []).filter((r) => (r.lessons as number) >= 1).map((r) => r.day as string)])];
   const society = (soc ?? { member: false, best: 0 }) as { member: boolean; new?: boolean; best: number };
   const today = fmt.format(new Date());
   const n = s?.current_streak ?? 0;
