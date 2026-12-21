@@ -10,7 +10,7 @@ import { moduleCover } from "@/lib/moduleArt";
 import { Icon } from "@/components/Icons";
 import { RulesSheet, rulesOff } from "@/components/RulesSheet";
 
-const WHY: Record<string, string> = { none: "No lobby has that code", started: "That game has already started", full: "That lobby is full", slow: "You opened too many lobbies. Try again later", auth: "Sign in first", pick: "Pick at least two classes", schools: "Pick classes from at least two different schools", notmine: "One of the classes must be a class you are in", class: "Your class is not in this game" };
+const WHY: Record<string, string> = { none: "No lobby has that code", started: "That game has already started", full: "That lobby is full", slow: "You opened too many lobbies. Try again later", auth: "Sign in first", pick: "Pick at least two classes", schools: "Pick classes from at least two different schools", notmine: "One of the classes must be a class you are in", class: "Your class is not in this game", pending: "Asked the host. You will be let in when they approve", denied: "The host did not let you in" };
 const FORMATS = [
   { id: "solo", name: "Single player", about: "You against the computer. Pick any game. No one else needed.", game: null, size: 2 },
   { id: "duel", name: "One on one", about: "You and one other player.", game: null, size: 2 },
@@ -77,7 +77,7 @@ export function LobbyHome() {
     if (d?.ok && fmt === "solo") { const st = await sb.rpc("lobby_start", { p_code: d.code }); const sd = st.data as { ok: boolean; why?: string } | null; if (!sd?.ok) { setBusy(false); setMsg(sd?.why === "noq" ? "Not enough questions in that module yet" : "Could not start"); return; } }
     setBusy(false); if (d?.ok) router.push(`/lobby/${d.code}`); else setMsg(WHY[d?.why ?? ""] ?? "Could not open a lobby");
   };
-  const join = async () => { setBusy(true); setMsg(""); const { data } = await sb.rpc("lobby_join", { p_code: code }); const d = data as { ok: boolean; code?: string; why?: string } | null; setBusy(false); if (d?.ok) router.push(`/lobby/${d.code}`); else setMsg(WHY[d?.why ?? ""] ?? "Could not join"); };
+  const join = async () => { setBusy(true); setMsg(""); const { data } = await sb.rpc("lobby_join", { p_code: code }); const d = data as { ok: boolean; code?: string; why?: string } | null; setBusy(false); if (d?.ok) router.push(`/lobby/${d.code}`); else if (d?.why === "pending" || d?.why === "denied") router.push(`/lobby/${code}`); else setMsg(WHY[d?.why ?? ""] ?? "Could not join"); };
   const chip = (on: boolean) => ({ borderColor: on ? "var(--color-info)" : "var(--color-line)", color: on ? "var(--color-info)" : "var(--color-ink)", background: on ? "color-mix(in srgb, var(--color-info) 12%, var(--color-paper))" : "var(--color-paper)" });
   const byS = useMemo(() => { const m = new Map<string, Cls[]>(); for (const c of classes) { const a = m.get(c.school) ?? []; a.push(c); m.set(c.school, a); } return [...m.entries()]; }, [classes]);
   const modTitle = mods.find((m) => m.code === mod)?.title;

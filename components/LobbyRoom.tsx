@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { Avatar } from "@/components/Avatar";
-import { gameOf, howOf } from "@/lib/lobbyGames";
+import { gameOf, howOf, SOLO_GAMES } from "@/lib/lobbyGames";
 import { sfx } from "@/lib/sfx";
 import { startGameMusic, stopGameMusic } from "@/lib/ambient";
 import { prefOn, setPref } from "@/lib/prefs";
@@ -19,6 +19,7 @@ type Q = { id?: string; index: number; total: number; stem: string; image?: stri
 type Aw = { id: string; name: string; avatar: string | null; score: number; team: string | null; answered: number; correct: number; avgms: number };
 type Who = { id: string; name: string; avatar: string | null; tag: string };
 type S = { ok: boolean; why?: string; code: string; status: string; phase: "lobby" | "countdown" | "q" | "reveal" | "done"; host: boolean; max: number; module: string | null; startsIn: number; players: P[]; question: Q | null; me: string; game: string; teams: T[] | null; hidden: boolean; format?: string; prize: { xp: number; gold: number; gems: number; win: boolean; streak: number; rank: number; correct: number; answered: number } | null; mine: { out: boolean; lives: number; streak: number; doubled: boolean; team: string | null } };
+type X = { ok: boolean; approval: boolean; requests: { id: string; name: string; avatar: string | null }[]; hostHere: boolean; permanent: boolean; canRun: boolean };
 const WHY: Record<string, string> = { alone: "Wait for at least one more player", noq: "Not enough questions in that module yet", started: "Already started", host: "Only the host can start", teams: "Players from at least two of the picked classes (or schools) must join first" };
 
 /** One lobby: waiting room, then a shared quiz on a server clock, then the results. */
@@ -26,6 +27,7 @@ export function LobbyRoom({ code }: { code: string }) {
   const router = useRouter(); const sb = supabaseBrowser();
   const [s, setS] = useState<S | null>(null); const [dbl, setDbl] = useState(false); const [aw, setAw] = useState<Aw[]>([]); const [err, setErr] = useState(""); const [msg, setMsg] = useState(""); const [copied, setCopied] = useState(false);
   const joined = useRef(false);
+  const [x, setX] = useState<X | null>(null); const [wait, setWait] = useState<"" | "pending" | "denied">(""); const [panel, setPanel] = useState<null | "code" | "delete" | "game">(null); const [newCode, setNewCode] = useState(""); const [pmsg, setPmsg] = useState("");
   const [rules, setRules] = useState(false);
   const [inv, setInv] = useState<Who[] | null>(null); const [pick, setPick] = useState<Set<string>>(new Set()); const [invMsg, setInvMsg] = useState(""); const [invTab, setInvTab] = useState("All");
   const lastKey = useRef("");
@@ -37,8 +39,8 @@ export function LobbyRoom({ code }: { code: string }) {
   const team = async (t: string) => { await sb.rpc("lobby_set_team", { p_code: code, p_team: t }); pull(); };
   const pull = useCallback(async () => {
     let { data } = await sb.rpc("lobby_state", { p_code: code }); let d = data as S | null;
-    if (d && !d.ok && d.why === "notin" && !joined.current) { joined.current = true; const j = await sb.rpc("lobby_join", { p_code: code }); const jd = j.data as { ok: boolean; why?: string } | null; if (!jd?.ok) { setErr(jd?.why === "started" ? "That game has already started" : jd?.why === "full" ? "That lobby is full" : jd?.why === "class" ? "This game is only for the classes picked by the host" : "No lobby has that code"); return; } ({ data } = await sb.rpc("lobby_state", { p_code: code })); d = data as S | null; }
-    if (d?.ok) setS(d); else if (d?.why === "none") setErr("No lobby has that code");
+    if (d && !d.ok && d.why === "notin" && !joined.current) { joined.current = true; const j = await sb.rpc("lobby_join", { p_code: code }); const jd = j.data as { ok: boolean; why?: string } | null; if (!jd?.ok && (jd?.why === "pending" || jd?.why === "denied")) { setWait(jd.why); joined.current = false; return; } if (!jd?.ok) { setErr(jd?.why === "started" ? "That game has already started" : jd?.why === "full" ? "That lobby is full" : jd?.why === "class" ? "This game is only for the classes picked by the host" : "No lobby has that code"); return; } ({ data } = await sb.rpc("lobby_state", { p_code: code })); d = data as S | null; }
+    if (d?.ok) { setS(d); setWait(""); const ex = await sb.rpc("lobby_extra", { p_code: code }); const xd = ex.data as X | null; if (xd?.ok) setX(xd); } else if (d?.why === "none") setErr("No lobby has that code");
   }, [sb, code]);
   const [gone, setGone] = useState(false);
   useEffect(() => { if (gone) return; pull(); const t = setInterval(pull, 1200); return () => clearInterval(t); }, [pull, gone]);
@@ -76,10 +78,18 @@ export function LobbyRoom({ code }: { code: string }) {
   </div>) : null;
   const link = typeof window !== "undefined" ? `${window.location.origin}/lobby/${code}` : "";
   const share = async () => { try { if (navigator.share) { await navigator.share({ title: "Join my Xenia Sprint lobby", text: `Join my lobby with code ${code}`, url: link }); return; } await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* cancelled */ } };
+  const canRun = !!s && (s.host || !!x?.canRun);
+  const decide = async (id: string, ok: boolean) => { await sb.rpc("lobby_decide", { p_code: code, p_user: id, p_ok: ok }); pull(); };
+  const setApproval = async (on: boolean) => { await sb.rpc("lobby_set_approval", { p_code: code, p_on: on }); pull(); };
+  const recode = async () => { setPmsg(""); const { data } = await sb.rpc("lobby_recode", { p_code: code, p_new: newCode || null }); const d = data as { ok: boolean; code?: string; why?: string } | null; if (d?.ok && d.code) { setGone(true); router.replace(`/lobby/${d.code}`); return; } setPmsg(d?.why === "short" ? "Use 4 to 10 letters or digits" : d?.why === "taken" ? "That code is taken" : "Could not change the code"); };
+  const del = async () => { await sb.rpc("lobby_delete", { p_code: code }); setGone(true); router.push("/lobby"); };
+  const config = async (g: string) => { setPanel(null); await sb.rpc("lobby_config", { p_code: code, p_game: g, p_module: s?.module ?? "" }); pull(); };
+  const again = async () => { await sb.rpc("lobby_config", { p_code: code, p_game: s?.game ?? "", p_module: s?.module ?? "" }); setAw([]); pull(); };
   const start = async () => { const { data } = await sb.rpc("lobby_start", { p_code: code }); const d = data as { ok: boolean; why?: string } | null; setMsg(d?.ok ? "" : WHY[d?.why ?? ""] ?? "Could not start"); pull(); };
   const answer = async (id: string, tf: boolean | null = null) => { sfx.pop(); if (s?.question) setS({ ...s, question: { ...s.question, mine: id, did: true } }); await sb.rpc("lobby_answer", { p_code: code, p_option: id, p_tf: tf, p_double: dbl }); setDbl(false); pull(); };
   if (gone) return <p className="pt-10 text-center font-bold text-muted">Leaving...</p>;
   if (err) return (<div className="space-y-4 pt-8 text-center"><p className="text-lg font-black">{err}</p><Link href="/lobby" className="btn btn-theme w-full">Back</Link></div>);
+  if (!s && wait) return (<div className="space-y-4 pt-10 text-center"><p className="text-xl font-black">{wait === "pending" ? "Waiting for the host to let you in" : "The host did not let you in"}</p><p className="font-semibold text-muted">{wait === "pending" ? "You will go straight in once they approve you." : "You can ask them for a new code."}</p><Link href="/lobby" className="btn btn-theme w-full">Back</Link></div>);
   if (!s) return <p className="pt-10 text-center font-bold text-muted">Opening the lobby...</p>;
   const roster = (<ul className="space-y-2">{s.players.map((p, i) => (<li key={p.id} className="flex items-center gap-3 rounded-2xl border-2 border-line bg-paper px-3 py-2" style={p.id === s.me ? { borderColor: "var(--color-info)" } : undefined}>
     {s.phase !== "lobby" && <span className="w-5 text-center font-black text-muted tabular-nums">{i + 1}</span>}
@@ -104,7 +114,23 @@ export function LobbyRoom({ code }: { code: string }) {
         <Avatar avatar={x.avatar} name={x.name} size={52} /><span className="w-full truncate font-black text-sm">{x.name}</span><span className="text-[10px] font-black uppercase tracking-wide text-muted">{x.tag}</span>
         <button type="button" onClick={() => inviteOne(x.id)} disabled={on} className="mt-1 w-full rounded-full min-h-9 text-sm font-black text-white" style={{ background: on ? "var(--color-ok)" : "var(--color-info)" }}>{on ? "Invited" : "Invite"}</button></div></li>); })}</ul>
       <div className="space-y-1 border-t-2 border-line px-4 pt-3" style={{ background: "var(--color-paper)", paddingBottom: "calc(8px + env(safe-area-inset-bottom, 0px))" }}>{invMsg && <p role="status" className="text-center text-sm font-black text-ok">{invMsg}</p>}<button type="button" disabled={shown.every((x) => invited.has(x.id))} onClick={() => inviteAll(shown.map((x) => x.id))} className="btn btn-info w-full !min-h-12">Invite all shown</button><button type="button" onClick={() => setInv(null)} className="w-full min-h-10 font-black text-muted">Done</button></div></div></div>); })()}
-    {s.host ? <button type="button" onClick={start} className="btn btn-gold w-full">Start game</button> : <p className="text-center font-bold text-muted">Waiting for the host to start...</p>}
+    {canRun ? <button type="button" onClick={start} className="btn btn-gold w-full">Start game</button> : <p className="text-center font-bold text-muted">Waiting for the host to start...</p>}
+    {s.format !== "solo" && !s.host && canRun && <p className="text-center text-xs font-bold text-muted">The host is away, so any player can start.</p>}
+    {s.format !== "solo" && canRun && <button type="button" onClick={() => setPanel("game")} className="btn w-full">Change game</button>}
+    {s.host && s.format !== "solo" && (<section className="space-y-3 rounded-3xl border-2 border-line bg-paper p-3.5" aria-label="Host controls">
+      <h2 className="text-sm font-black uppercase tracking-wide text-muted">Host controls</h2>
+      <p className="text-xs font-semibold text-muted">This lobby stays open. Anyone with the code or link can come back to it, even when you are away.</p>
+      <label className="flex items-center justify-between gap-3 font-black"><span>Approve people before they join</span><input type="checkbox" checked={!!x?.approval} onChange={(e) => setApproval(e.target.checked)} className="size-6" /></label>
+      {(x?.requests ?? []).length > 0 && <ul className="space-y-2">{x!.requests.map((r) => (<li key={r.id} className="flex items-center gap-3 rounded-2xl border-2 border-line px-3 py-2"><Avatar avatar={r.avatar} name={r.name} size={36} /><span className="min-w-0 flex-1 truncate font-black">{r.name}</span>
+        <button type="button" onClick={() => decide(r.id, true)} className="rounded-full px-3 min-h-9 text-sm font-black text-white" style={{ background: "var(--color-ok)" }}>Approve</button><button type="button" onClick={() => decide(r.id, false)} className="rounded-full border-2 border-line px-3 min-h-9 text-sm font-black text-muted">Deny</button></li>))}</ul>}
+      <div className="grid grid-cols-2 gap-2"><button type="button" onClick={() => { setPmsg(""); setNewCode(""); setPanel("code"); }} className="btn">Change code</button><button type="button" onClick={() => setPanel("delete")} className="btn" style={{ color: "var(--color-bad)" }}>Delete lobby</button></div></section>)}
+    {panel === "code" && <div className="confirm-back" onClick={() => setPanel(null)} role="presentation"><div className="confirm-sheet" role="dialog" aria-label="Change the lobby code" onClick={(e) => e.stopPropagation()}><h3 className="text-xl font-black">Change the code</h3><p className="font-semibold text-muted">The old code and link stop working. People already in the lobby stay in it.</p>
+      <input value={newCode} onChange={(e) => setNewCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10))} placeholder="Leave empty for a random code" aria-label="New code" className="input w-full text-center font-black tracking-[0.2em]" />{pmsg && <p role="status" className="font-black text-bad">{pmsg}</p>}
+      <button type="button" className="btn btn-info w-full" onClick={recode}>Change code</button><button type="button" className="w-full min-h-11 font-black text-muted" onClick={() => setPanel(null)}>Cancel</button></div></div>}
+    {panel === "delete" && <div className="confirm-back" onClick={() => setPanel(null)} role="presentation"><div className="confirm-sheet" role="dialog" aria-label="Delete this lobby" onClick={(e) => e.stopPropagation()}><h3 className="text-xl font-black">Delete this lobby?</h3><p className="font-semibold text-muted">Nobody will be able to use the code or link again.</p>
+      <button type="button" className="btn w-full" style={{ background: "var(--color-bad)", color: "#fff" }} onClick={del}>Delete lobby</button><button type="button" className="w-full min-h-11 font-black text-muted" onClick={() => setPanel(null)}>Cancel</button></div></div>}
+    {panel === "game" && <div className="confirm-back" onClick={() => setPanel(null)} role="presentation"><div className="confirm-sheet" role="dialog" aria-label="Change the game" onClick={(e) => e.stopPropagation()} style={{ maxHeight: "80dvh", overflowY: "auto" }}><h3 className="text-xl font-black">Pick a game</h3>
+      <ul className="grid gap-2">{SOLO_GAMES.map((g) => <li key={g.id}><button type="button" onClick={() => config(g.id)} aria-pressed={s.game === g.id} className="w-full rounded-2xl border-2 px-3 py-2 text-left" style={{ borderColor: s.game === g.id ? "var(--color-info)" : "var(--color-line)" }}><span className="block font-black">{g.name}</span><span className="block text-xs font-semibold text-muted">{g.rule}</span></button></li>)}</ul></div></div>}
     {msg && <p role="status" className="text-center font-black text-bad">{msg}</p>}
     <button type="button" onClick={leave} className="w-full min-h-11 font-black text-muted">Leave</button></div>);
 
@@ -126,7 +152,9 @@ export function LobbyRoom({ code }: { code: string }) {
         {fast && <div className="flex items-center gap-3 rounded-2xl border-2 border-line bg-paper px-3 py-2"><Icon name="bolt" size={26} /><div className="min-w-0 flex-1"><div className="text-[11px] font-black uppercase tracking-wide text-muted">Fastest on average</div><div className="truncate font-black">{fast.name}</div></div><b className="tabular-nums">{(fast.avgms / 1000).toFixed(1)} s</b></div>}
       </div>
       {s.teams && <ul className="space-y-2">{s.teams.map((t, i) => <li key={t.team} className="flex items-center gap-3 rounded-2xl border-2 border-line bg-paper px-4 py-3" style={i === 0 ? { borderColor: "var(--color-gold)" } : undefined}><span className="w-5 font-black text-muted">{i + 1}</span><span className="min-w-0 flex-1 truncate font-black">{t.team}<span className="ml-2 text-xs font-bold text-muted">{t.members} {t.members === 1 ? "player" : "players"}</span></span><span className="font-black tabular-nums">{s.game === "team_battle" ? t.total : t.avg}</span></li>)}</ul>}{s.prize && (<div className="rounded-3xl border-2 border-b-4 p-4 space-y-3" style={{ borderColor: "var(--color-gold)", background: "color-mix(in srgb, var(--color-gold) 12%, var(--color-paper))" }}><p className="text-center font-black">Your prizes</p><div className="grid grid-cols-3 gap-2 text-center font-black"><div className="rounded-2xl bg-paper p-2"><div className="text-xl tabular-nums">+{s.prize.xp}</div><div className="text-xs text-muted">XP</div></div><div className="rounded-2xl bg-paper p-2"><div className="flex items-center justify-center gap-1 text-xl tabular-nums"><Gold size={20} />+{s.prize.gold}</div><div className="text-xs text-muted">Coins</div></div><div className="rounded-2xl bg-paper p-2"><div className="flex items-center justify-center gap-1 text-xl tabular-nums"><Gem size={20} />+{s.prize.gems}</div><div className="text-xs text-muted">Diamonds</div></div></div><p className="text-center text-xs font-bold text-muted">{s.prize.correct} of {s.prize.answered} right{s.prize.streak >= 3 ? ` · best run ${s.prize.streak} in a row` : ""}</p></div>)}{!s.prize && <p className="text-center text-sm font-semibold text-muted">Answer at least 3 questions to earn prizes.</p>}
-      <h2 className="text-lg font-black">Everyone</h2>{roster}<Link href="/lobby" className="btn btn-theme w-full">Play again</Link></div>);
+      <h2 className="text-lg font-black">Everyone</h2>{roster}
+      {s.format !== "solo" && canRun ? <button type="button" onClick={again} className="btn btn-gold w-full">Play again in this lobby</button> : s.format !== "solo" ? <p className="text-center font-bold text-muted">The host can start another round. This lobby stays open.</p> : null}
+      <Link href="/lobby" className="btn btn-theme w-full">{s.format === "solo" ? "Play again" : "Back to lobbies"}</Link></div>);
   }
 
   const q = s.question!; const m = s.mine; const spectator = m.out; const notMyTurn = s.game === "hot_seat" && q.seat !== s.me; const seatName = s.players.find((p) => p.id === q.seat)?.name;
