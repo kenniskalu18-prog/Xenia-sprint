@@ -2890,6 +2890,38 @@ export const OWN_DECKS: OwnDeck[] = [
  "sub": "Written notes, 6 slides",
  "sort": 5.74
 },
+ {
+ "id": "own-bch201-the-cell-organelles-membranes-and-transp-1-v2",
+ "module": "BCH 201",
+ "topic": "The cell: organelles, membranes and transport",
+ "title": "Cell structure: prokaryotes, eukaryotes and the nucleus",
+ "sub": "Written notes, 6 slides",
+ "sort": 6.71
+},
+ {
+ "id": "own-bch201-the-cell-organelles-membranes-and-transp-2-v2",
+ "module": "BCH 201",
+ "topic": "The cell: organelles, membranes and transport",
+ "title": "Organelles and their functions",
+ "sub": "Written notes, 6 slides",
+ "sort": 6.72
+},
+ {
+ "id": "own-bch201-the-cell-organelles-membranes-and-transp-3-v2",
+ "module": "BCH 201",
+ "topic": "The cell: organelles, membranes and transport",
+ "title": "The plasma membrane: lipids, proteins and fluidity",
+ "sub": "Written notes, 6 slides",
+ "sort": 6.73
+},
+ {
+ "id": "own-bch201-the-cell-organelles-membranes-and-transp-4-v2",
+ "module": "BCH 201",
+ "topic": "The cell: organelles, membranes and transport",
+ "title": "Membrane transport: diffusion, channels, carriers and pumps",
+ "sub": "Written notes, 6 slides",
+ "sort": 6.74
+},
 ];
 
 /** Which lesson titles each deck topic belongs to (matched by words). */
