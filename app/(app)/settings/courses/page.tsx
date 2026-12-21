@@ -13,8 +13,10 @@ export default async function ManageCourses() {
   const mine = courses.filter((c) => c.enrolled), other = courses.filter((c) => !c.enrolled);
   const row = (c: (typeof courses)[number], leave: boolean) => (
     <div key={c.id} className="flex items-center gap-3 px-4 py-3 border-t-2 border-line first:border-t-0">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={subjectCover(c.slug)} alt="" className="size-12 rounded-xl object-cover shrink-0" />
+      <span className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-xl border-2 border-line bg-white">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={subjectCover(c.slug)} alt="" className="size-full object-contain p-1" />
+      </span>
       <div className="flex-1 min-w-0"><div className="font-black leading-tight">{c.title}</div>{leave && <div className="text-xs font-bold text-muted">{c.done} of {c.total} lessons</div>}</div>
       <form action={enrolAction}><input type="hidden" name="course" value={c.id} /><input type="hidden" name="op" value={leave ? "leave" : "join"} />
         <button className={`font-black uppercase tracking-wide text-sm ${leave ? "text-bad" : "text-info"}`}>{leave ? "Remove" : "Add"}</button></form>

@@ -25,7 +25,10 @@ function card(list: Awaited<ReturnType<typeof loadLearn>>["courses"]) {
       <div className="space-y-3">
         {list.map((c) => (
           <div key={c.id} className="card flex items-center gap-4">
-            <img src={subjectCover(c.slug)} alt="" className="size-16 rounded-2xl object-cover shrink-0" style={{ boxShadow: `0 4px 0 ${(THEMES[c.slug] ?? THEMES.default).d}` }} />
+            <span className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-2xl border-2 border-line bg-white" style={{ boxShadow: `0 4px 0 ${(THEMES[c.slug] ?? THEMES.default).d}` }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={subjectCover(c.slug)} alt="" className="size-full object-contain p-1.5" />
+            </span>
             <div className="flex-1 min-w-0 space-y-1.5">
               <h2 className="text-lg leading-tight">{c.title}</h2>
               <p className="text-xs text-muted line-clamp-2">{c.description}</p>
