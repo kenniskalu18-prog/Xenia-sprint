@@ -132,7 +132,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
       else if (mod && ["c", "C", "p", "P", "s", "S"].includes(k)) e.preventDefault();
     };
     const onVis = () => { if (document.visibilityState === "hidden") v("left-page", "You left the quiz screen."); };
-    const onBlur = () => { blurT = setTimeout(() => { if (!document.hasFocus()) v("left-page", "You left the quiz screen."); }, 400); };
+    const onBlur = () => { blurT = setTimeout(() => { if (document.visibilityState === "hidden") v("left-page", "You left the quiz screen."); }, 400); };
     const onFocus = () => { if (blurT) clearTimeout(blurT); };
     const stop = (e: Event) => e.preventDefault();
     window.addEventListener("keydown", onKey); window.addEventListener("keyup", onKey);
@@ -205,8 +205,11 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
     setState(st ?? null); setStage("read"); window.scrollTo({ top: 0 });
   };
   const leaveKey = `xs-left:${lessonId}`;
+  const quizSince = useRef(0);
+  useEffect(() => { if (stage === "quiz") quizSince.current = Date.now(); }, [stage]);
   violateRef.current = (_why, _msg) => {
     if (stage !== "quiz") return;
+    if (Date.now() - quizSince.current < 4000) return; // never penalise the moment the quiz opens (iOS reports a blur when the rules sheet closes)
     try { localStorage.setItem(leaveKey, String(Date.now())); } catch {}
     setToast("You left the quiz, so you were moved back 10 questions.");
     quizSetbackAction(lessonId, "left-page").then((r) => { if (!r.error) { try { localStorage.removeItem(leaveKey); } catch {} applyState(r.state); } });
@@ -288,7 +291,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
         <button type="button" onClick={() => setQuizFold((v) => !v)} aria-expanded={!quizFold} aria-label={quizFold ? "Show the quiz buttons" : "Hide the quiz buttons to read the notes"} className="mx-auto grid place-items-center h-6 w-16 text-muted"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ transform: quizFold ? "rotate(180deg)" : undefined }}><path d="m6 9 6 6 6-6" /></svg></button>
         {!quizFold && <>
         {rules && <QuizRules onClose={() => setRules(false)} onGo={() => { setRules(false); begin(false); }} />}
-        {checksLeft > 0 && <button type="button" className="btn w-full !min-h-14 !text-base" onClick={() => document.getElementById("check-yourself")?.scrollIntoView({ behavior: "smooth", block: "start" })}>Tick “Check yourself” first · {checksLeft} left</button>}
+        {checksLeft > 0 && <button type="button" className="btn w-full !min-h-14 !text-base" onClick={() => { const el = document.getElementById("check-yourself"); el?.scrollIntoView({ behavior: "auto", block: "start" }); (el?.querySelector('input[type="checkbox"]:not(:checked)') as HTMLInputElement | null)?.focus({ preventScroll: true }); }}>Go to “Check yourself” and tick every box · {checksLeft} left</button>}
         {checksLeft === 0 && <button className="btn btn-theme w-full !min-h-14 !text-base relative overflow-hidden" disabled={pending} onClick={() => setRules(true)}>
           {answeredN > 0 && <span className="absolute inset-y-0 left-0 bg-black/20 transition-all" style={{ width: `${pct}%` }} aria-hidden />}
           <span className="relative">{pending ? "Loading…" : answeredN > 0 ? `Continue quiz · ${pct}% complete` : alreadyDone ? "Retake quiz" : "Start quiz"}</span></button>}

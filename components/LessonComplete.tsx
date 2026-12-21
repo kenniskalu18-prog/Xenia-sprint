@@ -68,7 +68,7 @@ export function DayStreakScreen({ streak, onDone }: { streak: number; onDone: ()
   };
   return createPortal(<div className="fixed inset-0 z-[86] bg-paper flex flex-col" role="status" aria-live="polite">
     <div className="flex-1 flex flex-col items-center justify-center gap-6 px-5">
-      <div className="flex items-end gap-2"><span className="text-orange-500 mascot-bob"><Icon name="fire" size={120} /></span><Bee pose="study" size={110} /></div>
+      <div className="flex items-end justify-center"><span className="text-orange-500 mascot-bob -mr-5"><Icon name="fire" size={120} /></span><Bee pose="study" size={110} /></div>
       <div className="text-center"><div className="text-8xl font-black leading-none text-orange-500">{streak}</div><div className="text-2xl font-black text-orange-500">day streak</div></div>
       <div className="w-full max-w-sm rounded-3xl border-2 border-line p-4">
         <div className="grid grid-cols-7 gap-2">{days.map((d, i) => { const isToday = d.ago === 0; const on = d.ago < streak && (!isToday || flipped);

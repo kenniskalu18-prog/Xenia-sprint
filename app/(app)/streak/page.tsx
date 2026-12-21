@@ -17,14 +17,13 @@ export default async function StreakPage({ searchParams }: { searchParams: Promi
   const { sb, user, profile } = await requireUser();
   const s = tab === "friends" ? null : await getStats();
   const tz = s?.timezone ?? "Africa/Lagos";
-  const { data } = await sb.from("xp_events").select("created_at").eq("user_id", user.id).gte("created_at", new Date(Date.now() - 400 * 86400000).toISOString()).order("created_at", { ascending: false }).limit(5000);
   const fmt = new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" });
   const [{ data: td }, { data: da }, { data: soc }] = await Promise.all([
     sb.from("streak_touch_days").select("day").eq("user_id", user.id).gte("day", new Date(Date.now() - 400 * 86400000).toISOString().slice(0, 10)),
     sb.from("daily_activity").select("day,lessons").eq("user_id", user.id).gte("day", new Date(Date.now() - 400 * 86400000).toISOString().slice(0, 10)),
     sb.rpc("society_join"),
   ]);
-  const days = [...new Set([...(data ?? []).map((r) => fmt.format(new Date(r.created_at as string))), ...(td ?? []).map((r) => r.day as string), ...(da ?? []).filter((r) => (r.lessons as number) >= 1).map((r) => r.day as string)])];
+  const days = [...new Set([...(td ?? []).map((r) => r.day as string), ...(da ?? []).filter((r) => (r.lessons as number) >= 1).map((r) => r.day as string)])];
   const society = (soc ?? { member: false, best: 0 }) as { member: boolean; new?: boolean; best: number };
   const today = fmt.format(new Date());
   const n = s?.current_streak ?? 0;
@@ -46,6 +45,8 @@ export default async function StreakPage({ searchParams }: { searchParams: Promi
       <Mascot name="mito" size={120} motion="hop" label="" />
     </section>
     <StreakClock streak={n} doneToday={days.includes(today)} tz={tz} />
+    <section className="card space-y-1" aria-label="How the streak works"><h2 className="text-lg">How your streak works</h2>
+      <p className="text-sm font-semibold text-muted">A day counts when you finish a lesson or review a finished lesson all the way through. Opening the app or starting a quiz does not count. Practice, blitz and games earn XP but do not count for the streak. Missed a day? A streak freeze covers it.</p></section>
     <StreakFreezeCard />
     <section className="space-y-2"><h2 className="text-lg">Streak calendar</h2><StreakCalendar days={days} today={today} /></section>
     <StreakGoal streak={n} />
