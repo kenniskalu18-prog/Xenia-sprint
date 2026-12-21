@@ -2617,7 +2617,119 @@ export const OWN_DECKS: OwnDeck[] = [
  "title": "Changes at birth and congenital shunts",
  "sub": "Written notes, 6 slides",
  "sort": 165.72
-}
+},
+ {
+ "id": "own-phs203-thalassaemia-and-other-haemoglobin-disor-3-v2",
+ "module": "PHS 203",
+ "topic": "Thalassaemia and other haemoglobin disorders",
+ "title": "Features and diagnosis of thalassaemia",
+ "sub": "Written notes, 5 slides",
+ "sort": 95.73
+},
+ {
+ "id": "own-phs203-leukaemias-lymphomas-and-bone-marrow-fai-3-v2",
+ "module": "PHS 203",
+ "topic": "Leukaemias, lymphomas and bone marrow failure",
+ "title": "Diagnosing and treating blood cancers",
+ "sub": "Written notes, 5 slides",
+ "sort": 115.73
+},
+ {
+ "id": "own-phs203-laboratory-tests-of-haemostasis-and-anti-3-v2",
+ "module": "PHS 203",
+ "topic": "Laboratory tests of haemostasis and anticoagulant drugs",
+ "title": "Interpreting coagulation results",
+ "sub": "Written notes, 5 slides",
+ "sort": 192.73
+},
+ {
+ "id": "own-phs203-haemolytic-disease-of-the-newborn-and-rh-3-v2",
+ "module": "PHS 203",
+ "topic": "Haemolytic disease of the newborn and Rhesus prophylaxis",
+ "title": "Neonatal jaundice and antenatal blood tests",
+ "sub": "Written notes, 5 slides",
+ "sort": 212.73
+},
+ {
+ "id": "own-phs205-valvular-heart-disease-and-murmurs-3-v2",
+ "module": "PHS 205",
+ "topic": "Valvular heart disease and murmurs",
+ "title": "Complications and treatment of valve disease",
+ "sub": "Written notes, 5 slides",
+ "sort": 75.73
+},
+ {
+ "id": "own-phs205-ventricular-function-the-frank-starling--3-v2",
+ "module": "PHS 205",
+ "topic": "Ventricular function: the Frank-Starling law and pressure-volume loops",
+ "title": "Heart failure and the Starling curve",
+ "sub": "Written notes, 5 slides",
+ "sort": 82.73
+},
+ {
+ "id": "own-phs205-baroreceptors-and-short-term-control-of--3-v2",
+ "module": "PHS 205",
+ "topic": "Baroreceptors and short-term control of blood pressure",
+ "title": "The baroreflex in posture and disease",
+ "sub": "Written notes, 5 slides",
+ "sort": 122.73
+},
+ {
+ "id": "own-phs205-the-renin-angiotensin-aldosterone-system-3-v2",
+ "module": "PHS 205",
+ "topic": "The renin-angiotensin-aldosterone system and long-term pressure control",
+ "title": "Drugs acting on the renin-angiotensin system",
+ "sub": "Written notes, 5 slides",
+ "sort": 124.73
+},
+ {
+ "id": "own-phs205-measuring-blood-pressure-hypertension-an-3-v2",
+ "module": "PHS 205",
+ "topic": "Measuring blood pressure, hypertension and hypotension",
+ "title": "Causes and consequences of hypertension",
+ "sub": "Written notes, 5 slides",
+ "sort": 126.73
+},
+ {
+ "id": "own-phs205-central-venous-pressure-and-the-jugular--3-v2",
+ "module": "PHS 205",
+ "topic": "Central venous pressure and the jugular venous pulse",
+ "title": "Raised venous pressure and its signs",
+ "sub": "Written notes, 5 slides",
+ "sort": 135.73
+},
+ {
+ "id": "own-phs205-starling-forces-oedema-and-lymph-flow-3-v2",
+ "module": "PHS 205",
+ "topic": "Starling forces, oedema and lymph flow",
+ "title": "Causes of oedema in practice",
+ "sub": "Written notes, 5 slides",
+ "sort": 142.73
+},
+ {
+ "id": "own-phs205-local-control-of-blood-flow-3-v2",
+ "module": "PHS 205",
+ "topic": "Local control of blood flow",
+ "title": "Local control in different organs",
+ "sub": "Written notes, 5 slides",
+ "sort": 144.73
+},
+ {
+ "id": "own-phs205-ischaemic-heart-disease-and-myocardial-i-3-v2",
+ "module": "PHS 205",
+ "topic": "Ischaemic heart disease and myocardial infarction",
+ "title": "Investigation and treatment of ischaemic heart disease",
+ "sub": "Written notes, 5 slides",
+ "sort": 152.73
+},
+ {
+ "id": "own-phs205-foetal-circulation-and-congenital-heart--3-v2",
+ "module": "PHS 205",
+ "topic": "Foetal circulation and congenital heart shunts",
+ "title": "Other congenital heart defects",
+ "sub": "Written notes, 5 slides",
+ "sort": 165.73
+},
 ];
 
 /** Which lesson titles each deck topic belongs to (matched by words). */
