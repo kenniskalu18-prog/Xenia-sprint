@@ -2730,6 +2730,166 @@ export const OWN_DECKS: OwnDeck[] = [
  "sub": "Written notes, 5 slides",
  "sort": 165.73
 },
+ {
+ "id": "own-bch201-water-the-molecule-of-life-1-v2",
+ "module": "BCH 201",
+ "topic": "Water: the molecule of life",
+ "title": "Structure and polarity of water",
+ "sub": "Written notes, 6 slides",
+ "sort": 1.71
+},
+ {
+ "id": "own-bch201-water-the-molecule-of-life-2-v2",
+ "module": "BCH 201",
+ "topic": "Water: the molecule of life",
+ "title": "Hydrogen bonding and the properties it gives water",
+ "sub": "Written notes, 6 slides",
+ "sort": 1.72
+},
+ {
+ "id": "own-bch201-water-the-molecule-of-life-3-v2",
+ "module": "BCH 201",
+ "topic": "Water: the molecule of life",
+ "title": "Water as a solvent and the hydrophobic effect",
+ "sub": "Written notes, 6 slides",
+ "sort": 1.73
+},
+ {
+ "id": "own-bch201-water-the-molecule-of-life-4-v2",
+ "module": "BCH 201",
+ "topic": "Water: the molecule of life",
+ "title": "Water in the body: compartments, osmosis and ionization",
+ "sub": "Written notes, 6 slides",
+ "sort": 1.74
+},
+ {
+ "id": "own-bch201-acids-bases-and-ph-1-v2",
+ "module": "BCH 201",
+ "topic": "Acids, bases and pH",
+ "title": "Acids, bases and the Bronsted-Lowry concept",
+ "sub": "Written notes, 6 slides",
+ "sort": 2.71
+},
+ {
+ "id": "own-bch201-acids-bases-and-ph-2-v2",
+ "module": "BCH 201",
+ "topic": "Acids, bases and pH",
+ "title": "The pH scale and calculations",
+ "sub": "Written notes, 6 slides",
+ "sort": 2.72
+},
+ {
+ "id": "own-bch201-acids-bases-and-ph-3-v2",
+ "module": "BCH 201",
+ "topic": "Acids, bases and pH",
+ "title": "Acidosis, alkalosis and sources of acid in the body",
+ "sub": "Written notes, 6 slides",
+ "sort": 2.73
+},
+ {
+ "id": "own-bch201-acids-bases-and-ph-4-v2",
+ "module": "BCH 201",
+ "topic": "Acids, bases and pH",
+ "title": "Strong acid dissociation, Ka and pKa introduced",
+ "sub": "Written notes, 6 slides",
+ "sort": 2.74
+},
+ {
+ "id": "own-bch201-pka-and-the-henderson-hasselbalch-equati-1-v2",
+ "module": "BCH 201",
+ "topic": "pKa and the Henderson\u2013Hasselbalch equation",
+ "title": "Deriving the Henderson-Hasselbalch equation",
+ "sub": "Written notes, 6 slides",
+ "sort": 3.71
+},
+ {
+ "id": "own-bch201-pka-and-the-henderson-hasselbalch-equati-2-v2",
+ "module": "BCH 201",
+ "topic": "pKa and the Henderson\u2013Hasselbalch equation",
+ "title": "Worked calculations with the equation",
+ "sub": "Written notes, 6 slides",
+ "sort": 3.72
+},
+ {
+ "id": "own-bch201-pka-and-the-henderson-hasselbalch-equati-3-v2",
+ "module": "BCH 201",
+ "topic": "pKa and the Henderson\u2013Hasselbalch equation",
+ "title": "Titration curves and the buffering region",
+ "sub": "Written notes, 6 slides",
+ "sort": 3.73
+},
+ {
+ "id": "own-bch201-pka-and-the-henderson-hasselbalch-equati-4-v2",
+ "module": "BCH 201",
+ "topic": "pKa and the Henderson\u2013Hasselbalch equation",
+ "title": "Clinical use: bicarbonate, drugs and pH",
+ "sub": "Written notes, 6 slides",
+ "sort": 3.74
+},
+ {
+ "id": "own-bch201-buffers-and-body-buffer-systems-1-v2",
+ "module": "BCH 201",
+ "topic": "Buffers and body buffer systems",
+ "title": "What a buffer is and how it works",
+ "sub": "Written notes, 6 slides",
+ "sort": 4.71
+},
+ {
+ "id": "own-bch201-buffers-and-body-buffer-systems-2-v2",
+ "module": "BCH 201",
+ "topic": "Buffers and body buffer systems",
+ "title": "The bicarbonate buffer system",
+ "sub": "Written notes, 6 slides",
+ "sort": 4.72
+},
+ {
+ "id": "own-bch201-buffers-and-body-buffer-systems-3-v2",
+ "module": "BCH 201",
+ "topic": "Buffers and body buffer systems",
+ "title": "Phosphate, protein and haemoglobin buffers",
+ "sub": "Written notes, 6 slides",
+ "sort": 4.73
+},
+ {
+ "id": "own-bch201-buffers-and-body-buffer-systems-4-v2",
+ "module": "BCH 201",
+ "topic": "Buffers and body buffer systems",
+ "title": "Acid-base disorders and clinical interpretation",
+ "sub": "Written notes, 6 slides",
+ "sort": 4.74
+},
+ {
+ "id": "own-bch201-ampholytes-glycine-and-the-isoelectric-p-1-v2",
+ "module": "BCH 201",
+ "topic": "Ampholytes, glycine and the isoelectric point",
+ "title": "Amino acids as ampholytes",
+ "sub": "Written notes, 6 slides",
+ "sort": 5.71
+},
+ {
+ "id": "own-bch201-ampholytes-glycine-and-the-isoelectric-p-2-v2",
+ "module": "BCH 201",
+ "topic": "Ampholytes, glycine and the isoelectric point",
+ "title": "Titration curve of glycine",
+ "sub": "Written notes, 6 slides",
+ "sort": 5.72
+},
+ {
+ "id": "own-bch201-ampholytes-glycine-and-the-isoelectric-p-3-v2",
+ "module": "BCH 201",
+ "topic": "Ampholytes, glycine and the isoelectric point",
+ "title": "The isoelectric point",
+ "sub": "Written notes, 6 slides",
+ "sort": 5.73
+},
+ {
+ "id": "own-bch201-ampholytes-glycine-and-the-isoelectric-p-4-v2",
+ "module": "BCH 201",
+ "topic": "Ampholytes, glycine and the isoelectric point",
+ "title": "Applications: electrophoresis and ion exchange",
+ "sub": "Written notes, 6 slides",
+ "sort": 5.74
+},
 ];
 
 /** Which lesson titles each deck topic belongs to (matched by words). */
