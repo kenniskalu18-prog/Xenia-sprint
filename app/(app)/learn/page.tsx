@@ -33,8 +33,12 @@ const PALETTE = [
 ];
 /** Sections of up to six lessons; a clinical level closes a section. */
 function sectionsOf(titles: string[]) {
-  const secOf: number[] = []; const starts: number[] = []; let size = 0, cur = -1, prevClin = true;
-  titles.forEach((t, i) => { if (prevClin || size >= 6) { cur++; starts.push(i); size = 0; } secOf.push(cur); size++; prevClin = t.startsWith("Clinical Level"); });
+  const isClin = (t: string) => t.startsWith("Clinical Level");
+  let starts: number[] = []; let size = 0, prevClin = true;
+  titles.forEach((t, i) => { if ((prevClin && !isClin(t)) || size >= 6 || i === 0) { starts.push(i); size = 0; } size++; prevClin = isClin(t); });
+  // a section of one lesson (for example a lone Final Boss or a lone clinical level) joins the section before it
+  starts = starts.filter((st, k) => k === 0 || (starts[k + 1] ?? titles.length) - st > 1);
+  const secOf = titles.map((_, i) => { let c = 0; starts.forEach((st, k) => { if (i >= st) c = k; }); return c; });
   return { secOf, starts };
 }
 function trackPath(offs: number[], ys: number[], upto: number, from = 0) {
