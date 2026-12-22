@@ -12,7 +12,7 @@ export async function POST(req: Request) {
   if (!secret || !pub || !priv) return Response.json({ sent: 0 });
   if (!req.headers.get("cookie")) return new Response("Unauthorized", { status: 401 });
   const now = Date.now(); if (now - last < 8000) return Response.json({ sent: 0 }); last = now;   // one pass at a time, per instance
-  webpush.setVapidDetails("mailto:support@xenia-sprint.vercel.app", pub, priv);
+  webpush.setVapidDetails("mailto:no-reply@xeniasprint.com", pub, priv);
   const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!);
   const { data, error } = await sb.rpc("push_pending", { p_secret: secret });
   if (error || !data?.length) return Response.json({ sent: 0 });

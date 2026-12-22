@@ -7,7 +7,7 @@ type Row = { endpoint: string; p256dh: string; auth: string; streak: number; tod
 export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET;
   if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) return new Response("Unauthorized", { status: 401 });
-  webpush.setVapidDetails("mailto:support@xenia-sprint.vercel.app", process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY!, process.env.VAPID_PRIVATE_KEY!);
+  webpush.setVapidDetails("mailto:no-reply@xeniasprint.com", process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY!, process.env.VAPID_PRIVATE_KEY!);
   const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!);
   const { data, error } = await sb.rpc("push_due", { p_secret: secret });
   if (error) return new Response(error.message, { status: 500 });
