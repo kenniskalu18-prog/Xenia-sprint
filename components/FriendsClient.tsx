@@ -13,14 +13,14 @@ import { QrCard } from "@/components/QrCard";
 import { Icon } from "@/components/Icons";
 import { supabaseBrowser } from "@/lib/supabase/client";
 
-type P = { id: string; name: string; avatar: string | null; username: string; i_follow?: boolean; why?: string };
+type P = { id: string; name: string; avatar: string | null; username: string; i_follow?: boolean; why?: string; private?: boolean };
 type F = { name: string; avatar: string | null; username: string; text: string; at: string; kind?: string; code?: string; key?: string; likes?: number; liked?: boolean; comments?: number; liked_by?: string[]; likers?: { name: string; avatar: string | null; username: string }[] };
 
 const Row = ({ p, sub }: { p: P; sub?: string }) => (
   <li className="flex items-center gap-3 py-2.5">
     <Link href={`/u/${p.username}`} className="flex items-center gap-3 min-w-0 flex-1"><Avatar avatar={p.avatar} name={p.name} size={46} />
       <span className="min-w-0"><span className="block font-black truncate">{p.name}</span><span className="block text-xs font-bold text-muted truncate">{sub ?? `@${p.username}`}</span></span></Link>
-    <FollowButton id={p.id} initial={!!p.i_follow} small />
+    {p.private && !p.i_follow ? <span className="text-sm font-black text-muted pr-1">Private</span> : <FollowButton id={p.id} initial={!!p.i_follow} small />}
   </li>);
 
 type Cm = { id: string; parent: string | null; name: string; username: string; avatar: string | null; body: string; at: string; mine: boolean; likes: number; liked: boolean };
