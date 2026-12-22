@@ -1,10 +1,28 @@
-export const metadata = { title: "Terms & content disclaimer" };
+export const metadata = { title: "Terms of Use" };
 export default function Terms() {
-  return (<main id="main" className="max-w-2xl mx-auto p-6 prose-lesson space-y-2">
-    <h1 className="text-3xl font-black">Terms &amp; content disclaimer</h1>
-    <p><b>Draft for the pilot.</b></p>
+  return (<main id="main" className="max-w-2xl mx-auto p-6 prose-lesson space-y-3">
+    <h1 className="text-3xl font-black">Terms of Use</h1>
+    <p className="text-sm font-bold text-muted">Xenia Sprint. All rights reserved.</p>
+
+    <h2 className="text-xl font-black">Ownership</h2>
+    <p>Xenia Sprint, including its name, logo, mascots, artwork, design, software, questions, notes, flashcards and all other content, is owned by Xenia Sprint and protected by copyright and trademark law. &copy; {new Date().getFullYear()} Xenia Sprint. All rights reserved.</p>
+
+    <h2 className="text-xl font-black">What you may and may not do</h2>
+    <ul><li>You may use the app for your own personal study.</li>
+      <li>You may not copy, reproduce, scrape, download in bulk, redistribute, resell, host, publish or build a similar service from the app or any part of its content, design or code.</li>
+      <li>You may not share your account, or use bots or scripts to collect content or to gain XP, streaks or badges.</li>
+      <li>You may not reverse engineer the app, or remove any copyright or ownership notice.</li>
+      <li>Do not share quiz answers during live challenges. Accounts may be paused or removed for abuse.</li></ul>
+
+    <h2 className="text-xl font-black">Study content</h2>
     <ul><li>Xenia Sprint is a learning-support tool. It is not an official examination system, not clinical decision support, and not a substitute for lectures, textbooks or lecturers.</li>
-      <li>Content marked <b>Sample</b> is unverified demonstration material. Reviewed class content is labelled with its source.</li>
-      <li>XP, streaks and badges are motivation, not academic grades.</li>
-      <li>Be respectful. Do not share quiz answers during live challenges or attempt to manipulate XP; accounts may be paused for abuse.</li></ul></main>);
+      <li>Notes and questions are written to help you revise. Unless a lecturer is named as the source, they have not been verified by a lecturer. Check important facts against your lectures and textbooks.</li>
+      <li>XP, streaks, leagues and badges are motivation, not academic grades.</li></ul>
+
+    <h2 className="text-xl font-black">Your account</h2>
+    <p>You are responsible for what happens on your account. We may change, pause or end the service or an account at any time. See the Privacy page for how your information is used.</p>
+
+    <h2 className="text-xl font-black">Trademark and permission</h2>
+    <p>&ldquo;Xenia Sprint&rdquo; and its bee mascots are trademarks of the owner. No licence or permission is given to use them without written permission from the owner.</p>
+  </main>);
 }
