@@ -25,6 +25,12 @@ export default function Terms() {
     <h2 className="text-xl font-black">Paid plans</h2>
     <p>New accounts get a free trial of 2 weeks, or 1 month where we offer it. After that a paid plan is needed to use the learning features. If automatic renewal is on, the card you paid with is charged the plan price each time the plan ends, until you switch renewal off or remove the card on the Plans page. Switching it off keeps your access until the end of the time already paid for.</p>
 
+    <h2 className="text-xl font-black">Refunds</h2>
+    <p>Payments for plans and diamonds are not refundable, except where you were charged twice for the same thing, you were charged and did not receive what you paid for, or you were charged for a renewal after you had switched automatic renewal off. Tell us within 7 days of the charge. If your case is accepted, the money goes back to the card or account you paid with.</p>
+
+    <h2 className="text-xl font-black">Contact us</h2>
+    <p>In the app, open Settings and then Feedback. Include the date and amount if it is about a payment. Never send your card number or PIN.</p>
+
     <h2 className="text-xl font-black">Trademark and permission</h2>
     <p>&ldquo;Xenia Sprint&rdquo; and its bee mascots are trademarks of the owner. No licence or permission is given to use them without written permission from the owner.</p>
   </main>);
