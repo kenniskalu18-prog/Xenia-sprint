@@ -15,7 +15,8 @@ const items: { href: string; label: string; icon: IconName; color: string }[] = 
   { href: "/planner", label: "Plan & Notes", icon: "planner", color: "#58CC02" },
   { href: "/library", label: "Library and Quiz", icon: "library", color: "#A560FF" },
 ];
-export function Nav({ isStaff }: { isStaff: boolean }) {
+const Padlock = () => (<span className="absolute -right-1.5 -top-1 grid size-4 place-items-center rounded-full bg-gold" aria-hidden><svg width="10" height="10" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="11" rx="3" fill="#111" /><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="#111" strokeWidth="3.5" /></svg></span>);
+export function Nav({ isStaff, locked = false }: { isStaff: boolean; locked?: boolean }) {
   const real = usePathname();
   const [tap, setTap] = useState<string | null>(null);
   const path = tap ?? real;
@@ -38,7 +39,7 @@ export function Nav({ isStaff }: { isStaff: boolean }) {
         {items.map((i) => (
           <Link key={i.href} href={i.href} prefetch aria-current={active(i.href) ? "page" : undefined}
             className={`side flex items-center gap-4 rounded-2xl border-2 px-4 py-2.5 font-black uppercase tracking-wide text-sm ${active(i.href) ? "is-active border-gold bg-gold-soft text-gold-deep" : "border-transparent text-muted hover:bg-snow"}`}>
-            <Icon name={i.icon} size={26} />{i.label}
+            <span className="relative"><Icon name={i.icon} size={26} />{locked && <Padlock />}</span>{i.label}
           </Link>))}
         {isStaff && <Link href="/admin" className="flex items-center gap-4 rounded-2xl border-2 border-transparent px-4 py-3 font-black uppercase tracking-wide text-sm text-muted hover:bg-snow"><Icon name="admin" size={28} />Admin</Link>}
       </nav>
@@ -48,7 +49,7 @@ export function Nav({ isStaff }: { isStaff: boolean }) {
         {items.map((i) => { const on = active(i.href); return (
           <li key={i.href} className="flex-1">
             <Link href={i.href} prefetch onClick={() => setTap(i.href)} aria-label={i.label} aria-current={on ? "page" : undefined} className={`tab ${on ? "is-active" : ""}`}>
-              <span className="tab-pip" aria-hidden /><span style={{ color: i.color }}><Icon name={i.icon} size={30} /></span><span>{i.label}</span>
+              <span className="tab-pip" aria-hidden /><span className="relative" style={{ color: i.color }}><Icon name={i.icon} size={30} />{locked && <Padlock />}</span><span>{i.label}</span>
             </Link>
           </li>); })}
       </ul>

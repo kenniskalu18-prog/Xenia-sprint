@@ -43,7 +43,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <StreakCelebration /><DailyChest /><ChestUnlocked /><InviteApply />
       <PushPrompt userId={profile.id} /><InstallPrompt />
       <ReminderRunner userId={profile.id} />
-      <Nav isStaff={isStaff} />
+      <Nav isStaff={isStaff} locked={locked} />
       <DarkImages /><HideOnSettings><TopBar /></HideOnSettings>
       <Snow />
       <main id="main" className="max-w-5xl mx-auto p-4 pb-28 md:pb-10 space-y-5">
