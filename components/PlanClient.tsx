@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { createPortal } from "react-dom";
+import { Bee } from "@/components/Bee";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { PLANS, type MyPlan, type PlanId } from "@/lib/pay/plans";
 import { LeagueShield } from "@/components/LeagueShield";
@@ -14,6 +16,7 @@ export function PlanClient({ plan, paid }: { plan: MyPlan; paid: string | null }
   const router = useRouter(); const sb = supabaseBrowser();
   const [pick, setPick] = useState<PlanId>(plan.plan ?? "gold"); 
   const [auto, setAuto] = useState(true);
+  const [removing, setRemoving] = useState(false);
   const [busy, setBusy] = useState(false); const [msg, setMsg] = useState("");
   // Back from paying: unlock the rest of the app at once, and keep asking for half a minute if Paystack is still confirming.
   const tries = useRef(0);
@@ -49,13 +52,21 @@ export function PlanClient({ plan, paid }: { plan: MyPlan; paid: string | null }
       <div className="text-xs font-black uppercase tracking-widest text-muted">Current plan</div>
       <div className="flex items-end justify-between gap-3"><div className="text-2xl font-black">{title}</div>
         {plan.ends && <div className="text-right"><div className="text-3xl font-black tabular-nums leading-none">{plan.days_left}</div><div className="text-xs font-black text-muted">{plan.days_left === 1 ? "day left" : "days left"}</div></div>}</div>
-      <p className="text-sm font-semibold text-muted mt-1">{plan.state === "trial" && plan.ends ? `Everything is free until ${day(plan.ends)}.` : plan.state === "active" && plan.ends ? (plan.card && plan.auto_renew ? `Renews on ${day(plan.ends)}${soon(plan.ends)}.` : `Ends on ${day(plan.ends)}${soon(plan.ends)}.`) : plan.state === "staff" ? "Your account is never locked." : plan.state === "off" ? "Everything is open. The free month has not started yet." : "Choose a plan below to unlock the app."}</p>
+      <p className="text-sm font-semibold text-muted mt-1">{plan.state === "trial" && plan.ends ? `Everything is free until ${day(plan.ends)}.` : plan.state === "active" && plan.ends ? (plan.card && plan.auto_renew ? `Renews on ${day(plan.ends)}${soon(plan.ends)}.` : `Ends on ${day(plan.ends)}${soon(plan.ends)}.`) : plan.state === "staff" ? "Your account is never locked." : plan.state === "off" ? "Everything is open. Your free trial has not started yet." : "Choose a plan below to unlock the app."}</p>
       {next && <button type="button" onClick={upgrade} className="btn btn-theme w-full mt-3">UPGRADE PLAN</button>}
     </section>
     {plan.card && <section className="set-card space-y-3" aria-label="Saved card">
       <button type="button" role="switch" aria-checked={plan.auto_renew} onClick={() => renew(!plan.auto_renew)} className="flex w-full items-center justify-between gap-4 text-left"><span><span className="block font-black">Renew automatically</span><span className="block text-xs font-bold text-muted">{plan.auto_renew ? "Your card is charged when the plan ends." : "Off. The plan stops when it ends."}</span></span><span className={`tgl ${plan.auto_renew ? "is-on" : ""}`} aria-hidden><i /></span></button>
-      <div className="flex items-center justify-between gap-3 border-t-2 border-line pt-3"><span className="text-sm font-black capitalize">{plan.card.brand} ending {plan.card.last4}</span><button type="button" onClick={forget} className="text-sm font-black text-bad">Remove card</button></div>
+      <div className="flex items-center justify-between gap-3 border-t-2 border-line pt-3"><span className="text-sm font-black capitalize">{plan.card.brand} ending {plan.card.last4}</span><button type="button" onClick={() => setRemoving(true)} className="text-sm font-black text-bad">Remove card</button></div>
     </section>}
+    {removing && createPortal(<div className="fixed inset-0 z-[95] flex flex-col justify-end" role="dialog" aria-modal="true" aria-label="Remove card" style={{ background: "rgba(0,0,0,.55)" }} onClick={() => setRemoving(false)}>
+      <div onClick={(e) => e.stopPropagation()} className="mx-auto w-full max-w-2xl space-y-4 rounded-t-3xl bg-paper px-5 pt-5 text-center text-ink" style={{ paddingBottom: "max(1.25rem, env(safe-area-inset-bottom))" }}>
+        <div className="grid place-items-center"><Bee pose="encourage" size={110} label="" /></div>
+        <h2 className="text-2xl leading-tight">Are you sure you want to remove your card?</h2>
+        <p className="font-semibold text-muted">It is only used to renew your plan, so you are not locked out in the middle of studying. To stop automatic payments you can switch off Renew automatically and keep the card. We never see your PIN or full card number.</p>
+        <button type="button" className="btn btn-theme w-full !min-h-14 !text-base" onClick={() => setRemoving(false)}>KEEP MY CARD</button>
+        <button type="button" className="min-h-12 w-full font-black text-bad" onClick={async () => { await forget(); setRemoving(false); }}>Remove card</button>
+      </div></div>, document.body)}
     <div className="flex items-center justify-between"><h2 id="choose" className="text-lg font-black scroll-mt-20">{plan.state === "active" ? "Upgrade or add time" : "Choose a plan"}</h2>{plan.class_rate && <span className="rounded-full bg-gold-soft px-3 py-1 text-xs font-black text-gold-deep">Class rate</span>}</div>
     <div className="space-y-2" role="radiogroup" aria-label="Plans">{PLANS.map((p) => (<button key={p.id} type="button" role="radio" aria-checked={pick === p.id} onClick={() => setPick(p.id)} className="flex w-full items-center gap-3 rounded-2xl border-2 border-b-4 bg-paper p-3 text-left" style={{ borderColor: pick === p.id ? "var(--color-info)" : "var(--color-line)" }}>
       <LeagueShield league={LEAGUES.find((l) => l.key === p.id)!} size={46} shield label={`${p.name} shield`} />

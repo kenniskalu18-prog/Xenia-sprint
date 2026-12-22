@@ -7,6 +7,7 @@ export default function Help() {
     <h2>How do streaks work?</h2><p>Finish at least one lesson on a calendar day in Africa/Lagos time to extend your streak. Miss a day and it restarts.</p>
     <h2 id="ranking">How is the leaderboard ranked?</h2><p>The weekly league is ordered by XP, and XP is what moves you up or down a league. Your average answer time shows beside it.</p>
     <p>The monthly top 3 is ranked on three things: XP, accuracy and speed. Accuracy and speed count only the first time you ever answer a question, so repeating a quiz does not improve them. Your XP counts half on its own; accuracy adds up to 30% more and speed up to 20% more. You need 20 first-time answers to get the full benefit.</p>
+    <p>To win a monthly prize your account must be at least 2 weeks old and you must be on a paid plan when the month ends.</p>
     <h2>How do I earn more XP on a quiz?</h2><p>On your first attempt: answer quickly (up to 10 XP for speed), get everything right without leaving (perfect bonus), and finish in one go without leaving or being sent back (5 XP for endurance).</p>
     <h2>Why can&apos;t I open a lesson?</h2><p>Some lessons unlock after a prerequisite. You also need to be enrolled in the course. You do not need a class: classes only add a class leaderboard.</p>
     <h2>I think a question is wrong</h2><p>Use &ldquo;Flag this question&rdquo; after you answer. A moderator will review it.</p></main>);
