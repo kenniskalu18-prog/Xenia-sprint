@@ -44,7 +44,7 @@ export function FriendStreakList({ list, username, name }: { list: FS[]; usernam
   const remove = async (f: FS) => {
     setAsk(null); setBusy(f.id); await supabaseBrowser().rpc("follow_user", { p_user: f.id, p_on: false }); setBusy(""); router.refresh();
   };
-  const empty = Math.max(list.length < SLOTS ? SLOTS - list.length : 1, 0);
+  const empty = list.length < 2 ? 3 - list.length : 1; void SLOTS;
   return (<section aria-label="Friend Streaks" className="space-y-3">
     <div className="flex items-center"><h2 className="flex-1 text-xl font-black">Friend Streaks</h2>
       {list.length > 0 && <button type="button" onClick={() => setEdit(!edit)} className="px-2 py-1 text-sm font-black uppercase tracking-wide text-info">{edit ? "Done" : "Edit"}</button>}</div>

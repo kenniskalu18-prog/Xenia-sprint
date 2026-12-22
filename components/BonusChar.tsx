@@ -35,7 +35,7 @@ function Round({ lessonId, char, onClose: closeIt, onStars }: { lessonId: string
   const onClose = () => { if (pushed.current) { pushed.current = false; history.back(); } else closeIt(); };
   const [phase, setPhase] = useState<"intro" | "play" | "done">("intro");
   const [coins, setCoins] = useState<number | null>(null);
-  const [busy, setBusy] = useState(false); const [err, setErr] = useState(""); const [sure, setSure] = useState(false);
+  const [busy, setBusy] = useState(false); const [err, setErr] = useState(""); const [sure, setSure] = useState(false); const [rules, setRules] = useState(false); const [limit, setLimit] = useState(45); const [tl, setTl] = useState(45);
   const [round, setRound] = useState(""); const [left, setLeft] = useState<Pair[]>([]); const [right, setRight] = useState<Pair[]>([]);
   const [done, setDone] = useState<string[]>([]); const [pickL, setPickL] = useState<string | null>(null); const [bad, setBad] = useState<string | null>(null);
   const [mist, setMist] = useState(0); const [res, setRes] = useState<{ stars: number; xp: number } | null>(null);
@@ -49,7 +49,7 @@ function Round({ lessonId, char, onClose: closeIt, onStars }: { lessonId: string
     if (error) { setErr(error.message.includes("need 15") ? "You need 15 coins. Open the chests on the map to earn coins." : error.message.includes("Not enough") ? "This unit does not have enough cards yet." : "Could not start. Try again."); return; }
     const d = data as { round: string; pairs: Pair[]; coins: number };
     window.dispatchEvent(new Event("xs-wallet")); setCoins(d.coins);
-    setRound(d.round); setLeft(shuffle(d.pairs)); setRight(shuffle(d.pairs)); setDone([]); setPickL(null); mistRef.current = 0; setMist(0); setPhase("play");
+    setRound(d.round); const lim = Math.max(35, Math.min(80, Math.round(28 + d.pairs.reduce((n, x) => n + JSON.stringify(x).length, 0) / 7 + Math.random() * 8))); setLimit(lim); setTl(lim); setLeft(shuffle(d.pairs)); setRight(shuffle(d.pairs)); setDone([]); setPickL(null); mistRef.current = 0; setMist(0); setPhase("play");
   };
   const finish = async () => {
     const { data } = await sb.rpc("bonus_finish", { p_round: round, p_mistakes: mistRef.current });
@@ -57,6 +57,15 @@ function Round({ lessonId, char, onClose: closeIt, onStars }: { lessonId: string
     const r = d?.ok ? { stars: d.stars, xp: d.xp } : { stars: 0, xp: 0 };
     setRes(r); onStars(r.stars); setPhase("done"); window.dispatchEvent(new Event("xs-wallet"));
   };
+  const doneRef = useRef(0); doneRef.current = done.length;
+  useEffect(() => {
+    if (phase !== "play") return;
+    const t = setInterval(() => setTl((v) => v - 1), 1000);
+    return () => clearInterval(t);
+  }, [phase]);
+  useEffect(() => {
+    if (phase === "play" && tl <= 0) { mistRef.current += Math.max(0, left.length - doneRef.current); setMist(mistRef.current); void finish(); setPhase("done"); }
+  }, [tl, phase]); // eslint-disable-line react-hooks/exhaustive-deps
   const pickR = (id: string) => {
     if (!pickL || done.includes(id)) return;
     if (pickL === id) { const nd = [...done, id]; setDone(nd); setPickL(null); if (nd.length === left.length) setTimeout(finish, 350); }
@@ -78,12 +87,22 @@ function Round({ lessonId, char, onClose: closeIt, onStars }: { lessonId: string
           <div className="py-3"><div className="text-xs font-black uppercase text-muted">Earn up to</div><div className="text-xl font-black text-gold-deep">10 XP</div></div></div>
         {err && <p className="mt-3 font-bold text-bad" role="alert">{err}</p>}
         <div className="flex-1" />
-        <button type="button" className="btn btn-ok w-full max-w-sm !min-h-14 mt-6" disabled={busy} onClick={() => setSure(true)}><span className="inline-flex items-center gap-2 text-base">PLAY FOR <Gold size={22} />15</span></button>
+        <button type="button" className="btn btn-ok w-full max-w-sm !min-h-14 mt-6" disabled={busy} onClick={() => setRules(true)}><span className="inline-flex items-center gap-2 text-base">PLAY FOR <Gold size={22} />15</span></button>
         <p className="mt-2 text-xs font-bold text-muted">You have {coins ?? "..."} coins</p>
+        {rules && <div className="confirm-back" role="dialog" aria-modal="true" aria-label="How to play" onClick={() => setRules(false)}><div className="confirm-sheet" onClick={(e) => e.stopPropagation()} style={{ justifyItems: "stretch", textAlign: "left" }}>
+          <h3 className="text-xl font-black text-center">How to play</h3>
+          <ol className="list-decimal space-y-1.5 pl-5 text-sm font-bold">
+            <li>Five pairs are shown in two columns.</li>
+            <li>Tap one card on the left, then the card it belongs with on the right.</li>
+            <li>A wrong match counts as a mistake. Fewer mistakes earn more stars.</li>
+            <li>You are timed. The time changes each round, and any pairs left when it runs out count as mistakes.</li>
+            <li>Up to three stars and 10 XP. The round costs 15 coins.</li>
+          </ol>
+          <button type="button" className="btn btn-ok w-full" onClick={() => { setRules(false); setSure(true); }}>GOT IT</button></div></div>}
         {sure && <ConfirmPay title="Play this round?" body="Match five pairs to collect stars and XP." cost={15} currency="gold" have={coins} busy={busy} confirmLabel="Play" onCancel={() => setSure(false)} onConfirm={() => { setSure(false); start(); }} />}
       </div>}
       {phase === "play" && <div className="space-y-3">
-        <div className="flex items-center justify-between font-black"><span>Match each pair</span><span className="inline-flex items-center gap-1 text-muted">{mist} {mist === 1 ? "mistake" : "mistakes"}</span></div>
+        <div className="flex items-center justify-between font-black"><span>Match each pair</span><span className="inline-flex items-center gap-3 text-muted"><span className="tabular-nums" style={{ color: tl <= 10 ? "var(--color-bad)" : undefined }}>{Math.max(0, tl)}s</span>{mist} {mist === 1 ? "mistake" : "mistakes"}</span></div>
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-3">{left.map((p) => <button key={p.id} type="button" disabled={done.includes(p.id)} onClick={() => setPickL(p.id)} className={cell} style={done.includes(p.id) ? { opacity: .35, borderColor: "var(--color-ok)", background: "var(--color-paper)", color: "var(--color-ink)" } : pickL === p.id ? { borderColor: "var(--color-info)", background: "color-mix(in srgb, var(--color-info) 14%, var(--color-paper))", color: "var(--color-ink)" } : { borderColor: "var(--color-line)", background: "var(--color-paper)", color: "var(--color-ink)" }}>{p.q}</button>)}</div>
           <div className="space-y-3">{right.map((p) => <button key={p.id} type="button" disabled={done.includes(p.id)} onClick={() => pickR(p.id)} className={cell} style={done.includes(p.id) ? { opacity: .35, borderColor: "var(--color-ok)", background: "var(--color-paper)", color: "var(--color-ink)" } : bad === p.id ? { borderColor: "var(--color-bad)", background: "color-mix(in srgb, var(--color-bad) 14%, var(--color-paper))", color: "var(--color-ink)" } : { borderColor: "var(--color-line)", background: "var(--color-paper)", color: "var(--color-ink)" }}>{p.a}</button>)}</div>

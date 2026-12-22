@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/session";
-import { signOut } from "../../(auth)/actions";
+import { SignOutButton } from "@/components/SignOutButton";
 import { TourButton } from "@/components/AppTour";
 import { ResetAccount } from "@/components/ResetAccount";
 
@@ -59,7 +59,7 @@ export default async function Settings() {
           <div className="set-card"><ResetAccount /></div>
         </section>
 
-        <form action={signOut}><button className="btn w-full !text-bad">Sign out</button></form>
+        <SignOutButton />
         <p className="text-xs text-muted text-center">Xenia Sprint is learning support only. It is not an official exam or clinical tool.</p>
       </div>
     </div>);
