@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.xeniasprint.app",
+        "sha256_cert_fingerprints": ["1D:EB:BB:B1:59:15:E9:FF:CB:CA:80:43:6C:2A:8F:35:A8:0F:23:6E:53:86:E0:67:40:0A:A3:25:A5:57:01:95"]
+      }
+    }]
