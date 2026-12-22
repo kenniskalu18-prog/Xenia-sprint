@@ -3,6 +3,7 @@ import { Nunito } from "next/font/google";
 import "./globals.css";
 import { BRAND } from "@/lib/brand";
 import { Splash } from "@/components/Splash";
+import { STARTUP } from "@/lib/startup";
 import RegisterSW from "@/components/RegisterSW";
 import { ImageZoom } from "@/components/ImageZoom";
 import { SafeStrip } from "@/components/SafeStrip";
@@ -15,7 +16,7 @@ export const viewport: Viewport = { themeColor: "#ffffff", width: "device-width"
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={nunito.variable} suppressHydrationWarning>
-      <head><script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem("xs-theme");if(t==="dark"||t==="black")document.documentElement.dataset.theme=t}catch(e){}` }} /></head>
+      <head>{STARTUP.map(([w, h, d]) => <link key={`${w}${h}${d}`} rel="apple-touch-startup-image" media={`(device-width: ${w}px) and (device-height: ${h}px) and (-webkit-device-pixel-ratio: ${d}) and (orientation: portrait)`} href={`/splash/ios-${w * d}x${h * d}.png`} />)}<script dangerouslySetInnerHTML={{ __html: `try{if(sessionStorage.getItem("xs-splash"))document.documentElement.dataset.seen="1"}catch(e){}try{var t=localStorage.getItem("xs-theme");if(t==="dark"||t==="black")document.documentElement.dataset.theme=t}catch(e){}` }} /></head>
       <body>
         <Splash />
         <SafeStrip />

@@ -32,9 +32,9 @@ const SCENES: Record<string, { bg: [string, string]; art: ReactNode }> = {
 };
 
 /** A small drawn picture of how each lobby game looks. Same artwork in every theme (it is a picture, not text). */
-export function GamePreview({ id, className = "" }: { id: string; className?: string }) {
+export function GamePreview({ id, className = "", px }: { id: string; className?: string; px?: [number, number] }) {
   const sc = SCENES[id] ?? SCENES.quick_quiz; const gid = `gp-${id}`;
-  return (<svg viewBox="0 0 160 100" className={className} role="img" aria-hidden preserveAspectRatio="xMidYMid slice" style={{ display: "block", width: "100%", height: "100%" }}>
+  return (<svg viewBox="0 0 160 100" width={px?.[0]} height={px?.[1]} className={className} role="img" aria-hidden preserveAspectRatio="xMidYMid slice" style={{ display: "block", width: "100%", height: "100%" }}>
     <defs><linearGradient id={gid} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={sc.bg[0]} /><stop offset="1" stopColor={sc.bg[1]} /></linearGradient></defs>
     <rect width="160" height="100" fill={`url(#${gid})`} /><circle cx="150" cy="-6" r="40" fill="#fff" opacity=".08" /><circle cx="6" cy="104" r="34" fill="#fff" opacity=".07" />
     {sc.art}</svg>);

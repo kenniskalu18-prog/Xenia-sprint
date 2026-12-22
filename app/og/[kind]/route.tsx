@@ -23,6 +23,9 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ kind: strin
   const av = (q.get("av") ?? "").split("|")[0]; const photo = PHOTO.test(av) ? `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/avatars/${av}` : null;
   let mascot = "";
   try { const r = await fetch(`${req.nextUrl.origin}/og-mascot/${k.mascot}.png`); const b = new Uint8Array(await r.arrayBuffer()); let bin = ""; for (let i = 0; i < b.length; i += 8192) bin += String.fromCharCode(...b.subarray(i, i + 8192)); mascot = `data:image/png;base64,${btoa(bin)}`; } catch { /* card still renders without the mascot */ }
+  const g = (q.get("g") ?? "").replace(/[^a-z_]/g, "").slice(0, 30);
+  let gameArt = "";
+  if (g && kind === "game") { try { const r = await fetch(`${req.nextUrl.origin}/og-game/${g}.png`); if (r.ok) { const b = new Uint8Array(await r.arrayBuffer()); let bin = ""; for (let i = 0; i < b.length; i += 8192) bin += String.fromCharCode(...b.subarray(i, i + 8192)); gameArt = `data:image/png;base64,${btoa(bin)}`; } } catch { gameArt = ""; } }
   const initial = (by.trim()[0] ?? "X").toUpperCase();
   return new ImageResponse((
     <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", padding: "60px 70px", background: `linear-gradient(135deg, ${k.a}, ${k.b})`, color: "#fff", fontFamily: "sans-serif", position: "relative" }}>
@@ -39,7 +42,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ kind: strin
         <div style={{ display: "flex", fontSize: 32, marginTop: 18, opacity: 0.92 }}>{k.sub}</div>
         <div style={{ display: "flex", marginTop: 34, fontSize: 28, fontWeight: 800, padding: "12px 26px", borderRadius: 999, background: "rgba(255,255,255,.22)", alignSelf: "flex-start" }}>Xenia Sprint</div>
       </div>
-      {mascot ? <img src={mascot} height={470} style={{ height: 470, position: "relative" }} /> : null}
+      {gameArt ? <img src={gameArt} width={520} height={325} style={{ width: 520, height: 325, borderRadius: 28, border: "6px solid #fff", position: "relative" }} /> : mascot ? <img src={mascot} height={470} style={{ height: 470, position: "relative" }} /> : null}
     </div>
   ), { width: 1200, height: 630 });
 }

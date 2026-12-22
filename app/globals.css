@@ -1687,9 +1687,13 @@ html[data-theme="dark"] .bk-page .note-body mark, html[data-theme="black"] .bk-p
 .pdf-pg canvas { transform: translateZ(0); backface-visibility: hidden; image-rendering: auto; }
 
 /* Opening screen */
-.xs-splash { position: fixed; inset: 0; z-index: 400; display: grid; place-items: center; background: #FFC800; animation: xs-splash-out .35s 1.6s ease-in forwards; }
+html[data-seen] .xs-splash { display: none; }
+.xs-splash { position: fixed; inset: 0; z-index: 400; display: grid; place-items: center; overflow: hidden; background: radial-gradient(circle at 50% 38%, #FFD84D 0%, #FFC800 55%, #F2B600 100%); animation: xs-splash-out .4s 2s ease-in forwards; }
+.xs-splash::before { content: ""; position: absolute; inset: 0; opacity: .16; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='84' height='146' viewBox='0 0 84 146'%3E%3Cg fill='none' stroke='%23111' stroke-width='3'%3E%3Cpath d='M42 2l38 22v44L42 90 4 68V24zM-0 94l4 2 38 22v28M84 94l-4 2-38 22'/%3E%3C/g%3E%3C/svg%3E"); animation: xs-drift 14s linear infinite; }
+@keyframes xs-drift { to { background-position: 84px 146px; } }
 @keyframes xs-splash-out { to { opacity: 0; visibility: hidden; } }
 @keyframes xs-wave { to { stroke-dashoffset: 0; } }
+@keyframes xs-pop { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: scale(1); } }
 @keyframes xs-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 .game-card { animation: xs-float 3.2s ease-in-out infinite; }
 @keyframes xs-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }

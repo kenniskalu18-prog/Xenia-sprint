@@ -77,7 +77,11 @@ export function LobbyRoom({ code }: { code: string }) {
     {leaving && <div className="confirm-back" onClick={() => setLeaving(false)} role="presentation"><div className="confirm-sheet" role="dialog" aria-label="Leave this game" onClick={(e) => e.stopPropagation()}><h3 className="text-xl font-black">Leave this game?</h3><p className="font-semibold text-muted">The others carry on without you.</p><div className="grid w-full grid-cols-2 gap-3"><button type="button" className="btn" onClick={() => setLeaving(false)}>Stay</button><button type="button" className="btn btn-gold" onClick={leave}>Leave</button></div></div></div>}
   </div>) : null;
   const link = typeof window !== "undefined" ? `${window.location.origin}/lobby/${code}` : "";
-  const share = async () => { try { if (navigator.share) { await navigator.share({ title: "Join my Xenia Sprint lobby", text: `Join my lobby with code ${code}`, url: link }); return; } await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* cancelled */ } };
+  const share = async () => {
+    let url = link;
+    try { const { data: sc } = await sb.rpc("share_link_make", { p_path: `/lobby/${code}`, p_label: `${s?.game ?? "quick_quiz"}|Join my ${gameOf(s?.game ?? "quick_quiz").name} lobby` }); if (typeof sc === "string") url = `${window.location.origin}/s/${sc}`; } catch { /* fall back to the plain link */ }
+    try { if (navigator.share) { await navigator.share({ title: "Join my Xenia Sprint lobby", text: `Join my lobby with code ${code}`, url }); return; } await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* cancelled */ }
+  };
   const canRun = !!s && (s.host || !!x?.canRun);
   const decide = async (id: string, ok: boolean) => { await sb.rpc("lobby_decide", { p_code: code, p_user: id, p_ok: ok }); pull(); };
   const setApproval = async (on: boolean) => { await sb.rpc("lobby_set_approval", { p_code: code, p_on: on }); pull(); };
