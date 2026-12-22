@@ -9,7 +9,8 @@ export function PayRecheck() {
     const go = () => { if (document.visibilityState !== "visible") return;
       fetch("/api/pay/recheck", { method: "POST" }).then((r) => r.json()).then((j: { credited?: number }) => { if (j?.credited) { window.dispatchEvent(new Event("xs-wallet")); router.refresh(); } }).catch(() => {}); };
     go(); document.addEventListener("visibilitychange", go);
-    return () => document.removeEventListener("visibilitychange", go);
+    const every = setInterval(go, 60_000);
+    return () => { clearInterval(every); document.removeEventListener("visibilitychange", go); };
   }, [router]);
   return null;
 }

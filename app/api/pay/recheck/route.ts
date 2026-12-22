@@ -1,4 +1,4 @@
-import { settleOpen } from "@/lib/pay/planServer";
+import { renewDue, settleOpen } from "@/lib/pay/planServer";
 import { supabaseServer } from "@/lib/supabase/server";
 import { paystackVerify } from "@/lib/pay/verify";
 import { levromartOn, levromartVerify } from "@/lib/pay/levromart";
@@ -18,5 +18,6 @@ export async function POST() {
     if (out.verdict === "credited") credited++;
   }
   credited += await settleOpen(user.id);
+  credited += (await renewDue()).renewed;   // a plan that has just ended renews now, not at the nightly sweep
   return Response.json({ credited });
 }
