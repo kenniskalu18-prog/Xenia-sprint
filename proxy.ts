@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 // Refreshes the auth session cookie and gates signed-in areas.
-const PUBLIC = ["/", "/login", "/signup", "/forgot", "/reset", "/privacy", "/terms", "/help", "/auth", "/offline", "/invite", "/api/cron", "/og", "/preview"];
+const PUBLIC = ["/", "/login", "/signup", "/forgot", "/reset", "/privacy", "/terms", "/delete-account", "/help", "/auth", "/offline", "/invite", "/api/cron", "/og", "/preview"];
 const PAID_FILES = ["/own/", "/pdf/", "/media/", "/api/file/", "/api/thumb/"];
 const BOT = /whatsapp|facebookexternalhit|facebot|twitterbot|telegrambot|slackbot|linkedinbot|discordbot|skypeuripreview|pinterest|googlebot/i;
 export async function proxy(req: NextRequest) {

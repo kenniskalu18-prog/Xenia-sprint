@@ -56,6 +56,7 @@ export default async function Settings() {
         <Group title="Support">
           <Row href="/help" title="Help Center" />
           <Row href="/settings/feedback" title="Feedback" />
+          <Row href="/delete-account" title="Delete account" />
         </Group>
 
         {isStaff && (
