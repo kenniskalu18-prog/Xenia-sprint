@@ -8,7 +8,7 @@ import { gameOf, howOf, SOLO_GAMES } from "@/lib/lobbyGames";
 import { sfx } from "@/lib/sfx";
 import { startGameMusic, stopGameMusic } from "@/lib/ambient";
 import { getTrack, playTrack, stopTrack } from "@/lib/trackMusic";
-import { MusicMenu } from "@/components/MusicMenu";
+import { MusicButton } from "@/components/MusicMenu";
 import { prefOn, setPref } from "@/lib/prefs";
 import { Gem, Gold } from "@/components/Currency";
 import { Icon } from "@/components/Icons";
@@ -38,10 +38,11 @@ export function LobbyRoom({ code }: { code: string }) {
   const inviteOne = async (id: string) => { if (invited.has(id)) return; setInvited((p) => new Set(p).add(id)); const { data } = await sb.rpc("lobby_invite", { p_code: code, p_users: [id] }); const d = data as { ok: boolean } | null; if (!d?.ok) { setInvited((p) => { const n = new Set(p); n.delete(id); return n; }); setInvMsg("Could not send"); } };
   const inviteAll = async (ids: string[]) => { const todo = ids.filter((x) => !invited.has(x)); if (!todo.length) return; setInvited((p) => new Set([...p, ...todo])); const { data } = await sb.rpc("lobby_invite", { p_code: code, p_users: todo }); const d = data as { ok: boolean; sent?: number } | null; setInvMsg(d?.ok ? `Invite sent to ${d.sent ?? 0} ${d.sent === 1 ? "person" : "people"}` : "Could not send"); };
   const sendInvites = async () => { const { data } = await sb.rpc("lobby_invite", { p_code: code, p_users: [...pick] }); const d = data as { ok: boolean; sent?: number } | null; setInvMsg(d?.ok ? `Invite sent to ${d.sent ?? 0} ${d.sent === 1 ? "person" : "people"}` : "Could not send"); setPick(new Set()); };
+  const kick = async (id: string) => { await sb.rpc("lobby_kick", { p_code: code, p_user: id }); pull(); };
   const team = async (t: string) => { await sb.rpc("lobby_set_team", { p_code: code, p_team: t }); pull(); };
   const pull = useCallback(async () => {
     let { data } = await sb.rpc("lobby_state", { p_code: code }); let d = data as S | null;
-    if (d && !d.ok && d.why === "notin" && !joined.current) { joined.current = true; const j = await sb.rpc("lobby_join", { p_code: code }); const jd = j.data as { ok: boolean; why?: string } | null; if (!jd?.ok && (jd?.why === "pending" || jd?.why === "denied")) { setWait(jd.why); joined.current = false; return; } if (!jd?.ok) { setErr(jd?.why === "started" ? "That game has already started" : jd?.why === "full" ? "That lobby is full" : jd?.why === "class" ? "This game is only for the classes picked by the host" : "No lobby has that code"); return; } ({ data } = await sb.rpc("lobby_state", { p_code: code })); d = data as S | null; }
+    if (d && !d.ok && d.why === "notin" && !joined.current) { joined.current = true; const j = await sb.rpc("lobby_join", { p_code: code }); const jd = j.data as { ok: boolean; why?: string } | null; if (!jd?.ok && (jd?.why === "pending" || jd?.why === "denied")) { setWait(jd.why); joined.current = false; return; } if (!jd?.ok) { setErr(jd?.why === "started" ? "That game has already started" : jd?.why === "full" ? "That lobby is full" : jd?.why === "kicked" ? "The host removed you from this lobby" : jd?.why === "class" ? "This game is only for the classes picked by the host" : "No lobby has that code"); return; } ({ data } = await sb.rpc("lobby_state", { p_code: code })); d = data as S | null; }
     if (d?.ok) { setS(d); setWait(""); const ex = await sb.rpc("lobby_extra", { p_code: code }); const xd = ex.data as X | null; if (xd?.ok) setX(xd); } else if (d?.why === "none") setErr("No lobby has that code");
   }, [sb, code]);
   const [gone, setGone] = useState(false);
@@ -54,7 +55,7 @@ export function LobbyRoom({ code }: { code: string }) {
   useEffect(() => { if (s?.phase === "done" && aw.length === 0) sb.rpc("lobby_awards", { p_code: code }).then(({ data }) => setAw((data as Aw[]) ?? [])); }, [s?.phase, aw.length, sb, code]);
   const leave = async () => { setGone(true); router.push("/lobby"); await sb.rpc("lobby_leave", { p_code: code }); };
   // Sound controls: music and sound effects can each be switched off, here or in settings.
-  const [menuOpen, setMenuOpen] = useState(false); const [mu, setMu] = useState(true); const [fx, setFx] = useState(true); const [leaving, setLeaving] = useState(false);
+  const [mu, setMu] = useState(true); const [fx, setFx] = useState(true); const [leaving, setLeaving] = useState(false);
   useEffect(() => { setMu(prefOn("xs-music")); setFx(prefOn("xs-sfx")); }, []);
   const ph = s?.phase;
   useEffect(() => {
@@ -77,10 +78,9 @@ export function LobbyRoom({ code }: { code: string }) {
     <button type="button" aria-label="Back" onClick={() => (s.phase === "done" ? router.push("/lobby") : s.phase === "lobby" ? leave() : setLeaving(true))} className="grid size-11 place-items-center rounded-full border-2 border-line bg-paper text-ink active:scale-95"><Icon name="back" size={22} /></button>
     <div className="flex gap-2">
       <button type="button" aria-label="How to play" onClick={() => setRules(true)} className="grid size-11 place-items-center rounded-full border-2 border-line bg-paper text-ink active:scale-95 text-xl font-black">?</button>
-      <button type="button" aria-label={mu ? "Turn music off" : "Turn music on"} aria-pressed={mu} onClick={flipMu} className="grid size-11 place-items-center rounded-full border-2 border-line bg-paper active:scale-95" style={{ color: mu ? "var(--color-info)" : "var(--color-muted)" }}>{sIcon("M9 18V6l10-2v12M9 18a3 3 0 1 1-3-3 3 3 0 0 1 3 3zM19 16a3 3 0 1 1-3-3 3 3 0 0 1 3 3z", !mu)}</button>
-      {ph === "lobby" && <button type="button" aria-label="Choose music and volume" onClick={() => setMenuOpen(true)} className="grid size-11 place-items-center rounded-full border-2 border-line bg-paper active:scale-95 text-info"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden><path d="M4 7h10M18 7h2M4 17h2M10 17h10" /><circle cx="16" cy="7" r="2" /><circle cx="8" cy="17" r="2" /></svg></button>}
+      <MusicButton storageKey="xs-lobby-track" on={mu} onChange={(v) => { setPref("xs-music", v); setMu(v); if (!v) stopGameMusic(); }} />
+      
       <button type="button" aria-label={fx ? "Turn sound effects off" : "Turn sound effects on"} aria-pressed={fx} onClick={flipFx} className="grid size-11 place-items-center rounded-full border-2 border-line bg-paper active:scale-95" style={{ color: fx ? "var(--color-info)" : "var(--color-muted)" }}>{sIcon("M4 9v6h4l5 4V5L8 9H4zM16.5 8.5a5 5 0 0 1 0 7", !fx)}</button></div>
-    {menuOpen && <MusicMenu storageKey="xs-lobby-track" onClose={() => setMenuOpen(false)} />}
     {rulesSheet}
     {leaving && <div className="confirm-back" onClick={() => setLeaving(false)} role="presentation"><div className="confirm-sheet" role="dialog" aria-label="Leave this game" onClick={(e) => e.stopPropagation()}><h3 className="text-xl font-black">Leave this game?</h3><p className="font-semibold text-muted">The others carry on without you.</p><div className="grid w-full grid-cols-2 gap-3"><button type="button" className="btn" onClick={() => setLeaving(false)}>Stay</button><button type="button" className="btn btn-gold" onClick={leave}>Leave</button></div></div></div>}
   </div>) : null;
@@ -107,6 +107,7 @@ export function LobbyRoom({ code }: { code: string }) {
     {s.phase !== "lobby" && <span className="w-5 text-center font-black text-muted tabular-nums">{i + 1}</span>}
     <Avatar avatar={p.id === "bot" ? "bee-beaker" : p.avatar} name={p.name} size={36} /><span className="min-w-0 flex-1 truncate font-black">{p.name}{p.host && <span className="ml-2 text-[11px] font-black uppercase text-gold-deep">Host</span>}{p.team && (s.game === "team_battle") && <span className="ml-2 rounded-full px-2 py-0.5 text-[10px] font-black uppercase text-white" style={{ background: p.team === "Red" ? "#E5484D" : "#1B6EC2" }}>{p.team}</span>}</span>
     {s.phase !== "lobby" && <span className="font-black tabular-nums">{p.out ? "Out" : p.score ?? "?"}</span>}
+    {s.host && s.phase === "lobby" && !p.host && p.id !== "bot" && p.id !== s.me && <button type="button" onClick={() => kick(p.id)} aria-label={`Remove ${p.name}`} className="shrink-0 rounded-full border-2 border-line px-3 min-h-9 text-xs font-black text-bad active:scale-95">Remove</button>}
     {s.phase === "q" && <span className={`size-2.5 rounded-full ${p.answered ? "bg-ok" : "bg-line"}`} aria-label={p.answered ? "Answered" : "Thinking"} />}</li>))}</ul>);
 
   if (s.phase === "lobby") return (<div className="space-y-5 pb-10">{bar}
