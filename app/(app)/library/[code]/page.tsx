@@ -92,9 +92,11 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
     map.set(`slides-${o.id}`, { key: `slides-${o.id}`, kind: "slides", title: o.title, id: o.id, topic: home ? (home.title as string) : o.topic, sort: home ? (home.position as number) + 0.7 + (oi++) * 0.001 : o.sort, where: "", blurb: o.sub, fallback: fb(home ? (home.thumb as string | null) : null, home ? (home.title as string) : o.topic) });
   }
   // Textbook pages on each topic, found by searching the class textbook, shown beside the slides.
+  const bkCount = new Map<string, number>();
   for (const [bi, bk] of (BOOKS[code] ?? []).entries()) for (const [topic, words] of Object.entries(BOOK_WORDS)) {
     const re = OWN_KEY[topic]; const home = re ? [...(lessons ?? [])].find((l) => re.test(l.title as string) && (!/bone/i.test(l.title as string) || /bone|clavicle|scapula|humer/.test(re.source))) : undefined;
     if (code === "ANA 203" || !home || (!BOOK_PAGES[bk.id]?.[topic] && !BOOK_SEARCH[bk.id]?.includes(topic))) continue;
+    { const n = bkCount.get(home.id as string) ?? 0; if (n >= 2) continue; bkCount.set(home.id as string, n + 1); }
     map.set(`slides-bk-${bi}-${topic}`, { key: `slides-bk-${bi}-${topic}`, kind: "slides", title: `${topic}: ${bk.name}`, id: bk.id, topic: home.title as string, sort: (home.position as number) + 0.9 + bi * 0.01, where: "", blurb: pageText(BOOK_PAGES[bk.id]?.[topic]) ? `${pageText(BOOK_PAGES[bk.id]?.[topic])} of ${bk.name}` : `Textbook pages from ${bk.name}`, x: words.join(","), n: bk.name, r: BOOK_PAGES[bk.id]?.[topic]?.join("-") });
   }
   // PHS 201a/b and 203: every lesson gets pages from each physiology textbook, found by searching the book for the lesson's own words.
@@ -104,7 +106,7 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
       const t = l.title as string; if (/^final boss/i.test(t)) continue;
       const ws = [...new Set(t.toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length > 3 && !STOP.has(w)))].slice(0, 3);
       if (!ws.length) continue;
-      for (const [bi, bk] of PHS_BOOKS.entries()) {
+      for (const [bi, bk] of PHS_BOOKS.slice(0, 2).entries()) {
         const key = `slides-phs-${bi}-${l.id}`;
         map.set(key, { key, kind: "slides", title: `${t}: ${bk.name}`, id: bk.id, topic: t, sort: (l.position as number) + 0.9 + bi * 0.01, where: "", blurb: `Textbook pages on ${t.toLowerCase()} from ${bk.name}`, x: ws.join(","), n: bk.name, fallback: "", art: fb(l.thumb as string | null, l.title as string) });
       }
@@ -122,7 +124,7 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
       const t = l.title as string; if (/^(final boss|clinical level)/i.test(t)) continue;
       const ws = [...new Set(t.toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length > 3 && !STOP.has(w)))].slice(0, 3);
       if (!ws.length) continue;
-      for (const [bi, bk] of BCH_BOOKS.entries()) {
+      for (const [bi, bk] of BCH_BOOKS.slice(0, 2).entries()) {
         const key = `slides-bchx-${bi}-${l.id}`;
         map.set(key, { key, kind: "slides", title: `${t}: ${bk.name}`, id: bk.id, topic: t, sort: (l.position as number) + 0.9 + bi * 0.01, where: "", blurb: `Textbook pages on ${t.toLowerCase()} from ${bk.name}`, x: ws.join(","), n: bk.name, fallback: "", art: fb(l.thumb as string | null, l.title as string) });
       }
@@ -142,7 +144,7 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
   for (const [k, v] of [...map]) if (v.kind !== "video" && !v.id.startsWith("own-") && blocked.has(v.id)) map.delete(k);
   const NO_COVER = new Set(["sc-54a4d092f3bf4e775c47","sc-838ab55cbb06e9dc8a08","sc-f2abb1e1eae25162150d","sc-6309949fff3cdbbcb85e","sc-b1d6558710c34d11d71a","sc-f9deb3011d22e5abf50f","sc-682ba5cd210de17ab11a","sc-3b7109328876b387db5e","sc-38c2476946dc80cb6c7b","sc-b25d0c3df35bb62a29e2","sc-52b7e99a496208b457c8","sc-dcfa2768624bbbea91da","sc-479453a37861ed7d4715"]);
   const LEC: Record<string, string> = { "14Q2RvVo-2GtkCiwSpg5DDW-B7Pna9uuK": "/art/lec-14Q2.jpg", "1YnbBwufnOgcZOJsQkFTanqUkJI1pzFq-": "/art/lec-1YnB.jpg", "1t3F7QeChk4qFgUbSJ9QTlIR7xVzKGemi": "/art/lec-1t3F.jpg" };
-  const covOf = (id: string) => { if (LEC[id]) return LEC[id]; if (id.startsWith("own-")) return `/own/${id.slice(4)}.jpg`; const n = `sc-${createHash("md5").update(id).digest("hex").slice(0, 20)}`; if (NO_COVER.has(n)) return undefined; return existsSync(path.join(process.cwd(), "private-assets", "lessons", `${n}.webp`)) ? `/media/${n}` : undefined; };
+  const covOf = (id: string) => { if (LEC[id]) return LEC[id]; if (id.startsWith("own-auto-")) return `/api/thumb/${id}`; if (id.startsWith("own-")) return `/own/${id.slice(4)}.jpg`; const n = `sc-${createHash("md5").update(id).digest("hex").slice(0, 20)}`; if (NO_COVER.has(n)) return undefined; return existsSync(path.join(process.cwd(), "private-assets", "lessons", `${n}.webp`)) ? `/media/${n}` : undefined; };
   const rawItems = [...map.values()].map((i) => i.kind === "slides" ? { ...i, cov: (code === "PHS 201a" || code === "PHS 201b") && !i.id.startsWith("own-") && i.fallback ? undefined : covOf(i.id) } : i).map((i) => i.kind === "textbook" ? { ...i, topic: "Textbooks", pages: i.pages?.sort((a, b) => a.page - b.page) } : i);
   // Map order: a topic named like a lesson takes that lesson's place in the map, whatever number its file was stored with; past questions and revision always come last, on their own.
   const lessonPos = new Map((lessons ?? []).map((l) => [l.title as string, l.position as number]));

@@ -33,7 +33,7 @@ function BookCover({ it }: { it: LibItem }) {
   return (<span className="lib-thumb book" style={{ width: "100%", height: "100%", background: TXT[h % TXT.length], color: "#fff", display: "grid", placeItems: "center", padding: 10, textAlign: "center", fontWeight: 900, fontSize: 13, lineHeight: 1.2 }}>{it.title.split(/[:(]/)[0].trim().slice(0, 48)}</span>);
 }
 function TopicPic({ it }: { it: LibItem }) {
-  const srcs = (it.kind === "video" ? [`https://i.ytimg.com/vi/${it.id}/mqdefault.jpg`, it.fallback] : (it.kind === "slides" && !it.x ? [it.id.startsWith("own-") ? `/own/${it.id.replace(/^own-/, "")}.jpg` : `/api/thumb/${it.id}`, it.cov, it.fallback] : [it.cov, it.fallback, `/api/thumb/${it.id}`])).filter(Boolean) as string[];
+  const srcs = (it.kind === "video" ? [`https://i.ytimg.com/vi/${it.id}/mqdefault.jpg`, it.fallback] : (it.kind === "slides" && !it.x ? [it.id.startsWith("own-") && !it.id.startsWith("own-auto-") ? `/own/${it.id.replace(/^own-/, "")}.jpg` : `/api/thumb/${it.id}`, it.cov, it.fallback] : [it.cov, it.fallback, `/api/thumb/${it.id}`])).filter(Boolean) as string[];
   const [i, setI] = useState(0);
   // eslint-disable-next-line @next/next/no-img-element
   return <span className="shrink-0 overflow-hidden rounded-xl bg-snow" style={{ width: 56, height: 56 }}>{i < srcs.length && <img src={srcs[i]} alt="" width={56} height={56} loading="lazy" referrerPolicy="no-referrer" onError={() => setI(i + 1)} style={{ width: 56, height: 56, objectFit: "cover" }} />}</span>;
@@ -144,7 +144,7 @@ function Thumb({ it }: { it: LibItem }) {
   const srcs = [first];
   const [i, setI] = useState(0);
   if (it.kind === "slides" && it.x) return (<span className="lib-thumb slides" style={{ overflow: "hidden" }}><ExtractBook it={it} /></span>);
-  if (it.kind === "slides" && it.id.startsWith("own-")) return (<span className="lib-thumb slides" style={{ overflow: "hidden" }}>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={`/own/${it.id.replace(/^own-/, "")}.jpg`} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" }} /></span>);
+  if (it.kind === "slides" && it.id.startsWith("own-")) return (<span className="lib-thumb slides" style={{ overflow: "hidden" }}>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={it.id.startsWith("own-auto-") ? `/api/thumb/${it.id}` : `/own/${it.id.replace(/^own-/, "")}.jpg`} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" }} /></span>);
   if (it.kind === "slides") return (<span className="lib-thumb slides" style={{ overflow: "hidden" }}><PdfCover id={it.id} fallback={<span className="lib-thumb-ph" style={{ width: "100%", height: "100%", display: "block" }} />} /></span>);
   return (<span className={`lib-thumb ${it.kind}`}>
     {i < srcs.length && /* eslint-disable-next-line @next/next/no-img-element */ <img src={srcs[i]} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setI(i + 1)} />}

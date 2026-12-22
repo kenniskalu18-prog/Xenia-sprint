@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -27,9 +27,13 @@ export function FriendStreakList({ list, username, name }: { list: FS[]; usernam
   const openSheet = async () => { setTab("All"); const { data } = await supabaseBrowser().rpc("streak_invitables"); setSheet(((data as Who[]) ?? []).filter((w) => !list.some((f) => f.id === w.id))); };
   const sendOne = async (id: string) => { if (sent.has(id)) return; setSent((p) => new Set(p).add(id)); const { data } = await supabaseBrowser().rpc("streak_invite", { p_users: [id] }); if (!(data as { ok: boolean } | null)?.ok) setSent((p) => { const n = new Set(p); n.delete(id); return n; }); };
   const [ask, setAsk] = useState<FS | null>(null);
-  const [lost, setLost] = useState<FS | null>(() => list.find((f) => (f.broken ?? 0) > 0 && f.streak === 0) ?? null);
+  const lostKey = (f: FS) => `xs-fsb-${f.id}-${f.broken}`;
+  const [lost, setLost] = useState<FS | null>(null);
+  // Shown once per broken run: the choice is also remembered on this device, so it never returns even if the server note is slow.
+  useEffect(() => { const f = list.find((x) => (x.broken ?? 0) > 0 && x.streak === 0); let seen = false; try { seen = !!f && localStorage.getItem(lostKey(f)) === "1"; } catch { /* ignore */ } setLost(f && !seen ? f : null); // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [list]);
   const [nudged, setNudged] = useState<Record<string, string>>({});
-  const closeLost = () => { if (lost) void supabaseBrowser().rpc("friend_streak_ack", { p_friend: lost.id }); setLost(null); };
+  const closeLost = () => { if (lost) { try { localStorage.setItem(lostKey(lost), "1"); } catch { /* ignore */ } void supabaseBrowser().rpc("friend_streak_ack", { p_friend: lost.id }); } setLost(null); };
   const nudge = async (f: FS) => {
     setNudged((p) => ({ ...p, [f.id]: "..." }));
     const { data } = await supabaseBrowser().rpc("friend_nudge", { p_friend: f.id });
