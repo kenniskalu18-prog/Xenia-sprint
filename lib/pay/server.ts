@@ -2,7 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 /** Anonymous Supabase client; the payment RPCs are guarded by the shared server secret, which only server code holds. */
 export const payDb = () => createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, { auth: { persistSession: false } });
 export const paySecret = () => process.env.CRON_SECRET ?? "";
-export const payReady = () => !!process.env.CRON_SECRET && !!process.env.XS_PAY_SHARED_SECRET;
+export const payReady = () => !!process.env.CRON_SECRET && (!!process.env.XS_PAY_SHARED_SECRET || !!process.env.PAYSTACK_SECRET_KEY);
 
 /** Verifies with Paystack, then credits once. Returns the DB verdict. */
 export async function settle(reference: string, secret: string, verify: (r: string, s: string) => Promise<import("./verify").PsVerify>) {

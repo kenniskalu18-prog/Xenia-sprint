@@ -12,6 +12,7 @@ const day = (s: string) => new Date(s).toLocaleDateString("en-GB", { day: "numer
 export function PlanClient({ plan, paid }: { plan: MyPlan; paid: string | null }) {
   const router = useRouter(); const sb = supabaseBrowser();
   const [pick, setPick] = useState<PlanId>(plan.plan ?? "gold"); 
+  const [auto, setAuto] = useState(true);
   const [busy, setBusy] = useState(false); const [msg, setMsg] = useState("");
   const current = PLANS.find((p) => p.id === plan.plan);
   const next = plan.state === "active" ? PLANS.find((p) => p.months > (current?.months ?? 0)) : undefined;
@@ -20,7 +21,7 @@ export function PlanClient({ plan, paid }: { plan: MyPlan; paid: string | null }
   const upgrade = () => { if (next) setPick(next.id); document.getElementById("choose")?.scrollIntoView({ behavior: "smooth", block: "start" }); };
   const pay = async () => {
     setBusy(true); setMsg("");
-    const r = await fetch("/api/pay/plan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan: pick }) }).catch(() => null);
+    const r = await fetch("/api/pay/plan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan: pick, auto }) }).catch(() => null);
     const j = r ? ((await r.json().catch(() => null)) as { url?: string; error?: string } | null) : null;
     if (j?.url) { window.location.href = j.url; return; }
     setMsg(j?.error ?? "Could not start the payment. Check your connection."); setBusy(false);
@@ -48,6 +49,7 @@ export function PlanClient({ plan, paid }: { plan: MyPlan; paid: string | null }
       <span className="flex-1 min-w-0"><span className="block font-black">{p.name}</span><span className="block text-xs font-bold text-muted">{p.months === 1 ? "1 month" : `${p.months} months`}</span></span>
       <span className="text-right">{full(p.months) > plan.prices[p.id] && <s className="block text-xs font-bold text-muted" aria-label={`${naira(full(p.months))} if paid monthly`}>{naira(full(p.months))}</s>}<span className="block text-lg font-black">{naira(plan.prices[p.id])}</span>{full(p.months) > plan.prices[p.id] && p.save && <span className="block text-xs font-black text-ok">{p.save}</span>}</span></button>))}</div>
     {saving > 0 && <p className="text-sm font-bold text-center">Paying monthly for {chosen.months} months costs <s className="text-muted">{naira(full(chosen.months))}</s>. Pay once and save <b className="text-ok">{naira(saving)}</b>.</p>}
+    <button type="button" role="switch" aria-checked={auto} onClick={() => setAuto(!auto)} className="flex w-full items-center justify-between gap-4 rounded-2xl border-2 border-line p-3 text-left"><span className="font-black">Renew automatically</span><span className={`tgl ${auto ? "is-on" : ""}`} aria-hidden><i /></span></button>
     <button type="button" onClick={pay} disabled={busy} className="btn btn-theme w-full">{busy ? "OPENING..." : `PAY ${naira(plan.prices[pick])}`}</button>
     {msg && <p role="alert" className="text-sm font-bold text-bad text-center">{msg}</p>}
   </div>);

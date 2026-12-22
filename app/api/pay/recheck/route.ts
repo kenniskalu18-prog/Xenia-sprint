@@ -1,5 +1,6 @@
 import { supabaseServer } from "@/lib/supabase/server";
-import { levromartVerify } from "@/lib/pay/levromart";
+import { paystackVerify } from "@/lib/pay/verify";
+import { levromartOn, levromartVerify } from "@/lib/pay/levromart";
 import { payDb, paySecret, payReady, settle } from "@/lib/pay/server";
 
 export const dynamic = "force-dynamic";
@@ -12,7 +13,7 @@ export async function POST() {
   const { data } = await payDb().rpc("purchase_open", { p_secret: paySecret(), p_user: user.id });
   let credited = 0;
   for (const ref of (Array.isArray(data) ? data : []).slice(0, 10) as string[]) {
-    const out = await settle(ref, "", levromartVerify);
+    const out = levromartOn() ? await settle(ref, "", levromartVerify) : await settle(ref, process.env.PAYSTACK_SECRET_KEY!, paystackVerify);
     if (out.verdict === "credited") credited++;
   }
   return Response.json({ credited });
