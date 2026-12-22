@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Nunito } from "next/font/google";
 import "./globals.css";
 import { BRAND } from "@/lib/brand";
+import { Splash } from "@/components/Splash";
 import RegisterSW from "@/components/RegisterSW";
 import { ImageZoom } from "@/components/ImageZoom";
 import { SafeStrip } from "@/components/SafeStrip";
@@ -16,6 +17,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={nunito.variable} suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem("xs-theme");if(t==="dark"||t==="black")document.documentElement.dataset.theme=t}catch(e){}` }} /></head>
       <body>
+        <Splash />
         <SafeStrip />
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:p-3 focus:bg-white">Skip to content</a>
         <StudySoundKeeper />
