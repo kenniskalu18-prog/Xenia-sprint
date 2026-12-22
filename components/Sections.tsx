@@ -55,6 +55,11 @@ function SlideThumb({ x }: { x: NonNullable<Sec["slides"]>[number] }) {
       <img src={x.art} alt="" decoding="async" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain" }} />
     </span>);
   }
+  if (x.id.startsWith("own-auto-")) {
+    const bg = mod === "ANA" ? "linear-gradient(135deg,#B58CF0,#8C5CD9)" : mod === "PHS" ? "linear-gradient(135deg,#FFC2A8,#F6A88C)" : mod === "BCH" ? "linear-gradient(135deg,#4FC3F7,#1CB0F6)" : "linear-gradient(135deg,#FFD84D,#FFC800)";
+    const nm = x.title.replace(/^Written slides:\s*/, "").slice(0, 44);
+    return (<span style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", padding: 6, textAlign: "center", background: bg, color: "#fff", fontWeight: 900, fontSize: 12, lineHeight: 1.15, textShadow: "0 1px 0 rgba(0,0,0,.18)", overflow: "hidden" }}>{nm}</span>);
+  }
   const src = x.id.startsWith("own-auto-") ? `/api/thumb/${x.id}` : own ? `/own/${x.id.replace(/^own-/, "")}.jpg` : `/api/thumb/${x.id}`;
   if (bad) return plain;
   // eslint-disable-next-line @next/next/no-img-element

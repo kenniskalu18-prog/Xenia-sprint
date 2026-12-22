@@ -160,6 +160,7 @@ function Thumb({ it }: { it: LibItem }) {
   const srcs = [first];
   const [i, setI] = useState(0);
   if (it.kind === "slides" && it.x) return (<span className="lib-thumb slides" style={{ overflow: "hidden" }}><ExtractBook it={it} /></span>);
+  if (it.kind === "slides" && it.id.startsWith("own-auto-")) { const m = mc.slice(0, 3); const bg = m === "ANA" ? "linear-gradient(135deg,#B58CF0,#8C5CD9)" : m === "PHS" ? "linear-gradient(135deg,#FFC2A8,#F6A88C)" : m === "BCH" ? "linear-gradient(135deg,#4FC3F7,#1CB0F6)" : "linear-gradient(135deg,#FFD84D,#FFC800)"; return (<span className="lib-thumb slides" style={{ overflow: "hidden", display: "grid", placeItems: "center", padding: 6, textAlign: "center", background: bg, color: "#fff", fontWeight: 900, fontSize: 12, lineHeight: 1.15 }}>{it.title.replace(/^Written slides:\s*/, "").slice(0, 44)}</span>); }
   if (it.kind === "slides" && it.id.startsWith("own-")) return (<span className="lib-thumb slides" style={{ overflow: "hidden" }}>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={it.id.startsWith("own-auto-") ? `/api/thumb/${it.id}` : `/own/${it.id.replace(/^own-/, "")}.jpg`} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" }} /></span>);
   if (it.kind === "slides") return (<span className="lib-thumb slides" style={{ overflow: "hidden" }}><PdfCover id={it.id} fallback={<span className="lib-thumb-ph" style={{ width: "100%", height: "100%", display: "block" }} />} /></span>);
   return (<span className={`lib-thumb ${it.kind}`}>
