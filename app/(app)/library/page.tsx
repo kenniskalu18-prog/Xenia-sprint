@@ -9,11 +9,11 @@ import { ProgressRing } from "@/components/ProgressRing";
 import { LibraryTabs } from "@/components/LibraryTabs";
 import { QuizHub } from "@/components/QuizHub";
 
-export const metadata = { title: "Library" };
+export const metadata = { title: "Library and Quiz" };
 export default async function LibraryHome({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const tab = (await searchParams).tab === "quiz" ? "quiz" : "library";
   const { sb, user, isStaff } = await requireUser();
-  if (tab === "quiz") return (<div className="space-y-4"><h1 className="text-2xl font-black">Library</h1><LibraryTabs on="quiz" /><QuizHub /></div>);
+  if (tab === "quiz") return (<div className="space-y-4"><h1 className="text-2xl font-black">Library and Quiz</h1><LibraryTabs on="quiz" /><QuizHub /></div>);
   const [{ data: courses }, { data: mods }, { data: enr }] = await Promise.all([
     sb.from("courses").select("id,slug,title,description,position").order("position"),
     sb.from("modules").select("id,course_id,code,title,position,status").order("position"),
@@ -37,7 +37,7 @@ export default async function LibraryHome({ searchParams }: { searchParams: Prom
   const items: SItem[] = (li ?? []).map((e) => ({ kind: e.kind as SItem["kind"], title: e.title as string, id: e.drive_id as string, code: e.module_code as string, topic: (e.topic as string) ?? "" }));
   return (<>
     <div className="space-y-3"><header className="lib-top">
-      <h1 className="text-2xl font-black flex-1 min-w-0">Library</h1>
+      <h1 className="text-2xl font-black flex-1 min-w-0">Library and Quiz</h1>
       {list.length > 0 && <ProgressRing pct={overall} done={allD} total={allT} />}
       {list.length > 0 && <PracticeButton label="all modules" blitzHref="/blitz" flashHref="/flashcards" />}
     </header>

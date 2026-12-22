@@ -1,3 +1,4 @@
+import { PlayMusic } from "@/components/PlayMusic";
 import { requireUser } from "@/lib/session";
 import { AtlasViewer, type PartInfo } from "@/components/AtlasViewer";
 import { AtlasQuizBuilder, type Topic, type Mod } from "@/components/AtlasQuizBuilder";
@@ -20,7 +21,7 @@ export default async function AtlasPage() {
   const have = new Set(topics.map((t) => t.module_id));
   const modules: Mod[] = (mods ?? []).filter((m) => /^ANA 20[1-9][ab]?$/i.test(m.code) && !/ANA 20[35]/i.test(m.code)).map((m) => ({ id: m.id, code: m.code, title: m.title, ready: have.has(m.id) }));
   return (<div className="space-y-6">
-    <h1 className="text-3xl">Atlas</h1>
+    <div className="flex items-center justify-between gap-3"><h1 className="text-3xl">Atlas</h1><PlayMusic /></div>
     <AtlasViewer parts={parts} />
     <section aria-labelledby="qb" className="space-y-3">
       <h2 id="qb" className="text-2xl">Quiz yourself</h2>
