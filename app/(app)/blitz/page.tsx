@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/session";
 import { OwnTextLinks } from "@/components/OwnTextLinks";
+import { ExamPicker, type ExamMod } from "@/components/ExamPicker";
 import { BlitzBuilder, type BlitzLesson } from "@/components/BlitzBuilder";
 
 export const metadata = { title: "Blitz" };
@@ -26,18 +27,18 @@ export default async function BlitzAll({ searchParams }: { searchParams: Promise
     }
   }
   if (exam) {
-    const by = new Map<string, { code: string; title: string; ids: string[] }>(); // one entry per course
-    for (const l of lessons) { const g = by.get(l.group ?? "") ?? { code: l.group ?? "", title: l.groupTitle ?? l.group ?? "", ids: [] as string[] }; g.ids.push(l.id); by.set(l.group ?? "", g); }
+    const by = new Map<string, ExamMod>();
+    for (const l of lessons) { const k = l.group ?? ""; const g = by.get(k) ?? { code: k, title: l.groupTitle ?? k, slug: l.slug ?? "anatomy", ids: [] as string[] }; g.ids.push(l.id); by.set(k, g); }
     const list = [...by.values()].filter((g) => g.ids.length >= 2);
     return (<div className="themed space-y-5">
       <Link href="/library?tab=quiz" className="text-sm font-black text-info">‹ Back</Link>
-      <header><h1 className="text-2xl font-black">Exam mode</h1><p className="text-sm font-semibold text-muted">Pick a course and the exam starts straight away. The questions, the number and the topics are chosen for you. Every question is timed, and nothing is explained until you finish.</p></header>
-      <ul className="space-y-2.5">{list.map((g) => (<li key={g.code}><Link href={`/blitz/all/play?l=${g.ids.slice(0, 80).join(",")}&lv=mixed&ty=all&n=30&o=random&st=all&s=40&x=1`} className="flex items-center gap-3 rounded-2xl border-2 border-b-4 border-line bg-paper p-3.5 active:translate-y-px"><span className="grid size-12 shrink-0 place-items-center rounded-xl bg-[#FFC800] text-sm font-black text-black">{g.code.split(" ")[0]}</span><span className="min-w-0 flex-1"><span className="block truncate font-black">{g.title}</span><span className="block text-xs font-semibold text-muted">{g.code}, 30 questions, 40 seconds each</span></span><span className="text-xl font-black text-info" aria-hidden>›</span></Link></li>))}</ul>
+      <header><h1 className="text-2xl font-black">Exam mode</h1><p className="text-sm font-semibold text-muted">Tick one module or mix several. The questions, the number and the order are chosen for you. Every question is timed, and nothing is explained until you finish.</p></header>
+      <ExamPicker mods={list} />
     </div>);
   }
   return (<div className="themed space-y-5">
-    <Link href="/learn" className="text-sm font-black text-info">‹ Back to Learn</Link>
-    <header><h1 className="text-2xl font-black">{exam ? "Exam mode" : "Practice mode"}</h1>{exam && <p className="text-sm font-semibold text-muted">Every question is timed and answers are not explained until you finish. Pick your topics, how many questions and the time for each.</p>}</header>
+    <Link href="/library?tab=quiz" className="text-sm font-black text-info">‹ Back</Link>
+    <header><h1 className="text-2xl font-black">{exam ? "Exam mode" : "Practice mode"}</h1>{false && <p className="text-sm font-semibold text-muted">Every question is timed and answers are not explained until you finish. Pick your topics, how many questions and the time for each.</p>}</header>
     <OwnTextLinks />
     <BlitzBuilder code="all" title={exam ? "Exam" : "Blitz"} lessons={lessons} exam={exam} />
   </div>);

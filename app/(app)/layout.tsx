@@ -23,6 +23,7 @@ import { DailyChest } from "@/components/DailyChest";
 import { ChestUnlocked } from "@/components/ChestUnlocked";
 import { InstallPrompt } from "@/components/InstallPrompt";
 import { InviteApply } from "@/components/InviteApply";
+import { DeviceGuard } from "@/components/DeviceGuard";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { profile, isStaff } = await requireUser();
@@ -34,7 +35,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <NotifyWatcher /><SchoolPrompt /><AnnouncementPop />
       <OfflineSync />
       <AppTour userId={profile.id} fresh={Date.now() - new Date((profile as { created_at?: string }).created_at ?? 0).getTime() < 3 * 86400000} />
-      <GlobalHaptics />
+      <GlobalHaptics /><DeviceGuard userId={profile.id} />
       <StreakCelebration /><DailyChest /><ChestUnlocked /><InviteApply />
       <PushPrompt userId={profile.id} /><InstallPrompt />
       <ReminderRunner userId={profile.id} />

@@ -1,11 +1,12 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AuthForm } from "@/components/AuthForm";
 import { Notice } from "@/components/ui";
 import { login, signup } from "@/app/(auth)/actions";
 
 /** Sign-in page: two plain choices. The email form only appears after one is chosen. */
 export function AuthGate({ initial = null, notice }: { initial?: "in" | "up" | null; notice?: string }) {
+  useEffect(() => { try { localStorage.removeItem("xs-device-claimed"); } catch { /* ignore */ } }, []);
   const [mode, setMode] = useState<"in" | "up" | null>(initial);
   if (mode) return (<div className="space-y-4">
     <button type="button" onClick={() => setMode(null)} aria-label="Back" className="h-10 w-10 rounded-full border-2 border-line bg-paper grid place-items-center text-ink"><span aria-hidden className="set-chev" style={{ rotate: "135deg", marginLeft: 3 }} /></button>

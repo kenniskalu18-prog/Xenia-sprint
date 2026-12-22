@@ -6,8 +6,8 @@ import { SplashMark } from "@/components/SplashMark";
 export function Splash() {
   const [gone, setGone] = useState(false);
   useEffect(() => {
-    try { if (sessionStorage.getItem("xs-splash")) { setGone(true); return; } sessionStorage.setItem("xs-splash", "1"); } catch { /* ignore */ }
-    const t = setTimeout(() => setGone(true), 2400);
+    try { if (sessionStorage.getItem("xs-splash")) { document.documentElement.dataset.done = "1"; setGone(true); return; } sessionStorage.setItem("xs-splash", "1"); } catch { /* ignore */ }
+    const t = setTimeout(() => { setGone(true); document.documentElement.dataset.done = "1"; }, 2400);
     return () => clearTimeout(t);
   }, []);
   if (gone) return null;

@@ -16,7 +16,8 @@ export default async function Person({ params, searchParams }: { params: Promise
   const { id } = await params; const rg = Number((await searchParams).r) || 7;
   const { sb, roles } = await requireUser();
   if (!roles.includes("super_admin")) return <div className="card">Super admin only.</div>;
-  const [{ data: all }, { data: d }, { data: bdRaw }] = await Promise.all([sb.rpc("admin_activity"), sb.rpc("admin_user_detail", { p_user: id }), sb.rpc("admin_user_breakdown", { p_user: id })]);
+  const [{ data: all }, { data: d }, { data: bdRaw }, { data: dvRaw }] = await Promise.all([sb.rpc("admin_activity"), sb.rpc("admin_user_detail", { p_user: id }), sb.rpc("admin_user_breakdown", { p_user: id }), sb.rpc("admin_user_devices", { p_user: id })]);
+  const dv = (dvRaw ?? { count: 0, swaps: 0, devices: [] }) as { count: number; swaps: number; devices: { id: string; label: string; first: string; last: string; active: boolean }[] };
   const bd = (bdRaw ?? { areas: [], events: [], answers: [] }) as BD;
   const r = ((all ?? []) as Base[]).find((x) => x.id === id);
   if (!r) return <div className="card">Learner not found.</div>;
@@ -46,6 +47,9 @@ export default async function Person({ params, searchParams }: { params: Promise
     <Link href="/admin/activity" className="text-sm font-black text-info">← All learners</Link>
     <header><h1 className="text-2xl font-black">{r.name || "No name"}</h1><p className="text-sm text-muted font-semibold">{r.email}{r.status !== "active" ? ` · ${r.status}` : ""}</p></header>
     <div className="grid grid-cols-2 md:grid-cols-4 gap-3"><Stat label="Today" value={hrs(today)} /><Stat label="7 days" value={hrs(sumN(7))} /><Stat label="30 days" value={hrs(sumN(30))} /><Stat label="90 days" value={hrs(sumN(90))} /></div>
+    <section className="card space-y-2"><h2 className="font-black">Devices</h2>
+      <p className="text-sm font-semibold text-muted">{dv.count} {dv.count === 1 ? "device" : "devices"} used, {dv.swaps} {dv.swaps === 1 ? "switch" : "switches"} between devices. Only one device can be signed in at a time.</p>
+      {dv.devices.length === 0 ? <p className="text-sm text-muted">No device recorded yet. It is recorded the next time they open the app.</p> : <ul className="space-y-1.5">{dv.devices.map((x) => (<li key={x.id} className="flex items-center justify-between gap-3 rounded-xl border-2 border-line p-2.5 text-sm"><span className="min-w-0"><span className="block font-black">{x.label || "Unknown device"}{x.active ? " (signed in now)" : ""}</span><span className="block text-xs font-semibold text-muted">First seen {when(x.first)}, last seen {when(x.last)}</span></span><span className="shrink-0 text-xs font-black text-muted">{x.id.slice(0, 6)}</span></li>))}</ul>}</section>
     <section className="card space-y-3"><h2 className="font-black">Usage, last 30 days</h2>
       <div className="flex items-end gap-[3px] h-20">{last30.map((x) => <span key={x.day} title={`${x.day}: ${x.minutes} min`} className="flex-1 rounded-sm bg-[#6A3DE0]" style={{ height: `${Math.max(4, (x.minutes / max) * 100)}%`, opacity: x.minutes ? 1 : 0.2 }} />)}</div>
       <div className="grid grid-cols-4 gap-2 text-center text-xs">{weeks.map((w) => <div key={w.label}><div className="font-black text-sm">{hrs(w.m)}</div><div className="text-muted">{w.label}</div></div>)}</div></section>
