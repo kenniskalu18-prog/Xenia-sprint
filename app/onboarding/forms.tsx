@@ -12,7 +12,7 @@ const LEVEL: [string, string][] = [["new", "I am new to this course"], ["some", 
 const RECALL: [string, string][] = [["little", "Hardly anything yet"], ["some", "Some of it"], ["most", "Most of it"]];
 
 /** One question per screen, like a short chat. The form is submitted on the last screen. */
-export function OnboardingForms({ hasCohort, courses }: { hasCohort: boolean; courses: C[] }) {
+export function OnboardingForms({ courses }: { hasCohort?: boolean; courses: C[] }) {
   const [s2, finish, p2] = useActionState(finishOnboarding, undefined);
   const [step, setStep] = useState(0);
   const [name, setName] = useState("");
@@ -35,9 +35,9 @@ export function OnboardingForms({ hasCohort, courses }: { hasCohort: boolean; co
     { pose: "encourage", say: "Which school are you from?", ok: schoolValue(school, otherSchool).length >= 2, body: <SchoolPicker school={school} other={otherSchool} show={showSchool} onSchool={setSchool} onOther={setOtherSchool} onShow={setShowSchool} /> },
     { pose: "sprint", say: "Set a daily goal. You can change it later.", ok: true, body: <>{([[1, "Casual", "1 lesson a day"], [2, "Steady", "2 lessons a day"], [3, "Serious", "3 lessons a day"]] as [number, string, string][]).map(([v, n, d]) => <Opt key={v} on={goal === v} onClick={() => setGoal(v)}><span className="font-black">{n}</span><span className="block text-sm font-semibold text-muted">{d}</span></Opt>)}</> },
   ];
-  if (!hasCohort) steps.push({ pose: "congrats", say: "Do you have a class code? It is optional.", ok: true, body: <>
+  steps.push({ pose: "congrats", say: "Do you have a class code? It is optional.", ok: true, body: <>
     <input aria-label="Class code" className="input uppercase tracking-widest" autoComplete="off" placeholder="Leave blank to learn on your own" value={code} onChange={(e) => setCode(e.target.value)} />
-    <p className="text-xs font-semibold text-muted">A class code puts you on your class leaderboard. You can add it later from the Compete tab.</p></> });
+    <p className="text-xs font-semibold text-muted">A class code puts you on your class leaderboard. If you do not have one, just continue. You can add it later from the Compete tab.</p></> });
   const last = step === steps.length - 1, cur = steps[step];
   return (
     <form action={finish} className="space-y-5">
@@ -51,7 +51,7 @@ export function OnboardingForms({ hasCohort, courses }: { hasCohort: boolean; co
       <div className="space-y-2">{cur.body}</div>
       {s2?.error && <Notice kind="bad">{s2.error}</Notice>}
       {last
-        ? <button className="btn btn-gold w-full !min-h-14 !text-base" disabled={p2 || !cur.ok} aria-label="Start learning">{p2 ? "Saving" : "START LEARNING"}</button>
+        ? <button className="btn btn-gold w-full !min-h-14 !text-base" disabled={p2 || !cur.ok} aria-label="Start learning">{p2 ? "Saving" : code.trim() ? "SAVE AND START LEARNING" : "SKIP AND START LEARNING"}</button>
         : <button type="button" className="btn btn-gold w-full !min-h-14 !text-base" disabled={!cur.ok} onClick={() => setStep(step + 1)} aria-label="Continue">CONTINUE</button>}
     </form>
   );

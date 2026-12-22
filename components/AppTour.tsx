@@ -3,6 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { useRouter } from "next/navigation";
 import { Bee, type BeePose } from "@/components/Bee";
 import { Icon } from "@/components/Icons";
+import { gate } from "@/lib/promptGate";
 
 type Step = { pose: BeePose; title: string; body: string; href?: string; target?: string; act?: string };
 const STEPS: Step[] = [
@@ -32,10 +33,10 @@ export function AppTour({ fresh, userId }: { fresh: boolean; userId: string }) {
   const [vp, setVp] = useState({ w: 390, h: 800 });
   const card = useRef<HTMLDivElement>(null); const [ch, setCh] = useState(190);
   useEffect(() => {
-    try { if (fresh && !localStorage.getItem(key)) { const t = setTimeout(() => { forced.current = true; setI(0); }, 1200); return () => clearTimeout(t); } } catch { /* ignore */ }
+    try { if (fresh && !localStorage.getItem(key)) { gate.set("tour", true); const t = setTimeout(() => { forced.current = true; setI(0); }, 1200); return () => clearTimeout(t); } } catch { /* ignore */ }
   }, [fresh, key]);
-  useEffect(() => { const f = () => { forced.current = false; setI(0); }; window.addEventListener("xs-tour", f); return () => window.removeEventListener("xs-tour", f); }, []);
-  const end = useCallback(() => { try { localStorage.setItem(key, "1"); } catch { /* ignore */ } setI(null); setBox(null); }, [key]);
+  useEffect(() => { const f = () => { forced.current = false; gate.set("tour", true); setI(0); }; window.addEventListener("xs-tour", f); return () => window.removeEventListener("xs-tour", f); }, []);
+  const end = useCallback(() => { try { localStorage.setItem(key, "1"); } catch { /* ignore */ } setI(null); setBox(null); gate.set("tour", false); }, [key]);
   const go = (n: number) => { if (n >= STEPS.length) { end(); return; } setI(n); const h = STEPS[n].href; if (h) router.push(h); };
   // Find the thing Blitz is pointing at (the page may still be loading), bring it into view and follow it.
   useEffect(() => {

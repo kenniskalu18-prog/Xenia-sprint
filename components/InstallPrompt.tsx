@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Bee } from "@/components/Bee";
+import { useGate } from "@/lib/promptGate";
 
 type BIP = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 type Kind = "native" | "ios" | "other";
@@ -13,6 +14,8 @@ export function InstallPrompt() {
   const [open, setOpen] = useState(false);
   const [steps, setSteps] = useState(false);
   const [ev, setEv] = useState<BIP | null>(null);
+  const [want, setWant] = useState(false);
+  const gt = useGate(); const free = !gt.tour && !gt.push;   // the tour and the reminder bar go first
   useEffect(() => {
     if (isStandalone()) { try { localStorage.setItem("xs-installed", "1"); } catch { /* ignore */ } return; }
     const ua = navigator.userAgent; const ios = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -21,10 +24,11 @@ export function InstallPrompt() {
     const onInstalled = () => { try { localStorage.setItem("xs-installed", "1"); } catch { /* ignore */ } setOpen(false); setKind(null); };
     window.addEventListener("beforeinstallprompt", onBip); window.addEventListener("appinstalled", onInstalled);
     let t: ReturnType<typeof setTimeout> | undefined;
-    if (!sessionStorage.getItem("xs-install-later")) t = setTimeout(() => setOpen(true), 4000);
+    if (!sessionStorage.getItem("xs-install-later")) t = setTimeout(() => setWant(true), 4000);
     return () => { window.removeEventListener("beforeinstallprompt", onBip); window.removeEventListener("appinstalled", onInstalled); if (t) clearTimeout(t); };
   }, []);
-  if (!kind) return null;
+  useEffect(() => { if (want && free) { const t = setTimeout(() => setOpen(true), 1200); return () => clearTimeout(t); } }, [want, free]);
+  if (!kind || !free) return null;
   async function install() {
     if (ev) { await ev.prompt(); const r = await ev.userChoice; setEv(null); if (r.outcome === "accepted") { setOpen(false); setKind(null); return; } setOpen(false); return; }
     setSteps(true);
