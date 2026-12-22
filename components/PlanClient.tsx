@@ -4,20 +4,24 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { PLANS, type MyPlan, type PlanId } from "@/lib/pay/plans";
+import { LeagueShield } from "@/components/LeagueShield";
+import { LEAGUES } from "@/lib/league";
 
 const naira = (n: number) => `N${n.toLocaleString("en-GB")}`;
 const day = (s: string) => new Date(s).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Lagos" });
 
 export function PlanClient({ plan, ready, paid }: { plan: MyPlan; ready: boolean; paid: string | null }) {
   const router = useRouter(); const sb = supabaseBrowser();
-  const [pick, setPick] = useState<PlanId>(plan.plan ?? "gold"); const [auto, setAuto] = useState(true);
+  const [pick, setPick] = useState<PlanId>(plan.plan ?? "gold"); 
   const [busy, setBusy] = useState(false); const [msg, setMsg] = useState("");
   const current = PLANS.find((p) => p.id === plan.plan);
   const next = plan.state === "active" ? PLANS.find((p) => p.months > (current?.months ?? 0)) : undefined;
+  const full = (months: number) => plan.prices.bronze * months;   // what the same time costs month by month
+  const chosen = PLANS.find((p) => p.id === pick)!; const saving = full(chosen.months) - plan.prices[pick];
   const upgrade = () => { if (next) setPick(next.id); document.getElementById("choose")?.scrollIntoView({ behavior: "smooth", block: "start" }); };
   const pay = async () => {
     setBusy(true); setMsg("");
-    const r = await fetch("/api/pay/plan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan: pick, auto }) }).catch(() => null);
+    const r = await fetch("/api/pay/plan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan: pick }) }).catch(() => null);
     const j = r ? ((await r.json().catch(() => null)) as { url?: string; error?: string } | null) : null;
     if (j?.url) { window.location.href = j.url; return; }
     setMsg(j?.error ?? "Could not start the payment. Check your connection."); setBusy(false);
@@ -41,10 +45,11 @@ export function PlanClient({ plan, ready, paid }: { plan: MyPlan; ready: boolean
     </section>}
     <div className="flex items-center justify-between"><h2 id="choose" className="text-lg font-black scroll-mt-20">{plan.state === "active" ? "Upgrade or add time" : "Choose a plan"}</h2>{plan.class_rate && <span className="rounded-full bg-gold-soft px-3 py-1 text-xs font-black text-gold-deep">Class rate</span>}</div>
     <div className="space-y-2" role="radiogroup" aria-label="Plans">{PLANS.map((p) => (<button key={p.id} type="button" role="radio" aria-checked={pick === p.id} onClick={() => setPick(p.id)} className="flex w-full items-center gap-3 rounded-2xl border-2 border-b-4 bg-paper p-3 text-left" style={{ borderColor: pick === p.id ? "var(--color-info)" : "var(--color-line)" }}>
-      <span className="size-11 shrink-0 rounded-full" style={{ background: `linear-gradient(135deg,${p.c1},${p.c2})` }} aria-hidden />
+      <LeagueShield league={LEAGUES.find((l) => l.key === p.id)!} size={46} shield label={`${p.name} shield`} />
       <span className="flex-1 min-w-0"><span className="block font-black">{p.name}</span><span className="block text-xs font-bold text-muted">{p.months === 1 ? "1 month" : `${p.months} months`}</span></span>
-      <span className="text-right"><span className="block text-lg font-black">{naira(plan.prices[p.id])}</span>{!plan.class_rate && p.save && <span className="block text-xs font-black text-ok">{p.save}</span>}</span></button>))}</div>
-    <button type="button" role="switch" aria-checked={auto} onClick={() => setAuto(!auto)} className="flex w-full items-center justify-between gap-4 rounded-2xl border-2 border-line p-3 text-left"><span><span className="block font-black">Renew automatically</span><span className="block text-xs font-bold text-muted">{auto ? "Your card is saved with Paystack and charged again each time the plan ends. Cancel any time." : "Pay once. Card, transfer or USSD."}</span></span><span className={`tgl ${auto ? "is-on" : ""}`} aria-hidden><i /></span></button>
+      <span className="text-right">{full(p.months) > plan.prices[p.id] && <s className="block text-xs font-bold text-muted" aria-label={`${naira(full(p.months))} if paid monthly`}>{naira(full(p.months))}</s>}<span className="block text-lg font-black">{naira(plan.prices[p.id])}</span>{full(p.months) > plan.prices[p.id] && p.save && <span className="block text-xs font-black text-ok">{p.save}</span>}</span></button>))}</div>
+    {saving > 0 && <p className="text-sm font-bold text-center">Paying monthly for {chosen.months} months costs <s className="text-muted">{naira(full(chosen.months))}</s>. Pay once and save <b className="text-ok">{naira(saving)}</b>.</p>}
+    <p className="text-sm font-semibold text-muted text-center">You pay on Levromart. Each plan is paid once and does not renew by itself.</p>
     <button type="button" onClick={pay} disabled={busy || !ready || plan.state === "off"} className="btn btn-theme w-full">{busy ? "OPENING..." : `PAY ${naira(plan.prices[pick])}`}</button>
     {ready && plan.state === "off" && <p className="text-sm font-bold text-muted text-center">You can pay once the free month has started.</p>}
     {!ready && <p className="text-sm font-bold text-muted text-center">Payments are not switched on yet. Nothing is locked until they are.</p>}

@@ -4,15 +4,15 @@ const HEX = "M50 7 L87 28 V72 L50 93 L13 72 V28 Z";
 const SHIELD = "M50 7 L86 19 V54 C86 74 70 86 50 94 C30 86 14 74 14 54 V19 Z";
 
 /** Chunky 3D league badge (thick lip, bevelled face, bee emblem). Greyed out when not reached. */
-export function LeagueShield({ league, size = 72, locked = false }: { league: League; size?: number; locked?: boolean }) {
+export function LeagueShield({ league, size = 72, locked = false, shield = false, label }: { league: League; size?: number; locked?: boolean; shield?: boolean; label?: string }) {
   const id = `lg-${league.key}${locked ? "-x" : ""}-${size}`;
   const idx = ["bronze", "silver", "gold", "sapphire", "ruby", "emerald", "amethyst", "pearl", "obsidian", "diamond"].indexOf(league.key);
-  const d = idx >= 3 ? HEX : SHIELD;
+  const d = idx >= 3 && !shield ? HEX : SHIELD;
   const [hi, mid, lo] = locked ? ["#E9E9EE", "#CFCFD7", "#A9A9B4"] : [league.c1, league.c2, league.c3];
   const ink = locked ? "#8B8B97" : league.c3;
   const sc = (s: number) => `translate(50 50) scale(${s}) translate(-50 -50)`;
   return (
-    <svg width={size} height={size * 1.1} viewBox="0 0 100 110" role="img" aria-label={`${league.name} league${locked ? ", locked" : ""}`} className="shrink-0 overflow-visible">
+    <svg width={size} height={size * 1.1} viewBox="0 0 100 110" role="img" aria-label={label ?? `${league.name} league${locked ? ", locked" : ""}`} className="shrink-0 overflow-visible">
       <defs>
         <linearGradient id={id + "f"} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={hi} /><stop offset="1" stopColor={mid} /></linearGradient>
         <linearGradient id={id + "i"} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={mid} /><stop offset="1" stopColor={hi} /></linearGradient>

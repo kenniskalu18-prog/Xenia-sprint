@@ -23,7 +23,7 @@ export default function Terms() {
     <p>You are responsible for what happens on your account. We may change, pause or end the service or an account at any time. See the Privacy page for how your information is used.</p>
 
     <h2 className="text-xl font-black">Paid plans</h2>
-    <p>The first month is free. After that a paid plan is needed to use the learning features. If automatic renewal is on, the card you paid with is charged the plan price each time the plan ends, until you switch renewal off or remove the card on the Plans page. Switching it off keeps your access until the end of the time already paid for.</p>
+    <p>The first month is free. After that a paid plan is needed to use the learning features. Payments are taken through Levromart. Each plan is paid once, for the time shown, and does not renew by itself.</p>
 
     <h2 className="text-xl font-black">Trademark and permission</h2>
     <p>&ldquo;Xenia Sprint&rdquo; and its bee mascots are trademarks of the owner. No licence or permission is given to use them without written permission from the owner.</p>

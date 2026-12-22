@@ -3,7 +3,7 @@ import type { PsVerify } from "./verify";
 
 /** Levromart hosts the payment page and talks to Paystack. Everything here runs on the server only. */
 export const LEVROMART_BASE = process.env.LEVROMART_BASE_URL || "https://levromart.com";
-export const levromartOn = () => !!process.env.XS_PAY_SHARED_SECRET;
+export const levromartOn = () => !!process.env.XS_PAY_SHARED_SECRET;   // every payment goes through Levromart
 
 /** HMAC-SHA256, lowercase hex. */
 export const hmacHex = (text: string, secret: string) => createHmac("sha256", secret).update(text, "utf8").digest("hex");

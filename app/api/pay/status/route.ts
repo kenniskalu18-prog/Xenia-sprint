@@ -1,7 +1,6 @@
 import { supabaseServer } from "@/lib/supabase/server";
-import { paystackVerify } from "@/lib/pay/verify";
 import { settle, payReady } from "@/lib/pay/server";
-import { levromartOn, levromartVerify } from "@/lib/pay/levromart";
+import { levromartVerify } from "@/lib/pay/levromart";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +14,7 @@ export async function GET(req: Request) {
   let { data } = await sb.rpc("purchase_status", { p_ref: ref });
   let st = data as { status: string; gems?: number; age?: number } | null;
   if (st?.status === "pending" && (st.age ?? 0) > 3 && payReady()) {
-    await (levromartOn() ? settle(ref, "", levromartVerify) : settle(ref, process.env.PAYSTACK_SECRET_KEY!, paystackVerify));
+    await settle(ref, "", levromartVerify);
     ({ data } = await sb.rpc("purchase_status", { p_ref: ref })); st = data as typeof st;
   }
   return Response.json(st ?? { status: "unknown" });
