@@ -49,7 +49,7 @@ function Round({ lessonId, char, onClose: closeIt, onStars }: { lessonId: string
     if (error) { setErr(error.message.includes("need 15") ? "You need 15 coins. Open the chests on the map to earn coins." : error.message.includes("Not enough") ? "This unit does not have enough cards yet." : "Could not start. Try again."); return; }
     const d = data as { round: string; pairs: Pair[]; coins: number };
     window.dispatchEvent(new Event("xs-wallet")); setCoins(d.coins);
-    setRound(d.round); const lim = Math.max(35, Math.min(80, Math.round(28 + d.pairs.reduce((n, x) => n + JSON.stringify(x).length, 0) / 7 + Math.random() * 8))); setLimit(lim); setTl(lim); setLeft(shuffle(d.pairs)); setRight(shuffle(d.pairs)); setDone([]); setPickL(null); mistRef.current = 0; setMist(0); setPhase("play");
+    setRound(d.round); const lim = 20; setLimit(lim); setTl(lim); setLeft(shuffle(d.pairs)); setRight(shuffle(d.pairs)); setDone([]); setPickL(null); mistRef.current = 0; setMist(0); setPhase("play");
   };
   const finish = async () => {
     const { data } = await sb.rpc("bonus_finish", { p_round: round, p_mistakes: mistRef.current });
@@ -95,7 +95,7 @@ function Round({ lessonId, char, onClose: closeIt, onStars }: { lessonId: string
             <li>Five pairs are shown in two columns.</li>
             <li>Tap one card on the left, then the card it belongs with on the right.</li>
             <li>A wrong match counts as a mistake. Fewer mistakes earn more stars.</li>
-            <li>You are timed. The time changes each round, and any pairs left when it runs out count as mistakes.</li>
+            <li>You are timed. You have 20 seconds, and any pairs left when it runs out count as mistakes.</li>
             <li>Up to three stars and 10 XP. The round costs 15 coins.</li>
           </ol>
           <button type="button" className="btn btn-ok w-full" onClick={() => { setRules(false); setSure(true); }}>GOT IT</button></div></div>}
