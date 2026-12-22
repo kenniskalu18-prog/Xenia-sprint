@@ -1,3 +1,4 @@
+import { PayRecheck } from "@/components/PayRecheck";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/session";
 import { Nav } from "@/components/Nav";
@@ -34,7 +35,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const locked = plan?.state === "locked";   // the database decides, and it also refuses the content
   return (
     <div className="md:pl-64">
-      <Suspense fallback={null}><NavProgress /></Suspense>
+      <Suspense fallback={null}><NavProgress /></Suspense><PayRecheck />
       <Suspense fallback={null}><UsagePing /></Suspense>
       <NotifyWatcher /><SchoolPrompt /><AnnouncementPop />
       <OfflineSync />
