@@ -16,7 +16,7 @@ describe("paystack signature", () => {
 });
 describe("packs", () => {
   it("prices are fixed on the server", () => {
-    expect(PACKS.map((p) => [p.gems, toKobo(p.naira)])).toEqual([[500, 70000], [1200, 205000], [3000, 411000], [6500, 822000]]);
+    expect(PACKS.map((p) => [p.gems, toKobo(p.naira)])).toEqual([[3, 10000], [500, 70000], [1200, 205000], [3000, 411000], [6500, 822000]]);
     expect(packById("gems1200")?.gems).toBe(1200);
     expect(packById("hack")).toBeUndefined();
   });
