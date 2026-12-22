@@ -1703,3 +1703,7 @@ html:not([data-seen]):not([data-done]) { background: #FFC800; }
 /* A day a streak freeze saved: iced over. Fixed colours so it reads the same on every theme. */
 .cal-ice { color: #0b6f9f; background: radial-gradient(circle at 30% 25%, #ffffff 0 12%, transparent 34%), linear-gradient(145deg, #e3f7ff, #a9e2fb 60%, #7fd0f5); border: 2px solid #ffffff; box-shadow: 0 0 0 2px #7fd0f5, 0 0 10px 2px rgba(127, 208, 245, .65), inset 0 -4px 6px rgba(255, 255, 255, .55); }
 .cal-ice-flake { position: absolute; top: -5px; right: -5px; display: grid; place-items: center; width: 16px; height: 16px; border-radius: 999px; background: #1899d6; color: #fff; border: 1.5px solid #fff; }
+
+/* Google Play app: nothing is sold inside it, so prices and payment buttons are hidden. */
+html[data-play] [data-noplay] { display: none !important; }
+html:not([data-play]) [data-playonly] { display: none !important; }

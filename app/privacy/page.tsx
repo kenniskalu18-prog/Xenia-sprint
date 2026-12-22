@@ -2,7 +2,6 @@ export const metadata = { title: "Privacy notice" };
 export default function Privacy() {
   return (<main id="main" className="max-w-2xl mx-auto p-6 prose-lesson space-y-2">
     <h1 className="text-3xl font-black">Privacy notice</h1>
-    <p><b>Draft for the pilot. Have the class leadership review it before wider use.</b></p>
     <h2>What we collect</h2><ul><li>Your sign-in email (used only to authenticate you).</li><li>A display name you choose, optional avatar, your class cohort and course enrolments.</li><li>Learning activity: lesson completions, quiz answers, XP, streaks and badges.</li></ul>
     <h2>What classmates can see</h2><p>Your name and avatar, XP, league, quiz accuracy and answer speed on leaderboards, and your school if you choose to show it. Never your email or your course. You can hide yourself from leaderboards in Profile.</p>
     <h2>What we do not collect</h2><p>No matriculation numbers, phone numbers or bank details. Payments are handled by Paystack: we never see your PIN or full card number. We keep a record of what you paid and, for automatic renewal, the card type, last 4 digits, expiry date and a Paystack token used to charge it.</p>

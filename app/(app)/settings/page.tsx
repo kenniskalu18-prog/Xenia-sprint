@@ -40,7 +40,7 @@ export default async function Settings() {
 
       <div className="space-y-7 pt-5">
         <Group title="Account">
-          <Row href="/plans" title="Your plan and upgrade" extra={tag} />
+          <div data-noplay><Row href="/plans" title="Your plan and upgrade" extra={tag} /></div>
           <Row href="/settings/preferences" title="Preferences" />
           <Row href="/settings/profile" title="Profile" />
           <Row href="/settings/notifications" title="Notifications" />

@@ -14,5 +14,8 @@ export default async function Plans({ searchParams }: { searchParams: Promise<{ 
   else await settleOpen(user.id);   // paid but never came back
   const { data } = await sb.rpc("my_plan");
   if (!data) return <p className="pt-10 text-center font-bold text-muted">Plans could not be loaded. Try again.</p>;
-  return <PlanClient plan={data as MyPlan} paid={paid} />;
+  return (<>
+    <div data-noplay><PlanClient plan={data as MyPlan} paid={paid} /></div>
+    <p data-playonly className="pt-10 text-center font-bold text-muted">Plans are not available in this app.</p>
+  </>);
 }
