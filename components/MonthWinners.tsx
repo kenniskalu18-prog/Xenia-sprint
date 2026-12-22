@@ -9,7 +9,8 @@ export type Winner = { place: number; name: string; avatar: string | null; xp: n
 export type Winners = { month: string; rows: Winner[]; seen?: boolean; fresh?: boolean; preview?: boolean };
 const METAL = [["#FFE58A", "#F5B800", "#B98300"], ["#EEF1F6", "#B8C2CF", "#7C8896"], ["#FFD2A8", "#E08A3C", "#A55A1C"]];
 const PLACE = ["first", "second", "third"];
-export const prizeText = (w: { reward?: string; days: number; naira?: number | null }) => w.reward === "discount" ? `A month for N${w.naira}` : `${w.days} days free`;
+const CASH = ["₦10,000", "₦7,000", "₦5,000"];
+export const prizeText = (w: { place: number; reward?: string; days: number; naira?: number | null }) => `${CASH[w.place - 1]} cash + ${w.reward === "discount" ? `a month for ₦${w.naira}` : `${w.days} days free`}`;
 const CONFETTI = Array.from({ length: 28 }, (_, i) => ({ left: (i * 37) % 100, delay: (i % 9) * 0.35, dur: 3 + (i % 5) * 0.5, c: ["#FFC800", "#58CC02", "#1CB0F6", "#FF4B91", "#A560FF"][i % 5] }));
 
 /** The month's top three on a podium, with what each one won. */
@@ -31,7 +32,7 @@ export function WinnersView({ data, onDone, done = "CONTINUE" }: { data: Winners
       <span className="grid size-9 shrink-0 place-items-center rounded-full font-black text-white" style={{ background: METAL[w.place - 1][2] }}>{w.place}</span>
       <span className="min-w-0 flex-1"><span className="block truncate font-black">{w.is_me ? "You" : w.name}</span><span className="block text-xs font-bold text-muted">{prizeText(w)}</span></span>
       <span className="inline-flex items-center gap-1 text-sm font-black"><Gold size={20} />{w.coins}</span><span className="inline-flex items-center gap-1 text-sm font-black"><Gem size={20} />{w.gems}</span></li>))}</ul>
-    <p className="text-sm font-bold text-muted">{data.preview ? "This is only a preview. No prizes have been added." : me ? "Your prizes have been added to your account." : "Finish in the top 3 this month to win these."} Cash awards may be added soon.</p>
+    <p className="text-sm font-bold text-muted">{data.preview ? "This is only a preview. No prizes have been added." : me ? "Your prizes have been added to your account." : "Finish in the top 3 this month to win these."}</p>
     {onDone && <button type="button" onClick={onDone} className="btn btn-theme relative w-full">{done}</button>}
   </div>);
 }
