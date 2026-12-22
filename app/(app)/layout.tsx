@@ -23,11 +23,16 @@ import { DailyChest } from "@/components/DailyChest";
 import { ChestUnlocked } from "@/components/ChestUnlocked";
 import { InstallPrompt } from "@/components/InstallPrompt";
 import { InviteApply } from "@/components/InviteApply";
+import { PlanGate } from "@/components/PlanGate";
+import { plansOn } from "@/lib/pay/planServer";
+import type { MyPlan } from "@/lib/pay/plans";
 import { DeviceGuard } from "@/components/DeviceGuard";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const { profile, isStaff } = await requireUser();
+  const { sb, profile, isStaff } = await requireUser();
   if (!profile.onboarded) redirect("/onboarding");
+  const plan = isStaff ? null : ((await sb.rpc("my_plan")).data as MyPlan | null);
+  const locked = plansOn() && plan?.state === "locked";   // never lock anyone while there is no way to pay
   return (
     <div className="md:pl-64">
       <Suspense fallback={null}><NavProgress /></Suspense>
@@ -45,7 +50,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <main id="main" className="max-w-5xl mx-auto p-4 pb-28 md:pb-10 space-y-5">
         {profile.status === "suspended" && <Notice kind="bad">Your account is paused. Contact your course team.</Notice>}
         <StreakNudge />
-        {children}
+        <PlanGate plan={plan} locked={locked}>{children}</PlanGate>
       </main>
     </div>
   );

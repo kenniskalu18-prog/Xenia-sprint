@@ -1,5 +1,6 @@
 import { paystackVerify } from "@/lib/pay/verify";
 import { levromartOn, levromartVerify } from "@/lib/pay/levromart";
+import { renewDue } from "@/lib/pay/planServer";
 import { payDb, paySecret, payReady, settle } from "@/lib/pay/server";
 
 export const dynamic = "force-dynamic";
@@ -14,5 +15,6 @@ export async function GET(req: Request) {
     const out = levromartOn() ? await settle(ref, "", levromartVerify) : await settle(ref, process.env.PAYSTACK_SECRET_KEY!, paystackVerify);
     if (out.verdict === "credited") credited++;
   }
-  return Response.json({ checked, credited });
+  const plans = await renewDue();
+  return Response.json({ checked, credited, plans });
 }

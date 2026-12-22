@@ -1,0 +1,50 @@
+"use client";
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { supabaseBrowser } from "@/lib/supabase/client";
+import { PLANS, type MyPlan, type PlanId } from "@/lib/pay/plans";
+
+const naira = (n: number) => `N${n.toLocaleString("en-GB")}`;
+const day = (s: string) => new Date(s).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Lagos" });
+
+export function PlanClient({ plan, ready, paid }: { plan: MyPlan; ready: boolean; paid: string | null }) {
+  const router = useRouter(); const sb = supabaseBrowser();
+  const [pick, setPick] = useState<PlanId>(plan.plan ?? "gold"); const [auto, setAuto] = useState(true);
+  const [busy, setBusy] = useState(false); const [msg, setMsg] = useState("");
+  const current = PLANS.find((p) => p.id === plan.plan);
+  const pay = async () => {
+    setBusy(true); setMsg("");
+    const r = await fetch("/api/pay/plan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan: pick, auto }) }).catch(() => null);
+    const j = r ? ((await r.json().catch(() => null)) as { url?: string; error?: string } | null) : null;
+    if (j?.url) { window.location.href = j.url; return; }
+    setMsg(j?.error ?? "Could not start the payment. Check your connection."); setBusy(false);
+  };
+  const renew = async (v: boolean) => { await sb.rpc("sub_set_auto", { p_on: v }); router.refresh(); };
+  const forget = async () => { await sb.rpc("sub_forget_card"); router.refresh(); };
+  const title = plan.state === "trial" ? "Free month" : plan.state === "active" ? `${current?.name ?? "Your"} plan` : plan.state === "staff" ? "Course team" : "No active plan";
+  return (<div className="max-w-xl mx-auto space-y-4">
+    <h1 className="text-3xl font-black">Plans</h1>
+    {paid === "credited" || paid === "already" ? <p className="rounded-2xl border-2 border-ok p-3 font-black">Payment received. Your plan is active.</p> : paid ? <p className="rounded-2xl border-2 border-line p-3 font-bold">That payment has not been confirmed yet. If money left your account, open this page again in a few minutes.</p> : null}
+    <section className="rounded-3xl border-2 border-b-4 border-gold bg-gold-soft p-4" aria-label="Current plan">
+      <div className="text-xs font-black uppercase tracking-widest text-muted">Current plan</div>
+      <div className="flex items-end justify-between gap-3"><div className="text-2xl font-black">{title}</div>
+        {plan.ends && <div className="text-right"><div className="text-3xl font-black tabular-nums leading-none">{plan.days_left}</div><div className="text-xs font-black text-muted">{plan.days_left === 1 ? "day left" : "days left"}</div></div>}</div>
+      <p className="text-sm font-semibold text-muted mt-1">{plan.state === "trial" && plan.ends ? `Everything is free until ${day(plan.ends)}.` : plan.state === "active" && plan.ends ? (plan.card && plan.auto_renew ? `Renews on ${day(plan.ends)}.` : `Ends on ${day(plan.ends)}.`) : plan.state === "staff" ? "Your account is never locked." : "Choose a plan below to unlock the app."}</p>
+    </section>
+    {plan.card && <section className="set-card space-y-3" aria-label="Saved card">
+      <button type="button" role="switch" aria-checked={plan.auto_renew} onClick={() => renew(!plan.auto_renew)} className="flex w-full items-center justify-between gap-4 text-left"><span><span className="block font-black">Renew automatically</span><span className="block text-xs font-bold text-muted">{plan.auto_renew ? "Your card is charged when the plan ends." : "Off. The plan stops when it ends."}</span></span><span className={`tgl ${plan.auto_renew ? "is-on" : ""}`} aria-hidden><i /></span></button>
+      <div className="flex items-center justify-between gap-3 border-t-2 border-line pt-3"><span className="text-sm font-black capitalize">{plan.card.brand} ending {plan.card.last4}</span><button type="button" onClick={forget} className="text-sm font-black text-bad">Remove card</button></div>
+    </section>}
+    <div className="flex items-center justify-between"><h2 className="text-lg font-black">Choose a plan</h2>{plan.class_rate && <span className="rounded-full bg-gold-soft px-3 py-1 text-xs font-black text-gold-deep">Class rate</span>}</div>
+    <div className="space-y-2" role="radiogroup" aria-label="Plans">{PLANS.map((p) => (<button key={p.id} type="button" role="radio" aria-checked={pick === p.id} onClick={() => setPick(p.id)} className="flex w-full items-center gap-3 rounded-2xl border-2 border-b-4 bg-paper p-3 text-left" style={{ borderColor: pick === p.id ? "var(--color-info)" : "var(--color-line)" }}>
+      <span className="size-11 shrink-0 rounded-full" style={{ background: `linear-gradient(135deg,${p.c1},${p.c2})` }} aria-hidden />
+      <span className="flex-1 min-w-0"><span className="block font-black">{p.name}</span><span className="block text-xs font-bold text-muted">{p.months === 1 ? "1 month" : `${p.months} months`}</span></span>
+      <span className="text-right"><span className="block text-lg font-black">{naira(plan.prices[p.id])}</span>{!plan.class_rate && p.save && <span className="block text-xs font-black text-ok">{p.save}</span>}</span></button>))}</div>
+    <button type="button" role="switch" aria-checked={auto} onClick={() => setAuto(!auto)} className="flex w-full items-center justify-between gap-4 rounded-2xl border-2 border-line p-3 text-left"><span><span className="block font-black">Renew automatically</span><span className="block text-xs font-bold text-muted">{auto ? "Your card is saved with Paystack and charged again each time the plan ends. Cancel any time." : "Pay once. Card, transfer or USSD."}</span></span><span className={`tgl ${auto ? "is-on" : ""}`} aria-hidden><i /></span></button>
+    <button type="button" onClick={pay} disabled={busy || !ready} className="btn btn-theme w-full">{busy ? "OPENING..." : `PAY ${naira(plan.prices[pick])}`}</button>
+    {!ready && <p className="text-sm font-bold text-muted text-center">Payments are not switched on yet. Nothing is locked until they are.</p>}
+    {msg && <p role="alert" className="text-sm font-bold text-bad text-center">{msg}</p>}
+    <p className="text-xs font-semibold text-muted text-center">Time you still have is kept: a new plan starts when your current one ends. See the <Link href="/terms" className="underline">Terms of Use</Link>.</p>
+  </div>);
+}
