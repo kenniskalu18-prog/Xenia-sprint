@@ -29,7 +29,8 @@ export function PlanClient({ plan, paid }: { plan: MyPlan; paid: string | null }
   });
   const [deal, setDeal] = useState<number | null>(null);
   useEffect(() => { sb.rpc("my_deal").then(({ data }) => setDeal(typeof data === "number" ? data : null)); }, [sb]);
-  const price = (id: PlanId) => id === "bronze" && deal ? Math.min(deal, plan.prices.bronze) : plan.prices[id];
+  /* A second or third place prize: one month of whichever plan you buy costs the prize price. */
+  const price = (id: PlanId) => { const m = PLANS.find((p) => p.id === id)!.months; const full = plan.prices[id]; return deal ? Math.min(full, Math.ceil((full * (m - 1)) / m) + deal) : full; };
   const current = PLANS.find((p) => p.id === plan.plan);
   const next = plan.state === "active" ? PLANS.find((p) => p.months > (current?.months ?? 0)) : undefined;
   const full = (months: number) => plan.prices.bronze * months;   // what the same time costs month by month

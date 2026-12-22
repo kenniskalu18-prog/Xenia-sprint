@@ -18,10 +18,11 @@ export default async function StreakPage({ searchParams }: { searchParams: Promi
   const s = tab === "friends" ? null : await getStats();
   const tz = s?.timezone ?? "Africa/Lagos";
   const fmt = new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" });
-  const [{ data: td }, { data: da }, { data: soc }] = await Promise.all([
+  const [{ data: td }, { data: da }, { data: soc }, { data: fz }] = await Promise.all([
     sb.from("streak_touch_days").select("day").eq("user_id", user.id).gte("day", new Date(Date.now() - 400 * 86400000).toISOString().slice(0, 10)),
     sb.from("daily_activity").select("day,lessons").eq("user_id", user.id).gte("day", new Date(Date.now() - 400 * 86400000).toISOString().slice(0, 10)),
     sb.rpc("society_join"),
+    sb.from("streak_freeze_days").select("day").eq("user_id", user.id),
   ]);
   const days = [...new Set([...(td ?? []).map((r) => r.day as string), ...(da ?? []).filter((r) => (r.lessons as number) >= 1).map((r) => r.day as string)])];
   const society = (soc ?? { member: false, best: 0 }) as { member: boolean; new?: boolean; best: number };
@@ -48,7 +49,7 @@ export default async function StreakPage({ searchParams }: { searchParams: Promi
     <section className="card space-y-1" aria-label="How the streak works"><h2 className="text-lg">How your streak works</h2>
       <p className="text-sm font-semibold text-muted">A day counts when you finish a lesson or review a finished lesson all the way through. Opening the app or starting a quiz does not count. Practice, blitz and games earn XP but do not count for the streak. Missed a day? A streak freeze covers it.</p></section>
     <StreakFreezeCard />
-    <section className="space-y-2"><h2 className="text-lg">Streak calendar</h2><StreakCalendar days={days} today={today} /></section>
+    <section className="space-y-2"><h2 className="text-lg">Streak calendar</h2><StreakCalendar days={days} today={today} frozen={(fz ?? []).map((r) => r.day as string)} /></section>
     <StreakGoal streak={n} />
     <StreakSociety member={society.member} isNew={!!society.new} best={Math.max(society.best, s?.best_streak ?? 0)} streak={n} />
   </>}
