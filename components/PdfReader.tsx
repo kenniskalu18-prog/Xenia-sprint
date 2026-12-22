@@ -4,7 +4,7 @@ import { StudySound } from "@/components/StudySound";
 import { PdfQuizSheet } from "@/components/PdfQuizSheet";
 import { createPortal } from "react-dom";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { openPdfFull, type Prog } from "@/lib/pdf";
+import { openPdfFull, openPdf, type Prog } from "@/lib/pdf";
 
 type Toc = { title: string; dest: any; depth: number };
 
@@ -211,7 +211,7 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
   const hid = useMemo(() => new Set(hidden), [hidden]);
   const vis = useMemo(() => (doc ? Array.from({ length: doc.numPages }, (_, i) => i + 1).filter((n) => !hid.has(n) && (!range || range.includes(n))) : []), [doc, hid, range]);
 
-  useEffect(() => { let dead = false; openPdfFull(id, (p) => { lastMove.current = Date.now(); if (!dead) setProg(p); }).then(async (d) => {
+  useEffect(() => { let dead = false; /* A textbook extract reads a few pages of a huge book: stream just those pages instead of downloading the whole book first (that is what made Harper hang). */ (extract ? openPdf(id, (p) => { lastMove.current = Date.now(); if (!dead) setProg(p); }) : openPdfFull(id, (p) => { lastMove.current = Date.now(); if (!dead) setProg(p); })).then(async (d) => {
       if (extract && d) {
         const ck = `xs-ext2:${id}:${extract.words.join(",")}`; let r: number[] | null = null;
         if (extract.pages && extract.pages[1] >= extract.pages[0] && extract.pages[1] <= d.numPages) r = Array.from({ length: extract.pages[1] - extract.pages[0] + 1 }, (_, i) => extract.pages![0] + i);

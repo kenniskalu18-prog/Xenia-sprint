@@ -102,6 +102,7 @@ async function download(id) {
   if (!probe.ok) throw new Error("status " + probe.status);
   const m = /\/(\d+)$/.exec(probe.headers.get("content-range") || ""); const total = probe.status === 206 && m ? Number(m[1]) : 0;
   if (probe.body) probe.body.cancel().catch(() => {});
+  if (total > 60 * 1048576) throw new Error("too big to keep");   // huge books are streamed page by page instead; assembling them in memory made phones hang
   const type = { headers: { "Content-Type": "application/pdf" } };
   if (!total || total < 6 * 1048576) {
     const r = await fetch(url); if (!r.ok || !r.body) throw new Error("status " + r.status);

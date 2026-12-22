@@ -177,7 +177,7 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
                               <span className="clin-medal">{done ? <span className="np-tick" aria-hidden><Icon name="check" size={46} /></span> : <ClinicalArt src={moduleCover(activeMod.code, course.slug)} />}</span>
                               {locked && <span className="clin-lock" aria-hidden><Icon name="lock" size={15} /></span>}
                             </NodeStart>); }
-                            return <NodeStart href={`/lesson/${l.id}`} label={locked ? `${label}. You can read the notes, but the quiz unlocks after the previous lesson` : label} className={`node node-pic ${cls}`} title={l.title} no={num} total={activeMod.lessons.filter((x) => !x.title.startsWith("Clinical Level")).length} xp={15} state={locked ? "locked" : done ? "done" : "open"} off={off}>{inner}</NodeStart>;
+                            return <NodeStart href={`/lesson/${l.id}`} label={locked ? (boss ? `${label}. Locked until you finish the lessons above` : `${label}. You can read the notes, but the quiz unlocks after the previous lesson`) : label} body={boss && locked ? "Finish the lessons and clinical levels above to unlock the Final Boss." : undefined} noCta={boss} className={`node node-pic ${cls}`} title={l.title} no={num} total={activeMod.lessons.filter((x) => !x.title.startsWith("Clinical Level")).length} xp={15} state={locked ? "locked" : done ? "done" : "open"} off={off}>{inner}</NodeStart>;
                           })()}
                         </div>
                         <span className="node-label">{l.title}</span>

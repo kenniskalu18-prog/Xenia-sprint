@@ -1680,3 +1680,8 @@ html[data-theme="dark"] .bk-page .note-body mark, html[data-theme="black"] .bk-p
 .duo-4{filter:url(#duo-4)}
 .duo-5{filter:url(#duo-5)}
 .node-pic.node-boss.node-locked { animation: none; overflow: visible; }
+
+/* Smooth reader scrolling: each page is its own compositor layer, so scrolling only moves finished bitmaps (the dark-mode filter and shadow are not recomputed per frame). */
+[data-scroller] { -webkit-overflow-scrolling: touch; scroll-behavior: auto; }
+.pdf-pg { transform: translateZ(0); backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: none !important; outline: 1px solid rgba(0,0,0,.1); }
+.pdf-pg canvas { transform: translateZ(0); backface-visibility: hidden; image-rendering: auto; }

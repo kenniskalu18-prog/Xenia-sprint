@@ -1,4 +1,5 @@
 import { requireUser } from "@/lib/session";
+import { loadLearn, nextLesson } from "@/lib/learn";
 import { FriendsClient, type Resume } from "@/components/FriendsClient";
 
 export const metadata = { title: "Friends" };
@@ -8,13 +9,19 @@ export default async function Friends() {
   const { data: uname } = await sb.rpc("ensure_username");
   const [{ data: sug }, { data: feed }, { data: fing }, { data: fers }] = await Promise.all([sb.rpc("suggest_people"), sb.rpc("friend_feed"), sb.rpc("follow_list", { p_kind: "following" }), sb.rpc("follow_list", { p_kind: "followers" })]);
   const resume: Resume[] = [];
-  const { data: qs } = await sb.from("quiz_sessions").select("lesson_id,qids,answers,updated_at").eq("user_id", profile.id).order("updated_at", { ascending: false }).limit(1);
-  const q = qs?.[0];
-  if (q) {
-    const total = (q.qids as string[] | null)?.length ?? 0; const done = Array.isArray(q.answers) ? q.answers.length : Object.keys((q.answers as object) ?? {}).length;
-    const { data: ls } = await sb.from("lessons").select("title,thumb").eq("id", q.lesson_id).maybeSingle();
-    if (total > 0 && done < total) { const left = Math.max(1, Math.round(((total - done) / total) * 100));
-      resume.push({ tag: "QUIZ", text: `You were on "${ls?.title ?? "a quiz"}". You are ${left}% from finishing it, so finish your quiz.`, cta: "FINISH MY QUIZ", href: `/lesson/${q.lesson_id}`, c: "stetho", tone: "--color-bad", img: (() => { const t = ls?.thumb as string | null; return t && /^[a-z0-9-]{1,80}$/.test(t) && !/^(e|p|fc|mod)-/.test(t) ? `/media/${t}` : undefined; })(), imgAlt: ls?.title ?? "" }); }
+  const thumbOf = (t: string | null | undefined) => (t && /^[a-z0-9-]{1,80}$/.test(t) && !/^(e|p|fc|mod)-/.test(t) ? `/media/${t}` : undefined);
+  // A quiz you are part-way through (some answered, not all), from any module. If there is none, offer the next quiz on your path instead.
+  const { data: qs } = await sb.from("quiz_sessions").select("lesson_id,qids,answers,updated_at").eq("user_id", profile.id).order("updated_at", { ascending: false }).limit(30);
+  const part = (qs ?? []).map((q) => { const total = (q.qids as string[] | null)?.length ?? 0; const done = Array.isArray(q.answers) ? q.answers.length : Object.keys((q.answers as object) ?? {}).length; return { q, total, done }; }).find((r) => r.total > 0 && r.done > 0 && r.done < r.total);
+  if (part) {
+    const { data: ls } = await sb.from("lessons").select("title,thumb").eq("id", part.q.lesson_id).maybeSingle();
+    const pct = Math.max(1, Math.min(99, Math.round((part.done / part.total) * 100)));
+    resume.push({ tag: "QUIZ", text: `You are ${pct}% through "${ls?.title ?? "a quiz"}". Pick it up and finish your quiz.`, cta: "FINISH MY QUIZ", href: `/lesson/${part.q.lesson_id}`, c: "stetho", tone: "--color-bad", img: thumbOf(ls?.thumb as string | null), imgAlt: ls?.title ?? "" });
+  } else {
+    const { courses, doneIds } = await loadLearn(sb, profile.id);
+    const cs = [...courses].sort((a, b) => Number(b.enrolled) - Number(a.enrolled));
+    for (const c of cs) { const nx = nextLesson(c, doneIds); if (!nx) continue;
+      resume.push({ tag: "QUIZ", text: `Your next quiz is "${nx.title}". Start it now.`, cta: "START MY QUIZ", href: `/lesson/${nx.id}`, c: "stetho", tone: "--color-bad", img: thumbOf(nx.thumb), imgAlt: nx.title }); break; }
   }
   const { data: lp } = await sb.from("library_progress").select("item_key,module_code,created_at").eq("user_id", profile.id).order("created_at", { ascending: false }).limit(1);
   if (lp?.[0]) { const k = lp[0].item_key as string; const kind = /^(video|yt)/i.test(k) ? "video" : "slides"; const rid = k.replace(/^(video|slides|yt)-/i, ""); const img = kind === "video" ? `https://i.ytimg.com/vi/${rid}/mqdefault.jpg` : rid.startsWith("own-") ? `/own/${rid.replace(/^own-/, "")}.jpg` : `/api/thumb/${rid}`;
