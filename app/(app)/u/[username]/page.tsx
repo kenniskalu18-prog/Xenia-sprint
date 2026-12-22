@@ -9,6 +9,7 @@ import { Mascot, type CharName } from "@/components/Mascot";
 import { LeagueShield } from "@/components/LeagueShield";
 import { QrCard } from "@/components/QrCard";
 import { WeekChart } from "@/components/WeekChart";
+import { LiveRefresh } from "@/components/LiveRefresh";
 import { PromoRotator } from "@/components/PromoRotator";
 import { PersonMenu } from "@/components/PersonMenu";
 import { LEAGUES } from "@/lib/league";
@@ -23,6 +24,7 @@ const PROMO: { c: CharName; t: string; b: string; href: string; tone: string }[]
   { c: "femo", t: "Play Match Madness", b: "Spend coins, earn XP", href: "/match", tone: "--color-bad" },
 ];
 
+export const dynamic = "force-dynamic";
 export default async function Person({ params }: { params: Promise<{ username: string }> }) {
   const { username } = await params;
   const { sb } = await requireUser();
@@ -34,7 +36,7 @@ export default async function Person({ params }: { params: Promise<{ username: s
   const header = (<>
     <div className="grid place-items-center pt-4 pb-2"><Avatar avatar={c.avatar} name={c.name} size={180} plain /></div>
   </>);
-  if (c.locked) return (<div className="max-w-xl mx-auto">
+  if (c.locked) return (<div className="max-w-xl mx-auto"><LiveRefresh />
     {header}
     <div className="grid justify-items-center gap-2 text-center pt-8 pb-4">
       <span className="grid place-items-center size-24 rounded-2xl bg-snow text-muted"><Icon name="lock" size={54} /></span>
@@ -45,7 +47,7 @@ export default async function Person({ params }: { params: Promise<{ username: s
   const weekXp = week.slice(0, today + 1).reduce((a, b) => a + b, 0), myXp = mine.slice(0, today + 1).reduce((a, b) => a + b, 0);
   const L = LEAGUES[c.tier ?? 0];
   const stat = (n: number, l: string) => <Link href={`/people/${c.username}/${l.toLowerCase()}`} className="block"><div className="text-lg font-black">{n}</div><div className="text-sm font-bold text-muted">{l}</div></Link>;
-  return (<div className="max-w-xl mx-auto space-y-5 -mb-8">
+  return (<div className="max-w-xl mx-auto space-y-5 -mb-8"><LiveRefresh />
     {header}
     <div className="space-y-4">
       <p className="text-sm font-black uppercase tracking-wide text-muted">@{c.username} · Joined {new Date(c.joined).getFullYear()}</p>

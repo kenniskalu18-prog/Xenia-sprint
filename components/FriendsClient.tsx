@@ -8,6 +8,7 @@ import { createPortal } from "react-dom";
 import { Avatar } from "@/components/Avatar";
 import { StatusAvatar } from "@/components/StatusBadge";
 import { FollowButton } from "@/components/FollowButton";
+import { LiveRefresh } from "@/components/LiveRefresh";
 import { QrCard } from "@/components/QrCard";
 import { Icon } from "@/components/Icons";
 import { supabaseBrowser } from "@/lib/supabase/client";
@@ -213,7 +214,7 @@ export function FriendsClient({ me, suggestions, feed, following, followers, res
     return () => { if (t.current) clearTimeout(t.current); };
   }, [q]);
   const ago = (s: string) => { const m = Math.max(1, Math.round((Date.now() - new Date(s).getTime()) / 60000)); return m < 60 ? `${m} min` : m < 1440 ? `${Math.round(m / 60)} h` : `${Math.round(m / 1440)} d`; };
-  return (<div className="max-w-xl mx-auto space-y-5">
+  return (<div className="max-w-xl mx-auto space-y-5"><LiveRefresh every={15000} />
     <div className="flex items-center justify-between gap-3"><h1 className="text-2xl">Find your friends</h1><div className="flex items-center gap-2"><QrCard username={me.username} name={me.name} avatar={me.avatar} trigger="qr" /><Link href="/friends/streaks" aria-label="Friend Streaks" className="grid size-12 place-items-center rounded-full border-2 border-line"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden><path d="M12 2c1 3.500 5 5.500 5 10a5 5 0 0 1-10 0c0-2 1-3.200 2-4.200C9 10 10 11 11 11c0-3-.800-5.500 1-9z" fill="#FF9600" /><path d="M12 13c1.500 1.200 2.500 2 2.500 3.500a2.500 2.500 0 0 1-5 0C9.500 15 11 14.500 12 13z" fill="#FFC800" /></svg></Link></div></div>
     <div className="space-y-3">
       <label className="flex items-center gap-3 rounded-2xl border-2 border-b-4 border-line px-4 h-14 focus-within:border-info">
