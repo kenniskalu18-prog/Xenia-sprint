@@ -21,12 +21,9 @@ const ITEMS: { id: string; icon: IconName; tone: string; title: string; body: st
 ];
 const COINS = [{ id: "coins_s", coins: 30, cost: 10 }, { id: "coins_m", coins: 80, cost: 25 }, { id: "coins_l", coins: 220, cost: 60 }];
 type PackIn = { id: string; gems: number; naira: number };
-type Hist = { reference: string; gems: number; amount_kobo: number; status: string; created_at: string };
 
 export function ShopClient({ payReady, packs }: { payReady: boolean; packs: PackIn[] }) {
   const sb = supabaseBrowser(); const router = useRouter();
-  const [hist, setHist] = useState<Hist[]>([]);
-  useEffect(() => { sb.rpc("my_purchases").then(({ data }) => { if (Array.isArray(data)) setHist(data as Hist[]); }, () => {}); }, [sb]);
   const [me, setMe] = useState<{ avatar: string | null; name: string }>({ avatar: null, name: "You" });
   useEffect(() => { sb.auth.getUser().then(async ({ data }) => { const id = data.user?.id; if (!id) return; const { data: p } = await sb.from("profiles").select("avatar,display_name").eq("id", id).maybeSingle(); if (p) setMe({ avatar: (p as { avatar: string | null }).avatar, name: (p as { display_name: string }).display_name }); }); }, [sb]);
   type Ask = { title: string; body?: string; cost: number; currency: "gems" | "gold"; run: () => void; preview?: React.ReactNode; label?: string };
@@ -98,8 +95,6 @@ export function ShopClient({ payReady, packs }: { payReady: boolean; packs: Pack
       {payReady ? <button type="button" disabled={!!busy} onClick={() => pay(k.id)} aria-label={`Pay ${k.naira} naira with Paystack for ${k.gems} diamonds`} className="rounded-2xl px-4 min-h-12 font-black text-white disabled:opacity-45 active:translate-y-[3px] transition-transform" style={{ background: "var(--color-info)", boxShadow: "0 4px 0 color-mix(in srgb, var(--color-info) 70%, black)" }}>{busy === "p" + k.id ? "Opening..." : `₦${k.naira.toLocaleString("en-US")}`}</button>
         : <span className="rounded-2xl px-4 min-h-12 grid place-items-center font-black text-muted" style={{ background: "var(--color-snow)" }}>₦{k.naira.toLocaleString("en-US")}</span>}</li>))}
       <li className="text-center text-sm font-bold text-muted">{payReady ? "Secure card or bank payment with Paystack." : "Buying diamonds opens soon."}</li></ul>
-    {hist.length > 0 && <><h3 className="text-base font-black text-muted">Your purchases</h3>
-      <ul className="space-y-2">{hist.slice(0, 6).map((h) => (<li key={h.reference} className="flex items-center justify-between rounded-2xl border-2 border-line px-4 py-2 text-sm font-bold"><span>{h.gems.toLocaleString("en-US")} diamonds</span><span className="text-muted">₦{(h.amount_kobo / 100).toLocaleString("en-US")} · {h.status === "completed" ? "paid" : h.status}</span></li>))}</ul></>}
     <h2 className="text-xl pt-2">Profile frames</h2>
     <p className="text-sm font-semibold text-muted -mt-3">25 diamonds each. Yours to keep.</p>
     <ul className="grid grid-cols-2 gap-3">{FRAMES.map((f) => { const own = !!w?.frames?.includes(f.id); const on = w?.frame === f.id; const av = `${splitAv(me.avatar).base || "bee-neura"}|${f.id}`; return (

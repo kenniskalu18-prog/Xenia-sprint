@@ -35,8 +35,10 @@ export async function renewDue(): Promise<{ due: number; renewed: number }> {
 }
 
 /** Asks Paystack again about payments that never got confirmed, for one person or (daily) for everyone. */
-export async function settleOpen(userId: string | null) {
-  if (!plansOn()) return;
+export async function settleOpen(userId: string | null): Promise<number> {
+  if (!plansOn()) return 0;
+  let done = 0;
   const { data } = await payDb().rpc("sub_open", { p_secret: paySecret(), p_user: userId });
-  for (const ref of (Array.isArray(data) ? data : []) as string[]) await settlePlan(ref);
+  for (const ref of (Array.isArray(data) ? data : []) as string[]) if ((await settlePlan(ref)) === "credited") done++;
+  return done;
 }

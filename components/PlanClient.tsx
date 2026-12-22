@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { PLANS, type MyPlan, type PlanId } from "@/lib/pay/plans";
@@ -14,6 +14,15 @@ export function PlanClient({ plan, paid }: { plan: MyPlan; paid: string | null }
   const [pick, setPick] = useState<PlanId>(plan.plan ?? "gold"); 
   const [auto, setAuto] = useState(true);
   const [busy, setBusy] = useState(false); const [msg, setMsg] = useState("");
+  // Back from paying: unlock the rest of the app at once, and keep asking for half a minute if Paystack is still confirming.
+  const tries = useRef(0);
+  useEffect(() => {
+    if (!paid) return;
+    const ok = paid === "credited" || paid === "already";
+    if (ok ? tries.current > 0 : tries.current >= 10) return;
+    const t = setTimeout(() => { tries.current += 1; router.refresh(); }, ok ? 50 : 3000);
+    return () => clearTimeout(t);
+  });
   const current = PLANS.find((p) => p.id === plan.plan);
   const next = plan.state === "active" ? PLANS.find((p) => p.months > (current?.months ?? 0)) : undefined;
   const full = (months: number) => plan.prices.bronze * months;   // what the same time costs month by month

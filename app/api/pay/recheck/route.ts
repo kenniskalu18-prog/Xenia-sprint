@@ -1,3 +1,4 @@
+import { settleOpen } from "@/lib/pay/planServer";
 import { supabaseServer } from "@/lib/supabase/server";
 import { paystackVerify } from "@/lib/pay/verify";
 import { levromartOn, levromartVerify } from "@/lib/pay/levromart";
@@ -16,5 +17,6 @@ export async function POST() {
     const out = levromartOn() ? await settle(ref, "", levromartVerify) : await settle(ref, process.env.PAYSTACK_SECRET_KEY!, paystackVerify);
     if (out.verdict === "credited") credited++;
   }
+  credited += await settleOpen(user.id);
   return Response.json({ credited });
 }

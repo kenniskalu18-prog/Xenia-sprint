@@ -29,6 +29,7 @@ export default async function Wallet() {
   return (<>
     <h1 className="text-2xl font-black">Wallet</h1>
     <p className="text-sm font-semibold text-muted">{f.started ? `The free month was switched on on ${d(f.started)}.` : "The free month has not been started. Nobody is locked."} Amounts are before Paystack fees.</p>
+    <a href="/winners?sample=1" className="block text-sm font-black text-info">Preview the monthly winners page</a>
     <section className="card space-y-3"><h2 className="font-black">Money in</h2>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2"><Stat k="Today" v={n(f.revenue.today)} /><Stat k="7 days" v={n(f.revenue.week)} /><Stat k="30 days" v={n(f.revenue.month)} /><Stat k="All time" v={n(f.revenue.all)} /></div>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2"><Stat k="Spent, 30 days" v={n(f.expenses.month)} /><Stat k="Spent, all" v={n(f.expenses.all)} /><Stat k="Left, 30 days" v={n(f.revenue.month - f.expenses.month)} /><Stat k="Left, all time" v={n(f.revenue.all - f.expenses.all)} /></div></section>
