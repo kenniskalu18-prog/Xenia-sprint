@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { notesClient } from "@/lib/offlineNotes";
+import { supabaseBrowser } from "@/lib/supabase/client";
 import { Icon } from "@/components/Icons";
 import { NOTE_COLORS } from "@/lib/notes";
 import { NotesBook, type Book } from "@/components/NotesBook";
@@ -15,7 +15,7 @@ const COLORS = Object.keys(NOTE_COLORS);
 const btn = "rounded-2xl px-4 min-h-11 font-black text-white inline-flex items-center justify-center gap-2 active:translate-y-[2px] transition-transform";
 
 export function NotesApp({ modules, openNote }: { modules: string[]; openNote?: string }) {
-  const sb = notesClient();
+  const sb = supabaseBrowser();
   const [books, setBooks] = useState<Book[] | null>(null); const [book, setBook] = useState<Book | null>(null); const [openId, setOpenId] = useState<string | undefined>(openNote);
   const [filter, setFilter] = useState(""); const [making, setMaking] = useState(false);
   const loadBooks = useCallback(async () => { const { data } = await sb.from("note_books").select("id,title,module_code,paper,color").order("created_at", { ascending: false }); setBooks((data ?? []) as Book[]); return (data ?? []) as Book[]; }, [sb]);
@@ -36,7 +36,7 @@ export function NotesApp({ modules, openNote }: { modules: string[]; openNote?: 
 }
 
 function NewBook({ modules, onClose, onMade }: { modules: string[]; onClose: () => void; onMade: () => void }) {
-  const sb = notesClient(); const [title, setTitle] = useState(""); const [mod, setMod] = useState(""); const [paper, setPaper] = useState<Book["paper"]>("lined"); const [color, setColor] = useState("blue"); const [busy, setBusy] = useState(false);
+  const sb = supabaseBrowser(); const [title, setTitle] = useState(""); const [mod, setMod] = useState(""); const [paper, setPaper] = useState<Book["paper"]>("lined"); const [color, setColor] = useState("blue"); const [busy, setBusy] = useState(false);
   const make = async () => { setBusy(true); const { data: u } = await sb.auth.getUser(); await sb.from("note_books").insert({ user_id: u.user!.id, title: title.trim(), module_code: mod || null, paper, color }); setBusy(false); onMade(); };
   return (<div className="confirm-back" role="dialog" aria-modal="true" aria-label="New notebook" onClick={onClose}><div className="confirm-sheet" style={{ justifyItems: "stretch", textAlign: "left" }} onClick={(e) => e.stopPropagation()}>
     <h2 className="text-xl text-center">New notebook</h2>

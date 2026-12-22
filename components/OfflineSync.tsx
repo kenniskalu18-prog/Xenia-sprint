@@ -1,7 +1,6 @@
 "use client";
 import { useEffect } from "react";
 import { getMeta, startSync } from "@/lib/offline";
-import { flushNotes } from "@/lib/offlineNotes";
 
 /** Keeps the offline copy fresh from anywhere in the app. The download runs in one app-wide job, so leaving a page does not stop it, and a download that was cut short resumes the next time the app opens. */
 export default function OfflineSync() {
@@ -25,7 +24,5 @@ export default function OfflineSync() {
     }, 4000);
     return () => clearTimeout(t);
   }, []);
-  // Notes written offline are sent as soon as the connection is back.
-  useEffect(() => { const go = () => { void flushNotes(); }; go(); window.addEventListener("online", go); return () => window.removeEventListener("online", go); }, []);
   return null;
 }

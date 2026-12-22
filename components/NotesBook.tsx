@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
-import { notesClient } from "@/lib/offlineNotes";
+import { supabaseBrowser } from "@/lib/supabase/client";
 import { Icon } from "@/components/Icons";
 import { MakingBar, tick } from "@/components/MakingBar";
 import { SendToFriends } from "@/components/SendToFriends";
@@ -34,7 +34,7 @@ const Row = ({ label, onClick, tone }: { label: string; onClick: () => void; ton
 type Target = { kind: "page"; note: Note } | { kind: "sticky"; note: Note; idx: number; color: string; text: string } | { kind: "loose"; note: Note };
 
 export function NotesBook({ book: bookIn, books, openNote, onBack, onDeleted }: { book: Book; books: Book[]; openNote?: string; onBack: () => void; onDeleted: () => void }) {
-  const sb = notesClient(); const router = useRouter(); const [book, setBook] = useState(bookIn); const [editing, setEditing] = useState(false);
+  const sb = supabaseBrowser(); const router = useRouter(); const [book, setBook] = useState(bookIn); const [editing, setEditing] = useState(false);
   const [notes, setNotes] = useState<Note[]>([]); const [loaded, setLoaded] = useState(false);
     const [sel, setSel] = useState<Set<string> | null>(null); const [sheet, setSheet] = useState<Target | null>(null); const [picker, setPicker] = useState<null | { act: "copy" | "move"; t: Target }>(null);
   const [send, setSend] = useState<null | { title: string; build: () => unknown }>(null);
@@ -177,7 +177,7 @@ function StickyZoom({ t, many, onSave, onSend, onCopy, onMove, onDelete }: { t: 
 type SR = { start(): void; stop(): void; continuous: boolean; interimResults: boolean; lang: string; onresult: ((e: { resultIndex: number; results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null; onend: (() => void) | null; onerror: ((e: { error: string }) => void) | null };
 
 function PageEditor({ note, num, paper, dark, selecting, onSelect, onMenu, onSticky, onDrop, onActive, isActive, register }: { note: Note; num: number; paper: Book["paper"]; dark: boolean; selecting: boolean | null; onSelect: () => void; onMenu: () => void; onSticky: (idx: number, color: string, text: string) => void; onDrop: (id: string, idx: number, x: number, y: number) => void; onActive: () => void; isActive: boolean; register: (e: Ed | null) => void }) {
-  const sb = notesClient(); const ref = useRef<HTMLDivElement>(null); const stage = useRef<HTMLDivElement>(null); const [title, setTitle] = useState(note.title); const [state, setState] = useState<"saved" | "saving">("saved");
+  const sb = supabaseBrowser(); const ref = useRef<HTMLDivElement>(null); const stage = useRef<HTMLDivElement>(null); const [title, setTitle] = useState(note.title); const [state, setState] = useState<"saved" | "saving">("saved");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null); const titleRef = useRef(title); titleRef.current = title;
   const [focus, setFocus] = useState(false); const [live, setLive] = useState(""); const [listening, setListening] = useState(false); const rec = useRef<SR | null>(null);
   const [stk, setStk] = useState<Sticky[]>([]); const stkRef = useRef<Sticky[]>([]); const setS = (n: Sticky[]) => { stkRef.current = n; setStk(n); };
