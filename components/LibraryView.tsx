@@ -77,6 +77,13 @@ function SlideCover({ id, onFail }: { id: string; onFail: () => void }) {
   return <span ref={box} className="absolute inset-0 block">{src ? <img src={src} alt="" /> : <span className="lib-tile-ph" aria-hidden />}</span>;
 }
 const ArtCtx = createContext<string>("");
+const ModCtx = createContext<string>("");
+/** Written-note packs in physiology and biochemistry use the same designed tile as the lesson cards: subject colour, the topic faint behind, the lesson picture in front. */
+function NoteTile({ it, name }: { it: LibItem; name?: string }) {
+  const t = (name || it.title).replace(/^Written (slides|notes):\s*/i, "");
+  return <ArtCtx.Provider value={it.fallback || ""}><Watermark title={t} label="Notes" /></ArtCtx.Provider>;
+}
+const designed = (code: string, it: LibItem) => it.kind === "slides" && !it.x && it.id.startsWith("own-") && !!it.fallback && /^(PHS|BCH)/.test(code);
 /** Subject-colour tile: the topic written big and faint behind, the subject picture in the centre (same look as the Clinical Level tile). */
 function Watermark({ title, label }: { title: string; label: string }) {
   const art = useContext(ArtCtx);
@@ -109,7 +116,9 @@ function TopicCover({ it, name }: { it: LibItem; name?: string }) {
   const [bad, setBad] = useState(0);
   const [own, setOwn] = useState(true);
   const [cv, setCv] = useState(true);
+  const mc = useContext(ModCtx);
   if (it.kind === "slides" && it.x) return <ExtractBook it={it} />;
+  if (designed(mc, it)) return <NoteTile it={it} name={it.title} />;
   if (it.kind === "slides" && it.cov && cv && !/\/media\/mod-/.test(it.cov)) { // eslint-disable-next-line @next/next/no-img-element
     return <img src={it.cov} alt="" decoding="async" className={duo(it.cov, it.id + it.title)} onError={() => setCv(false)} />; }
   // The lesson's own picture is a small file served from the app, so it shows at once; drawing a page of the file is only the fallback.
@@ -139,7 +148,9 @@ function TextbookThumb({ it }: { it: LibItem }) {
   return (<span className="lib-thumb book" style={{ overflow: "hidden" }}>{own /* eslint-disable-next-line @next/next/no-img-element */ ? <img src={`/covers/${it.id}.jpg`} alt="" loading="lazy" onError={() => setOwn(false)} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <PdfCover id={it.id} fallback={<BookCover it={it} />} />}</span>);
 }
 function Thumb({ it }: { it: LibItem }) {
+  const mc = useContext(ModCtx);
   if (it.kind === "textbook") return <TextbookThumb it={it} />;
+  if (designed(mc, it)) return (<span className="lib-thumb slides" style={{ overflow: "hidden", position: "relative", display: "block" }}><NoteTile it={it} name={it.title} /></span>);
   const first = it.kind === "video" ? `https://i.ytimg.com/vi/${it.id}/mqdefault.jpg` : `https://drive.google.com/thumbnail?id=${it.id}&sz=w400`;
   const srcs = [first];
   const [i, setI] = useState(0);
@@ -260,7 +271,7 @@ export function LibraryView({ items: all, code, title = "", diagrams = [], done:
   const accordion = (tab === "video" || tab === "slides") && !q.trim();
   const bookMode = tab === "textbook" && !q.trim();
   const allList = items.filter((i) => i.kind !== "textbook" && tickable(i)); const modPct = pctOf(allList); const modDone = allList.filter((i) => share(i) >= 1).length;
-  return (<ArtCtx.Provider value={moduleCover(code, subjectOfCode(code))}><div className="themed space-y-4" style={themeFor(subjectOfCode(code))}><DuoFilters />
+  return (<ModCtx.Provider value={code}><ArtCtx.Provider value={moduleCover(code, subjectOfCode(code))}><div className="themed space-y-4" style={themeFor(subjectOfCode(code))}><DuoFilters />
     <header className="lib-top">
       <div className="min-w-0 flex-1"><Link href="/library" className="text-sm font-black text-info">← Libraries</Link><h1 className="text-2xl font-black truncate">{code} library</h1>{title && <p className="text-sm font-semibold text-muted truncate">{title}</p>}</div>
       <ProgressRing pct={modPct} done={modDone} total={allList.length} code={code} />
@@ -335,7 +346,7 @@ export function LibraryView({ items: all, code, title = "", diagrams = [], done:
           {i.pages && i.pages.length > 0 && <details className="mt-2"><summary className="text-xs font-black cursor-pointer text-muted">Pages to study ({i.pages.length})</summary>
             <ul className="mt-1 text-xs divide-y divide-line">{i.pages.map((p) => <li key={p.label + p.page}><a className="flex justify-between gap-3 py-1.5 font-bold" href={href(i, code, p.page)}><span>{p.label}</span><span className="text-info whitespace-nowrap">p. {p.page}</span></a></li>)}</ul></details>}
         </div>))}</div>}</section>); })}
-  </>}</div></ArtCtx.Provider>);
+  </>}</div></ArtCtx.Provider></ModCtx.Provider>);
 }
 
 
