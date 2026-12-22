@@ -13,6 +13,8 @@ export function PlanClient({ plan, ready, paid }: { plan: MyPlan; ready: boolean
   const [pick, setPick] = useState<PlanId>(plan.plan ?? "gold"); const [auto, setAuto] = useState(true);
   const [busy, setBusy] = useState(false); const [msg, setMsg] = useState("");
   const current = PLANS.find((p) => p.id === plan.plan);
+  const next = plan.state === "active" ? PLANS.find((p) => p.months > (current?.months ?? 0)) : undefined;
+  const upgrade = () => { if (next) setPick(next.id); document.getElementById("choose")?.scrollIntoView({ behavior: "smooth", block: "start" }); };
   const pay = async () => {
     setBusy(true); setMsg("");
     const r = await fetch("/api/pay/plan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan: pick, auto }) }).catch(() => null);
@@ -31,12 +33,13 @@ export function PlanClient({ plan, ready, paid }: { plan: MyPlan; ready: boolean
       <div className="flex items-end justify-between gap-3"><div className="text-2xl font-black">{title}</div>
         {plan.ends && <div className="text-right"><div className="text-3xl font-black tabular-nums leading-none">{plan.days_left}</div><div className="text-xs font-black text-muted">{plan.days_left === 1 ? "day left" : "days left"}</div></div>}</div>
       <p className="text-sm font-semibold text-muted mt-1">{plan.state === "trial" && plan.ends ? `Everything is free until ${day(plan.ends)}.` : plan.state === "active" && plan.ends ? (plan.card && plan.auto_renew ? `Renews on ${day(plan.ends)}.` : `Ends on ${day(plan.ends)}.`) : plan.state === "staff" ? "Your account is never locked." : plan.state === "off" ? "Everything is open. The free month has not started yet." : "Choose a plan below to unlock the app."}</p>
+      {next && <button type="button" onClick={upgrade} className="btn btn-theme w-full mt-3">UPGRADE PLAN</button>}
     </section>
     {plan.card && <section className="set-card space-y-3" aria-label="Saved card">
       <button type="button" role="switch" aria-checked={plan.auto_renew} onClick={() => renew(!plan.auto_renew)} className="flex w-full items-center justify-between gap-4 text-left"><span><span className="block font-black">Renew automatically</span><span className="block text-xs font-bold text-muted">{plan.auto_renew ? "Your card is charged when the plan ends." : "Off. The plan stops when it ends."}</span></span><span className={`tgl ${plan.auto_renew ? "is-on" : ""}`} aria-hidden><i /></span></button>
       <div className="flex items-center justify-between gap-3 border-t-2 border-line pt-3"><span className="text-sm font-black capitalize">{plan.card.brand} ending {plan.card.last4}</span><button type="button" onClick={forget} className="text-sm font-black text-bad">Remove card</button></div>
     </section>}
-    <div className="flex items-center justify-between"><h2 className="text-lg font-black">Choose a plan</h2>{plan.class_rate && <span className="rounded-full bg-gold-soft px-3 py-1 text-xs font-black text-gold-deep">Class rate</span>}</div>
+    <div className="flex items-center justify-between"><h2 id="choose" className="text-lg font-black scroll-mt-20">{plan.state === "active" ? "Upgrade or add time" : "Choose a plan"}</h2>{plan.class_rate && <span className="rounded-full bg-gold-soft px-3 py-1 text-xs font-black text-gold-deep">Class rate</span>}</div>
     <div className="space-y-2" role="radiogroup" aria-label="Plans">{PLANS.map((p) => (<button key={p.id} type="button" role="radio" aria-checked={pick === p.id} onClick={() => setPick(p.id)} className="flex w-full items-center gap-3 rounded-2xl border-2 border-b-4 bg-paper p-3 text-left" style={{ borderColor: pick === p.id ? "var(--color-info)" : "var(--color-line)" }}>
       <span className="size-11 shrink-0 rounded-full" style={{ background: `linear-gradient(135deg,${p.c1},${p.c2})` }} aria-hidden />
       <span className="flex-1 min-w-0"><span className="block font-black">{p.name}</span><span className="block text-xs font-bold text-muted">{p.months === 1 ? "1 month" : `${p.months} months`}</span></span>

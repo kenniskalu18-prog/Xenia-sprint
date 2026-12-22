@@ -18,7 +18,7 @@ export function AuthForm({ action, mode }: { action: (s: FormState, f: FormData)
               <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" />{show && <path d="M3 3l18 18" />}
             </svg>
           </button>
-        </div></div>
+        </div>{mode === "login" && <p className="text-right mt-2"><Link href="/forgot" className="text-sm font-black text-info">Forgot password?</Link></p>}</div>
       {state?.error && <Notice kind="bad">{state.error}</Notice>}
       {state?.message && <Notice kind="ok">{state.message}</Notice>}
       <button className="btn btn-gold w-full !min-h-14 !text-base" disabled={pending}>{pending ? "One moment…" : mode === "login" ? "Sign in" : "Create account"}</button>
