@@ -7,7 +7,7 @@ export function Splash() {
   const [gone, setGone] = useState(false);
   useEffect(() => {
     try { if (sessionStorage.getItem("xs-splash")) { setGone(true); return; } sessionStorage.setItem("xs-splash", "1"); } catch { /* ignore */ }
-    const t = setTimeout(() => setGone(true), 2500);
+    const t = setTimeout(() => setGone(true), 2400);
     return () => clearTimeout(t);
   }, []);
   if (gone) return null;

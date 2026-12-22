@@ -16,7 +16,7 @@ export function QuizHub() {
       {art("linear-gradient(135deg,#FFD84D,#FFC800)", <span className="grid size-16 place-items-center rounded-full bg-black/80 text-white"><Icon name="target" size={32} /></span>)}
       <div className="p-4"><div className="text-xs font-black uppercase tracking-widest text-muted">Exam mode</div>
         <div className="text-xl font-black leading-tight">Sit it like the real thing</div>
-        <p className="text-sm font-semibold text-muted mt-1 leading-snug">Every question is timed and nothing is explained until you finish. Pick your topics, the number of questions and the time for each.</p></div>
+        <p className="text-sm font-semibold text-muted mt-1 leading-snug">Every question is timed and nothing is explained until you finish. Pick a course and it starts at once. Random questions, always timed.</p></div>
     </Link>
     <Link href="/lobby" className={card}>
       {art("linear-gradient(135deg,#1CB0F6,#1899D6)", <span className="grid size-16 place-items-center rounded-full bg-white/25 text-white"><Icon name="friends" size={32} /></span>)}
