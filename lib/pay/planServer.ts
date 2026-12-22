@@ -23,7 +23,7 @@ export async function renewDue(): Promise<{ due: number; renewed: number }> {
   for (const d of list) {
     const r = await fetch("https://api.paystack.co/transaction/charge_authorization", {
       method: "POST", headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ email: d.email, amount: d.amount, currency: "NGN", authorization_code: d.auth_code, reference: d.reference }),
+      body: JSON.stringify({ email: d.email, amount: d.amount, currency: "NGN", authorization_code: d.auth_code, reference: d.reference, ...(process.env.PAYSTACK_SUBACCOUNT ? { subaccount: process.env.PAYSTACK_SUBACCOUNT } : {}) }),
     }).catch(() => null);
     const j = r ? ((await r.json().catch(() => null)) as { data?: { status?: string } } | null) : null;
     const out = await settlePlan(d.reference);   // also covers a charge that went through on an earlier run
