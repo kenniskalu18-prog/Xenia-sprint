@@ -214,12 +214,14 @@ export function FriendsClient({ me, suggestions, feed, following, followers, res
   }, [q]);
   const ago = (s: string) => { const m = Math.max(1, Math.round((Date.now() - new Date(s).getTime()) / 60000)); return m < 60 ? `${m} min` : m < 1440 ? `${Math.round(m / 60)} h` : `${Math.round(m / 1440)} d`; };
   return (<div className="max-w-xl mx-auto space-y-5">
-    <div className="flex items-center justify-between gap-3"><h1 className="text-2xl">Find your friends</h1><Link href="/friends/streaks" aria-label="Friend Streaks" className="grid size-11 place-items-center rounded-full border-2 border-line"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden><path d="M12 2c1 3.500 5 5.500 5 10a5 5 0 0 1-10 0c0-2 1-3.200 2-4.200C9 10 10 11 11 11c0-3-.800-5.500 1-9z" fill="#FF9600" /><path d="M12 13c1.500 1.200 2.500 2 2.500 3.500a2.500 2.500 0 0 1-5 0C9.500 15 11 14.500 12 13z" fill="#FFC800" /></svg></Link></div>
+    <div className="flex items-center justify-between gap-3"><h1 className="text-2xl">Find your friends</h1><div className="flex items-center gap-2"><QrCard username={me.username} name={me.name} avatar={me.avatar} trigger="qr" /><Link href="/friends/streaks" aria-label="Friend Streaks" className="grid size-12 place-items-center rounded-full border-2 border-line"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden><path d="M12 2c1 3.500 5 5.500 5 10a5 5 0 0 1-10 0c0-2 1-3.200 2-4.200C9 10 10 11 11 11c0-3-.800-5.500 1-9z" fill="#FF9600" /><path d="M12 13c1.500 1.200 2.500 2 2.500 3.500a2.500 2.500 0 0 1-5 0C9.500 15 11 14.500 12 13z" fill="#FFC800" /></svg></Link></div></div>
     <div className="space-y-3">
       <label className="flex items-center gap-3 rounded-2xl border-2 border-b-4 border-line px-4 h-14 focus-within:border-info">
         <span className="text-info"><Icon name="atlas" size={26} /></span>
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name" aria-label="Search by name or username" className="flex-1 bg-transparent font-black text-base !outline-none focus:!outline-none focus-visible:!outline-none" style={{ outline: "none", boxShadow: "none" }} /></label>
-      <QrCard username={me.username} name={me.name} avatar={me.avatar} trigger="row" />
+      {!q.trim() && suggestions.filter((p) => !gone.includes(p.id)).length > 0 && <ul className="flex gap-2 overflow-x-auto snap-x -mx-1 px-1 pb-1" aria-label="People you may know">{suggestions.filter((p) => !gone.includes(p.id)).slice(0, 12).map((p) => <li key={p.id} className="snap-start shrink-0 w-[118px] rounded-2xl border-2 border-line p-2 text-center space-y-1.5">
+        <Link href={`/u/${p.username}`} className="grid justify-items-center gap-1"><Avatar avatar={p.avatar} name={p.name} size={44} /><span className="font-black truncate w-full text-xs">{p.name}</span></Link>
+        <FollowButton id={p.id} initial={!!p.i_follow} small /></li>)}</ul>}
     </div>
     {res && <section aria-label="Search results"><ul className="divide-y divide-line">{res.map((p) => <Row key={p.id} p={p} />)}</ul>{!res.length && <p className="text-sm font-bold text-muted">No one found.</p>}</section>}
     {!res && <>
