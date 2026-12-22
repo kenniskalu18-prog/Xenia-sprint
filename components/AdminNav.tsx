@@ -5,7 +5,8 @@ import { usePathname } from "next/navigation";
 const GROUPS: { k: string; label: string; items: [string, string][] }[] = [
   { k: "overview", label: "Overview", items: [["/admin", "Overview"]] },
   { k: "content", label: "Content", items: [["/admin/content", "Modules and lessons"], ["/admin/review", "Review queue"], ["/admin/suggestions", "Student questions"]] },
-  { k: "people", label: "People", items: [["/admin/people", "Learners and invites"], ["/admin/classes", "Classes"], ["/admin/purchases", "Purchases"], ["/admin/schools", "Schools"], ["/admin/flags", "Flagged accounts"], ["/admin/reports", "Reports"]] },
+  { k: "people", label: "People", items: [["/admin/people", "Learners and invites"], ["/admin/classes", "Classes"], ["/admin/schools", "Schools"], ["/admin/flags", "Flagged accounts"], ["/admin/reports", "Reports"]] },
+  { k: "money", label: "Money", items: [["/admin/wallet", "Wallet"], ["/admin/purchases", "Purchases"]] },
   { k: "community", label: "Community", items: [["/admin/announcements", "Announcements"]] },
   { k: "activity", label: "Activity", items: [["/admin/activity", "Learner activity"], ["/admin/audit", "Audit log"]] },
   { k: "settings", label: "Settings", items: [["/admin/settings", "Settings"]] },

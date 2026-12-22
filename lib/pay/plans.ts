@@ -7,6 +7,6 @@ export const PLANS: { id: PlanId; name: string; months: number; save?: string; c
   { id: "diamond", name: "Diamond", months: 12, save: "Save 18%", c1: "#E2F9FF", c2: "#5ED3F3" },
 ];
 export type MyPlan = {
-  state: "staff" | "trial" | "active" | "locked"; ends: string | null; days_left: number; plan: PlanId | null; auto_renew: boolean;
+  state: "staff" | "off" | "trial" | "active" | "locked"; ends: string | null; days_left: number; plan: PlanId | null; auto_renew: boolean;
   card: { brand: string | null; last4: string | null; exp: string | null } | null; class_rate: boolean; prices: Record<PlanId, number>;
 };

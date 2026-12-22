@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 // Refreshes the auth session cookie and gates signed-in areas.
 const PUBLIC = ["/", "/login", "/signup", "/privacy", "/terms", "/help", "/auth", "/offline", "/invite", "/api/cron", "/og", "/preview"];
+const PAID_FILES = ["/own/", "/pdf/", "/media/", "/api/file/", "/api/thumb/"];
 const BOT = /whatsapp|facebookexternalhit|facebot|twitterbot|telegrambot|slackbot|linkedinbot|discordbot|skypeuripreview|pinterest|googlebot/i;
 export async function proxy(req: NextRequest) {
   const bp = req.nextUrl.pathname.match(/^\/(s|invite)\/([^/]+)$/);
@@ -25,6 +26,11 @@ export async function proxy(req: NextRequest) {
     const url = req.nextUrl.clone(); url.pathname = "/login"; return NextResponse.redirect(url);
   }
   if (data?.claims && (path === "/login" || path === "/signup")) { const url = req.nextUrl.clone(); url.pathname = "/learn"; url.search = ""; return NextResponse.redirect(url); }
+  // Files are part of the paid app too: without a plan they cannot be opened even with the direct address.
+  if (data?.claims && PAID_FILES.some((p) => path.startsWith(p))) {
+    const { data: ok } = await supabase.rpc("has_access");
+    if (ok === false) return new NextResponse("A plan is needed to open this.", { status: 402 });
+  }
   return res;
 }
-export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|.*\\.(?:png|svg|jpg|jpeg|webp|gif|ico)$).*)"] };
+export const config = { matcher: ["/own/:path*", "/pdf/:path*", "/media/:path*", "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|.*\\.(?:png|svg|jpg|jpeg|webp|gif|ico)$).*)"] };

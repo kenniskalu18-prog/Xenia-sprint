@@ -17,7 +17,7 @@ export async function POST(req: Request) {
   if (!["bronze", "silver", "gold", "diamond"].includes(plan)) return Response.json({ error: "Unknown plan." }, { status: 400 });
   const reference = "xsp_" + randomUUID().replace(/-/g, "");
   const { data: kobo, error } = await payDb().rpc("sub_create", { p_secret: paySecret(), p_user: user.id, p_plan: plan, p_reference: reference, p_auto: auto });
-  if (error) return Response.json({ error: /too many/i.test(error.message) ? "Too many tries. Wait a few minutes." : "Could not start the payment." }, { status: 429 });
+  if (error) return Response.json({ error: /too many/i.test(error.message) ? "Too many tries. Wait a few minutes." : /not started/i.test(error.message) ? "You can pay once the free month has started." : "Could not start the payment." }, { status: 429 });
   const origin = new URL(req.url).origin;
   const r = await fetch("https://api.paystack.co/transaction/initialize", {
     method: "POST", headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}`, "Content-Type": "application/json" },

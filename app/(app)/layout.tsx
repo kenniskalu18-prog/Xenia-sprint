@@ -24,7 +24,6 @@ import { ChestUnlocked } from "@/components/ChestUnlocked";
 import { InstallPrompt } from "@/components/InstallPrompt";
 import { InviteApply } from "@/components/InviteApply";
 import { PlanGate } from "@/components/PlanGate";
-import { plansOn } from "@/lib/pay/planServer";
 import type { MyPlan } from "@/lib/pay/plans";
 import { DeviceGuard } from "@/components/DeviceGuard";
 
@@ -32,7 +31,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const { sb, profile, isStaff } = await requireUser();
   if (!profile.onboarded) redirect("/onboarding");
   const plan = isStaff ? null : ((await sb.rpc("my_plan")).data as MyPlan | null);
-  const locked = plansOn() && plan?.state === "locked";   // never lock anyone while there is no way to pay
+  const locked = plan?.state === "locked";   // the database decides, and it also refuses the content
   return (
     <div className="md:pl-64">
       <Suspense fallback={null}><NavProgress /></Suspense>
