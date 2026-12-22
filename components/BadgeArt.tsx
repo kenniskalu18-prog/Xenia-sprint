@@ -15,6 +15,7 @@ const PAL: Record<string, Pal> = {
 type Shape = "circle" | "hex" | "shield" | "star";
 type Glyph = string; // "t:25" text, or a named glyph
 const SPEC: Record<string, [keyof typeof PAL, Shape, Glyph]> = {
+  first_follower: ["emerald", "circle", "star"], ten_followers: ["amethyst", "circle", "t:10"], slides_10: ["sapphire", "shield", "book"], videos_10: ["ember", "hex", "bolt"], comeback: ["ruby", "shield", "fire"],
   first_steps: ["bronze", "circle", "c:flask"], high_five: ["bronze", "hex", "t:5"], double_digits: ["silver", "hex", "t:10"],
   quarter_century: ["gold", "hex", "t:25"], half_century: ["amethyst", "hex", "t:50"], century_club: ["ruby", "hex", "t:100"],
   streak_3: ["ember", "circle", "fire"], streak_7: ["gold", "shield", "fire"], streak_14: ["ruby", "shield", "fire"], streak_30: ["amethyst", "shield", "fire"],
