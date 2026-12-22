@@ -1,5 +1,6 @@
 "use client";
 import { bookCover } from "@/components/LibraryView";
+import { useOnline } from "@/lib/useOnline";
 import { ExtractCover } from "@/components/PdfCover";
 import { cheerFor } from "@/lib/cheer";
 import { FlagButton } from "@/components/FlagButton";
@@ -26,6 +27,15 @@ function SectionVideos({ vids, lessonId }: { vids: Sec["videos"]; lessonId: stri
   const v = vids[Math.min(i, vids.length - 1)];
   const prev = i > 0 ? vids[i - 1].id : null, next = i < vids.length - 1 ? vids[i + 1].id : null;
   const step = (to: string) => { const k = vids.findIndex((x) => x.id === to); if (k >= 0) setI(k); };
+  const online = useOnline();
+  // The video itself is streamed from YouTube, which does not allow saving it. Offline we keep the title and remember which ones were opened.
+  useEffect(() => { try { const k = "xs-vids", m = JSON.parse(localStorage.getItem(k) ?? "{}"); if (!m[v.id]) { m[v.id] = { t: v.title, c: v.channel ?? "" }; localStorage.setItem(k, JSON.stringify(m)); } } catch { /* ignore */ } }, [v.id, v.title, v.channel]);
+  if (!online) return (<div className="space-y-1.5">
+    <div className="rounded-2xl border-2 border-line bg-paper grid place-items-center text-center px-4" style={{ aspectRatio: "16 / 9" }}>
+      <div><div className="font-black">Video needs internet</div><div className="text-xs font-semibold text-muted mt-1">It will play here when you are back online. The notes above work offline.</div></div>
+    </div>
+    <div className="text-sm font-bold leading-snug">{v.title}{v.channel ? <span className="text-muted font-semibold"> · {v.channel}</span> : null}</div>
+  </div>);
   return (<div className="space-y-1.5">
     <VideoFrame id={v.id} title={v.title} local={step} prev={prev} next={next} onEnd={() => { void markLessonProgressAction(lessonId, `video-${v.id}`); }} />
     <div className="text-sm font-bold leading-snug">{v.title}{v.channel ? <span className="text-muted font-semibold"> · {v.channel}</span> : null}</div>
