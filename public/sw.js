@@ -1,6 +1,6 @@
 // Service worker: installable app + offline practice. Pages, scripts, pictures and downloaded books are kept for offline use;
 // scores, XP and the map always go to the network. Lessons and questions for offline practice live in IndexedDB (lib/offline.ts).
-const CACHE = "xenia-offline-v8", PAGES = "xs-pages-v1", MEDIA = "xs-media-v1";
+const CACHE = "xenia-offline-v7", PAGES = "xs-pages-v1", MEDIA = "xs-media-v1";
 const FILES = "xs-files-v1", CHUNKS = "xs-chunks-v1";
 // Scripts, styles and fonts live in a cache that survives version bumps: saved pages keep pointing at the hashed files they were built with.
 const ASSETS = "xs-assets-v1";
@@ -30,13 +30,10 @@ async function precache() {
   const ac = await caches.open(ASSETS);
   await Promise.all([...assets].map((a) => ac.add(a).catch(() => {})));
 }
-self.addEventListener("message", (e) => { if (e.data === "clear-pages") e.waitUntil(caches.delete(PAGES)); });
 self.addEventListener("message", (e) => { if (e.data === "refresh") e.waitUntil(precache().then(() => warmPage("/library")).catch(() => {})); });
 self.addEventListener("install", (e) => e.waitUntil(precache().catch(() => {}).then(() => self.skipWaiting())));
 self.addEventListener("activate", (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => ![CACHE, FILES, CHUNKS, PAGES, MEDIA, ASSETS].includes(k)).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
-// Every signed-in page the learner opens is kept, so it opens again offline. Sign-in, admin and server routes are never kept.
-const SKIP = ["/api", "/auth", "/login", "/signup", "/admin", "/invite", "/jump", "/onboarding", "/offline", "/lesson/"];
-const keepPage = (p) => !SKIP.some((x) => p === x || p.startsWith(x.endsWith("/") ? x : x + "/")) || p.startsWith("/view/");
+const keepPage = (p) => p === "/library" || p.startsWith("/library/") || p.startsWith("/view/");
 async function cacheFirst(r, name) {
   const c = await caches.open(name); const hit = await c.match(r, { ignoreVary: true });
   if (hit) return hit;
