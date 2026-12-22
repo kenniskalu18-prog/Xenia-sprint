@@ -137,15 +137,19 @@ const D = {
   full: "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5", close: "M6 6l12 12M18 6 6 18", rotate: "M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5", prev: "M15 5l-7 7 7 7", next: "M9 5l7 7-7 7",
 };
 /** Finds the pages of a book that are about the given words: first from its bookmarks, then from its text. */
+const GENERIC = new Set("system systems control controls component components regulation regulate body concept concepts introduction overview function functions basic basics general type types role roles patient patients disease diseases clinical level levels part parts process processes mechanism mechanisms the and of in to for with from its their".split(" "));
 export async function findPages(d: any, words: string[], on: (p: number) => void): Promise<number[] | null> {
-  const ws = words.map((w) => w.toLowerCase()); const n = d.numPages;
+  const all = words.map((w) => w.toLowerCase().trim()).filter(Boolean);
+  // Generic words ("system", "control", "body") appear in every chapter; searching for them is what sent a homeostasis section to the nervous system. Search by the specific words only.
+  const spec = all.filter((w) => !GENERIC.has(w)); const ws = spec.length ? spec : all; const n = d.numPages;
+  const need = Math.max(1, Math.ceil(ws.length * 0.6));
   try {
     const o = await d.getOutline();
     if (o?.length) {
       const flat: { t: string; depth: number; page: number }[] = [];
       const walk = async (a: any[], depth: number) => { for (const x of a) { let page = -1; try { const dest = typeof x.dest === "string" ? await d.getDestination(x.dest) : x.dest; if (dest) page = (await d.getPageIndex(dest[0])) + 1; } catch { /* skip */ } flat.push({ t: String(x.title).toLowerCase(), depth, page }); if (x.items?.length) await walk(x.items, depth + 1); } };
       await walk(o, 0);
-      const hits = flat.map((e, i) => ({ e, i })).filter(({ e }) => e.page > 0 && ws.some((w) => e.t.includes(w)));
+      const hits = flat.map((e, i) => ({ e, i })).filter(({ e }) => e.page > 0 && ws.filter((w) => e.t.includes(w)).length >= need);
       if (hits.length) {
         const best = Math.min(...hits.map((h) => h.e.depth)); const set = new Set<number>();
         for (const { e, i } of hits.filter((h) => h.e.depth <= best + 1)) {
@@ -156,19 +160,25 @@ export async function findPages(d: any, words: string[], on: (p: number) => void
       }
     }
   } catch { /* use the text */ }
-  const sc: number[] = new Array(n + 2).fill(0); let chars = 0;
+  const cnt: number[][] = []; const df = new Array(ws.length).fill(0); let chars = 0;
   for (let i = 1; i <= n; i++) {
-    try { const pg = await d.getPage(i); const tc = await pg.getTextContent(); const t = (tc.items as any[]).map((x) => x.str).join(" ").toLowerCase(); chars += t.length; let c = 0; for (const w of ws) { let k = -1; while ((k = t.indexOf(w, k + 1)) >= 0) c++; } sc[i] = c; } catch { /* skip */ }
+    const row = new Array(ws.length).fill(0);
+    try { const pg = await d.getPage(i); const tc = await pg.getTextContent(); const t = (tc.items as any[]).map((x) => x.str).join(" ").toLowerCase(); chars += t.length; ws.forEach((w, wi) => { let k = -1, c = 0; while ((k = t.indexOf(w, k + 1)) >= 0) c++; row[wi] = c; if (c) df[wi]++; }); } catch { /* skip */ }
+    cnt[i] = row;
     if (i === 24 && chars < 200) return null; // pictures only: nothing to search
     if (i % 8 === 0) { on(i / n); await new Promise((r) => setTimeout(r, 0)); }
   }
+  // A word found on few pages says more about a page than one found everywhere; a page must carry most of the section's specific words.
+  const wt = df.map((x) => Math.log((n + 1) / (1 + x)));
+  const sc: number[] = new Array(n + 2).fill(0);
+  for (let i = 1; i <= n; i++) { let hit = 0, v = 0; cnt[i].forEach((c, wi) => { if (c) { hit++; v += wt[wi] * (1 + Math.log(c)); } }); sc[i] = hit >= need ? v : 0; }
   const skipFront = Math.round(n * 0.03), skipBack = Math.round(n * 0.04);
   let peak = 0; for (let i = skipFront + 1; i <= n - skipBack; i++) if (sc[i] > peak) peak = sc[i];
-  if (peak < 3) return null;
-  const t = Math.max(2, Math.round(peak * 0.2)); const pick: number[] = [];
+  if (peak <= 0) return null;
+  const t = peak * 0.35; const pick: number[] = [];
   for (let i = skipFront + 1; i <= n - skipBack; i++) if (sc[i] >= t) pick.push(i);
-  const out = new Set<number>(); for (let k = 0; k < pick.length; k++) { out.add(pick[k]); if (k + 1 < pick.length && pick[k + 1] - pick[k] <= 3) for (let p = pick[k]; p <= pick[k + 1]; p++) out.add(p); }
-  let list = [...out].sort((a, b) => a - b); if (list.length > 60) list = list.sort((a, b) => sc[b] - sc[a]).slice(0, 60).sort((a, b) => a - b);
+  const out = new Set<number>(); for (let k = 0; k < pick.length; k++) { out.add(pick[k]); if (k + 1 < pick.length && pick[k + 1] - pick[k] <= 2) for (let p = pick[k]; p <= pick[k + 1]; p++) out.add(p); }
+  let list = [...out].sort((a, b) => a - b); if (list.length > 40) list = list.sort((a, b) => sc[b] - sc[a]).slice(0, 40).sort((a, b) => a - b);
   return list.length ? list : null;
 }
 export function PdfReader({ id, start, hidden, label, fallback, extract }: { id: string; start?: number; hidden: number[]; label: string; fallback: React.ReactNode; extract?: { words: string[]; name: string; pages?: [number, number] } }) {
@@ -213,7 +223,7 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
 
   useEffect(() => { let dead = false; /* A textbook extract reads a few pages of a huge book: stream just those pages instead of downloading the whole book first (that is what made Harper hang). */ (extract ? openPdf(id, (p) => { lastMove.current = Date.now(); if (!dead) setProg(p); }) : openPdfFull(id, (p) => { lastMove.current = Date.now(); if (!dead) setProg(p); })).then(async (d) => {
       if (extract && d) {
-        const ck = `xs-ext2:${id}:${extract.words.join(",")}`; let r: number[] | null = null;
+        const ck = `xs-ext3:${id}:${extract.words.join(",")}`; let r: number[] | null = null;
         if (extract.pages && extract.pages[1] >= extract.pages[0] && extract.pages[1] <= d.numPages) r = Array.from({ length: extract.pages[1] - extract.pages[0] + 1 }, (_, i) => extract.pages![0] + i);
         else try { r = JSON.parse(localStorage.getItem(ck) ?? "null"); } catch { /* none */ }
         if (!r) { r = await findPages(d, extract.words, (p) => { if (!dead) setScan(p); }); if (r) try { localStorage.setItem(ck, JSON.stringify(r)); } catch { /* full */ } }

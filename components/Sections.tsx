@@ -42,19 +42,17 @@ function BookThumb({ id, name, words }: { id: string; name: string; words?: stri
   return <span style={{ display: "grid", placeItems: "center", width: "100%", height: "100%", padding: 6, textAlign: "center", fontWeight: 900, fontSize: 11, lineHeight: 1.15, color: "#fff", background: "#2F4B7C" }}>{name.slice(0, 40)}</span>;
 }
 
-const SUBJ_COL: Record<string, string> = { ANA: "#8C5CD9", PHS: "#F4A58A", BCH: "#4C9BF5" };
 /** Preview of a slide file or a written-note pack. Physiology and biochemistry notes get the designed tile (subject colour, topic faint behind, lesson picture in front); everything else shows the file's first page, and the plain badge only if that fails. */
 function SlideThumb({ x }: { x: NonNullable<Sec["slides"]>[number] }) {
   const [bad, setBad] = useState(false);
   const own = x.id.startsWith("own-"); const mod = (x.mc ?? "").slice(0, 3);
   const plain = <><span className="slide-ico">SLIDES</span><span className="slide-lines"><i /><i /><i /></span></>;
   if (own && (mod === "PHS" || mod === "BCH") && x.art) {
-    const w = x.title.replace(/^Written (slides|notes):\s*/i, "").replace(/\(.*?\)/g, "").split(/[:,\-]/)[0].trim().split(/\s+/).filter((t) => t.length > 2 && !/^(and|the|of|in|to|for|with)$/i.test(t)).map((t) => t.toUpperCase());
-    const lines = w.length <= 1 ? [w[0] ?? "NOTES"] : [w[0], w.slice(1, 3).join(" ")];
-    const svg = encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='200' height='130' viewBox='0 0 200 130' preserveAspectRatio='none'><g fill='white' fill-opacity='.3' font-family='Arial Black,Impact,Arial,sans-serif' font-weight='900' text-anchor='middle'>${lines.map((t, k) => `<text x='100' y='${lines.length === 1 ? 82 : 62 + k * 60}' font-size='${lines.length === 1 ? 70 : 58}' textLength='186' lengthAdjust='spacingAndGlyphs'>${t.slice(0, 14).replace(/[<>&']/g, "")}</text>`).join("")}</g></svg>`);
-    return (<span style={{ position: "absolute", inset: 0, display: "block", background: `url("data:image/svg+xml,${svg}") center/100% 100% no-repeat, ${SUBJ_COL[mod]}` }}>
+    return (<span style={{ position: "absolute", inset: 0, display: "block", overflow: "hidden" }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={x.art} alt="" decoding="async" style={{ position: "absolute", left: "50%", top: "50%", width: "78%", height: "86%", transform: "translate(-50%,-50%)", objectFit: "contain", filter: "drop-shadow(0 3px 4px rgba(0,0,0,.28))" }} />
+      <img src={x.art} alt="" decoding="async" style={{ position: "absolute", inset: "-12%", width: "124%", height: "124%", objectFit: "cover", filter: "blur(10px) saturate(1.05)" }} />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={x.art} alt="" decoding="async" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain" }} />
     </span>);
   }
   const src = x.id.startsWith("own-auto-") ? `/api/thumb/${x.id}` : own ? `/own/${x.id.replace(/^own-/, "")}.jpg` : `/api/thumb/${x.id}`;
