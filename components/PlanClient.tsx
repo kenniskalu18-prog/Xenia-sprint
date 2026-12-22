@@ -1,6 +1,5 @@
 "use client";
 import { useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { PLANS, type MyPlan, type PlanId } from "@/lib/pay/plans";
@@ -10,7 +9,7 @@ import { LEAGUES } from "@/lib/league";
 const naira = (n: number) => `N${n.toLocaleString("en-GB")}`;
 const day = (s: string) => new Date(s).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Lagos" });
 
-export function PlanClient({ plan, ready, paid }: { plan: MyPlan; ready: boolean; paid: string | null }) {
+export function PlanClient({ plan, paid }: { plan: MyPlan; paid: string | null }) {
   const router = useRouter(); const sb = supabaseBrowser();
   const [pick, setPick] = useState<PlanId>(plan.plan ?? "gold"); 
   const [busy, setBusy] = useState(false); const [msg, setMsg] = useState("");
@@ -49,11 +48,7 @@ export function PlanClient({ plan, ready, paid }: { plan: MyPlan; ready: boolean
       <span className="flex-1 min-w-0"><span className="block font-black">{p.name}</span><span className="block text-xs font-bold text-muted">{p.months === 1 ? "1 month" : `${p.months} months`}</span></span>
       <span className="text-right">{full(p.months) > plan.prices[p.id] && <s className="block text-xs font-bold text-muted" aria-label={`${naira(full(p.months))} if paid monthly`}>{naira(full(p.months))}</s>}<span className="block text-lg font-black">{naira(plan.prices[p.id])}</span>{full(p.months) > plan.prices[p.id] && p.save && <span className="block text-xs font-black text-ok">{p.save}</span>}</span></button>))}</div>
     {saving > 0 && <p className="text-sm font-bold text-center">Paying monthly for {chosen.months} months costs <s className="text-muted">{naira(full(chosen.months))}</s>. Pay once and save <b className="text-ok">{naira(saving)}</b>.</p>}
-    <p className="text-sm font-semibold text-muted text-center">You pay on Levromart. Each plan is paid once and does not renew by itself.</p>
-    <button type="button" onClick={pay} disabled={busy || !ready || plan.state === "off"} className="btn btn-theme w-full">{busy ? "OPENING..." : `PAY ${naira(plan.prices[pick])}`}</button>
-    {ready && plan.state === "off" && <p className="text-sm font-bold text-muted text-center">You can pay once the free month has started.</p>}
-    {!ready && <p className="text-sm font-bold text-muted text-center">Payments are not switched on yet. Nothing is locked until they are.</p>}
+    <button type="button" onClick={pay} disabled={busy} className="btn btn-theme w-full">{busy ? "OPENING..." : `PAY ${naira(plan.prices[pick])}`}</button>
     {msg && <p role="alert" className="text-sm font-bold text-bad text-center">{msg}</p>}
-    <p className="text-xs font-semibold text-muted text-center">Time you still have is kept: a new plan starts when your current one ends. See the <Link href="/terms" className="underline">Terms of Use</Link>.</p>
   </div>);
 }

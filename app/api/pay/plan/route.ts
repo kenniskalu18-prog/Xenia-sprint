@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 /** Starts a plan payment. The client only names the plan; the database sets the price. */
 export async function POST(req: Request) {
-  if (!plansOn()) return Response.json({ error: "Payments are not set up yet. Nothing is locked until they are." }, { status: 503 });
+  if (!plansOn()) return Response.json({ error: "Payments are not open yet." }, { status: 503 });
   const sb = await supabaseServer();
   const { data: { user } } = await sb.auth.getUser();
   if (!user?.email) return Response.json({ error: "Sign in first." }, { status: 401 });
