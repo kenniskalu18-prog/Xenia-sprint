@@ -6,7 +6,9 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { Avatar } from "@/components/Avatar";
 import { gameOf, howOf, SOLO_GAMES } from "@/lib/lobbyGames";
 import { sfx } from "@/lib/sfx";
-import { startGameMusic, stopGameMusic, startAmbient, stopAmbient } from "@/lib/ambient";
+import { startGameMusic, stopGameMusic } from "@/lib/ambient";
+import { getTrack, playTrack, stopTrack } from "@/lib/trackMusic";
+import { MusicMenu } from "@/components/MusicMenu";
 import { prefOn, setPref } from "@/lib/prefs";
 import { Gem, Gold } from "@/components/Currency";
 import { Icon } from "@/components/Icons";
@@ -52,7 +54,7 @@ export function LobbyRoom({ code }: { code: string }) {
   useEffect(() => { if (s?.phase === "done" && aw.length === 0) sb.rpc("lobby_awards", { p_code: code }).then(({ data }) => setAw((data as Aw[]) ?? [])); }, [s?.phase, aw.length, sb, code]);
   const leave = async () => { setGone(true); router.push("/lobby"); await sb.rpc("lobby_leave", { p_code: code }); };
   // Sound controls: music and sound effects can each be switched off, here or in settings.
-  const [mu, setMu] = useState(true); const [fx, setFx] = useState(true); const [leaving, setLeaving] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false); const [mu, setMu] = useState(true); const [fx, setFx] = useState(true); const [leaving, setLeaving] = useState(false);
   useEffect(() => { setMu(prefOn("xs-music")); setFx(prefOn("xs-sfx")); }, []);
   const ph = s?.phase;
   useEffect(() => {
@@ -61,10 +63,10 @@ export function LobbyRoom({ code }: { code: string }) {
     stopGameMusic();
   }, [ph, mu]);
   useEffect(() => {
-    if (ph === "lobby" && mu) { startAmbient(); const again = () => startAmbient(); window.addEventListener("pointerdown", again, { once: true }); return () => { window.removeEventListener("pointerdown", again); stopAmbient(); }; }
-    stopAmbient();
+    if (ph === "lobby" && mu) { playTrack(getTrack("xs-lobby-track")); const again = () => playTrack(getTrack("xs-lobby-track")); window.addEventListener("pointerdown", again, { once: true }); return () => { window.removeEventListener("pointerdown", again); stopTrack(); }; }
+    stopTrack();
   }, [ph, mu]);
-  useEffect(() => () => { stopGameMusic(); stopAmbient(); }, []);
+  useEffect(() => () => { stopGameMusic(); stopTrack(); }, []);
   const flipMu = () => { const v = !mu; setPref("xs-music", v); setMu(v); if (!v) stopGameMusic(); };
   const flipFx = () => { const v = !fx; setPref("xs-sfx", v); setFx(v); if (v) sfx.pop(); };
   const sIcon = (d: string, off: boolean) => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} />{off && <path d="M4 4l16 16" />}</svg>;
@@ -76,7 +78,9 @@ export function LobbyRoom({ code }: { code: string }) {
     <div className="flex gap-2">
       <button type="button" aria-label="How to play" onClick={() => setRules(true)} className="grid size-11 place-items-center rounded-full border-2 border-line bg-paper text-ink active:scale-95 text-xl font-black">?</button>
       <button type="button" aria-label={mu ? "Turn music off" : "Turn music on"} aria-pressed={mu} onClick={flipMu} className="grid size-11 place-items-center rounded-full border-2 border-line bg-paper active:scale-95" style={{ color: mu ? "var(--color-info)" : "var(--color-muted)" }}>{sIcon("M9 18V6l10-2v12M9 18a3 3 0 1 1-3-3 3 3 0 0 1 3 3zM19 16a3 3 0 1 1-3-3 3 3 0 0 1 3 3z", !mu)}</button>
+      {ph === "lobby" && <button type="button" aria-label="Choose music and volume" onClick={() => setMenuOpen(true)} className="grid size-11 place-items-center rounded-full border-2 border-line bg-paper active:scale-95 text-info"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden><path d="M4 7h10M18 7h2M4 17h2M10 17h10" /><circle cx="16" cy="7" r="2" /><circle cx="8" cy="17" r="2" /></svg></button>}
       <button type="button" aria-label={fx ? "Turn sound effects off" : "Turn sound effects on"} aria-pressed={fx} onClick={flipFx} className="grid size-11 place-items-center rounded-full border-2 border-line bg-paper active:scale-95" style={{ color: fx ? "var(--color-info)" : "var(--color-muted)" }}>{sIcon("M4 9v6h4l5 4V5L8 9H4zM16.5 8.5a5 5 0 0 1 0 7", !fx)}</button></div>
+    {menuOpen && <MusicMenu storageKey="xs-lobby-track" onClose={() => setMenuOpen(false)} />}
     {rulesSheet}
     {leaving && <div className="confirm-back" onClick={() => setLeaving(false)} role="presentation"><div className="confirm-sheet" role="dialog" aria-label="Leave this game" onClick={(e) => e.stopPropagation()}><h3 className="text-xl font-black">Leave this game?</h3><p className="font-semibold text-muted">The others carry on without you.</p><div className="grid w-full grid-cols-2 gap-3"><button type="button" className="btn" onClick={() => setLeaving(false)}>Stay</button><button type="button" className="btn btn-gold" onClick={leave}>Leave</button></div></div></div>}
   </div>) : null;
