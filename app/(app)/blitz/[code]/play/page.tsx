@@ -4,7 +4,7 @@ import { PartQuiz } from "../../../atlas/quiz/quiz";
 import { LinkQuiz } from "@/components/LinkQuiz";
 import type { SecQ } from "@/components/Sections";
 
-type SP = { st?: string; resume?: string; l?: string; lv?: string; ty?: string; n?: string; o?: string; s?: string; sc?: string; by?: string };
+type SP = { st?: string; resume?: string; l?: string; lv?: string; ty?: string; n?: string; o?: string; s?: string; sc?: string; by?: string; x?: string };
 const UUID = /^[0-9a-f-]{36}$/i;
 
 export default async function BlitzPlay({ params, searchParams }: { params: Promise<{ code: string }>; searchParams: Promise<SP> }) {
@@ -32,7 +32,8 @@ export default async function BlitzPlay({ params, searchParams }: { params: Prom
   const qs = o === "random" ? rotate(raw) : raw.slice(0, n);
   const back = code === "all" ? "/blitz" : `/blitz/${encodeURIComponent(code)}`;
   if (qs.length === 0) return (<div className="space-y-4"><Link href={back} className="text-sm font-black text-info">‹ Back to Blitz</Link><p className="text-muted font-bold">No questions match yet.</p></div>);
-  const common = { qs, count: qs.length, title: code === "all" ? "Blitz" : `Blitz, ${code}`, timed: secs > 0, limit: secs || 20, leave: back, ordered: o === "map", saveKey: `blitz:${code}` };
+  const exam = sp.x === "1";
+  const common = { exam, qs, count: qs.length, title: exam ? "Exam" : code === "all" ? "Blitz" : `Blitz, ${code}`, timed: exam || secs > 0, limit: secs || (exam ? 45 : 20), leave: back, ordered: o === "map", saveKey: `blitz:${code}` };
   if (sp.sc && /^[A-Z0-9]{4,10}$/.test(sp.sc)) return <LinkQuiz code={sp.sc} by={sp.by ? sp.by.slice(0, 60) : null} {...common} />;
   return <PartQuiz {...common} />;
 }

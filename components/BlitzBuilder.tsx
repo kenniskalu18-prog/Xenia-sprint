@@ -21,7 +21,7 @@ function Seg<T extends string | number>({ label, value, options, onChange }: { l
 }
 
 /** Blitz: choose parts of a module's map, how many questions, timer, difficulty, type and order. Practice only. */
-export function BlitzBuilder({ code, title, lessons }: { code: string; title: string; lessons: BlitzLesson[] }) {
+export function BlitzBuilder({ code, title, lessons, exam = false }: { code: string; title: string; lessons: BlitzLesson[]; exam?: boolean }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [sel, setSel] = useState<Set<string>>(new Set());
@@ -29,7 +29,7 @@ export function BlitzBuilder({ code, title, lessons }: { code: string; title: st
   const [type, setType] = useState<(typeof TYPES)[number][0]>("all");
   const [styles, setStyles] = useState<Set<string>>(new Set(ALL_TYPES));
   const [order, setOrder] = useState<(typeof ORDER)[number][0]>("random");
-  const [timed, setTimed] = useState(false);
+  const [timedState, setTimed] = useState(false); const timed = exam || timedState;
   const [secs, setSecs] = useState(30);
   const [n, setN] = useState(20);
 
@@ -52,7 +52,7 @@ export function BlitzBuilder({ code, title, lessons }: { code: string; title: st
   const toggleGroup = (items: BlitzLesson[]) => setSel((s) => { const x = new Set(s); const all = items.every((l) => x.has(l.id)); for (const l of items) { if (all) x.delete(l.id); else x.add(l.id); } return x; });
   const [open, setOpen] = useState<Set<string>>(new Set()); const [topicsOpen, setTopicsOpen] = useState(false);
   const flip = (c: string) => setOpen((o) => { const x = new Set(o); if (x.has(c)) x.delete(c); else x.add(c); return x; });
-  const playUrl = `/blitz/${encodeURIComponent(code)}/play?l=${chosen.map((l) => l.id).join(",")}&lv=${level}&ty=${type}&n=${count}&o=${order}&st=${styles.size === ALL_TYPES.length ? "all" : [...styles].join(",")}&s=${timed ? secs : 0}`;
+  const playUrl = `/blitz/${encodeURIComponent(code)}/play?l=${chosen.map((l) => l.id).join(",")}&lv=${level}&ty=${type}&n=${count}&o=${order}&st=${styles.size === ALL_TYPES.length ? "all" : [...styles].join(",")}&s=${timed ? secs : 0}${exam ? "&x=1" : ""}`;
   const go = () => start(() => router.push(playUrl));
   // A live room made from this exact Blitz: same topics, level and number of questions, answered together (multiple-choice questions).
   const [liveBusy, setLiveBusy] = useState(false); const [liveMsg, setLiveMsg] = useState("");
@@ -102,7 +102,7 @@ export function BlitzBuilder({ code, title, lessons }: { code: string; title: st
       <div className="bz-set"><div className="bz-sh"><span className="bz-ico" style={{ ["--ic" as string]: "var(--color-info)" }}><Icon name="target" size={22} /></span><b>Questions</b><span className="bz-val">{count || n}</span></div>
         <div className="bz-chips" role="group" aria-label="Number of questions">{COUNTS.map((c) => <button key={c} type="button" className={n === c ? "on" : ""} onClick={() => setN(c)}>{c}</button>)}</div></div>
       <div className="bz-set"><div className="bz-sh"><span className="bz-ico" style={{ ["--ic" as string]: "var(--color-gold)" }}><Icon name="bolt" size={22} /></span><b>Timer</b>
-        <button type="button" role="switch" aria-checked={timed} aria-label="Timed" onClick={() => setTimed(!timed)} className={`tgl ml-auto ${timed ? "is-on" : ""}`}><i /></button></div>
+        <button type="button" role="switch" aria-checked={timed} aria-label="Timed" onClick={() => { if (!exam) setTimed(!timed); }} className={`tgl ml-auto ${timed ? "is-on" : ""}`}><i /></button></div>
         {timed && <div className="bz-chips" role="group" aria-label="Seconds per question">{SECS.map((x) => <button key={x} type="button" className={secs === x ? "on" : ""} onClick={() => setSecs(x)}>{x}s</button>)}<span className="bz-hint">per question</span></div>}</div>
       <div className="bz-set"><div className="bz-sh"><span className="bz-ico" style={{ ["--ic" as string]: "var(--color-bad)" }}><Icon name="fire" size={22} /></span><b>Difficulty</b></div>
         <Seg label="Difficulty" value={level} options={LEVELS} onChange={setLevel} /></div>

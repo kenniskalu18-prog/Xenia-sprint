@@ -6,10 +6,14 @@ import { Icon } from "@/components/Icons";
 import { moduleCover } from "@/lib/moduleArt";
 import { LibraryModules, type Group } from "@/components/LibraryModules";
 import { ProgressRing } from "@/components/ProgressRing";
+import { LibraryTabs } from "@/components/LibraryTabs";
+import { QuizHub } from "@/components/QuizHub";
 
 export const metadata = { title: "Library" };
-export default async function LibraryHome() {
+export default async function LibraryHome({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  const tab = (await searchParams).tab === "quiz" ? "quiz" : "library";
   const { sb, user, isStaff } = await requireUser();
+  if (tab === "quiz") return (<div className="space-y-4"><h1 className="text-2xl font-black">Library</h1><LibraryTabs on="quiz" /><QuizHub /></div>);
   const [{ data: courses }, { data: mods }, { data: enr }] = await Promise.all([
     sb.from("courses").select("id,slug,title,description,position").order("position"),
     sb.from("modules").select("id,course_id,code,title,position,status").order("position"),
@@ -37,6 +41,7 @@ export default async function LibraryHome() {
       {list.length > 0 && <ProgressRing pct={overall} done={allD} total={allT} />}
       {list.length > 0 && <PracticeButton label="all modules" blitzHref="/blitz" flashHref="/flashcards" />}
     </header>
+    <LibraryTabs on="library" />
     {list.length > 0 && <LibrarySearch items={items} />}</div>
     {list.length === 0 && <p className="card text-center font-bold text-muted">Enrol in a course to see its library.</p>}
     {list.length > 0 && <LibraryModules groups={groups} recent={recent} />}

@@ -1691,3 +1691,6 @@ html[data-theme="dark"] .bk-page .note-body mark, html[data-theme="black"] .bk-p
 @keyframes xs-splash-out { to { opacity: 0; visibility: hidden; } }
 @keyframes xs-wave { to { stroke-dashoffset: 0; } }
 @keyframes xs-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.game-card { animation: xs-float 3.2s ease-in-out infinite; }
+@keyframes xs-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .game-card { animation: none; } }

@@ -21,7 +21,7 @@ type Fb = { correct: boolean; correct_option_id: string; explanation: string; ke
 const shuffle = <T,>(a: T[]): T[] => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 
 /** Practice quiz for the Atlas and Blitz. Same behaviour as the lesson quiz: timer, progress, Check, feedback sheet. No hearts, no XP. */
-export function PartQuiz({ qs, count, title = "Quiz", timed = true, limit = 20, leave = "/atlas", ordered = false, saveKey, resume = false, local, onDone, practiceNote, coinRun }: { coinRun?: { cost: number; gold: number; gems: number; maxMiss: number }; onDone?: (good: number, total: number, answered: number) => Promise<{ xp: number; passed: boolean } | null>; practiceNote?: string; local?: Map<string, OQ>; qs: SecQ[]; count: number; title?: string; timed?: boolean; limit?: number; leave?: string; ordered?: boolean; saveKey?: string; resume?: boolean }) {
+export function PartQuiz({ exam = false, qs, count, title = "Quiz", timed = true, limit = 20, leave = "/atlas", ordered = false, saveKey, resume = false, local, onDone, practiceNote, coinRun }: { exam?: boolean; coinRun?: { cost: number; gold: number; gems: number; maxMiss: number }; onDone?: (good: number, total: number, answered: number) => Promise<{ xp: number; passed: boolean } | null>; practiceNote?: string; local?: Map<string, OQ>; qs: SecQ[]; count: number; title?: string; timed?: boolean; limit?: number; leave?: string; ordered?: boolean; saveKey?: string; resume?: boolean }) {
   type Saved = { set: SecQ[]; i: number; good: number; log: LogRow[]; timed: boolean; limit: number };
   const SK = saveKey ? `xs-pq:${saveKey}` : null;
   const [stored, setStored] = useState<Saved | null>(null);
@@ -164,9 +164,9 @@ export function PartQuiz({ qs, count, title = "Quiz", timed = true, limit = 20, 
         <div className="flex items-start gap-3">
           <span className={`grid place-items-center size-10 rounded-full text-white text-xl font-black shrink-0 ${fb.correct ? "bg-ok" : "bg-bad"}`} aria-hidden>{fb.correct ? "✓" : "✗"}</span>
           <div className="min-w-0"><div className="text-xl font-black">{fb.correct ? "Correct!" : timedOut ? "Time is up" : "Not quite"}</div>
-            {!fb.correct && <div className="text-sm font-black">Right answer: {x ? xAnswerText(q, fb.key) : <AnsText t={q.options.find((o) => o.id === fb.correct_option_id)?.text} />}</div>}
-            {fb.explanation && !fb.correct && <p className="text-sm font-bold mt-1 leading-snug">{fb.explanation}</p>}</div><span className="ml-auto flex items-center"><ShareQuestion stem={q.stem} answer={(x ? xAnswerText(q, fb.key) : (q.options.find((o) => o.id === fb.correct_option_id)?.text ?? ""))} /><FlagButton questionId={q.id} /></span></div>
-        {fb.correct && fb.explanation && <ExplainAnswer stem={q.stem} answer={(x ? xAnswerText(q, fb.key) : (q.options.find((o) => o.id === fb.correct_option_id)?.text ?? ""))} explanation={fb.explanation} image={(q as { image?: string | null }).image} onContinue={next} />}
+            {!exam && !fb.correct && <div className="text-sm font-black">Right answer: {x ? xAnswerText(q, fb.key) : <AnsText t={q.options.find((o) => o.id === fb.correct_option_id)?.text} />}</div>}
+            {!exam && fb.explanation && !fb.correct && <p className="text-sm font-bold mt-1 leading-snug">{fb.explanation}</p>}</div><span className="ml-auto flex items-center"><ShareQuestion stem={q.stem} answer={(x ? xAnswerText(q, fb.key) : (q.options.find((o) => o.id === fb.correct_option_id)?.text ?? ""))} /><FlagButton questionId={q.id} /></span></div>
+        {!exam && fb.correct && fb.explanation && <ExplainAnswer stem={q.stem} answer={(x ? xAnswerText(q, fb.key) : (q.options.find((o) => o.id === fb.correct_option_id)?.text ?? ""))} explanation={fb.explanation} image={(q as { image?: string | null }).image} onContinue={next} />}
         <button type="button" className={`btn w-full !min-h-14 !text-base ${fb.correct ? "btn-ok" : "btn-bad"}`} onClick={next}>{i + 1 < set.length ? "Continue" : "Finish"}</button>
       </div></div>)
       : foot(<button type="button" className="btn btn-theme flex-1 !min-h-14 !text-base" disabled={!ready || busy} onClick={check}>{busy ? "Checking" : "Check"}</button>)}

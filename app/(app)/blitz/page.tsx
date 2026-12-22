@@ -6,7 +6,8 @@ import { BlitzBuilder, type BlitzLesson } from "@/components/BlitzBuilder";
 export const metadata = { title: "Blitz" };
 
 /** Blitz across modules: tick topics from one module, several, or all of them. */
-export default async function BlitzAll() {
+export default async function BlitzAll({ searchParams }: { searchParams: Promise<{ mode?: string }> }) {
+  const exam = (await searchParams).mode === "exam";
   const { sb } = await requireUser();
   const [{ data: mods }, { data: ls }, { data: cs }, { data: tc }] = await Promise.all([
     sb.from("modules").select("id,code,title,position,course:courses(position,slug)").order("position"),
@@ -26,8 +27,8 @@ export default async function BlitzAll() {
   }
   return (<div className="themed space-y-5">
     <Link href="/learn" className="text-sm font-black text-info">‹ Back to Learn</Link>
-    <header><h1 className="text-2xl font-black">Blitz</h1></header>
+    <header><h1 className="text-2xl font-black">{exam ? "Exam mode" : "Practice mode"}</h1>{exam && <p className="text-sm font-semibold text-muted">Every question is timed and answers are not explained until you finish. Pick your topics, how many questions and the time for each.</p>}</header>
     <OwnTextLinks />
-    <BlitzBuilder code="all" title="Blitz" lessons={lessons} />
+    <BlitzBuilder code="all" title={exam ? "Exam" : "Blitz"} lessons={lessons} exam={exam} />
   </div>);
 }
