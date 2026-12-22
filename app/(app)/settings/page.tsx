@@ -61,6 +61,7 @@ export default async function Settings() {
 
         <SignOutButton />
         <p className="text-xs text-muted text-center">Xenia Sprint is learning support only. It is not an official exam or clinical tool.</p>
+        <p className="text-xs text-muted text-center font-semibold">&copy; Xenia Sprint. All rights reserved. <Link href="/terms" className="underline">Terms of Use</Link></p>
       </div>
     </div>);
 }
