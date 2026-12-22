@@ -14,7 +14,7 @@ export async function GET(req: Request) {
   if (!user) return Response.json({ status: "unknown" }, { status: 401 });
   let { data } = await sb.rpc("purchase_status", { p_ref: ref });
   let st = data as { status: string; gems?: number; age?: number } | null;
-  if (st?.status === "pending" && (st.age ?? 0) > 3 && payReady()) {
+  if (st?.status === "pending" && (st.age ?? 0) > 1 && payReady()) {
     await (levromartOn() ? settle(ref, "", levromartVerify) : settle(ref, process.env.PAYSTACK_SECRET_KEY!, paystackVerify));
     ({ data } = await sb.rpc("purchase_status", { p_ref: ref })); st = data as typeof st;
   }

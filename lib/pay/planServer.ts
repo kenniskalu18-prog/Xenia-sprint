@@ -1,4 +1,5 @@
 import { payDb, paySecret } from "@/lib/pay/server";
+import { paidAmount } from "@/lib/pay/verify";
 
 /** Plans need our own Paystack key, because only that can charge a saved card again. Nothing is ever locked without it. */
 export const plansOn = () => !!process.env.PAYSTACK_SECRET_KEY && !!process.env.CRON_SECRET;
@@ -8,9 +9,9 @@ export async function settlePlan(reference: string): Promise<string> {
   const key = process.env.PAYSTACK_SECRET_KEY; if (!key) return "off";
   const r = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, { headers: { Authorization: `Bearer ${key}` }, cache: "no-store" }).catch(() => null);
   if (!r || !r.ok) return "retry";
-  const j = (await r.json().catch(() => null)) as { status?: boolean; data?: { status?: string; amount?: number; currency?: string; authorization?: Record<string, unknown> } } | null;
+  const j = (await r.json().catch(() => null)) as { status?: boolean; data?: { status?: string; amount?: number; requested_amount?: number; currency?: string; authorization?: Record<string, unknown> } } | null;
   if (!j?.status || !j.data) return "retry";
-  const { data, error } = await payDb().rpc("sub_credit", { p_secret: paySecret(), p_ref: reference, p_status: j.data.status, p_amount_kobo: j.data.amount, p_currency: j.data.currency, p_auth: j.data.authorization ?? {} });
+  const { data, error } = await payDb().rpc("sub_credit", { p_secret: paySecret(), p_ref: reference, p_status: j.data.status, p_amount_kobo: paidAmount(j.data), p_currency: j.data.currency, p_auth: j.data.authorization ?? {} });
   return error ? "retry" : String(data);
 }
 

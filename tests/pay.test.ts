@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { createHmac } from "node:crypto";
 import { signatureOk } from "../lib/pay/verify";
 import { packById, toKobo, PACKS } from "../lib/pay/packs";
+import { paidAmount } from "../lib/pay/verify";
 
 const sign = (raw: string, k: string) => createHmac("sha512", k).update(raw).digest("hex");
 describe("paystack signature", () => {
@@ -33,5 +34,13 @@ describe("levromart signing", () => {
     const u = new URL(buildPayUrl(p, "k")); expect(u.searchParams.get("sig")).toBe(hmacHex(payText(p), "k"));
     expect(u.searchParams.get("return")).toBe(p.ret); expect(u.searchParams.get("amount")).toBe("2050");
     expect(hmacHex(payText({ ...p, amount: 1 }), "k")).not.toBe(u.searchParams.get("sig"));
+  });
+});
+
+describe("paystack fee on the buyer", () => {
+  it("compares our price, not the price plus fee", () => {
+    expect(paidAmount({ amount: 10153, requested_amount: 10000 })).toBe(10000);
+    expect(paidAmount({ amount: 5000, requested_amount: 10000 })).toBe(5000);
+    expect(paidAmount({ amount: 10000 })).toBe(10000);
   });
 });
