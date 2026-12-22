@@ -16,7 +16,7 @@ export default async function People() {
   const planText = (i?: PI) => {
     if (!i || i.state === "staff") return null;
     const end = i.ends ? new Date(i.ends).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Lagos" }) : "";
-    const what = i.state === "paid" ? `${(i.plan ?? "").replace(/^./, (c) => c.toUpperCase())} plan until ${end}` : i.state === "trial" ? `Free month until ${end}` : i.state === "locked" ? "Locked, not paid" : "Free for now";
+    const what = i.state === "paid" ? `${(i.plan ?? "").replace(/^./, (c) => c.toUpperCase())} plan until ${end}` : i.state === "trial" ? `Free trial until ${end}` : i.state === "locked" ? "Locked, not paid" : "Free for now";
     return `${what}${i.class ? " · class rate" : ""}${i.paid_naira ? ` · paid N${i.paid_naira.toLocaleString("en-GB")}` : ""}`;
   };
   const cohortName = new Map((cohorts ?? []).map((c) => [c.id as string, c.name as string]));

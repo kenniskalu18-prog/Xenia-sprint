@@ -3,13 +3,17 @@ import { requireUser } from "@/lib/session";
 import { SignOutButton } from "@/components/SignOutButton";
 import { TourButton } from "@/components/AppTour";
 import { ResetAccount } from "@/components/ResetAccount";
+import { LeagueShield } from "@/components/LeagueShield";
+import { LEAGUES } from "@/lib/league";
+import { PLANS, type MyPlan } from "@/lib/pay/plans";
 
 export const metadata = { title: "Settings" };
 
-function Row({ href, title }: { href: string; title: string }) {
+function Row({ href, title, extra }: { href: string; title: string; extra?: React.ReactNode }) {
   return (
     <Link href={href} className="set-row">
       <span className="flex-1 min-w-0 font-black leading-tight">{title}</span>
+      {extra}
       <span className="set-chev" aria-hidden />
     </Link>);
 }
@@ -22,7 +26,11 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
 }
 
 export default async function Settings() {
-  const { isStaff } = await requireUser();
+  const { sb, isStaff } = await requireUser();
+  const plan = isStaff ? null : ((await sb.rpc("my_plan")).data as MyPlan | null);
+  const paidPlan = plan?.state === "active" ? PLANS.find((p) => p.id === plan.plan) : undefined;
+  const tag = paidPlan ? <span className="inline-flex items-center gap-1.5 text-sm font-black"><LeagueShield league={LEAGUES.find((l) => l.key === paidPlan.id)!} size={30} shield label={`${paidPlan.name} plan`} />{paidPlan.name}</span>
+    : plan?.state === "trial" || plan?.state === "off" ? <span className="rounded-full bg-gold-soft px-3 py-1 text-xs font-black text-gold-deep">Free</span> : null;
   return (
     <div className="max-w-xl mx-auto -mt-4 pb-4">
       <header className="set-top">
@@ -32,7 +40,7 @@ export default async function Settings() {
 
       <div className="space-y-7 pt-5">
         <Group title="Account">
-          <Row href="/plans" title="Your plan and upgrade" />
+          <Row href="/plans" title="Your plan and upgrade" extra={tag} />
           <Row href="/settings/preferences" title="Preferences" />
           <Row href="/settings/profile" title="Profile" />
           <Row href="/settings/notifications" title="Notifications" />

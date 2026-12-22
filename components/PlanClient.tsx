@@ -24,6 +24,9 @@ export function PlanClient({ plan, paid }: { plan: MyPlan; paid: string | null }
     const t = setTimeout(() => { tries.current += 1; router.refresh(); }, ok ? 50 : 3000);
     return () => clearTimeout(t);
   });
+  const [deal, setDeal] = useState<number | null>(null);
+  useEffect(() => { sb.rpc("my_deal").then(({ data }) => setDeal(typeof data === "number" ? data : null)); }, [sb]);
+  const price = (id: PlanId) => id === "bronze" && deal ? Math.min(deal, plan.prices.bronze) : plan.prices[id];
   const current = PLANS.find((p) => p.id === plan.plan);
   const next = plan.state === "active" ? PLANS.find((p) => p.months > (current?.months ?? 0)) : undefined;
   const full = (months: number) => plan.prices.bronze * months;   // what the same time costs month by month
@@ -38,7 +41,7 @@ export function PlanClient({ plan, paid }: { plan: MyPlan; paid: string | null }
   };
   const renew = async (v: boolean) => { await sb.rpc("sub_set_auto", { p_on: v }); router.refresh(); };
   const forget = async () => { await sb.rpc("sub_forget_card"); router.refresh(); };
-  const title = plan.state === "trial" ? "Free month" : plan.state === "active" ? `${current?.name ?? "Your"} plan` : plan.state === "staff" ? "Course team" : plan.state === "off" ? "Free for now" : "No active plan";
+  const title = plan.state === "trial" ? "Free trial" : plan.state === "active" ? `${current?.name ?? "Your"} plan` : plan.state === "staff" ? "Course team" : plan.state === "off" ? "Free for now" : "No active plan";
   return (<div className="max-w-xl mx-auto space-y-4">
     <h1 className="text-3xl font-black">Plans</h1>
     {paid === "credited" || paid === "already" ? <p className="rounded-2xl border-2 border-ok p-3 font-black">Payment received. Your plan is active.</p> : paid ? <p className="rounded-2xl border-2 border-line p-3 font-bold">That payment has not been confirmed yet. If money left your account, open this page again in a few minutes.</p> : null}
@@ -57,10 +60,10 @@ export function PlanClient({ plan, paid }: { plan: MyPlan; paid: string | null }
     <div className="space-y-2" role="radiogroup" aria-label="Plans">{PLANS.map((p) => (<button key={p.id} type="button" role="radio" aria-checked={pick === p.id} onClick={() => setPick(p.id)} className="flex w-full items-center gap-3 rounded-2xl border-2 border-b-4 bg-paper p-3 text-left" style={{ borderColor: pick === p.id ? "var(--color-info)" : "var(--color-line)" }}>
       <LeagueShield league={LEAGUES.find((l) => l.key === p.id)!} size={46} shield label={`${p.name} shield`} />
       <span className="flex-1 min-w-0"><span className="block font-black">{p.name}</span><span className="block text-xs font-bold text-muted">{p.months === 1 ? "1 month" : `${p.months} months`}</span></span>
-      <span className="text-right">{full(p.months) > plan.prices[p.id] && <s className="block text-xs font-bold text-muted" aria-label={`${naira(full(p.months))} if paid monthly`}>{naira(full(p.months))}</s>}<span className="block text-lg font-black">{naira(plan.prices[p.id])}</span>{full(p.months) > plan.prices[p.id] && p.save && <span className="block text-xs font-black text-ok">{p.save}</span>}</span></button>))}</div>
+      <span className="text-right">{full(p.months) > plan.prices[p.id] && <s className="block text-xs font-bold text-muted" aria-label={`${naira(full(p.months))} if paid monthly`}>{naira(full(p.months))}</s>}{price(p.id) < plan.prices[p.id] && <s className="block text-xs font-bold text-muted">{naira(plan.prices[p.id])}</s>}<span className="block text-lg font-black">{naira(price(p.id))}</span>{price(p.id) < plan.prices[p.id] && <span className="block text-xs font-black text-ok">Your prize</span>}{full(p.months) > plan.prices[p.id] && p.save && <span className="block text-xs font-black text-ok">{p.save}</span>}</span></button>))}</div>
     {saving > 0 && <p className="text-sm font-bold text-center">Paying monthly for {chosen.months} months costs <s className="text-muted">{naira(full(chosen.months))}</s>. Pay once and save <b className="text-ok">{naira(saving)}</b>.</p>}
     {!plan.card && <button type="button" role="switch" aria-checked={auto} onClick={() => setAuto(!auto)} className="flex w-full items-center justify-between gap-4 rounded-2xl border-2 border-line p-3 text-left"><span className="font-black">Renew automatically</span><span className={`tgl ${auto ? "is-on" : ""}`} aria-hidden><i /></span></button>}
-    <button type="button" onClick={pay} disabled={busy} className="btn btn-theme w-full">{busy ? "OPENING..." : `PAY ${naira(plan.prices[pick])}`}</button>
+    <button type="button" onClick={pay} disabled={busy} className="btn btn-theme w-full">{busy ? "OPENING..." : `PAY ${naira(price(pick))}`}</button>
     {msg && <p role="alert" className="text-sm font-bold text-bad text-center">{msg}</p>}
     <section className="rounded-2xl border-2 border-line p-3" aria-label="Payment safety">
       <div className="font-black">Pay safely</div>

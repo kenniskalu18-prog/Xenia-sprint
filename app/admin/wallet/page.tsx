@@ -28,14 +28,14 @@ export default async function Wallet() {
   const max = Math.max(1, ...f.daily.map((x) => x.in));
   return (<>
     <h1 className="text-2xl font-black">Wallet</h1>
-    <p className="text-sm font-semibold text-muted">{f.started ? `The free month was switched on on ${d(f.started)}.` : "The free month has not been started. Nobody is locked."} Amounts are before Paystack fees.</p>
+    <p className="text-sm font-semibold text-muted">{f.started ? `Free trials were switched on on ${d(f.started)}.` : "Free trials have not been started. Nobody is locked."} Amounts are before Paystack fees.</p>
     <a href="/winners?sample=1" className="block text-sm font-black text-info">Preview the monthly winners page</a>
     <section className="card space-y-3"><h2 className="font-black">Money in</h2>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2"><Stat k="Today" v={n(f.revenue.today)} /><Stat k="7 days" v={n(f.revenue.week)} /><Stat k="30 days" v={n(f.revenue.month)} /><Stat k="All time" v={n(f.revenue.all)} /></div>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2"><Stat k="Spent, 30 days" v={n(f.expenses.month)} /><Stat k="Spent, all" v={n(f.expenses.all)} /><Stat k="Left, 30 days" v={n(f.revenue.month - f.expenses.month)} /><Stat k="Left, all time" v={n(f.revenue.all - f.expenses.all)} /></div></section>
     <section className="card space-y-3"><h2 className="font-black">Customers</h2>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2"><Stat k="Accounts" v={c.total} /><Stat k="Paying now" v={c.paying} /><Stat k="Ever paid" v={c.ever_paid} /><Stat k="Auto renew" v={c.auto} />
-        <Stat k="Free month" v={c.trial} /><Stat k="Not started" v={c.free} /><Stat k="Locked" v={c.locked} /><Stat k="Classmates joined" v={`${c.class_joined}/${c.class_list}`} /></div></section>
+        <Stat k="Free trial" v={c.trial} /><Stat k="Not started" v={c.free} /><Stat k="Locked" v={c.locked} /><Stat k="Classmates joined" v={`${c.class_joined}/${c.class_list}`} /></div></section>
     <section className="card space-y-2"><h2 className="font-black">By plan</h2>
       <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="text-left text-muted"><th className="py-1">Plan</th><th>Active now</th><th>Payments</th><th>Customers</th><th className="text-right">Revenue</th></tr></thead>
         <tbody>{rows.map((r) => (<tr key={r.id} className="border-t-2 border-line"><td className="py-2 font-black">{r.name}</td><td>{r.id === "gems" ? "" : f.active_by_plan[r.id] ?? 0}</td><td>{f.by_plan[r.id]?.payments ?? 0}</td><td>{f.by_plan[r.id]?.customers ?? 0}</td><td className="text-right font-black tabular-nums">{n(f.by_plan[r.id]?.revenue ?? 0)}</td></tr>))}</tbody></table></div></section>

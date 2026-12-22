@@ -6,10 +6,12 @@ import Link from "next/link";
 import { Icon } from "@/components/Icons";
 import { LEAGUES, leagueTarget } from "@/lib/league";
 import { LeagueShield } from "@/components/LeagueShield";
+import { Avatar } from "@/components/Avatar";
 import { StatusAvatar, StatusSheet } from "@/components/StatusBadge";
 import { supabaseBrowser } from "@/lib/supabase/client";
 
 type Me = { tier: number; week_xp: number; target: number; demote_line?: number; rank: number; size: number; ends_at: string };
+type Racer = { rank: number; name: string; avatar: string | null; xp: number; accuracy: number | null; secs: number | null; is_me: boolean };
 type Row = { rank: number; name: string; username?: string | null; avatar: string | null; xp: number; is_me: boolean; status?: string | null; school?: string | null };
 const left = (iso: string) => { const ms = Math.max(0, new Date(iso).getTime() - Date.now()); const d = Math.floor(ms / 86400000), h = Math.floor((ms % 86400000) / 3600000); return d > 0 ? `${d} ${d === 1 ? "DAY" : "DAYS"}` : `${h} ${h === 1 ? "HOUR" : "HOURS"}`; };
 const Arrow = ({ up }: { up: boolean }) => <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden style={{ transform: up ? "none" : "rotate(180deg)" }}><path d="M12 3 3 13h5.5v8h7v-8H21z" /></svg>;
@@ -22,10 +24,14 @@ export function LeagueBoard() {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [pick, setPick] = useState(false);
   const [cap, setCap] = useState(15);
+  const [race, setRace] = useState<Racer[]>([]);
+  const [speeds, setSpeeds] = useState<Record<string, number>>({});
   const router = useRouter();
   useEffect(() => { let on = true; const sb = supabaseBrowser();
     sb.rpc("league_me").then((r) => { if (on && r.data) setMe(r.data as Me); });
     sb.rpc("league_board").then((r) => { if (on) setRows((r.data ?? []) as Row[]); });
+    sb.rpc("month_board").then((r) => { if (on) setRace((r.data ?? []) as Racer[]); });
+    sb.rpc("week_speeds").then((r) => { if (on && r.data) setSpeeds(r.data as Record<string, number>); });
     return () => { on = false; }; }, []);
   if (!me || !rows) return <div className="space-y-3" aria-busy="true"><div className="skel h-24" /><div className="skel h-64" /></div>;
   const L = LEAGUES[me.tier], n = rows.length;
@@ -40,9 +46,14 @@ export function LeagueBoard() {
     <div className="relative pr-28"><div className="absolute right-0 top-0 flex gap-3"><Link href="/lobby" aria-label="Play with friends" className="grid size-12 place-items-center rounded-2xl text-white active:translate-y-[3px] transition-transform" style={{ background: "linear-gradient(#4aa8ff,#1b6ec2)", boxShadow: "0 4px 0 #134f8c" }}><Icon name="friends" size={24} /></Link><Link href="/match" aria-label="Match Madness" className="grid size-12 place-items-center rounded-2xl text-white active:translate-y-[3px] transition-transform" style={{ background: "linear-gradient(#ff6a5c,#e8392b)", boxShadow: "0 4px 0 #a8241a" }}><Icon name="cards" size={24} /></Link></div><h1 className="text-3xl">{L.name} League</h1>
       <div className="mt-1 text-sm font-black text-bad inline-flex items-center gap-1.5"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>{left(me.ends_at)}</div></div>
     <div className="rounded-2xl border-2 border-b-4 border-line p-3" aria-label="Monthly prizes">
-      <div className="font-black">Finish the month in the top 3</div><div className="text-xs font-bold text-muted">Most XP wins. Cash awards may be added soon.</div>
-      <ul className="mt-1">{([["30 days free", 35, 15], ["20 days free", 20, 7], ["15 days free", 15, 3]] as const).map(([d, c, g], i) => (
+      <div className="font-black">Finish the month in the top 3</div><div className="text-xs font-bold text-muted">Ranked on XP, accuracy and speed. Cash awards may be added soon.</div>
+      <ul className="mt-1">{([["30 days free", 35, 15], ["Mystery box: 20 days free, or a month for N500", 20, 7], ["Mystery box: 15 days free, or a month for N800", 15, 3]] as const).map(([d, c, g], i) => (
         <li key={d} className="flex items-center gap-3 py-1"><Medal rank={i + 1} /><span className="flex-1 min-w-0 text-sm font-black">{d}</span><span className="inline-flex items-center gap-1 text-sm font-black"><Gold size={18} />{c}</span><span className="inline-flex w-12 items-center justify-end gap-1 text-sm font-black"><Gem size={18} />{g}</span></li>))}</ul>
+      {race.length > 0 && <div className="mt-2 border-t-2 border-line pt-2"><div className="text-xs font-black uppercase tracking-widest text-muted">This month&apos;s race</div>
+        <ol>{race.map((x) => (<li key={x.rank} className="flex items-center gap-2 py-1"><span className="w-6 text-center text-sm font-black text-muted">{x.rank}</span><Avatar avatar={x.avatar} name={x.name} size={32} plain />
+          <span className="flex-1 min-w-0 truncate text-sm font-black">{x.is_me ? "You" : x.name}</span>
+          <span className="shrink-0 text-right"><span className="block text-sm font-black tabular-nums">{x.xp} XP</span><span className="block text-[11px] font-bold text-muted tabular-nums">{x.secs != null ? `${x.secs}s · ${x.accuracy}%` : "no quiz yet"}</span></span></li>))}</ol></div>}
+      <Link href="/help#ranking" className="mt-1 block text-center text-xs font-black uppercase tracking-wide text-info">How ranking works</Link>
       <Link href="/winners" className="mt-1 block text-center text-xs font-black uppercase tracking-wide text-info">See last winners</Link>
     </div>
     <div className="flex gap-3 overflow-x-auto pb-2 -mx-1 px-1" role="list" aria-label="Leagues">
@@ -58,7 +69,7 @@ export function LeagueBoard() {
           <span className="w-9 grid place-items-center shrink-0">{r.rank <= 3 ? <Medal rank={r.rank} /> : <span className={`font-black ${!top && r.xp >= me.target ? "text-ok" : "text-muted"}`}>{r.rank}</span>}</span>
           {r.is_me ? <button type="button" onClick={(e) => { e.stopPropagation(); setPick(true); }} aria-label="Set your status" className="rounded-full active:scale-95 transition-transform"><StatusAvatar avatar={r.avatar} name={r.name} status={r.status} size={48} mine /></button> : <StatusAvatar avatar={r.avatar} name={r.name} status={r.status} size={48} />}
           <span className="flex-1 min-w-0"><span className="block truncate font-black">{r.name}{r.is_me ? " (you)" : ""}</span>{r.school && <span className="block truncate text-[11px] font-bold leading-tight text-muted">{r.school}</span>}</span>
-          <span className="font-black tabular-nums text-muted">{r.xp} XP</span>
+          <span className="shrink-0 text-right"><span className="block font-black tabular-nums text-muted">{r.xp} XP</span>{r.username && speeds[r.username] != null && <span className="block text-[11px] font-bold text-muted tabular-nums">{speeds[r.username]}s avg</span>}</span>
         </div></li>))}
     </ol>
     {n > cap && <button type="button" className="btn w-full" onClick={() => setCap((c) => c + 15)}>Show 15 more ({n - cap} left)</button>}
