@@ -1,0 +1,18 @@
+import Link from "next/link";
+import { Medal } from "@/components/LeagueBoard";
+import { Gem, Gold } from "@/components/Currency";
+
+export const metadata = { title: "Monthly prizes" };
+const PRIZES = [["30 days free", 35, 15], ["A month for N500", 20, 7], ["A month for N800", 15, 3]] as const;
+
+export default function Page() {
+  return (<div className="mx-auto max-w-xl space-y-4">
+    <h1 className="text-3xl font-black">Monthly prizes</h1>
+    <ul className="rounded-2xl border-2 border-b-4 border-line px-3 py-1">{PRIZES.map(([t, c, g], i) => (
+      <li key={t} className="flex items-center gap-3 py-2"><Medal rank={i + 1} /><span className="min-w-0 flex-1 font-black">{t}</span><span className="inline-flex items-center gap-1 text-sm font-black"><Gold size={18} />{c}</span><span className="inline-flex w-12 items-center justify-end gap-1 text-sm font-black"><Gem size={18} />{g}</span></li>))}</ul>
+    <p className="text-sm font-semibold text-muted">The top 3 are ranked on the XP earned in that month, lifted by accuracy and speed. Cash awards may be added soon.</p>
+    <Link href="/help#ranking" className="btn w-full">HOW RANKING WORKS</Link>
+    <Link href="/winners" className="btn w-full">SEE LAST WINNERS</Link>
+    <Link href="/compete" className="btn btn-theme w-full">BACK TO THE LEADERBOARD</Link>
+  </div>);
+}
