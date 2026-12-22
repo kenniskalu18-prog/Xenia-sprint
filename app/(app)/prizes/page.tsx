@@ -10,9 +10,9 @@ export default function Page() {
     <h1 className="text-3xl font-black">Monthly prizes</h1>
     <ul className="rounded-2xl border-2 border-b-4 border-line px-3 py-1">{PRIZES.map(([t, c, g], i) => (
       <li key={t} className="flex items-center gap-3 py-2"><Medal rank={i + 1} /><span className="min-w-0 flex-1 font-black">{t}</span><span className="inline-flex items-center gap-1 text-sm font-black"><Gold size={18} />{c}</span><span className="inline-flex w-12 items-center justify-end gap-1 text-sm font-black"><Gem size={18} />{g}</span></li>))}</ul>
-    <p className="text-sm font-semibold text-muted">The top 3 are ranked on the XP earned in that month, lifted by accuracy and speed. Cash awards may be added soon.</p>
+    <p className="text-sm font-semibold text-muted">The top 3 are ranked on the XP earned in that month, lifted by accuracy and speed. Prize counting starts in January 2027. Cash awards may be added soon.</p>
     <div className="rounded-2xl border-2 border-line px-3 py-2"><div className="font-black">To win a prize</div>
-      <ul className="list-disc pl-5 text-sm font-semibold text-muted"><li>Your account is at least 2 weeks old.</li><li>You are on a paid plan when the month ends.</li><li>You show yourself on the General leaderboard.</li></ul></div>
+      <ul className="list-disc pl-5 text-sm font-semibold text-muted"><li>Your account is at least 2 weeks old.</li><li>You are on a paid plan when the month ends.</li><li>You stay visible on the General leaderboard for the whole month. Hiding at any time that month rules you out.</li></ul></div>
     <Link href="/help#ranking" className="btn w-full">HOW RANKING WORKS</Link>
     <Link href="/winners" className="btn w-full">SEE LAST WINNERS</Link>
     <Link href="/compete" className="btn btn-theme w-full">BACK TO THE LEADERBOARD</Link>
