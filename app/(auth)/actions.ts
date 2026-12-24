@@ -34,8 +34,8 @@ export async function login(_: FormState, fd: FormData): Promise<FormState> {
 export async function confirmCode(prev: FormState, fd: FormData): Promise<FormState> {
   const email = String(fd.get("email"));
   const sb = await supabaseServer();
-  const { error } = await sb.auth.verifyOtp({ email, token: String(fd.get("code") ?? "").replace(/\s/g, ""), type: "email" });
-  if (error) return { verify: email, message: prev?.message, error: "That code is not right or has expired." };
+  const { error } = await sb.auth.verifyOtp({ email, token: String(fd.get("code") ?? "").replace(/\D/g, ""), type: "email" });
+  if (error) return { verify: email, message: prev?.message, error: "That is not the code from the newest email. In Gmail, open the last message in the thread and use that code." };
   redirect("/learn");
 }
 
