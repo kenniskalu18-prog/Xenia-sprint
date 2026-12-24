@@ -5,7 +5,8 @@ import { ReferralShare, ReferralCode } from "@/components/Referral";
 export const metadata = { title: "Invite friends" };
 export const dynamic = "force-dynamic";
 
-type Mine = { code: string; joined: { name: string; paid: boolean }[]; waiting: number; off: number; free_until: string | null; used_code: string | null; can_use_code: boolean };
+type Mine = { code: string; month_price: number; joined: { name: string; paid: boolean }[]; waiting: number; off: number; free_until: string | null; used_code: string | null; can_use_code: boolean };
+const naira = (n: number) => `₦${n.toLocaleString("en-NG")}`;
 
 export default async function Referrals() {
   const { sb } = await requireUser();
@@ -13,14 +14,27 @@ export default async function Referrals() {
   const me = data as Mine | null;
   if (!me) return <p className="pt-10 text-center font-bold text-muted">This could not be loaded. Try again.</p>;
   const paid = me.joined.filter((j) => j.paid).length;
+  const have = Math.min(me.waiting, 4), more = 5 - have;
+  const rows: [string, string][] = [
+    ["Friends who have paid", String(paid)],
+    ["20% discounts waiting", String(me.waiting)],
+    ["Off your next payment", naira(me.off)],
+    ["Left to pay for next month", naira(Math.max(0, me.month_price - me.off))],
+  ];
   return (<div className="max-w-xl mx-auto space-y-4">
     <header className="set-top"><h1>Invite friends</h1><Link href="/settings" className="set-done">DONE</Link></header>
-    <p data-noplay className="font-semibold text-muted">Get 20% off your next month for each friend who pays. 5 friends make a free month. Your friend gets 20% off the first payment.</p>
     <ReferralShare code={me.code} />
-    <div data-noplay className="grid grid-cols-2 gap-3">
-      <div className="set-card text-center"><div className="text-3xl font-black tabular-nums">{paid}</div><div className="text-xs font-black text-muted">friends paid</div></div>
-      <div className="set-card text-center"><div className="text-3xl font-black tabular-nums">₦{me.off.toLocaleString("en-NG")}</div><div className="text-xs font-black text-muted">off your next payment</div></div>
-    </div>
+    <section data-noplay className="set-card space-y-3" aria-label="Your next free month">
+      <div className="flex items-baseline justify-between gap-3"><h2 className="font-black">Next free month</h2><span className="text-sm font-black tabular-nums">{have} of 5</span></div>
+      <div className="flex gap-1.5" aria-hidden>{[0, 1, 2, 3, 4].map((i) => <span key={i} className={`h-3 flex-1 rounded-full ${i < have ? "bg-gold" : "bg-line"}`} />)}</div>
+      <p className="text-sm font-bold text-muted">{more} more paying {more === 1 ? "friend" : "friends"} and a month is free.</p>
+      <ul className="divide-y divide-line">{rows.map(([k, v]) => <li key={k} className="flex items-center justify-between gap-3 py-2"><span className="text-sm font-bold">{k}</span><span className="font-black tabular-nums">{v}</span></li>)}</ul>
+    </section>
+    <section data-noplay className="set-card space-y-2" aria-label="How far it goes">
+      <h2 className="font-black">It keeps adding up</h2>
+      <div className="grid grid-cols-4 gap-2 text-center">{[[5, "1 month"], [15, "3 months"], [30, "6 months"], [60, "1 year"]].map(([n, m]) => (
+        <div key={m} className={`rounded-2xl border-2 p-2 ${paid >= (n as number) ? "border-gold bg-gold-soft" : "border-line"}`}><div className="text-xl font-black tabular-nums">{n}</div><div className="text-[11px] font-black text-muted">{m} free</div></div>))}</div>
+    </section>
     {me.used_code ? <p className="set-card font-black">You joined with {me.used_code}&apos;s code.</p> : me.can_use_code && <ReferralCode />}
     <section className="set-card space-y-2" aria-label="Friends who joined">
       <h2 className="font-black">Friends who joined</h2>

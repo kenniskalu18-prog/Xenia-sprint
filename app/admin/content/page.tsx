@@ -36,6 +36,7 @@ export default async function Content({ searchParams }: { searchParams: Promise<
 
   return (<>
     <h1 className="text-2xl font-black">Content</h1>
+    <Link href="/admin/levels" className="card flex items-center justify-between gap-3"><span className="font-black">Levels: 200 Level medicine, JUPEB and new ones</span><span className="adm-btn">Open</span></Link>
     {liveSamples > 0 && isAdmin && (
       <div className="card space-y-2" style={{ borderColor: "var(--color-gold)" }}>
         <p className="font-bold">{liveSamples} old [SAMPLE] module{liveSamples > 1 ? "s are" : " is"} still visible to students.</p>

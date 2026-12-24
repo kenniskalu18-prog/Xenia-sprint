@@ -18,9 +18,10 @@ export type R = { error?: string; ok?: string } | undefined;
 const res = (error: { message: string } | null, ok = "Saved."): R => (error ? { error: error.message } : (done(), { ok }));
 
 export async function createCourse(_: R, fd: FormData): Promise<R> {
-  const { sb } = await ctx(); const title = s(fd, "title");
+  const { sb, user } = await ctx(); const title = s(fd, "title");
+  const { data: me } = await sb.from("profiles").select("track").eq("id", user.id).single();
   const slug = s(fd, "slug").toLowerCase().replace(/[^a-z0-9-]+/g, "-") || title.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-  return res((await sb.from("courses").insert({ title, slug, description: s(fd, "description"), color: s(fd, "color") || "#D6AD18", position: n(fd, "position") })).error, "Course created as draft.");
+  return res((await sb.from("courses").insert({ track: me?.track ?? "mbbs", title, slug, description: s(fd, "description"), color: s(fd, "color") || "#D6AD18", position: n(fd, "position") })).error, "Course created as draft.");
 }
 export async function createModule(_: R, fd: FormData): Promise<R> {
   const { sb } = await ctx();

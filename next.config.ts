@@ -9,7 +9,7 @@ const config: NextConfig = {
   },
   // JUPEB class files are served by their own function (see app/api/deck).
   async rewrites() { return { beforeFiles: [{ source: "/api/file/jd-:rest", destination: "/api/deck/jd-:rest" }], afterFiles: [], fallback: [] }; },
-  outputFileTracingIncludes: { "/api/deck/[id]": ["./private-assets/jdeck/*.pdf"], "/media/[name]": ["./private-assets/lessons/*"], "/api/file/[id]": ["./private-assets/ppt/**/*", "./private-assets/fonts/*", "./private-assets/lessons/*"], "/api/thumb/[id]": ["./private-assets/fonts/*", "./private-assets/jdeck/*.webp"], "/(app)/library": ["./private-assets/ppt/**/*"], "/lesson/[id]": ["./private-assets/ppt/**/*"], "/level": ["./private-assets/jupeb/*"] },
+  outputFileTracingIncludes: { "/api/deck/[id]": ["./private-assets/jdeck/*.pdf"], "/media/[name]": ["./private-assets/lessons/*"], "/api/file/[id]": ["./private-assets/ppt/**/*", "./private-assets/fonts/*", "./private-assets/lessons/*"], "/api/thumb/[id]": ["./private-assets/fonts/*", "./private-assets/jdeck/*.webp"], "/(app)/library": ["./private-assets/ppt/**/*"], "/lesson/[id]": ["./private-assets/ppt/**/*"], "/level": ["./private-assets/jupeb/*"], "/admin/levels": ["./private-assets/jupeb/*"] },
   outputFileTracingExcludes: { "/api/file/[id]": ["./private-assets/lessons/jp-*", "./private-assets/jdeck/**"], "/api/thumb/[id]": ["./private-assets/jdeck/*.pdf"], "/api/deck/[id]": ["./private-assets/jdeck/*.webp"] },
 };
 export default config;
