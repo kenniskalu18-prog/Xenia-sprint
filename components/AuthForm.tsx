@@ -11,11 +11,12 @@ export function AuthForm({ action, mode }: { action: (s: FormState, f: FormData)
   const step = checked?.verify ? checked : state?.verify ? state : null;
   if (step) return (
     <form action={check} className="space-y-4">
-      <Notice kind="ok">{state?.message}</Notice>
+      <Notice kind="ok">{state?.message} Check your spam folder too.</Notice>
       <input type="hidden" name="email" value={step.verify} />
       <div><label className="label" htmlFor="code">Code from the email</label><input id="code" name="code" inputMode="numeric" autoComplete="one-time-code" required className="input text-center !text-xl tracking-[0.3em]" /></div>
       {checked?.error && <Notice kind="bad">{checked.error}</Notice>}
       <button className="btn btn-gold w-full !min-h-14 !text-base" disabled={checking}>{checking ? "One moment…" : "Confirm"}</button>
+      <p className="text-center"><a href="/login" className="font-black text-info uppercase tracking-wide text-xs">Start again or use another account</a></p>
     </form>
   );
   return (

@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/session";
 import { moduleCover } from "@/lib/moduleArt";
 import { LessonPager } from "@/components/LessonPager";
 import { AForm, F, StatusButtons, ActionButton } from "@/components/AdminForm";
+import { PublishAll } from "@/components/PublishAll";
 import { createCourse, createModule, createLesson, setStatus, publishModule, publishModuleDrafts, archiveSamples } from "../actions";
 
 export const metadata = { title: "Content" };
@@ -59,6 +60,8 @@ export default async function Content({ searchParams }: { searchParams: Promise<
       {tab === "drafts" && "Not visible to students yet. Open a module, check the lessons, then publish it."}
       {tab === "archived" && "Hidden from students. Restore a module to bring it back to drafts."}
     </p>
+
+    {isAdmin && tab === "live" && <PublishAll />}
 
     {shown.length === 0 && <div className="card text-muted">Nothing here.</div>}
     {shown.map((m, mi) => {

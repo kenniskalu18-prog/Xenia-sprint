@@ -145,3 +145,11 @@ export async function archiveSamples(_: R, fd: FormData): Promise<R> {
   revalidatePath("/learn"); done();
   return { ok: "Sample content archived." };
 }
+
+/** One batch of draft questions across every live lesson. The button calls this until nothing is left. */
+export async function publishAllDrafts(): Promise<{ published: number; left: number; error?: string }> {
+  const { sb } = await ctx();
+  const { data, error } = await sb.rpc("publish_all_drafts");
+  if (error) return { published: 0, left: 0, error: error.message };
+  return { published: data?.published ?? 0, left: data?.left ?? 0 };
+}

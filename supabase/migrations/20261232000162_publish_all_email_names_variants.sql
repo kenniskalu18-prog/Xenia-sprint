@@ -1,0 +1,4 @@
+-- Applied 2026-12-24 (live definitions are in the database):
+--   publish_all_drafts(): admin only, publishes up to 1500 draft questions of live lessons per call.
+--   _name_to_auth trigger on profiles: copies display_name into the account metadata so emails can greet people.
+--   _bank_variants(module): private helper that builds DRAFT "which term" and true-or-false variants from flashcards.
