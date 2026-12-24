@@ -3,7 +3,7 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Xenia Sprint",
-    short_name: "Xenia",
+    short_name: "Xenia Sprint",
     description: "Learn, practise and compete. MBBS study sprints for the Xenia class.",
     start_url: "/home",
     scope: "/",
