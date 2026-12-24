@@ -26,8 +26,7 @@ export async function login(_: FormState, fd: FormData): Promise<FormState> {
   const { data, error } = await sb.auth.signInWithPassword({ email, password: String(fd.get("password")) });
   if (error && /not confirmed/i.test(error.message)) {
     await mailer().auth.resend({ type: "signup", email, options: { emailRedirectTo: `${await siteOrigin()}/auth/callback` } });
-    await remember(email);
-    return { verify: email, kind: "signup", message: `Confirm your email first. We sent an email to ${email}. Type the code from it here, or tap the button in it.` };
+    return { verify: email, kind: "signup", message: `Confirm your email first. We sent a link to ${email}. Tap it, then sign in.` };
   }
   if (error) return { error: "Email or password is not correct." };
   // The database refuses a password-only session, so the sign-in is finished from the email.
@@ -39,7 +38,7 @@ export async function login(_: FormState, fd: FormData): Promise<FormState> {
     const soon = !!se && /security purposes|only request this after/i.test(se.message);
     if (se && !soon) return { error: /rate/i.test(se.message) ? "Too many emails for now. Try again in a little while." : "Could not send the confirmation email. Try again." };
     await remember(email);
-    return { verify: email, message: `Confirm it is you. We sent an email to ${email}. Type the code from the email here. If you tap the link instead, you will be signed in in the browser it opens.` };
+    return { verify: email, message: `Confirm it is you. We sent an email to ${email}. Tap the button in it. If the email shows a code, you can type it here instead.` };
   }
   redirect("/learn");
 }
@@ -63,14 +62,12 @@ export async function signup(_: FormState, fd: FormData): Promise<FormState> {
   const { data, error } = await mailer().auth.signUp({ email, password, options: { emailRedirectTo: `${origin}/auth/callback`, data: { phone } } });
   // "Too soon" means an email for this address went out less than a minute ago, so go to the code box for that one.
   if (error && /security purposes|only request this after/i.test(error.message)) {
-    await remember(email);
-    return { verify: email, kind: "signup", message: `An email has already gone to ${email}. Type the code from it here, or tap the button in it.` };
+    return { verify: email, kind: "signup", message: `A confirmation link has already gone to ${email}. Tap it, then sign in.` };
   }
   if (error) return { error: /rate/i.test(error.message) ? "Too many emails for now. Try again in a little while." : error.message };
   // Supabase answers "fine" for an address that already has an account, and sends nothing. Say so.
   if (data.user && data.user.identities?.length === 0) return { error: "This email already has an account. Tap Sign in below, or use Forgot password." };
-  await remember(email);
-  return { verify: email, kind: "signup", message: `We sent an email to ${email}. Type the code from it here, or tap the button in it.` };
+  return { verify: email, kind: "signup", message: `We sent a confirmation link to ${email}. Tap it, then sign in.` };
 }
 
 export async function resendCode(_: FormState, fd: FormData): Promise<FormState> {
@@ -79,7 +76,7 @@ export async function resendCode(_: FormState, fd: FormData): Promise<FormState>
     ? await mailer().auth.resend({ type: "signup", email, options: { emailRedirectTo } })
     : await mailer().auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo } });
   if (error) return { error: /security purposes|only request this after|rate/i.test(error.message) ? "Wait a minute, then ask again." : "Could not send it. Try again." };
-  return { message: "Sent again. Use the code from the newest email." };
+  return { message: "Sent again. Open the newest email." };
 }
 
 export async function signOut() {

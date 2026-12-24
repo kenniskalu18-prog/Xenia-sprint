@@ -24,7 +24,7 @@ ${o.code ? `<tr><td style="padding:16px 28px 0;">
 <div style="font-size:12px;font-weight:900;letter-spacing:2px;color:#8a6d00;">YOUR CODE</div>
 <div style="font-size:36px;font-weight:900;letter-spacing:8px;color:#111111;padding-top:6px;">{{ .Token }}</div>
 </div>
-<p style="margin:14px 0 0;text-align:center;font-size:14px;color:#6b6b73;">Type this code in the app, or tap the button below.</p>
+<p style="margin:14px 0 0;text-align:center;font-size:14px;color:#6b6b73;">Or tap the button to sign in on this device.</p>
 </td></tr>` : ""}
 <tr><td align="center" style="padding:20px 28px 6px;">
 <a href="{{ .ConfirmationURL }}" style="display:block;background:#FFC800;border-bottom:4px solid #d9a900;border-radius:16px;padding:16px;color:#111111;font-size:16px;font-weight:900;letter-spacing:1px;text-decoration:none;">${o.button}</a>
@@ -41,7 +41,6 @@ ${o.code ? `<tr><td style="padding:16px 28px 0;">
 
 export const TEMPLATES = [
   { where: "Magic Link", subject: "Your Xenia Sprint sign-in code", html: page({ art: "point", title: "Is it you signing in?", text: "Enter this code in the app to finish signing in. It expires shortly and works once.", code: true, button: "SIGN ME IN", foot: "If this was not you, do not share the code. Change your password, because someone else may know it." }) },
-  { where: "Confirm signup", subject: "Welcome to Xenia Sprint: confirm your email", html: page({ art: "welcome", title: "Welcome to the hive!", text: "Type this code in the app, then start your first lesson, keep your streak and climb the leaderboard.", code: true, button: "CONFIRM MY EMAIL", foot: "If you did not create an account, you can ignore this email." }) },
-  { where: "Reset Password", subject: "Reset your Xenia Sprint password", html: page({ art: "heart", title: "Choose a new password", text: "Type this code in the app to set a new password. Your lessons, streak and XP stay exactly as they are.", code: true, button: "RESET PASSWORD", foot: "If you did not ask for this, ignore this email and your password will not change." }) },
-  { where: "Change Email Address", subject: "Confirm your new Xenia Sprint email", html: page({ art: "point", title: "Confirm your new email", text: "Type this code in the app to start using this address.", code: true, button: "CONFIRM THIS EMAIL", foot: "If you did not ask to change your email, ignore this message and nothing changes." }) },
+  { where: "Confirm signup", subject: "Welcome to Xenia Sprint: confirm your email", html: page({ art: "welcome", title: "Welcome to the hive!", text: "You are one tap away. Confirm your email and start your first lesson, keep your streak and climb the leaderboard.", button: "CONFIRM MY EMAIL", foot: "If you did not create an account, you can ignore this email." }) },
+  { where: "Reset Password", subject: "Reset your Xenia Sprint password", html: page({ art: "heart", title: "Choose a new password", text: "Tap the button to set a new password. Your lessons, streak and XP stay exactly as they are.", button: "RESET PASSWORD", foot: "If you did not ask for this, ignore this email and your password will not change." }) },
 ];
