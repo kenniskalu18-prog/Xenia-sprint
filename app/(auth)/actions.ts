@@ -1,11 +1,14 @@
 "use server";
 import { redirect } from "next/navigation";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { createClient } from "@supabase/supabase-js";
 import { supabaseServer } from "@/lib/supabase/server";
 
 /** Sends emails whose link works in whichever browser opens it (no secret has to be waiting in this one). */
 const mailer = () => createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, { auth: { flowType: "implicit", persistSession: false, autoRefreshToken: false } });
+
+// Remembers that a code was sent, so the code box is still there if the phone reloads the page.
+const PENDING = "xs_verify";
 
 export type FormState = { error?: string; message?: string; verify?: string } | undefined;
 
@@ -25,7 +28,10 @@ export async function login(_: FormState, fd: FormData): Promise<FormState> {
   if (guard && /from your email/i.test(guard.message)) {
     await sb.auth.signOut({ scope: "local" });
     const { error: se } = await mailer().auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: `${await siteOrigin()}/auth/callback` } });
-    if (se) return { error: /security purposes|rate/i.test(se.message) ? "We sent an email a moment ago. Wait one minute and try again." : "Could not send the confirmation email. Try again." };
+    // "Too soon" means an email went out a moment ago, so go to the code box for that one.
+    const soon = !!se && /security purposes|only request this after/i.test(se.message);
+    if (se && !soon) return { error: /rate/i.test(se.message) ? "Too many emails for now. Try again in a little while." : "Could not send the confirmation email. Try again." };
+    (await cookies()).set(PENDING, email, { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 900 });
     return { verify: email, message: `Confirm it is you. We sent an email to ${email}. Type the code from the email here. If you tap the link instead, you will be signed in in the browser it opens.` };
   }
   redirect("/learn");
@@ -35,6 +41,7 @@ export async function confirmCode(prev: FormState, fd: FormData): Promise<FormSt
   const email = String(fd.get("email"));
   const sb = await supabaseServer();
   const { error } = await sb.auth.verifyOtp({ email, token: String(fd.get("code") ?? "").replace(/\D/g, ""), type: "email" });
+  if (!error) (await cookies()).delete(PENDING);
   if (error) return { verify: email, message: prev?.message, error: "That is not the code from the newest email. In Gmail, open the last message in the thread and use that code." };
   redirect("/learn");
 }
@@ -55,4 +62,9 @@ export async function signOut() {
   const sb = await supabaseServer();
   await sb.auth.signOut();
   redirect("/");
+}
+
+export async function restartSignIn() {
+  (await cookies()).delete(PENDING);
+  redirect("/login");
 }

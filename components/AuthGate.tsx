@@ -5,15 +5,15 @@ import { Notice } from "@/components/ui";
 import { login, signup } from "@/app/(auth)/actions";
 
 /** Sign-in page: two plain choices. The email form only appears after one is chosen. */
-export function AuthGate({ initial = null, notice }: { initial?: "in" | "up" | null; notice?: string }) {
+export function AuthGate({ initial = null, notice, pending }: { initial?: "in" | "up" | null; notice?: string; pending?: string }) {
   useEffect(() => { try { localStorage.removeItem("xs-device-claimed"); } catch { /* ignore */ } }, []);
   const [mode, setMode] = useState<"in" | "up" | null>(initial);
   if (mode) return (<div className="space-y-4">
     <h1 className="text-3xl font-black text-center">{mode === "in" ? "Welcome back" : "Create your account"}</h1>
     {mode === "up" && <p className="text-sm text-muted text-center font-semibold">Start learning on your own right away. You can join your class later for the class leaderboard.</p>}
     {notice && mode === "in" && <Notice kind="bad">{notice}</Notice>}
-    <AuthForm action={mode === "in" ? login : signup} mode={mode === "in" ? "login" : "signup"} />
-    <p className="text-center"><button type="button" onClick={() => setMode(null)} className="font-black text-muted uppercase tracking-wide text-xs p-3">Back</button></p>
+    <AuthForm action={mode === "in" ? login : signup} mode={mode === "in" ? "login" : "signup"} pending={mode === "in" ? pending : undefined} />
+    {!pending && <p className="text-center"><button type="button" onClick={() => setMode(null)} className="font-black text-muted uppercase tracking-wide text-xs p-3">Back</button></p>}
   </div>);
   const big = "w-full !min-h-14 !text-base font-black rounded-2xl border-2 border-b-4 flex items-center justify-center gap-3";
   return (<div className="space-y-4">

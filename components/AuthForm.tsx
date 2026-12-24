@@ -2,21 +2,21 @@
 import { useActionState, useState } from "react";
 import Link from "next/link";
 import { Notice } from "@/components/ui";
-import { confirmCode, type FormState } from "@/app/(auth)/actions";
+import { confirmCode, restartSignIn, type FormState } from "@/app/(auth)/actions";
 
-export function AuthForm({ action, mode }: { action: (s: FormState, f: FormData) => Promise<FormState>; mode: "login" | "signup" }) {
+export function AuthForm({ action, mode, pending: waiting }: { action: (s: FormState, f: FormData) => Promise<FormState>; mode: "login" | "signup"; pending?: string }) {
   const [state, run, pending] = useActionState(action, undefined);
   const [show, setShow] = useState(false);
   const [checked, check, checking] = useActionState(confirmCode, undefined);
-  const step = checked?.verify ? checked : state?.verify ? state : null;
+  const step = checked?.verify ? checked : state?.verify ? state : waiting ? { verify: waiting } : null;
   if (step) return (
     <form action={check} className="space-y-4">
-      <Notice kind="ok">{state?.message} Check your spam folder too.</Notice>
+      <Notice kind="ok">{state?.message ?? `We sent an email to ${step.verify}. Type the code from the newest one.`} Check your spam folder too.</Notice>
       <input type="hidden" name="email" value={step.verify} />
       <div><label className="label" htmlFor="code">Code from the email</label><input id="code" name="code" inputMode="numeric" autoComplete="one-time-code" required className="input text-center !text-xl tracking-[0.3em]" /></div>
       {checked?.error && <Notice kind="bad">{checked.error}</Notice>}
       <button className="btn btn-gold w-full !min-h-14 !text-base" disabled={checking}>{checking ? "One moment…" : "Confirm"}</button>
-      <p className="text-center"><a href="/login" className="font-black text-info uppercase tracking-wide text-xs">Start again or use another account</a></p>
+      <p className="text-center"><button formAction={restartSignIn} formNoValidate className="font-black text-info uppercase tracking-wide text-xs p-3">Start again or use another account</button></p>
     </form>
   );
   return (
