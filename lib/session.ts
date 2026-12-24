@@ -9,10 +9,11 @@ export const requireUser = cache(async () => {
   const id = data?.claims?.sub;
   if (!id) redirect("/login");
   const user = { id: id as string, email: data?.claims?.email as string | undefined };
-  const [{ data: profile }, { data: roleRows }] = await Promise.all([
+  const [{ data: profile }, { data: roleRows, error: guard }] = await Promise.all([
     sb.from("profiles").select("*").eq("id", user.id).single(),
     sb.from("user_roles").select("role").eq("user_id", user.id),
   ]);
+  if (guard && /from your email/i.test(guard.message)) redirect("/auth/reconfirm");
   const roles = (roleRows ?? []).map((r) => r.role as string);
   return { sb, user, profile: profile!, roles, isStaff: roles.some((r) => r !== "student"), isAdmin: roles.some((r) => r === "admin" || r === "super_admin") };
 });

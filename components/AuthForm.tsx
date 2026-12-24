@@ -2,11 +2,22 @@
 import { useActionState, useState } from "react";
 import Link from "next/link";
 import { Notice } from "@/components/ui";
-import type { FormState } from "@/app/(auth)/actions";
+import { confirmCode, type FormState } from "@/app/(auth)/actions";
 
 export function AuthForm({ action, mode }: { action: (s: FormState, f: FormData) => Promise<FormState>; mode: "login" | "signup" }) {
   const [state, run, pending] = useActionState(action, undefined);
   const [show, setShow] = useState(false);
+  const [checked, check, checking] = useActionState(confirmCode, undefined);
+  const step = checked?.verify ? checked : state?.verify ? state : null;
+  if (step) return (
+    <form action={check} className="space-y-4">
+      <Notice kind="ok">{state?.message}</Notice>
+      <input type="hidden" name="email" value={step.verify} />
+      <div><label className="label" htmlFor="code">Code from the email</label><input id="code" name="code" inputMode="numeric" autoComplete="one-time-code" required className="input text-center !text-xl tracking-[0.3em]" /></div>
+      {checked?.error && <Notice kind="bad">{checked.error}</Notice>}
+      <button className="btn btn-gold w-full !min-h-14 !text-base" disabled={checking}>{checking ? "One moment…" : "Confirm"}</button>
+    </form>
+  );
   return (
     <form action={run} className="space-y-4" noValidate={false}>
       <div><label className="label" htmlFor="email">Email</label><input id="email" name="email" type="email" required autoComplete="email" className="input" placeholder="you@example.com" /></div>
