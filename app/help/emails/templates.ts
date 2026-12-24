@@ -24,7 +24,7 @@ ${o.code ? `<tr><td style="padding:16px 28px 0;">
 <div style="font-size:12px;font-weight:900;letter-spacing:2px;color:#8a6d00;">YOUR CODE</div>
 <div style="font-size:36px;font-weight:900;letter-spacing:8px;color:#111111;padding-top:6px;">{{ .Token }}</div>
 </div>
-<p style="margin:14px 0 0;text-align:center;font-size:14px;color:#6b6b73;">Or tap the button if you are signing in from this browser.</p>
+<p style="margin:14px 0 0;text-align:center;font-size:14px;color:#6b6b73;">Or tap the button to sign in on this device.</p>
 </td></tr>` : ""}
 <tr><td align="center" style="padding:20px 28px 6px;">
 <a href="{{ .ConfirmationURL }}" style="display:block;background:#FFC800;border-bottom:4px solid #d9a900;border-radius:16px;padding:16px;color:#111111;font-size:16px;font-weight:900;letter-spacing:1px;text-decoration:none;">${o.button}</a>

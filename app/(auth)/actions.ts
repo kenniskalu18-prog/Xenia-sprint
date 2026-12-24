@@ -1,7 +1,11 @@
 "use server";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
+import { createClient } from "@supabase/supabase-js";
 import { supabaseServer } from "@/lib/supabase/server";
+
+/** Sends emails whose link works in whichever browser opens it (no secret has to be waiting in this one). */
+const mailer = () => createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, { auth: { flowType: "implicit", persistSession: false, autoRefreshToken: false } });
 
 export type FormState = { error?: string; message?: string; verify?: string } | undefined;
 
@@ -20,9 +24,9 @@ export async function login(_: FormState, fd: FormData): Promise<FormState> {
   const { error: guard } = await sb.from("user_roles").select("role").eq("user_id", data.user.id).limit(1);
   if (guard && /from your email/i.test(guard.message)) {
     await sb.auth.signOut({ scope: "local" });
-    const { error: se } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: `${await siteOrigin()}/auth/callback` } });
+    const { error: se } = await mailer().auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: `${await siteOrigin()}/auth/callback` } });
     if (se) return { error: /security purposes|rate/i.test(se.message) ? "We sent an email a moment ago. Wait one minute and try again." : "Could not send the confirmation email. Try again." };
-    return { verify: email, message: `Confirm it is you. We sent an email to ${email}. Open the link in this same browser, or type the code if the email shows one.` };
+    return { verify: email, message: `Confirm it is you. We sent an email to ${email}. Type the code from the email here. If you tap the link instead, you will be signed in in the browser it opens.` };
   }
   redirect("/learn");
 }
@@ -41,10 +45,8 @@ export async function signup(_: FormState, fd: FormData): Promise<FormState> {
   const phone = String(fd.get("phone") ?? "").replace(/[\s().-]/g, "");
   if (!/^\+?\d{10,15}$/.test(phone)) return { error: "Enter a phone number we can reach you on, for example 08012345678." };
   const origin = await siteOrigin();
-  const sb = await supabaseServer();
-  const { data, error } = await sb.auth.signUp({ email: String(fd.get("email")).trim(), password, options: { emailRedirectTo: `${origin}/auth/callback`, data: { phone } } });
+  const { data, error } = await mailer().auth.signUp({ email: String(fd.get("email")).trim(), password, options: { emailRedirectTo: `${origin}/auth/callback`, data: { phone } } });
   if (error) return { error: error.message };
-  if (data.session) redirect("/onboarding");
   // No session: the account must be verified from the emailed link before anyone can sign in.
   return { message: `We sent a verification link to ${String(fd.get("email")).trim()}. Open it to verify your account, then sign in. Check your spam folder if you do not see it.` };
 }
