@@ -11,5 +11,12 @@ begin
   raise exception 'Confirm this sign-in from your email first' using errcode = '42501';
 end $$;
 grant execute on function public.require_email_step() to anon, authenticated, service_role;
-alter role authenticator set pgrst.db_pre_request = 'public.require_email_step';
-notify pgrst, 'reload config';
+-- api_guard is already the request check, so the email step runs first inside it.
+do $do$
+declare d text := pg_get_functiondef('public.api_guard'::regproc);
+begin
+  if position('require_email_step' in d) = 0 then
+    execute regexp_replace(d, '\nbegin\n', E'\nbegin\n  perform public.require_email_step();\n');
+  end if;
+end $do$;
+notify pgrst, 'reload schema';
