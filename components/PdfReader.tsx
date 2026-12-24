@@ -413,6 +413,11 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
     sx.current = null;
   };
 
+  const [dk, setDk] = useState(true);   // dark pages: on by default in the dark and black themes
+  const [themed, setThemed] = useState(false);
+  useEffect(() => { try { const v = localStorage.getItem("xs-pdfdark") !== "0"; setDk(v); document.documentElement.toggleAttribute("data-pdf-orig", !v); setThemed(!!document.documentElement.dataset.theme); } catch {} return () => document.documentElement.removeAttribute("data-pdf-orig"); }, []);
+  const [quiz, setQuiz] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   if (err) return <>{fallback}</>;
   if (missing) return <div className="rounded-2xl border-2 border-line bg-snow p-6 text-center space-y-2"><p className="font-black text-lg">These pages are not in {extract?.name ?? "this book"}</p><p className="text-sm text-muted">The book has no section on this topic.</p></div>;
   const pad = full ? 0 : 16;
@@ -425,11 +430,6 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
   const width = Math.round((desk ? Math.min(aw, asp > 1 ? ah * asp : 760) : mode === "page" && !landscape ? Math.min(aw, ah * asp) : aw) * zoom);
   const n = vis[cur];
   const peek = () => { setShow(true); clearTimeout(hideT.current); hideT.current = setTimeout(() => setShow(false), 3000); };
-  const [dk, setDk] = useState(true);   // dark pages: on by default in the dark and black themes
-  const [themed, setThemed] = useState(false);
-  useEffect(() => { try { const v = localStorage.getItem("xs-pdfdark") !== "0"; setDk(v); document.documentElement.toggleAttribute("data-pdf-orig", !v); setThemed(!!document.documentElement.dataset.theme); } catch {} return () => document.documentElement.removeAttribute("data-pdf-orig"); }, []);
-  const [quiz, setQuiz] = useState(false);
-  const [moreOpen, setMoreOpen] = useState(false);
   const tools = (dark: boolean) => (<>
     <IB dark={dark} label="More" d="M5 12h.01M12 12h.01M19 12h.01" onClick={() => setMoreOpen(true)} on={moreOpen} />
     <IB dark={dark} label="Quiz me on this" d="M13 2 4 14h7l-1 8 9-12h-7z" onClick={() => setQuiz(true)} disabled={!doc} />

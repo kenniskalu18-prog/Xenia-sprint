@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/session";
+import { InviteCard } from "@/components/InviteCard";
 import { ReferralShare, ReferralCode } from "@/components/Referral";
 
 export const metadata = { title: "Invite friends" };
@@ -23,8 +24,7 @@ export default async function Referrals() {
   ];
   return (<div className="max-w-xl mx-auto space-y-4">
     <header className="set-top"><h1>Invite friends</h1><Link href="/settings" className="set-done">DONE</Link></header>
-    {/* eslint-disable-next-line @next/next/no-img-element */}
-    <img src={`/og/invite?by=${encodeURIComponent(profile.display_name ?? "")}&av=${encodeURIComponent(profile.avatar ?? "")}&c=${encodeURIComponent(me.code)}`} alt="Your invite card" width={1200} height={630} className="h-auto w-full rounded-3xl border-2 border-line bg-white" />
+<div className="pt-2"><InviteCard name={profile.display_name ?? "You"} avatar={profile.avatar} code={me.code} /></div>
     <ReferralShare code={me.code} />
     <section data-noplay className="set-card space-y-3" aria-label="Your next free month">
       <div className="flex items-baseline justify-between gap-3"><h2 className="font-black">Next free month</h2><span className="text-sm font-black tabular-nums">{have} of 5</span></div>

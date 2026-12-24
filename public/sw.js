@@ -64,7 +64,7 @@ self.addEventListener("fetch", (e) => {
         return hit || (await caches.match("/offline")) || Response.error();
       }
     })());
-  } else if (u.origin === location.origin && (u.pathname.startsWith("/_next/static/") || u.pathname.startsWith("/mascot/") || u.pathname.startsWith("/icons/") || u.pathname.startsWith("/quiz/"))) {
+  } else if (u.origin === location.origin && (u.pathname.startsWith("/_next/static/") || u.pathname.startsWith("/mascot/") || u.pathname.startsWith("/icons/") || u.pathname.startsWith("/quiz/") || u.pathname === "/og-mascot/invite-bg.png")) {
     e.respondWith(caches.match(r, { ignoreVary: true }).then((hit) => hit || cacheFirst(r, ASSETS)));
   } else if (u.origin === location.origin && u.pathname.startsWith("/media/")) {
     e.respondWith(cacheFirst(r, MEDIA).catch(() => Response.error()));
