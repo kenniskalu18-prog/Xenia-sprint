@@ -2,6 +2,8 @@ import { CoursePrompt } from "@/components/CoursePrompt";
 import { WinnersGate } from "@/components/MonthWinners";
 import { PayRecheck } from "@/components/PayRecheck";
 import { redirect } from "next/navigation";
+import Link from "next/link";
+import { Avatar } from "@/components/Avatar";
 import { requireUser } from "@/lib/session";
 import { Nav } from "@/components/Nav";
 import { TopBar } from "@/components/TopBar";
@@ -48,6 +50,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <PushPrompt userId={profile.id} /><InstallPrompt />
       <ReminderRunner userId={profile.id} />
       <Nav isStaff={isStaff} locked={locked} />
+      {/* Wide screens: the profile picture sits at the bottom left, away from the menu button. */}
+      <Link href="/profile" aria-label="Your profile" className="side-me hidden md:block"><Avatar avatar={profile.avatar} name={profile.display_name} size={42} /></Link>
       <DarkImages /><HideOnSettings><TopBar /></HideOnSettings>
       <Snow />
       <main id="main" className="max-w-5xl mx-auto p-4 pb-28 md:pb-10 space-y-5">

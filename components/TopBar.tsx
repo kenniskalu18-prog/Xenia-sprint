@@ -15,7 +15,7 @@ export async function TopBar() {
   return (
     <header className="sticky top-0 z-20 topbar-flat">
       <div className="max-w-5xl mx-auto flex items-center justify-between px-4 h-14">
-        <Link href="/profile" aria-label="Your profile" className="shrink-0"><Avatar avatar={profile.avatar} name={profile.display_name} size={38} /></Link>
+        <Link href="/profile" aria-label="Your profile" className="shrink-0 md:hidden"><Avatar avatar={profile.avatar} name={profile.display_name} size={38} /></Link>
         <TopCourse />
         <Link href="/streak" className={`${pill} text-orange-500`} title="Day streak" aria-label={`${s?.current_streak ?? 0} day streak. Open your streak`}><Icon name="fire" size={22} /><span className="text-ink">{s?.current_streak ?? 0}</span></Link>
         <span className="relative inline-flex"><HeartsPill hearts={h.hearts} nextIn={h.next_in} />

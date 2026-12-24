@@ -1726,5 +1726,7 @@ html:not([data-play]) [data-playonly] { display: none !important; }
   html[data-side] .side-room { padding-left: 16rem; }
   .side-panel { z-index: 40; transform: translateX(-100%); visibility: hidden; transition: transform .2s ease, visibility .2s; }
   html[data-side] .side-panel { transform: none; visibility: visible; }
+  .side-me { position: fixed; z-index: 45; left: .7rem; bottom: .9rem; border-radius: 999px; }
+  .side-panel { padding-bottom: 5rem; }
   .side-btn { position: fixed; z-index: 45; left: .75rem; top: .75rem; width: 2.75rem; height: 2.75rem; place-items: center; border-radius: 14px; border: 2px solid var(--color-line); background: var(--color-paper); color: var(--color-ink); cursor: pointer; }
 }
