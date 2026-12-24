@@ -37,7 +37,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const plan = isStaff ? null : ((await sb.rpc("my_plan")).data as MyPlan | null);
   const locked = plan?.state === "locked";   // the database decides, and it also refuses the content
   return (
-    <div className="md:pl-64">
+    <div className="side-room">
       <Suspense fallback={null}><NavProgress /></Suspense><PayRecheck /><WinnersGate /><CoursePrompt userId={profile.id} />
       <Suspense fallback={null}><UsagePing /></Suspense>
       <NotifyWatcher /><SchoolPrompt /><PhonePrompt /><AnnouncementPop />

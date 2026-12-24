@@ -29,12 +29,20 @@ export function Nav({ isStaff, locked = false }: { isStaff: boolean; locked?: bo
     document.addEventListener("focusin", chk); document.addEventListener("focusout", out);
     return () => { document.removeEventListener("focusin", chk); document.removeEventListener("focusout", out); document.documentElement.removeAttribute("data-kb"); };
   }, []);
+  // On wide screens the side menu stays tucked away until the three-line button opens it. The choice is remembered.
+  const [side, setSide] = useState(false);
+  useEffect(() => { try { setSide(localStorage.getItem("xs-side") === "1"); } catch { /* ignore */ } }, []);
+  useEffect(() => { document.documentElement.toggleAttribute("data-side", side); return () => document.documentElement.removeAttribute("data-side"); }, [side]);
+  const flip = () => setSide((v) => { try { localStorage.setItem("xs-side", v ? "0" : "1"); } catch { /* ignore */ } return !v; });
   const router = useRouter();
   useEffect(() => { items.forEach((i) => router.prefetch(i.href)); }, [router]);
   const active = (h: string) => path === h || (h === "/profile" && path.startsWith("/settings")) || path.startsWith(h + "/") || (h === "/learn" && (path.startsWith("/subjects") || path.startsWith("/lesson")));
   return (<>
-    <aside className="hidden md:flex fixed inset-y-0 left-0 w-64 flex-col gap-2 border-r-2 border-line bg-white p-4">
-      <Link href="/learn" className="flex items-center gap-2 mb-5 px-2"><Bee pose="welcome" size={44} /><Wordmark /></Link>
+    <button type="button" onClick={flip} aria-label={side ? "Close menu" : "Open menu"} aria-expanded={side} aria-controls="side-menu" className="side-btn hidden md:grid">
+      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" /></svg>
+    </button>
+    <aside id="side-menu" className="side-panel hidden md:flex fixed inset-y-0 left-0 w-64 flex-col gap-2 overflow-y-auto border-r-2 border-line bg-white p-4 pt-16">
+      <Link href="/learn" className="flex items-center gap-2 mb-3 px-2"><Bee pose="welcome" size={44} /><Wordmark /></Link>
       <nav aria-label="Main" className="flex flex-col gap-1.5">
         {items.map((i) => (
           <Link key={i.href} href={i.href} prefetch aria-current={active(i.href) ? "page" : undefined}

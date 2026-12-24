@@ -1,0 +1,6 @@
+rpc ping_usage
+rpc ping_usage_area
+rpc offline_manifest
+rpc offline_pack
+table diagram_cards
+rpc flash_counts

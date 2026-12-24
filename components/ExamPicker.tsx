@@ -22,7 +22,7 @@ export function ExamPicker({ mods }: { mods: ExamMod[] }) {
         <img src={moduleCover(m.code, slug)} alt="" className="size-16 shrink-0 rounded-xl object-cover" />
         <span className="min-w-0 flex-1"><span className="block font-black leading-tight">{m.title}</span><span className="block text-xs font-semibold text-muted">{m.code}</span></span>
         <span className="grid size-7 shrink-0 place-items-center rounded-full border-2 text-sm font-black" style={{ borderColor: sel ? "var(--color-info)" : "var(--color-line)", background: sel ? "var(--color-info)" : "transparent", color: "#fff" }} aria-hidden>{sel ? "✓" : ""}</span></button></li>); })}</ul></section>))}
-    <div className="fixed inset-x-0 bottom-[calc(76px+env(safe-area-inset-bottom))] z-30 px-4 md:pl-64"><div className="mx-auto max-w-xl">
+    <div className="fixed inset-x-0 bottom-[calc(76px+env(safe-area-inset-bottom))] z-30 px-4 side-room"><div className="mx-auto max-w-xl">
       {chosen.length ? <Link href={url} className="btn btn-gold w-full !min-h-14 shadow-lg">Start exam: {n} questions, {chosen.length} {chosen.length === 1 ? "module" : "modules"}</Link> : <p className="rounded-2xl bg-paper/90 py-3 text-center text-sm font-black text-muted shadow">Tick one or more modules to sit an exam</p>}</div></div>
   </div>);
 }

@@ -1720,3 +1720,11 @@ html:not([data-play]) [data-playonly] { display: none !important; }
   .confirm-back > .confirm-sheet, .fixed.inset-0.items-end > * { max-height: 90dvh; overflow-y: auto; }
 }
 .text-center > img[src^="/mascot/"] { display: block; margin-inline: auto; }
+/* The side menu on wide screens: closed by default, with the page using the space, and pushed across when open. */
+@media (min-width: 768px) {
+  .side-room { padding-left: 4rem; transition: padding-left .2s ease; }
+  html[data-side] .side-room { padding-left: 16rem; }
+  .side-panel { z-index: 40; transform: translateX(-100%); visibility: hidden; transition: transform .2s ease, visibility .2s; }
+  html[data-side] .side-panel { transform: none; visibility: visible; }
+  .side-btn { position: fixed; z-index: 45; left: .75rem; top: .75rem; width: 2.75rem; height: 2.75rem; place-items: center; border-radius: 14px; border: 2px solid var(--color-line); background: var(--color-paper); color: var(--color-ink); cursor: pointer; }
+}
