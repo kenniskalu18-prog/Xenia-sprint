@@ -50,6 +50,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <PushPrompt userId={profile.id} /><InstallPrompt />
       <ReminderRunner userId={profile.id} />
       <Nav isStaff={isStaff} locked={locked} />
+      {/* JUPEB has no atlas. */}
+      {(profile as { track?: string }).track === "jupeb" && <style>{`a[href="/atlas"]{display:none!important}`}</style>}
       {/* Wide screens: the profile picture sits at the bottom left, away from the menu button. */}
       <Link href="/profile" aria-label="Your profile" className="side-me hidden md:block"><Avatar avatar={profile.avatar} name={profile.display_name} size={42} /></Link>
       <DarkImages /><HideOnSettings><TopBar /></HideOnSettings>
