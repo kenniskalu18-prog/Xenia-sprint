@@ -26,7 +26,7 @@ export function FreeLibrary({ code, title, data, books, note }: { code: string; 
     : data.topics.filter((t) => (tab === "video" ? t.videos : t.slides) > 0).map((t, i) => {
       const rows: Row[] = tab === "video"
         ? [...(t.video ? [{ label: "Video", href: view("video", t.video) }] : []), ...times(t.videos - (t.video ? 1 : 0), "Video")]
-        : [...(t.slide ? [{ label: "Slides", href: view("slides", t.slide) }] : []), ...(i === 0 && note ? [{ label: "Handwritten notes", href: view("slides", note) }] : []), ...times(t.slides - (t.slide ? 1 : 0), "Slides"), ...times(Math.min(nBooks, 2), "Textbook pages")];
+        : [...(i === 0 && note ? [{ label: "Handwritten notes", href: view("slides", note) }] : []), ...times(t.slides, "Slides"), ...times(Math.min(nBooks, 2), "Textbook pages")];
       return { name: t.name, count: rows.length, rows };
     });
   // Only one of each kind opens in a module, however many tiles hold a candidate.

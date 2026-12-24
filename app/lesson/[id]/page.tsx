@@ -54,7 +54,7 @@ export default async function LessonPage({ params, searchParams }: { params: Pro
   if ((await sb.rpc("has_access")).data === false) {
     const open = new Set(((await sb.rpc("free_open_ids")).data as string[] | null) ?? []);
     shown = withNotes.map((x) => {
-      const slides = x.slides.filter((y) => y.kind !== "textbook" && (open.has(y.id) || isFreeNote(y.id))).map((y) => ({ ...y, title: y.id.startsWith("own-") ? "Handwritten notes" : "Slides", note: undefined })), videos = x.videos.filter((v) => open.has(v.id)).map((v) => ({ id: v.id, title: "Video" }));
+      const slides = x.slides.filter((y) => y.kind !== "textbook" && isFreeNote(y.id)).map((y) => ({ ...y, title: y.id.startsWith("own-") ? "Handwritten notes" : "Slides", note: undefined })), videos = x.videos.filter((v) => open.has(v.id)).map((v) => ({ id: v.id, title: "Video" }));
       return { ...x, slides, videos, masked: true, locked: x.slides.length - slides.length + x.videos.length - videos.length };
     });
   }

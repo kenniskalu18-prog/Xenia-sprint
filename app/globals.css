@@ -1730,3 +1730,10 @@ html:not([data-play]) [data-playonly] { display: none !important; }
   .side-panel { padding-bottom: 5rem; }
   .side-btn { position: fixed; z-index: 45; left: .75rem; top: .75rem; width: 2.75rem; height: 2.75rem; place-items: center; border-radius: 14px; border: 2px solid var(--color-line); background: var(--color-paper); color: var(--color-ink); cursor: pointer; }
 }
+
+/* The page stays hidden until this stylesheet has arrived, so it can never show as bare links and giant pictures. */
+html body { visibility: visible !important; }
+/* Nothing can be printed or saved as a PDF from the app. */
+@media print { html body { display: none !important; } }
+/* Covered while the app is in the background, so the app switcher shows nothing. */
+html.xs-away body { filter: blur(28px); }
