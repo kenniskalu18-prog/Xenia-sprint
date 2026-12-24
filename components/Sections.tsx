@@ -42,25 +42,12 @@ function BookThumb({ id, name, words }: { id: string; name: string; words?: stri
   return <span style={{ display: "grid", placeItems: "center", width: "100%", height: "100%", padding: 6, textAlign: "center", fontWeight: 900, fontSize: 11, lineHeight: 1.15, color: "#fff", background: "#2F4B7C" }}>{name.slice(0, 40)}</span>;
 }
 
-/** Preview of a slide file or a written-note pack. Physiology and biochemistry notes get the designed tile (subject colour, topic faint behind, lesson picture in front); everything else shows the file's first page, and the plain badge only if that fails. */
+/** Preview of a slide file or a written-note pack: its first page, with the lesson picture only if that fails. */
 function SlideThumb({ x }: { x: NonNullable<Sec["slides"]>[number] }) {
   const [bad, setBad] = useState(false);
-  const own = x.id.startsWith("own-"); const mod = (x.mc ?? "").slice(0, 3);
   const plain = <><span className="slide-ico">SLIDES</span><span className="slide-lines"><i /><i /><i /></span></>;
-  if (own && x.art && (mod === "PHS" || mod === "BCH" || x.id.startsWith("own-auto-"))) {
-    return (<span style={{ position: "absolute", inset: 0, display: "block", overflow: "hidden" }}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={x.art} alt="" decoding="async" style={{ position: "absolute", inset: "-12%", width: "124%", height: "124%", objectFit: "cover", filter: "blur(10px) saturate(1.05)" }} />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={x.art} alt="" decoding="async" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain" }} />
-    </span>);
-  }
-  if (x.id.startsWith("own-auto-")) {
-    const bg = mod === "ANA" ? "linear-gradient(135deg,#B58CF0,#8C5CD9)" : mod === "PHS" ? "linear-gradient(135deg,#FFC2A8,#F6A88C)" : mod === "BCH" ? "linear-gradient(135deg,#4FC3F7,#1CB0F6)" : "linear-gradient(135deg,#FFD84D,#FFC800)";
-    return (<span style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", background: bg, overflow: "hidden" }}>
-      <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z" /><path d="M5 17a3 3 0 0 1 3-3h11M9 8h6" /></svg></span>);
-  }
-  const src = x.id.startsWith("own-auto-") ? `/api/thumb/${x.id}` : own ? `/own/${x.id.replace(/^own-/, "")}.jpg` : `/api/thumb/${x.id}`;
+  // Lecturer slides and written notes each show their own first page.
+  const src = `/api/thumb/${x.id}`;
   if (bad) return x.art ? (<span style={{ position: "absolute", inset: 0, display: "block", overflow: "hidden" }}>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={x.art} alt="" decoding="async" style={{ position: "absolute", inset: "-12%", width: "124%", height: "124%", objectFit: "cover", filter: "blur(10px)" }} />{/* eslint-disable-next-line @next/next/no-img-element */}<img src={x.art} alt="" decoding="async" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain" }} /></span>) : plain;
   // eslint-disable-next-line @next/next/no-img-element
   return <img src={src} alt="" loading="lazy" decoding="async" onError={() => setBad(true)} onLoad={(e) => { if (e.currentTarget.naturalWidth < 24) setBad(true); }} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" }} />;

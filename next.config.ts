@@ -7,6 +7,6 @@ const config: NextConfig = {
   async redirects() {
     return ["xenia-sprint.vercel.app", "xeniasprint.vercel.app"].map((host) => ({ source: "/:path((?!api/|sw\\.js).*)", has: [{ type: "host" as const, value: host }], destination: "https://xeniasprint.com/:path", permanent: false }));
   },
-  outputFileTracingIncludes: { "/media/[name]": ["./private-assets/**/*"], "/api/file/[id]": ["./private-assets/ppt/**/*", "./private-assets/fonts/*"], "/(app)/library": ["./private-assets/ppt/**/*"], "/lesson/[id]": ["./private-assets/ppt/**/*"] },
+  outputFileTracingIncludes: { "/media/[name]": ["./private-assets/**/*"], "/api/file/[id]": ["./private-assets/ppt/**/*", "./private-assets/fonts/*", "./private-assets/lessons/*"], "/api/thumb/[id]": ["./private-assets/fonts/*"], "/(app)/library": ["./private-assets/ppt/**/*"], "/lesson/[id]": ["./private-assets/ppt/**/*"] },
 };
 export default config;

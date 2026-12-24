@@ -31,11 +31,11 @@ export default function Help() {
       <p className="text-center text-xs font-bold text-muted">In higher leagues, too little XP moves you down.</p>
     </Card>
 
-    <Card title="Monthly top 3">
+    <Card title="Monthly top 3 only">
       <ScoreBar />
       <p className="text-center text-xs font-bold text-muted">Accuracy and speed count the first time you answer a question. Full boost needs 20 first answers.</p>
       <ol className="grid grid-cols-3 gap-2 text-center">{[["1st", "₦10,000", "#f5b800"], ["2nd", "₦7,000", "#9aa6b5"], ["3rd", "₦5,000", "#d07c34"]].map(([p, c, t]) => (<li key={p} className="rounded-2xl py-2" style={{ background: `color-mix(in srgb, ${t} 24%, transparent)`, borderTop: `5px solid ${t}` }}><span className="block text-lg font-black">{c}</span><span className="block text-[11px] font-black text-muted">{p}, plus plan reward</span></li>))}</ol>
-      <Tiles items={[{ icon: "calendar", tone: "blue", big: "2 weeks", small: "account age or more" }, { icon: "plan", tone: "green", big: "Paid plan", small: "when the month ends" }, { icon: "eye", tone: "purple", big: "Stay visible", small: "hide on 3 days at most; a 4th day rules you out" }]} />
+      <Tiles cols={2} items={[{ icon: "bolt", tone: "gold", big: "No broken streak", small: "all month; a streak freeze counts" }, { icon: "calendar", tone: "blue", big: "2 weeks", small: "account age or more" }, { icon: "plan", tone: "green", big: "Paid plan", small: "when the month ends" }, { icon: "eye", tone: "purple", big: "Stay visible", small: "hide on 3 days at most; a 4th day rules you out" }]} />
     </Card>
 
     <h2 className="pt-2 text-xl font-black">Questions</h2>

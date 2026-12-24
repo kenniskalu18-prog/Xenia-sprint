@@ -17,7 +17,7 @@ export default function Page() {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/email/point.png" alt="" className="mx-auto h-24 w-auto object-contain" />
       <h1 className="text-3xl font-black">Monthly prizes</h1>
-      <p className="text-sm font-bold text-muted">Top 3 win cash. Starts January 2027.</p>
+      <p className="text-sm font-bold text-muted">Only the top 3 win. Starts January 2027.</p>
     </header>
     <ol className="grid grid-cols-3 items-end gap-2" aria-label="Prizes">{PODIUM.map((p) => (
       <li key={p.rank} className="grid justify-items-center gap-1 text-center">
@@ -31,7 +31,7 @@ export default function Page() {
     <section className="space-y-2"><h2 className="text-lg font-black">How you get paid</h2>
       <Steps items={[{ icon: "bolt", text: "Earn XP all month" }, { icon: "trophy", text: "Finish top 3" }, { icon: "bank", text: "Cash to your bank" }]} /></section>
     <section className="space-y-2"><h2 className="text-lg font-black">To qualify</h2>
-      <Tiles items={[{ icon: "calendar", tone: "blue", big: "2 weeks", small: "account age or more" }, { icon: "plan", tone: "green", big: "Paid plan", small: "when the month ends" }, { icon: "eye", tone: "purple", big: "Stay visible", small: "hide on 3 days at most" }]} /></section>
+      <Tiles cols={2} items={[{ icon: "bolt", tone: "gold", big: "No broken streak", small: "study every day of the month" }, { icon: "calendar", tone: "blue", big: "2 weeks", small: "account age or more" }, { icon: "plan", tone: "green", big: "Paid plan", small: "when the month ends" }, { icon: "eye", tone: "purple", big: "Stay visible", small: "hide on 3 days at most" }]} /></section>
     <section className="space-y-2"><h2 className="text-lg font-black">Your score</h2><ScoreBar /></section>
     <details data-noplay className="rounded-2xl border-2 border-line px-3 py-2"><summary className="cursor-pointer text-sm font-black">On a 3, 6 or 12 month plan?</summary>
       <p className="pt-1 text-sm font-semibold text-muted">30 free days are added after your plan ends. A ₦500 or ₦800 month replaces one month of your next plan.</p></details>

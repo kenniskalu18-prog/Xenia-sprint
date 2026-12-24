@@ -33,7 +33,7 @@ function BookCover({ it }: { it: LibItem }) {
   return (<span className="lib-thumb book" style={{ width: "100%", height: "100%", background: TXT[h % TXT.length], color: "#fff", display: "grid", placeItems: "center", padding: 10, textAlign: "center", fontWeight: 900, fontSize: 13, lineHeight: 1.2 }}>{it.title.split(/[:(]/)[0].trim().slice(0, 48)}</span>);
 }
 function TopicPic({ it }: { it: LibItem }) {
-  const srcs = (it.kind === "video" ? [`https://i.ytimg.com/vi/${it.id}/mqdefault.jpg`, it.fallback] : (it.kind === "slides" && !it.x ? [it.id.startsWith("own-") && !it.id.startsWith("own-auto-") ? `/own/${it.id.replace(/^own-/, "")}.jpg` : `/api/thumb/${it.id}`, it.cov, it.fallback] : [it.cov, it.fallback, `/api/thumb/${it.id}`])).filter(Boolean) as string[];
+  const srcs = (it.kind === "video" ? [`https://i.ytimg.com/vi/${it.id}/mqdefault.jpg`, it.fallback] : (it.kind === "slides" && !it.x ? [`/api/thumb/${it.id}`, it.cov, it.fallback] : [it.cov, it.fallback, `/api/thumb/${it.id}`])).filter(Boolean) as string[];
   const [i, setI] = useState(0);
   // eslint-disable-next-line @next/next/no-img-element
   return <span className="shrink-0 overflow-hidden rounded-xl bg-snow" style={{ width: 56, height: 56 }}>{i < srcs.length && <img src={srcs[i]} alt="" width={56} height={56} loading="lazy" referrerPolicy="no-referrer" onError={() => setI(i + 1)} style={{ width: 56, height: 56, objectFit: "cover" }} />}</span>;
@@ -78,13 +78,6 @@ function SlideCover({ id, onFail }: { id: string; onFail: () => void }) {
 }
 const ArtCtx = createContext<string>("");
 const ModCtx = createContext<string>("");
-/** Written-note packs in physiology and biochemistry use the same designed tile as the lesson cards: subject colour, the topic faint behind, the lesson picture in front. */
-function NoteTile({ it }: { it: LibItem; name?: string }) {
-  // The picture fills the whole tile: no softened copy behind it and no empty sides.
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img src={it.fallback} alt="" aria-hidden decoding="async" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />;
-}
-const designed = (code: string, it: LibItem) => it.kind === "slides" && !it.x && it.id.startsWith("own-") && !!it.fallback && /^(PHS|BCH)/.test(code);
 /** Subject-colour tile: the topic written big and faint behind, the subject picture in the centre (same look as the Clinical Level tile). */
 function Watermark({ title, label }: { title: string; label: string }) {
   const art = useContext(ArtCtx);
@@ -121,7 +114,6 @@ function TopicCover({ it, name }: { it: LibItem; name?: string }) {
   // eslint-disable-next-line @next/next/no-img-element
   if (it.tile && it.kind !== "textbook" && !(it.kind === "slides" && it.x)) return <img src={it.tile} alt="" decoding="async" />;
   if (it.kind === "slides" && it.x) return <ExtractBook it={it} />;
-  if (designed(mc, it)) return <NoteTile it={it} name={it.title} />;
   if (it.kind === "slides" && it.cov && cv && !/\/media\/mod-/.test(it.cov)) { // eslint-disable-next-line @next/next/no-img-element
     return <img src={it.cov} alt="" decoding="async" className={duo(it.cov, it.id + it.title)} onError={() => setCv(false)} />; }
   // The lesson's own picture is a small file served from the app, so it shows at once; drawing a page of the file is only the fallback.
@@ -154,15 +146,14 @@ function Thumb({ it }: { it: LibItem }) {
   const mc = useContext(ModCtx);
   if (it.kind === "textbook") return <TextbookThumb it={it} />;
   // eslint-disable-next-line @next/next/no-img-element
-  if (it.tile && !(it.kind === "slides" && it.x)) return <span className="lib-thumb slides" style={{ overflow: "hidden" }}><img src={it.tile} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /></span>;
-  if (designed(mc, it)) return (<span className="lib-thumb slides" style={{ overflow: "hidden", position: "relative", display: "block" }}><NoteTile it={it} name={it.title} /></span>);
+  if (it.tile && it.kind !== "slides") return <span className="lib-thumb slides" style={{ overflow: "hidden" }}><img src={it.tile} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /></span>;
   const first = it.kind === "video" ? `https://i.ytimg.com/vi/${it.id}/mqdefault.jpg` : `https://drive.google.com/thumbnail?id=${it.id}&sz=w400`;
   const srcs = [first];
   const [i, setI] = useState(0);
   if (it.kind === "slides" && it.x) return (<span className="lib-thumb slides" style={{ overflow: "hidden" }}><ExtractBook it={it} /></span>);
-  if (it.kind === "slides" && it.id.startsWith("own-auto-") && it.fallback) return (<span className="lib-thumb slides" style={{ overflow: "hidden", position: "relative", display: "block" }}><NoteTile it={it} name={it.title} /></span>);
-  if (it.kind === "slides" && it.id.startsWith("own-auto-")) { const m = mc.slice(0, 3); const bg = m === "ANA" ? "linear-gradient(135deg,#B58CF0,#8C5CD9)" : m === "PHS" ? "linear-gradient(135deg,#FFC2A8,#F6A88C)" : m === "BCH" ? "linear-gradient(135deg,#4FC3F7,#1CB0F6)" : "linear-gradient(135deg,#FFD84D,#FFC800)"; return (<span className="lib-thumb slides" style={{ overflow: "hidden", display: "grid", placeItems: "center", padding: 6, textAlign: "center", background: bg, color: "#fff", fontWeight: 900, fontSize: 12, lineHeight: 1.15 }}><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z" /><path d="M5 17a3 3 0 0 1 3-3h11M9 8h6" /></svg></span>); }
-  if (it.kind === "slides" && it.id.startsWith("own-")) return (<span className="lib-thumb slides" style={{ overflow: "hidden" }}>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={it.id.startsWith("own-auto-") ? `/api/thumb/${it.id}` : `/own/${it.id.replace(/^own-/, "")}.jpg`} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" }} /></span>);
+  if (it.kind === "slides" && it.id.startsWith("own-")) return (<span className="lib-thumb slides" style={{ overflow: "hidden" }}>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={`/api/thumb/${it.id}`} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" }} /></span>);
+  // A lecturer's slides show their saved first page.
+  if (it.kind === "slides" && it.cov) return (<span className="lib-thumb slides" style={{ overflow: "hidden" }}>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={it.cov} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" }} /></span>);
   if (it.kind === "slides") return (<span className="lib-thumb slides" style={{ overflow: "hidden" }}><PdfCover id={it.id} fallback={<span className="lib-thumb-ph" style={{ width: "100%", height: "100%", display: "block" }} />} /></span>);
   return (<span className={`lib-thumb ${it.kind}`}>
     {i < srcs.length && /* eslint-disable-next-line @next/next/no-img-element */ <img src={srcs[i]} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setI(i + 1)} />}

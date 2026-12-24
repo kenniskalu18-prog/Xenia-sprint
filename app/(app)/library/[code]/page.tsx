@@ -143,9 +143,8 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
   const blocked = await blockedIds([...map.values()].filter((i) => i.kind !== "video" && !i.id.startsWith("own-")).map((i) => i.id));
   for (const [k, v] of [...map]) if (v.kind !== "video" && !v.id.startsWith("own-") && blocked.has(v.id)) map.delete(k);
   const NO_COVER = new Set(["sc-54a4d092f3bf4e775c47","sc-838ab55cbb06e9dc8a08","sc-f2abb1e1eae25162150d","sc-6309949fff3cdbbcb85e","sc-b1d6558710c34d11d71a","sc-f9deb3011d22e5abf50f","sc-682ba5cd210de17ab11a","sc-3b7109328876b387db5e","sc-38c2476946dc80cb6c7b","sc-b25d0c3df35bb62a29e2","sc-52b7e99a496208b457c8","sc-dcfa2768624bbbea91da","sc-479453a37861ed7d4715"]);
-  const LEC: Record<string, string> = { "14Q2RvVo-2GtkCiwSpg5DDW-B7Pna9uuK": "/art/lec-14Q2.jpg", "1YnbBwufnOgcZOJsQkFTanqUkJI1pzFq-": "/art/lec-1YnB.jpg", "1t3F7QeChk4qFgUbSJ9QTlIR7xVzKGemi": "/art/lec-1t3F.jpg" };
-  const covOf = (id: string) => { if (LEC[id]) return LEC[id]; if (id.startsWith("own-auto-")) return `/api/thumb/${id}`; if (id.startsWith("own-")) return `/own/${id.slice(4)}.jpg`; const n = `sc-${createHash("md5").update(id).digest("hex").slice(0, 20)}`; if (NO_COVER.has(n)) return undefined; return existsSync(path.join(process.cwd(), "private-assets", "lessons", `${n}.webp`)) ? `/media/${n}` : undefined; };
-  const rawItems = [...map.values()].map((i) => i.kind === "slides" ? { ...i, cov: (code === "PHS 201a" || code === "PHS 201b") && !i.id.startsWith("own-") && i.fallback ? undefined : covOf(i.id) } : i).map((i) => i.kind === "textbook" ? { ...i, topic: "Textbooks", pages: i.pages?.sort((a, b) => a.page - b.page) } : i);
+  const covOf = (id: string) => { if (id.startsWith("own-")) return `/api/thumb/${id}`; const n = `sc-${createHash("md5").update(id).digest("hex").slice(0, 20)}`; if (NO_COVER.has(n)) return undefined; return existsSync(path.join(process.cwd(), "private-assets", "lessons", `${n}.webp`)) ? `/media/${n}` : undefined; };
+  const rawItems = [...map.values()].map((i) => i.kind === "slides" ? { ...i, cov: covOf(i.id) } : i).map((i) => i.kind === "textbook" ? { ...i, topic: "Textbooks", pages: i.pages?.sort((a, b) => a.page - b.page) } : i);
   // Map order: a topic named like a lesson takes that lesson's place in the map, whatever number its file was stored with; past questions and revision always come last, on their own.
   const lessonPos = new Map((lessons ?? []).map((l) => [l.title as string, l.position as number]));
   // A lesson with one of the coloured topic tiles shows that tile on its slides and cards too, so previews match the map.
@@ -155,8 +154,9 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
     // Extra topics that are not lessons (introductions, revision) borrow the picture of the lesson nearest to them.
     const near = () => { const t = (lessons ?? []).filter((x) => /^bt-/.test((x.thumb as string) ?? "")).sort((x, y) => Math.abs((x.position as number) - i0.sort) - Math.abs((y.position as number) - i0.sort))[0]?.thumb; return t ? `/media/${t}` : undefined; };
     // Videos keep their own YouTube picture, so the video and channel are recognised at once.
+    // In the list, slides and written notes show their own first page; the topic picture is kept for the topic's heading.
     const tile = i0.kind === "video" ? undefined : tileOf(i0.topic) ?? near();
-    const i = tile ? { ...i0, tile, ...(i0.kind === "slides" && !i0.x ? { cov: tile } : {}) } : i0;
+    const i = tile ? { ...i0, tile } : i0;
     if (i.kind === "textbook") return i;
     if (i.sort >= 2000 && i.sort < 2700) return { ...i, topic: "Past questions and revision" };
     const p = lessonPos.get(i.topic);
@@ -169,7 +169,7 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
   const realImg = new Map<string, string>(); for (const r of fci ?? []) if (!realImg.has(r.lesson_id as string)) realImg.set(r.lesson_id as string, r.image as string);
   const diagrams: DiagramGroup[] = [];
   // Anatomy card covers are the front page of the lesson's own hand-written deck, never the plain text title page.
-  const deckCover = (title: string) => { if (!code.startsWith("ANA")) return undefined; const d = rawItems.find((x) => x.kind === "slides" && !x.x && x.topic === title && x.id.startsWith("own-") && !x.id.startsWith("own-auto-")); return d ? `/own/${d.id.slice(4)}.jpg` : undefined; };
+  const deckCover = (title: string) => { if (!code.startsWith("ANA")) return undefined; const d = rawItems.find((x) => x.kind === "slides" && !x.x && x.topic === title && x.id.startsWith("own-") && !x.id.startsWith("own-auto-")); return d ? `/api/thumb/${d.id}` : undefined; };
   for (const l of lessons ?? []) {
     const cards = (dc ?? []).filter((c) => c.lesson_id === l.id).map((c) => ({ id: c.id as string, title: c.title as string, labeled: c.labeled as string, unlabeled: c.unlabeled as string }));
     const f = fcm.get(l.id as string);

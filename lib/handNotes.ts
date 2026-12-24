@@ -1,10 +1,11 @@
-import { PDFDocument, rgb, degrees, type PDFFont, type PDFPage, type RGB } from "pdf-lib";
+import { PDFDocument, rgb, degrees, type PDFFont, type PDFImage, type PDFPage, type RGB } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
+import sharp from "sharp";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
 /** Hand-written style notes on tall pages with large writing, built from a section's text and flashcards. */
-export type HandData = { module: string; lesson: string; title: string; body: string; summary: string; cards: { front: string; back: string }[] };
+export type HandData = { module: string; lesson: string; title: string; body: string; summary: string; cards: { front: string; back: string }[]; hero?: string; pictures?: { name: string; caption: string }[] };
 
 const MAP: Record<string, string> = { "\u2192": "->", "\u2190": "<-", "\u2194": "<->", "\u21cc": "<->", "\u2191": "up ", "\u2193": "down ", "\u03bc": "µ", "\u03b1": "alpha", "\u03b2": "beta", "\u03b3": "gamma", "\u03b4": "delta", "\u0394": "Delta", "\u2265": ">=", "\u2264": "<=", "\u2212": "-", "\u2248": "about ", "\u03ba": "kappa", "\u03c9": "omega", "\u03c4": "tau", "\u03c3": "sigma", "\u03c0": "pi", "\u2080": "0", "\u2081": "1", "\u2082": "2", "\u2083": "3", "\u2084": "4", "\u2085": "5", "\u2086": "6", "\u207a": "+", "\u207b": "-" };
 const clean = (s: string) => (s || "").replace(/[^\x20-\x7e\xa0-\xff\u2013\u2014\u2018\u2019\u201c\u201d\u2022\u2026]/g, (c) => MAP[c] ?? "").replace(/\*\*|__|`/g, "").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/\s+/g, " ").trim();
@@ -41,6 +42,9 @@ function extras(cards: HandData["cards"], items: Item[]) {
   return out.slice(0, 40);
 }
 
+/** A short clue that still reads as a whole thought. */
+const brief = (s: string) => { const first = s.split(/[;.](?=\s|$)/)[0]; if (first.length <= 70) return first; const part = first.split(",")[0]; return part.length >= 25 && part.length <= 80 ? part : first.slice(0, 68).replace(/\s+\S*$/, "") + "..."; };
+
 const W = 480, H = 800, M = 30, TOP = H - 44, BOTTOM = 58, IN = W - M * 2;
 const PAPER = rgb(1, 0.992, 0.958), INK = rgb(0.11, 0.11, 0.13), GREY = rgb(0.45, 0.45, 0.48), BLUE = rgb(0.13, 0.33, 0.8), GOLD = rgb(1, 0.85, 0.3), LINE = rgb(0.85, 0.89, 0.96), RED = rgb(0.96, 0.76, 0.76);
 const TINT: RGB[] = [rgb(0.9, 0.97, 0.91), rgb(0.93, 0.92, 0.99), rgb(1, 0.93, 0.87), rgb(1, 0.96, 0.78)];
@@ -56,6 +60,15 @@ function wrap(t: string, f: PDFFont, size: number, w: number) {
 }
 
 const asset = (n: string) => readFile(path.join(process.cwd(), "private-assets", "fonts", n));
+
+/** An app picture as a JPEG the PDF can hold; null if it is missing. */
+async function picture(doc: PDFDocument, name: string) {
+  if (!/^[a-z0-9-]{1,80}$/.test(name)) return null;
+  try {
+    const raw = await readFile(path.join(process.cwd(), "private-assets", "lessons", `${name}.webp`));
+    return await doc.embedJpg(await sharp(raw).flatten({ background: "#ffffff" }).resize({ width: 900, height: 900, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 78 }).toBuffer());
+  } catch { return null; }
+}
 
 export async function handPdf(d: HandData): Promise<Uint8Array> {
   const doc = await PDFDocument.create(); doc.registerFontkit(fontkit);
@@ -101,17 +114,53 @@ export async function handPdf(d: HandData): Promise<Uint8Array> {
     lines(lab, M + 32, 26, title, BLUE, 29); lines(txt, M + 32, 21, body, INK, 27); y -= 14;
   };
 
+  const hero = d.hero ? await picture(doc, d.hero) : null;
+  /** A picture at full width (or as tall as allowed), with its name under it. */
+  const figure = (pic: PDFImage, caption: string, max = 330) => {
+    const s = Math.min(IN / pic.width, max / pic.height), w = pic.width * s, h = pic.height * s;
+    const cap_ = caption ? wrap(clean(caption), title, 24, IN) : [];
+    room(h + cap_.length * 27 + 18);
+    page.drawRectangle({ x: M + (IN - w) / 2 - 5, y: y - h - 5, width: w + 10, height: h + 10, color: rgb(1, 1, 1), borderColor: GOLD, borderWidth: 2 });
+    page.drawImage(pic, { x: M + (IN - w) / 2, y: y - h, width: w, height: h }); y -= h + 12;
+    lines(cap_, M, 24, title, BLUE, 27); y -= 12;
+  };
+  /** The topic in the middle of its ideas: a picture of how the terms hang together. */
+  const map = (terms_: Item[]) => {
+    heading("The whole topic in one look");
+    const top = wrap(name, title, 26, IN - 60), th = top.length * 29 + 18;
+    room(th + 90);
+    page.drawRectangle({ x: M + 20, y: y - th, width: IN - 40, height: th, color: GOLD });
+    y -= 8; for (const l of top) lines([l], W / 2 - title.widthOfTextAtSize(l, 26) / 2, 26, title, INK, 29);
+    y -= 10;
+    terms_.forEach((it, i) => {
+      const t = wrap(it.t, title, 25, IN - 74), clue = wrap(brief(it.d), body, 18, IN - 74);
+      const h = t.length * 27 + clue.length * 22 + 16;
+      if (y - h - 14 < BOTTOM) sheet();
+      const spine = M + 14, mid = y - 14 - h / 2;
+      page.drawLine({ start: { x: spine, y: y + 4 }, end: { x: spine, y: mid }, thickness: 3, color: GOLD });
+      page.drawLine({ start: { x: spine, y: mid }, end: { x: M + 42, y: mid }, thickness: 3, color: GOLD });
+      page.drawCircle({ x: spine, y: mid, size: 6, color: BLUE });
+      y -= 14;
+      page.drawRectangle({ x: M + 42, y: y - h, width: IN - 42, height: h, color: TINT[i % 4] });
+      y -= 6; lines(t, M + 54, 25, title, BLUE, 27); lines(clue, M + 54, 18, body, INK, 22); y -= 10;
+    });
+    y -= 16;
+  };
+  const pics: { pic: PDFImage; caption: string }[] = [];
+  for (const x of d.pictures ?? []) { const pic = await picture(doc, x.name); if (pic) pics.push({ pic, caption: x.caption }); }
+
   // Cover
   sheet();
   page.drawImage(img, { x: W - M - 130, y: H - 190, width: 130, height: (130 * img.height) / img.width });
   y = H - 60; lines(wrap(module_, title, 30, IN - 150), M, 30, title, BLUE, 34); lines(wrap(lesson, body, 19, IN - 150), M, 19, body, GREY, 24);
   y = Math.min(y - 40, H - 220);
   for (const l of wrap(name, title, 46, IN)) { page.drawRectangle({ x: M - 4, y: y - 45, width: title.widthOfTextAtSize(l, 46) + 10, height: 17, color: GOLD, opacity: 0.7 }); lines([l], M, 46, title, INK, 50); }
-  y -= 18; box("The big idea", first, TINT[3], 22);
-  const terms = items.filter((i) => i.t).map((i) => i.t);
-  if (terms.length) { heading("In these notes"); for (const t of terms.slice(0, 7)) { for (const [i, l] of wrap(t, body, 21, IN - 24).entries()) { room(28); if (!i) page.drawCircle({ x: M + 6, y: y - 11, size: 4, color: BLUE }); lines([l], M + 20, 21, body, INK, 27); } } }
-  page.drawText("AI-written study notes. Not verified by the lecturer.", { x: M, y: 40, size: 13, font: body, color: GREY });
-
+  y -= 18; if (hero) figure(hero, "", 210);
+  box("The big idea", first, TINT[3], 22);
+  sheet();
+  const terms = items.filter((x) => x.t).slice(0, 6);
+  if (terms.length >= 3) map(terms);
+  if (pics.length) { heading("See it"); pics.forEach((x) => figure(x.pic, x.caption)); }
   sheet();
   let n = 0;
   groups.forEach((g, gi) => {
