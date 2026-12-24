@@ -8,6 +8,6 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ username: s
   const sb = await supabaseServer();
   const { data } = await sb.auth.getClaims();
   const res = NextResponse.redirect(new URL(data?.claims?.sub ? "/friends/streaks" : "/signup", req.url));
-  if (username) res.cookies.set("xs-invite", username, { path: "/", maxAge: 60 * 60 * 24 * 14, sameSite: "lax", httpOnly: false });
+  if (username) res.cookies.set("xs-invite", username, { path: "/", maxAge: 60 * 60 * 24 * 7, sameSite: "lax", httpOnly: false });
   return res;
 }

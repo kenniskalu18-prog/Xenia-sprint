@@ -8,7 +8,7 @@ export function ReferralShare({ code }: { code: string }) {
   const [copied, setCopied] = useState(false);
   const share = async () => {
     const url = `${window.location.origin}/invite/${code}`;
-    const text = `Study with me on Xenia Sprint. My code is ${code}.`;
+    const text = `Join my Xenia Sprint and get 20% off: ₦1,280 instead of ₦1,600 for your first month. My code is ${code}.`;
     try { if (navigator.share) { await navigator.share({ title: "Xenia Sprint", text, url }); return; } } catch { return; }
     try { await navigator.clipboard.writeText(`${text} ${url}`); setCopied(true); } catch { /* ignore */ }
   };
@@ -33,6 +33,7 @@ export function ReferralCode() {
   };
   return (<form onSubmit={use} className="set-card space-y-2">
     <label htmlFor="ref-code" className="block font-black">Have a friend&apos;s code?</label>
+      <p className="text-xs font-semibold text-muted">Only in your first 7 days, and only once.</p>
     <div className="flex gap-2"><input id="ref-code" value={v} onChange={(e) => setV(e.target.value)} required autoCapitalize="none" autoComplete="off" className="min-w-0 flex-1 rounded-2xl border-2 border-line bg-paper px-3 py-2 font-bold text-ink" />
       <button type="submit" disabled={busy} className="btn btn-theme">USE</button></div>
     {msg && <p role="alert" className="text-sm font-black text-bad">{msg}</p>}

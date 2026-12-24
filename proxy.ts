@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 // Refreshes the auth session cookie and gates signed-in areas.
-const PUBLIC = ["/", "/.well-known", "/login", "/signup", "/forgot", "/reset", "/privacy", "/terms", "/delete-account", "/help", "/auth", "/offline", "/invite", "/api/cron", "/og", "/preview"];
+const PUBLIC = ["/", "/.well-known", "/login", "/signup", "/forgot", "/reset", "/privacy", "/terms", "/delete-account", "/help", "/auth", "/offline", "/invite", "/api/cron", "/og", "/og-mascot", "/preview"];
 // /api/file checks the plan itself, because one short note per module is free. Lesson pictures are free; file covers are not.
 const PAID_FILES = ["/own/", "/pdf/", "/media/sc-", "/media/jp-", "/api/thumb/"];
 const BOT = /whatsapp|facebookexternalhit|facebot|twitterbot|telegrambot|slackbot|linkedinbot|discordbot|skypeuripreview|pinterest|googlebot/i;

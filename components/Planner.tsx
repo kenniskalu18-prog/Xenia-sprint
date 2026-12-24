@@ -1,4 +1,5 @@
 "use client";
+import { Padlock } from "@/components/Padlock";
 import { FreeLimit, useFree } from "@/components/FreeLimit";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { SendToFriends } from "@/components/SendToFriends";
@@ -15,7 +16,10 @@ const TONES = ["#7C3AED", "#0EA5E9", "#F59E0B", "#10B981", "#EF4444", "#EC4899"]
 const uid = () => Math.random().toString(36).slice(2, 10);
 
 export function Planner({ userId, courses }: { userId: string; courses: Course[] }) {
-  const [d, setD] = useState<PlannerData>(empty);
+  const [all, setD] = useState<PlannerData>(empty);
+  const free = useFree(); const [limit, setLimit] = useState("");
+  // Without a plan the timetable is one subject on one day, for at most one hour box. Anything older stays saved, just not shown.
+  const d = useMemo(() => (free ? { ...all, sessions: all.sessions.slice(0, 1).map((s) => ({ ...s, days: s.days.slice(0, 1), mins: Math.min(60, s.mins) })) } : all), [all, free]);
   const [ready, setReady] = useState(false);
   const today = new Date(); const ws = useMemo(() => weekStart(), []);
   const [sel, setSel] = useState(today.getDay());
@@ -40,13 +44,12 @@ export function Planner({ userId, courses }: { userId: string; courses: Course[]
   const streak = useMemo(() => { let n = 0; for (let i = 0; i < 60; i++) { const dt = addDays(new Date(today.getFullYear(), today.getMonth(), today.getDate()), -i); const list = onDay(d, dt.getDay()); if (!list.length) { if (i === 0) continue; else continue; } const done = d.done[ymd(dt)] ?? {}; if (list.every((s) => done[s.id])) n++; else if (i === 0) continue; else break; } return n; }, [d]); // eslint-disable-line react-hooks/exhaustive-deps
   const cur = dayStats(sel); const kSel = ymd(dateOf(sel));
   const tickPartner = (id: string, k: string, on: boolean) => { const s = d.sessions.find((x) => x.id === id); if (s?.pid && s.pk) void supabaseBrowser().rpc("partner_tick", { p_id: s.pid, p_day: k, p_session: s.pk, p_on: on }); };
-  const toggle = (id: string) => { const day = { ...(d.done[kSel] ?? {}) }; if (day[id]) { delete day[id]; tickPartner(id, kSel, false); } else { day[id] = true; tickPartner(id, kSel, true); } commit({ ...d, done: { ...d.done, [kSel]: day } }); };
+  const toggle = (id: string) => { const day = { ...(d.done[kSel] ?? {}) }; if (day[id]) { delete day[id]; tickPartner(id, kSel, false); } else { day[id] = true; tickPartner(id, kSel, true); } commit({ ...all, done: { ...all.done, [kSel]: day } }); };
   const allDone = cur.list.length > 0 && cur.list.every((x) => d.done[kSel]?.[x.id]);
-  const markDay = () => { const day: Record<string, true> = {}; if (!allDone) for (const x of cur.list) day[x.id] = true; for (const x of cur.list) tickPartner(x.id, kSel, !allDone); commit({ ...d, done: { ...d.done, [kSel]: day } }); };
-  const free = useFree(); const [limit, setLimit] = useState("");
+  const markDay = () => { const day: Record<string, true> = {}; if (!allDone) for (const x of cur.list) day[x.id] = true; for (const x of cur.list) tickPartner(x.id, kSel, !allDone); commit({ ...all, done: { ...all.done, [kSel]: day } }); };
   const full = () => { if (free && d.sessions.length >= 1) { setLimit("Without a plan your timetable holds one session."); return true; } return false; };
-  const saveSession = (raw: Session) => { const s = free ? { ...raw, days: raw.days.slice(0, 1) } : raw; if (!d.sessions.some((x) => x.id === s.id) && full()) { setEdit(null); return; } const i = d.sessions.findIndex((x) => x.id === s.id); const list = i >= 0 ? d.sessions.map((x) => (x.id === s.id ? s : x)) : [...d.sessions, s]; commit({ ...d, sessions: list }); setEdit(null); if (s.remind != null && perm === "default") ask(); };
-  const remove = (id: string) => { commit({ ...d, sessions: d.sessions.filter((x) => x.id !== id) }); setEdit(null); };
+  const saveSession = (raw: Session) => { const s = free ? { ...raw, days: raw.days.slice(0, 1), mins: Math.min(60, raw.mins) } : raw; if (!d.sessions.some((x) => x.id === s.id) && full()) { setEdit(null); return; } const i = d.sessions.findIndex((x) => x.id === s.id); const list = i >= 0 ? all.sessions.map((x) => (x.id === s.id ? s : x)) : free ? [s, ...all.sessions] : [...all.sessions, s]; commit({ ...all, sessions: list }); setEdit(null); if (s.remind != null && perm === "default") ask(); };
+  const remove = (id: string) => { commit({ ...all, sessions: all.sessions.filter((x) => x.id !== id) }); setEdit(null); };
   async function ask() { if (typeof Notification === "undefined") return; setPerm(await Notification.requestPermission()); }
   const blank = (): Session => ({ id: uid(), course: courses[0]?.code ?? "", goal: "", days: [sel], start: "18:00", mins: 60, remind: 10 });
   const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
@@ -132,7 +135,7 @@ export function Planner({ userId, courses }: { userId: string; courses: Course[]
     </section>
 
     {build && <TimetableBuilder courses={courses} sessions={d.sessions} onClose={() => setBuild(false)} onSave={(list) => { commit({ ...d, sessions: list }); setBuild(false); if (list.some((x) => x.remind != null) && perm === "default") ask(); }} />}
-    {edit && <Editor s={edit} courses={courses} exists={d.sessions.some((x) => x.id === edit.id)} onSave={saveSession} onDelete={remove} onClose={() => setEdit(null)} />}
+    {edit && <Editor s={edit} courses={courses} exists={d.sessions.some((x) => x.id === edit.id)} onSave={saveSession} onDelete={remove} onClose={() => setEdit(null)} free={free} onLocked={() => setLimit("Without a plan your timetable holds one subject, on one day, for one hour.")} />}
   </div>);
 }
 
@@ -140,7 +143,7 @@ function Stat({ label, value, sub }: { label: string; value: string; sub: string
   return (<div className="rounded-2xl border-2 border-line bg-paper p-3 text-center"><div className="text-[11px] font-black uppercase tracking-wide text-muted">{label}</div><div className="text-2xl font-black leading-tight">{value}</div><div className="text-xs font-semibold text-muted">{sub}</div></div>);
 }
 
-function Editor({ s, courses, exists, onSave, onDelete, onClose }: { s: Session; courses: Course[]; exists: boolean; onSave: (s: Session) => void; onDelete: (id: string) => void; onClose: () => void }) {
+function Editor({ s, courses, exists, onSave, onDelete, onClose, free, onLocked }: { free: boolean; onLocked: () => void; s: Session; courses: Course[]; exists: boolean; onSave: (s: Session) => void; onDelete: (id: string) => void; onClose: () => void }) {
   const [v, setV] = useState(s);
   const [pick, setPick] = useState(false);
   const ok = v.course && v.days.length > 0 && v.start;
@@ -151,13 +154,13 @@ function Editor({ s, courses, exists, onSave, onDelete, onClose }: { s: Session;
         <button type="button" onClick={() => setPick(true)} className="w-full rounded-2xl border-2 border-line bg-paper p-3 flex items-center gap-3 text-left">{/* eslint-disable-next-line @next/next/no-img-element */}<span className="h-16 w-16 rounded-2xl shrink-0 overflow-hidden bg-snow grid place-items-center"><img src={courses.find((c) => c.code === v.course)?.cover} alt="" className="h-full w-full object-cover" style={{ transform: "scale(1.7)" }} /></span><span className="flex-1 min-w-0"><span className="block font-black">{v.course || "Choose a course"}</span><span className="block text-xs font-semibold text-muted truncate">{courses.find((c) => c.code === v.course)?.title}</span></span><span className="text-muted font-black">Change</span></button></div>
       <div><label className="label" htmlFor="pg">2. What will you study? (optional)</label>
         <input id="pg" className="input" maxLength={80} placeholder="For example: finish the brachial plexus slides" value={v.goal} onChange={(e) => setV({ ...v, goal: e.target.value })} /></div>
-      <div><span className="label">3. Which days? (tap one or more)</span>
-        <div className="flex gap-1.5">{DAYS.map((n, i) => { const on = v.days.includes(i); return <button key={n} type="button" aria-label={n} aria-pressed={on} onClick={() => setV({ ...v, days: on ? v.days.filter((x) => x !== i) : [...v.days, i].sort() })} className={`flex-1 h-11 rounded-full border-2 font-black text-sm ${on ? "bg-[#7C3AED] border-[#7C3AED] text-white" : "border-line bg-paper text-muted"}`}>{n[0]}</button>; })}</div></div>
+      <div><span className="label">3. {free ? "Which day?" : "Which days? (tap one or more)"}</span>
+        <div className="flex gap-1.5">{DAYS.map((n, i) => { const on = v.days.includes(i); return <button key={n} type="button" aria-label={n} aria-pressed={on} onClick={() => { if (free && !on && v.days.length) { onLocked(); return; } setV({ ...v, days: on ? v.days.filter((x) => x !== i) : [...v.days, i].sort() }); }} className={`flex-1 h-11 rounded-full border-2 font-black text-sm ${on ? "bg-[#7C3AED] border-[#7C3AED] text-white" : "border-line bg-paper text-muted"}`}>{n[0]}</button>; })}</div></div>
       <div className="grid grid-cols-1 gap-3">
         <div><label className="label" htmlFor="pt">4. Start time</label><input id="pt" type="time" className="input w-full max-w-full min-w-0 appearance-none" value={v.start} onChange={(e) => setV({ ...v, start: e.target.value })} /></div>
       </div>
       <div><span className="label">5. How long?</span>
-        <div className="flex flex-wrap gap-1.5">{LEN.map((m) => <button key={m} type="button" aria-pressed={v.mins === m} onClick={() => setV({ ...v, mins: m })} className={`px-3.5 h-10 rounded-full border-2 font-black text-sm ${v.mins === m ? "bg-[#7C3AED] border-[#7C3AED] text-white" : "border-line bg-paper"}`}>{hrs(m)}</button>)}</div></div>
+        <div className="flex flex-wrap gap-1.5">{LEN.map((m) => <button key={m} type="button" aria-pressed={v.mins === m} onClick={() => { if (free && m > 60) { onLocked(); return; } setV({ ...v, mins: m }); }} className={`px-3.5 h-10 rounded-full border-2 font-black text-sm ${v.mins === m ? "bg-[#7C3AED] border-[#7C3AED] text-white" : "border-line bg-paper"}`}>{hrs(m)}{free && m > 60 && <Padlock s={14} />}</button>)}</div></div>
       <div><span className="label">6. Remind me</span>
         <div className="flex flex-wrap gap-1.5">{REM.map(([m, l]) => <button key={l} type="button" aria-pressed={v.remind === m} onClick={() => setV({ ...v, remind: m })} className={`px-3.5 h-10 rounded-full border-2 font-black text-sm ${v.remind === m ? "bg-[#7C3AED] border-[#7C3AED] text-white" : "border-line bg-paper"}`}>{l}</button>)}</div></div>
       <p className="text-xs font-semibold text-muted -mt-2">Reminders appear while the app is open on this phone.</p>

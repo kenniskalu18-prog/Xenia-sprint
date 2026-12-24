@@ -16,9 +16,9 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ kind: strin
     if (path.startsWith("/lobby") && label.includes("|")) { gid = label.split("|")[0].replace(/[^a-z_]/g, ""); title = label.split("|").slice(1).join("|"); } else title = label; desc = og === "flashcards" ? "Open these flashcards on Xenia Sprint." : og === "game" ? "Join this live game on Xenia Sprint." : "Try this on Xenia Sprint."; target = `/s/${key}`;
   } else if (kind === "invite" && /^[A-Za-z0-9_.-]{1,30}$/.test(key)) {
     const { data } = await sb.rpc("invite_peek", { p_username: key }) as { data: { name?: string; avatar?: string } | null };
-    by = data?.name ?? ""; av = data?.avatar ?? ""; og = "follow"; title = `${data?.name ?? "A friend"} invited you to Xenia Sprint`; desc = "Join Xenia Sprint and study together."; target = `/invite/${key}`;
+    by = data?.name ?? ""; av = data?.avatar ?? ""; og = "invite"; title = `${data?.name ?? "A friend"} invites you to Xenia Sprint`; desc = "Join my Xenia Sprint and get 20% off: ₦1,280 instead of ₦1,600 for your first month."; target = `/invite/${key}`;
   } else return NextResponse.redirect(new URL("/", req.url));
-  const img = `${origin}/og/${og}?t=${encodeURIComponent(title)}&by=${encodeURIComponent(by)}&av=${encodeURIComponent(av)}${gid ? `&g=${gid}` : ""}`;
+  const img = `${origin}/og/${og}?t=${encodeURIComponent(title)}&by=${encodeURIComponent(by)}&av=${encodeURIComponent(av)}${gid ? `&g=${gid}` : ""}${og === "invite" ? `&c=${encodeURIComponent(key)}` : ""}`;
   const html = `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><meta property="og:type" content="website"><meta property="og:site_name" content="Xenia Sprint"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:image" content="${esc(img)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${esc(img)}"><meta name="twitter:title" content="${esc(title)}"></head><body><a href="${esc(origin + target)}">${esc(title)}</a></body></html>`;
   return new NextResponse(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300" } });
 }
