@@ -1,3 +1,4 @@
+import { HIDDEN } from "@/lib/driveProbe";
 import { supabaseServer } from "@/lib/supabase/server";
 import { readFile } from "node:fs/promises";
 import { driveId } from "@/lib/driveCopies";
@@ -12,6 +13,7 @@ const ID = /^[A-Za-z0-9_-]{10,80}$/;
 /** Streams a class file to signed-in learners without exposing its name or a Drive link. Only files that belong to the library are served. */
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  if (HIDDEN.has(id)) return new Response("Not found", { status: 404 });
   if (!ID.test(id)) return new Response("Not found", { status: 404 });
   const sb = await supabaseServer();
   const { data: u } = await sb.auth.getUser();

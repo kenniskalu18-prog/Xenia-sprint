@@ -42,8 +42,8 @@ const cached = unstable_cache(async (id: string) => check(id), ["drive-open-v4"]
 
 /** Files that cannot be opened by any route: this PowerPoint is corrupt, so neither Drive nor a converter can read it. Its topic is covered by the femoral triangle, sheath and canal deck. */
 const KNOWN_BAD = new Set(["1AdYKFdlbm3-bKWdr4ckhocLzrIP09Mgr"]);
-/** Atlases that would not open for learners, hidden at the owner's request (Rohen and Netter). */
-const HIDDEN = new Set(["1thnGclo_lhcKX-TEUoRdcsHA-IZ1VRlT", "1LKdOfZRtxCNVOItZ_O__5SYjre7dusnt"]);
+/** Hand-written class notebooks (rewritten as the app's own slides), and atlases that would not open for learners, hidden at the owner's request (Rohen and Netter). All hidden at the owner's request. */
+export const HIDDEN = new Set(["10CdTLAE9M2RF0zfOKQA8wqSdfU4wXoJV", "1bp_ER7W8cADablhLUIdo3B8eBoHD-7_1", "1thnGclo_lhcKX-TEUoRdcsHA-IZ1VRlT", "1LKdOfZRtxCNVOItZ_O__5SYjre7dusnt"]);
 export async function blockedIds(ids: string[]): Promise<Set<string>> {
   return new Set(ids.filter((id) => HIDDEN.has(id) || (KNOWN_BAD.has(id) && !hasConverted(id))));
 }

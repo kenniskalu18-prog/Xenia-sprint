@@ -9,7 +9,7 @@ const TONES = { purple: ["#5b21b6", "#ede9fe"], teal: ["#0f766e", "#ccfbf1"], or
 const WM = { purple: '#f0ebf9', teal: '#e8f6f2', orange: '#faf0e3', blue: '#e9f0fb', green: '#e9f6ec', red: '#faebe9' };
 const BOX = { yellow: ["#fff3b0", "#a16207"], mint: ["#d6f5e3", "#166534"], lav: ["#e6defa", "#5b21b6"], peach: ["#ffe0cc", "#9a3412"] };
 const imgs = {};
-const src = (n) => (imgs[n] ??= "data:image/jpeg;base64," + fs.readFileSync(`${ROOT}/public/art/${n}.jpg`).toString("base64"));
+const src = (n) => (imgs[n] ??= /^(hl-|p-)/.test(n) ? "data:image/webp;base64," + fs.readFileSync(`${ROOT}/private-assets/lessons/${n}.webp`).toString("base64") : /^svg:/.test(n) ? "data:image/svg+xml;base64," + fs.readFileSync(`${__dirname}/svg/${n.slice(4)}.svg`).toString("base64") : "data:image/jpeg;base64," + fs.readFileSync(`${ROOT}/public/art/${n}.jpg`).toString("base64"));
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
 const PAPER = 'data:image/png;base64,' + fs.readFileSync(__dirname + '/paper.png').toString('base64');
 const CSS = `${FONTS}
@@ -84,6 +84,7 @@ function slideHtml(d, s, i, n, cover) {
     if (bad.length) console.log("OVERFLOW", d.slug, bad.join(","));
     await p.pdf({ path: `${OUT}/${d.slug}.pdf`, width: "1280px", height: "720px", printBackground: true });
     
+    await (await p.$(".s")).screenshot({ path: `${OUT}/${d.slug}.jpg`, type: "jpeg", quality: 82 });
     if (process.env.SHOTS) { const els = await p.$$(".s"); for (let i = 0; i < els.length; i++) await els[i].screenshot({ path: `${process.env.SHOTS}/${d.slug}-${i + 1}.png` }); }
     await p.close();
   }
