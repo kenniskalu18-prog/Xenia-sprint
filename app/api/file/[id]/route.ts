@@ -1,14 +1,38 @@
+import { PDFDocument, PDFDict, PDFName, PDFNumber } from "pdf-lib";
 import { HIDDEN } from "@/lib/driveProbe";
 import { supabaseServer } from "@/lib/supabase/server";
 import { readFile } from "node:fs/promises";
 import { driveId } from "@/lib/driveCopies";
-import { loadNote, autoSectionId } from "@/lib/autoNotesLoad";
-import { notesPdf } from "@/lib/autoNotes";
+import { autoSectionId } from "@/lib/autoNotesLoad";
+import { handPdf, type HandData } from "@/lib/handNotes";
+import { loadSection, loadDeck } from "@/lib/handNotesLoad";
 import { hasConverted, convertedPath } from "@/lib/driveProbe";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 const ID = /^[A-Za-z0-9_-]{10,80}$/;
+
+async function withDiagrams(made: Uint8Array, stored: URL) {
+  const res = await fetch(stored); if (!res.ok) return made;
+  const old = await PDFDocument.load(await res.arrayBuffer());
+  // 1280 wide is the paper background; any other picture is a diagram.
+  const pick = old.getPages().flatMap((p, i) => {
+    const x = p.node.Resources()?.lookupMaybe(PDFName.of("XObject"), PDFDict);
+    const has = x?.keys().some((k) => { const d = (x.lookup(k) as unknown as { dict?: PDFDict }).dict; const w = d?.lookupMaybe(PDFName.of("Width"), PDFNumber)?.asNumber() ?? 0; return w > 200 && w !== 1280; });
+    return has ? [i] : [];
+  });
+  if (!pick.length) return made;
+  const doc = await PDFDocument.load(made);
+  for (const p of await doc.copyPages(old, pick)) doc.addPage(p);
+  return doc.save();
+}
+
+/** A written deck as tall pages. Diagram pages of the ready-made file are kept at the end. */
+async function written(note: HandData, stored?: URL) {
+  let out = await handPdf(note);
+  if (stored) out = await withDiagrams(out, stored).catch(() => out);
+  return new Response(Buffer.from(out), { headers: { "Content-Type": "application/pdf", "Cache-Control": "private, max-age=3600", "Content-Disposition": "inline" } });
+}
 
 /** Streams a class file to signed-in learners without exposing its name or a Drive link. Only files that belong to the library are served. */
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -19,8 +43,12 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const { data: u } = await sb.auth.getUser();
   if (!u.user) return new Response("Unauthorized", { status: 401 });
   const auto = autoSectionId(id);
-  if (auto) { const note = await loadNote(sb, auto); if (!note || !note.facts.length) return new Response("Not found", { status: 404 }); return new Response(Buffer.from(await notesPdf(note)), { headers: { "Content-Type": "application/pdf", "Cache-Control": "private, max-age=3600", "Content-Disposition": "inline" } }); }
-  if (id.startsWith("own-")) return Response.redirect(new URL(`/own/${id.slice(4)}.pdf`, req.url), 307);
+  if (auto) { const note = await loadSection(sb, auto); if (!note) return new Response("Not found", { status: 404 }); return written(note); }
+  if (id.startsWith("own-")) {
+    const stored = new URL(`/own/${id.slice(4)}.pdf`, req.url);
+    try { const note = await loadDeck(sb, id); if (note) return await written(note, stored); } catch (e) { console.error("hand-notes", id, e); }
+    return Response.redirect(stored, 307);
+  }
   const [a, b] = await Promise.all([
     sb.from("library_items").select("drive_id").eq("drive_id", id).limit(1),
     sb.from("lesson_sections").select("id").contains("slides", JSON.stringify([{ id }])).limit(1),
