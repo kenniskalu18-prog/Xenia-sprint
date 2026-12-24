@@ -13,9 +13,9 @@ export function QuizHub() {
     {tiles.map((x) => (<Link key={x.href} href={x.href} className={tile}>
       <div className="relative flex-1 min-h-28 overflow-hidden" style={{ background: x.bg }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={`/quiz/${x.art}.png`} alt="" aria-hidden className="absolute -right-[18%] -bottom-[14%] w-[95%] -rotate-12 opacity-20 pointer-events-none" />
+        <img src={`/quiz/${x.art}.webp`} decoding="sync" fetchPriority="high" alt="" aria-hidden className="absolute -right-[18%] -bottom-[14%] w-[95%] -rotate-12 opacity-20 pointer-events-none" />
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={`/quiz/${x.art}.png`} alt="" className="absolute inset-0 m-auto size-[82%] object-contain drop-shadow-lg" />
+        <img src={`/quiz/${x.art}.webp`} decoding="sync" fetchPriority="high" alt="" className="absolute inset-0 m-auto size-[82%] object-contain drop-shadow-lg" />
       </div>
       <div className="p-3"><div className="text-[11px] font-black uppercase tracking-widest text-muted">{x.k}</div>
         <div className="text-base font-black leading-tight">{x.t}</div>

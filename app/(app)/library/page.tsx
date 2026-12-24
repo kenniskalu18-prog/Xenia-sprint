@@ -7,12 +7,14 @@ import { moduleCover } from "@/lib/moduleArt";
 import { LibraryModules, type Group } from "@/components/LibraryModules";
 import { ProgressRing } from "@/components/ProgressRing";
 import { LibraryTabs } from "@/components/LibraryTabs";
+import { preload } from "react-dom";
 import { QuizHub } from "@/components/QuizHub";
 
 export const metadata = { title: "Library and Quiz" };
 export default async function LibraryHome({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const tab = (await searchParams).tab === "quiz" ? "quiz" : "library";
   const { sb, user, isStaff } = await requireUser();
+  for (const n of ["practice", "exam", "friends", "own"]) preload(`/quiz/${n}.webp`, { as: "image" });
   if (tab === "quiz") return (<div className="space-y-4"><h1 className="text-2xl font-black">Library and Quiz</h1><LibraryTabs on="quiz" /><QuizHub /></div>);
   const [{ data: courses }, { data: mods }, { data: enr }] = await Promise.all([
     sb.from("courses").select("id,slug,title,description,position").order("position"),

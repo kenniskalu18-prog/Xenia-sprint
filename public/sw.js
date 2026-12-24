@@ -1,6 +1,6 @@
 // Service worker: installable app + offline practice. Pages, scripts, pictures and downloaded books are kept for offline use;
 // scores, XP and the map always go to the network. Lessons and questions for offline practice live in IndexedDB (lib/offline.ts).
-const CACHE = "xenia-offline-v13", PAGES = "xs-pages-v1", MEDIA = "xs-media-v1";
+const CACHE = "xenia-offline-v14", PAGES = "xs-pages-v1", MEDIA = "xs-media-v1";
 const FILES = "xs-files-v1", CHUNKS = "xs-chunks-v1";
 // Scripts, styles and fonts live in a cache that survives version bumps: saved pages keep pointing at the hashed files they were built with.
 const ASSETS = "xs-assets-v1";
@@ -29,6 +29,7 @@ async function precache() {
   const assets = new Set("back celebrate cheer congrats cool doctor encourage grad heart hero jog laptop pack point shield sleep sprint study welcome".split(" ").map((n) => `/mascot/${n}.webp`)
     .concat("beaker blitz capsule cranio femo flexo germina heartley helix lungo mito nephra neura optic scopey stetho".split(" ").map((n) => `/mascot/chars/${n}.webp`)));
   for (const m of html.matchAll(/\/_next\/static\/[^"'\\\s)]+\.(?:css|js|woff2)/g)) assets.add(m[0]);
+  ["practice", "exam", "friends", "own"].forEach((n) => assets.add(`/quiz/${n}.webp`));
   const ac = await caches.open(ASSETS);
   await Promise.all([...assets].map((a) => ac.add(a).catch(() => {})));
 }
@@ -63,7 +64,7 @@ self.addEventListener("fetch", (e) => {
         return hit || (await caches.match("/offline")) || Response.error();
       }
     })());
-  } else if (u.origin === location.origin && (u.pathname.startsWith("/_next/static/") || u.pathname.startsWith("/mascot/") || u.pathname.startsWith("/icons/"))) {
+  } else if (u.origin === location.origin && (u.pathname.startsWith("/_next/static/") || u.pathname.startsWith("/mascot/") || u.pathname.startsWith("/icons/") || u.pathname.startsWith("/quiz/"))) {
     e.respondWith(caches.match(r, { ignoreVary: true }).then((hit) => hit || cacheFirst(r, ASSETS)));
   } else if (u.origin === location.origin && u.pathname.startsWith("/media/")) {
     e.respondWith(cacheFirst(r, MEDIA).catch(() => Response.error()));
