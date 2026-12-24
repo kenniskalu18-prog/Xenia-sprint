@@ -28,7 +28,7 @@ export function PartQuiz({ exam = false, qs, count, title = "Quiz", timed = true
   const [booted, setBooted] = useState(!resume);
   const timedE = stored ? stored.timed : timed, limitE = stored ? stored.limit : limit;
   const [round, setRound] = useState(0);
-  const set = useMemo(() => stored ? stored.set : (ordered ? qs : shuffle(qs)).slice(0, count).map((q) => ({ ...q, options: isX(q) || keepOrder(q.options) ? q.options : shuffle(q.options) })), [qs, count, round, ordered, stored]); // eslint-disable-line react-hooks/exhaustive-deps
+  const set = useMemo(() => stored ? stored.set : (ordered ? qs : shuffle(qs)).slice(0, count).map((q) => ({ ...q, options: isX(q) || keepOrder(q.options) || (q.options.length === 2 && q.options[0].text === "True") ? q.options : shuffle(q.options) })), [qs, count, round, ordered, stored]); // eslint-disable-line react-hooks/exhaustive-deps
   const [i, setI] = useState(0);
   const [chosen, setChosen] = useState<string | null>(null);
   const [val, setVal] = useState<unknown>(null);

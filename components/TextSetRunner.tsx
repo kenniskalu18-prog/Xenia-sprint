@@ -10,6 +10,25 @@ import { Icon } from "@/components/Icons";
 import { Bee } from "@/components/Bee";
 import { SuggestQuestions } from "@/components/SuggestQuestions";
 
+const STYLES = [["mcq", "Multiple choice"], ["fill", "Fill in the blank"], ["tf", "True or false"], ["mix", "Mix"]] as const;
+type Style = (typeof STYLES)[number][0];
+
+/** Turns a saved fill-the-gap question into the kind the learner picked. */
+function styled(q: GenQ, k: number, style: Style): { sq: SecQ; ok: string | null; key: unknown } {
+  const kind = style === "mix" ? (["mcq", "fill", "tf"] as const)[k % 3] : style;
+  const text = q.stem.replace(/^Fill in the blank:\s*/, "");
+  const right = q.options.find((o) => o.id === q.ok)?.text;
+  if (!right || !text.includes("_____")) return { sq: { id: q.id, stem: q.stem, options: q.options }, ok: q.ok, key: null };
+  if (kind === "fill") return { sq: { id: q.id, stem: "Tap the missing word.", options: q.options, qtype: "fill", payload: { text: text.replace("_____", "___"), bank: [...q.options].sort(() => Math.random() - 0.5).map((o) => o.text) } }, ok: q.ok, key: [right] };
+  if (kind === "tf") {
+    const truth = Math.random() < 0.5; const wrong = q.options.filter((o) => o.id !== q.ok);
+    const word = truth || !wrong.length ? right : wrong[Math.floor(Math.random() * wrong.length)].text;
+    const t = word === right;
+    return { sq: { id: q.id, stem: `True or false: ${text.replace("_____", () => word)}`, options: [{ id: `${q.id}t`, text: "True" }, { id: `${q.id}f`, text: "False" }] }, ok: t ? `${q.id}t` : `${q.id}f`, key: null };
+  }
+  return { sq: { id: q.id, stem: `Which word completes this? ${text}`, options: q.options }, ok: q.ok, key: null };
+}
+
 type Res = { name: string; username: string; score: number; total: number; at: string };
 
 function Cards({ cards }: { cards: GenCard[] }) {
@@ -30,12 +49,12 @@ export function TextSetRunner({ setId, title, qs, cards, by, mine, code, back, i
   const [tab, setTab] = useState<"quiz" | "cards" | "share" | "bank">("quiz");
   const [playing, setPlaying] = useState(false), [see, setSee] = useState(false), [shareCode, setShareCode] = useState<string | null>(initialCode ?? code ?? null);
   const [res, setRes] = useState<Res[] | null>(null), [msg, setMsg] = useState("");
-  const [n, setN] = useState(Math.min(15, qs.length)), [timed, setTimed] = useState(false);
+  const [n, setN] = useState(Math.min(15, qs.length)), [timed, setTimed] = useState(false), [style, setStyle] = useState<Style>("mix");
   const sb = supabaseBrowser();
   const { secs, local } = useMemo(() => {
-    const m = new Map<string, OQ>(); const list: SecQ[] = qs.map((q, k) => { const sq: SecQ = { id: q.id, stem: q.stem, options: q.options }; m.set(q.id, { ...sq, lesson_id: "text", d: 1, position: k, ok: q.ok, ex: q.ex, key: null }); return sq; });
+    const m = new Map<string, OQ>(); const list: SecQ[] = qs.map((q, k) => { const { sq, ok, key } = styled(q, k, style); m.set(q.id, { ...sq, lesson_id: "text", d: 1, position: k, ok, ex: q.ex, key }); return sq; });
     return { secs: list, local: m };
-  }, [qs]);
+  }, [qs, style]);
   const link = typeof window !== "undefined" && shareCode ? `${window.location.origin}/blitz/shared/${shareCode}` : "";
   const makeLink = async () => { if (!setId) return; const { data, error } = await sb.rpc("text_set_share", { p_id: setId }); if (error) { setMsg("Could not make a link."); return; } setShareCode(data as string); };
   const send = async () => { if (!link) return; const text = `Try this quiz on Xenia Sprint: ${title}`; try { if (navigator.share) { await navigator.share({ title: "Xenia Sprint", text, url: link }); return; } } catch { /* cancelled */ } try { await navigator.clipboard.writeText(`${text} ${link}`); setMsg("Link copied."); } catch { setMsg(link); } };
@@ -52,6 +71,7 @@ export function TextSetRunner({ setId, title, qs, cards, by, mine, code, back, i
       ? <div className="text-center space-y-2 py-6"><Bee pose="encourage" size={120} /><p className="font-bold text-muted">Not enough in this text to make questions. Paste a longer passage with full sentences.</p></div>
       : <div className="space-y-4"><div className="rounded-2xl border-2 border-line p-4 space-y-3">
           <p className="font-black">{qs.length} questions ready</p>
+          <div role="group" aria-label="Question type" className="grid grid-cols-2 gap-2">{STYLES.map(([k, l]) => <button key={k} type="button" aria-pressed={style === k} onClick={() => setStyle(k)} className={`rounded-xl border-2 border-b-4 px-2 min-h-11 text-sm font-black ${style === k ? "border-info text-info" : "border-line"}`}>{l}</button>)}</div>
           {qs.length > 5 && <label className="block text-sm font-bold">How many: {n}<input type="range" min={5} max={Math.min(40, qs.length)} value={n} onChange={(e) => setN(Number(e.target.value))} className="w-full" aria-label="How many questions" /></label>}
           <label className="flex items-center gap-3 text-sm font-bold"><input type="checkbox" checked={timed} onChange={(e) => setTimed(e.target.checked)} className="size-5" />Timed. Harder questions get more time.</label>
           {!mine && setId && <label className="flex items-center gap-3 text-sm font-bold"><input type="checkbox" checked={see} onChange={(e) => setSee(e.target.checked)} className="size-5" />Let {by ?? "the owner"} see my result</label>}
