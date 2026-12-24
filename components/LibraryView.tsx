@@ -15,7 +15,7 @@ import { type Card } from "@/components/Sections";
 import { MixDeck } from "@/components/MixDeck";
 import { libraryFlashAction, setLibraryDoneAction, saveLibraryTotalAction } from "@/app/(app)/actions";
 
-export type LibItem = { key: string; kind: "slides" | "textbook" | "video"; title: string; id: string; topic: string; sort: number; where: string; blurb?: string; channel?: string; art?: string; fallback?: string; cov?: string; x?: string; n?: string; r?: string; pages?: { label: string; page: number }[] };
+export type LibItem = { key: string; kind: "slides" | "textbook" | "video"; title: string; id: string; topic: string; sort: number; where: string; blurb?: string; channel?: string; art?: string; fallback?: string; cov?: string; tile?: string; x?: string; n?: string; r?: string; pages?: { label: string; page: number }[] };
 const TABS = [["slides", "Slides"], ["textbook", "Textbooks"], ["video", "Videos"], ["diagrams", "Cards"]] as const;
 const href = (it: LibItem, code: string, page?: number) => /^https:\/\//.test(it.id) ? it.id : `/view?k=${it.x ? "textbook" : it.kind}${it.x ? `&x=${encodeURIComponent(it.x)}&n=${encodeURIComponent(it.n ?? "")}${it.r ? `&r=${it.r}` : ""}` : ""}&id=${encodeURIComponent(it.id)}${page ? `&p=${page}` : ""}&b=${encodeURIComponent(`/library/${code}`)}`;
 
@@ -122,6 +122,8 @@ function TopicCover({ it, name }: { it: LibItem; name?: string }) {
   const [own, setOwn] = useState(true);
   const [cv, setCv] = useState(true);
   const mc = useContext(ModCtx);
+  // eslint-disable-next-line @next/next/no-img-element
+  if (it.tile && it.kind !== "textbook" && !(it.kind === "slides" && it.x)) return <img src={it.tile} alt="" decoding="async" />;
   if (it.kind === "slides" && it.x) return <ExtractBook it={it} />;
   if (designed(mc, it)) return <NoteTile it={it} name={it.title} />;
   if (it.kind === "slides" && it.cov && cv && !/\/media\/mod-/.test(it.cov)) { // eslint-disable-next-line @next/next/no-img-element
@@ -155,6 +157,8 @@ function TextbookThumb({ it }: { it: LibItem }) {
 function Thumb({ it }: { it: LibItem }) {
   const mc = useContext(ModCtx);
   if (it.kind === "textbook") return <TextbookThumb it={it} />;
+  // eslint-disable-next-line @next/next/no-img-element
+  if (it.tile && !(it.kind === "slides" && it.x)) return <span className="lib-thumb slides" style={{ overflow: "hidden" }}><img src={it.tile} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /></span>;
   if (designed(mc, it)) return (<span className="lib-thumb slides" style={{ overflow: "hidden", position: "relative", display: "block" }}><NoteTile it={it} name={it.title} /></span>);
   const first = it.kind === "video" ? `https://i.ytimg.com/vi/${it.id}/mqdefault.jpg` : `https://drive.google.com/thumbnail?id=${it.id}&sz=w400`;
   const srcs = [first];

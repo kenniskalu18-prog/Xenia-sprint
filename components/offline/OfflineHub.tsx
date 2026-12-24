@@ -1,7 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { mixStyles } from "@/lib/mixStyles";
-import Link from "next/link";
 import { Mascot } from "@/components/Mascot";
 import { Bee } from "@/components/Bee";
 import { Icon, type IconName } from "@/components/Icons";
@@ -116,7 +115,8 @@ export default function OfflineHub() {
 
   return (<div className="themed oh">
     <header className="oh-head">
-      {online ? <Link href="/home" aria-label="Back to the app" className="oh-back"><Icon name="back" size={20} /></Link> : <span className="oh-dot" aria-hidden />}
+      {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+      <a href="/home" aria-label="Back to home" className="oh-back"><Icon name="back" size={20} /></a>
       <div className="flex-1 min-w-0"><h1 className="text-2xl font-black leading-tight">Offline mode</h1><p className="text-sm font-semibold text-muted">{online ? "You are online. Everything below also works with data off." : "No connection. Everything below works from this device."}</p></div>
     </header>
 
