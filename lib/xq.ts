@@ -1,5 +1,5 @@
 /** Question styles beyond best-of-N. Answers are checked on the server (grade_x); the client only collects a response. */
-export type XType = "mcq" | "multi" | "tfset" | "match" | "type" | "fill" | "order" | "sort";
+export type XType = "mcq" | "multi" | "tfset" | "match" | "type" | "fill" | "order" | "sort" | "explain";
 export type XPayload = { items?: string[]; left?: string[]; right?: string[]; buckets?: string[]; text?: string; bank?: string[]; hint?: string };
 export type XQ = { id: string; qtype?: string; payload?: XPayload | null };
 
@@ -11,6 +11,7 @@ export const X_PROMPT: Record<string, string> = {
   tfset: "Mark each statement true or false",
   match: "Match the pairs",
   type: "Type your answer",
+  explain: "Explain your answer",
   fill: "Fill in the blanks",
   order: "Put these in the correct order",
   sort: "Sort each item into the right group",
@@ -24,6 +25,7 @@ export function timeFactor(q: { qtype?: string; kind?: string; payload?: XPayloa
     case "tfset": return 1 + 0.25 * n;
     case "match": return 1.5 + 0.2 * n;
     case "type": return 2;
+    case "explain": return 5;
     case "fill": return 1.6;
     case "order": return 1.4 + 0.2 * n;
     case "sort": return 1 + 0.25 * n;
@@ -37,7 +39,7 @@ export function xInit(q: XQ): unknown {
     case "multi": return [] as number[];
     case "tfset": return (p.items ?? []).map(() => null) as (boolean | null)[];
     case "match": return (p.left ?? []).map(() => -1) as number[];
-    case "type": return "";
+    case "type": case "explain": return "";
     case "fill": return ((p.text ?? "").match(/___/g) ?? []).map(() => "") as string[];
     case "order": return [] as number[];
     case "sort": return (p.items ?? []).map(() => -1) as number[];
@@ -60,7 +62,7 @@ export function xReady(q: XQ, raw: unknown): boolean {
     case "multi": return (v as number[]).length > 0;
     case "tfset": return (v as (boolean | null)[]).every((x) => x !== null);
     case "match": return (v as number[]).every((x) => x >= 0);
-    case "type": return String(v ?? "").trim().length > 0;
+    case "type": case "explain": return String(v ?? "").trim().length > 0;
     case "fill": return (v as string[]).every((x) => x.length > 0);
     case "order": return (v as number[]).length === (q.payload?.items?.length ?? -1);
     case "sort": return (v as number[]).every((x) => x >= 0);
@@ -77,6 +79,7 @@ export function xAnswerText(q: XQ, key: unknown): string {
     case "tfset": return (k as boolean[]).map((b, i) => `${p.items?.[i]}: ${b ? "True" : "False"}`).join("; ");
     case "match": return (k as number[]).map((r, i) => `${p.left?.[i]} = ${p.right?.[r]}`).join("; ");
     case "type": return String(k[0] ?? "");
+    case "explain": return "see the model answer";
     case "fill": return (k as string[]).join(", ");
     case "order": return (k as number[]).map((i) => p.items?.[i]).join(" > ");
     case "sort": return (k as number[]).map((b, i) => `${p.items?.[i]}: ${p.buckets?.[b]}`).join("; ");

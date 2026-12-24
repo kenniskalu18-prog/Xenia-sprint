@@ -363,7 +363,7 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
                 {!fb.correct && <div className="text-sm font-black">Right answer: {x ? xAnswerText(q, fb.key) : <AnsText t={q.options.find((o) => o.id === fb.correct_option_id)?.text} />}</div>}
                 {!fb.correct && hl > 0 && <div className="text-xs font-bold mt-0.5">You will see this question again before the end.</div>}
                 {!fb.correct && hl <= 0 && <div className="text-xs font-bold mt-0.5">Out of hearts. Your progress is saved, so you can pick up where you stopped.</div>}
-                {fb.explanation && !fb.correct && <p className="text-sm font-bold mt-1 leading-snug">{fb.explanation}</p>}</div>
+                {fb.explanation && !fb.correct && <p className="text-sm font-bold mt-1 leading-snug max-h-40 overflow-y-auto whitespace-pre-line">{fb.explanation}</p>}</div>
               <span className="ml-auto flex items-center"><ShareQuestion stem={q.stem} answer={(x ? xAnswerText(q, fb.key) : (q.options.find((o) => o.id === fb.correct_option_id)?.text ?? ""))} /><FlagButton questionId={q.id} /></span>
             </div>
             {fb.correct && fb.explanation && <ExplainAnswer stem={q.stem} answer={(x ? xAnswerText(q, fb.key) : (q.options.find((o) => o.id === fb.correct_option_id)?.text ?? ""))} explanation={fb.explanation} image={q.image} onContinue={next} />}

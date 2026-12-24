@@ -1,6 +1,8 @@
 "use client";
 import { useMemo, useState } from "react";
 import { X_PROMPT, xSafe, type XQ } from "@/lib/xq";
+import { useDictation } from "@/lib/useDictation";
+import { Icon } from "@/components/Icons";
 
 export type XResult = { correct: boolean; key: unknown } | null;
 type Props = { q: XQ; value: unknown; onChange: (v: unknown) => void; locked: boolean; result: XResult };
@@ -60,12 +62,31 @@ function Match({ q, value, onChange, locked, result }: Props) {
 }
 function usePend(id: string): [number | null, (n: number | null) => void] { const [s, set] = useState<{ id: string; n: number | null }>({ id, n: null }); return [s.id === id ? s.n : null, (n) => set({ id, n })]; }
 
+function MicButton({ d }: { d: ReturnType<typeof useDictation> }) {
+  return (<div className="space-y-1">
+    <button type="button" aria-pressed={d.on} onClick={d.toggle} className={`w-full flex items-center justify-center gap-2 rounded-2xl border-2 border-b-4 py-3 font-black ${d.on ? "border-info bg-info text-white" : "border-line text-info hover:bg-snow"}`}>
+      <Icon name="mic" size={20} />{d.on ? "Listening. Tap to stop" : "Speak your answer"}</button>
+    {d.msg && <p role="status" className="text-sm font-bold text-muted">{d.msg}</p>}
+  </div>);
+}
+
 function TypeIn({ q, value, onChange, locked, result }: Props) {
   const key = (result?.key as string[] | undefined) ?? [];
+  const d = useDictation(String(value ?? ""), onChange, locked);
   return (<div className="space-y-2">
-    <input type="text" className={`input w-full !text-lg font-bold ${locked && result ? (result.correct ? "!border-ok" : "!border-bad") : ""}`} autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="done" disabled={locked} value={String(value ?? "")} onChange={(e) => onChange(e.target.value)} placeholder="Type here" aria-label="Your answer" />
+    <input type="text" className={`input w-full !text-lg font-bold select-text ${locked && result ? (result.correct ? "!border-ok" : "!border-bad") : ""}`} autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="done" disabled={locked} value={String(value ?? "")} onChange={(e) => { d.stop(); onChange(e.target.value); }} placeholder="Type here" aria-label="Your answer" />
+    {!locked && <MicButton d={d} />}
     {q.payload?.hint && !locked && <p className="text-sm font-bold text-muted">{q.payload.hint}</p>}
     {locked && result && !result.correct && key[0] && <p className="text-sm font-black text-ok-dark">Answer: {key[0]}</p>}
+  </div>);
+}
+
+/** A theory answer in the learner's own words, typed or spoken. */
+function Explain({ q, value, onChange, locked, result }: Props) {
+  const d = useDictation(String(value ?? ""), onChange, locked);
+  return (<div className="space-y-2">
+    <textarea rows={5} className={`input w-full !text-base font-bold leading-relaxed select-text ${locked && result ? (result.correct ? "!border-ok" : "!border-bad") : ""}`} style={{ WebkitUserSelect: "text" }} disabled={locked} value={String(value ?? "")} onChange={(e) => { d.stop(); onChange(e.target.value); }} placeholder={q.payload?.hint ?? "Explain in your own words"} aria-label="Your answer" />
+    {!locked && <MicButton d={d} />}
   </div>);
 }
 
@@ -105,7 +126,7 @@ function Sort({ q, value, onChange, locked, result }: Props) {
 
 /** Answer area for the question styles that are not a plain pick-one. */
 export function XAnswer(p: Props) {
-  const T = { multi: Multi, tfset: TfSet, match: Match, type: TypeIn, fill: Fill, order: Order, sort: Sort }[p.q.qtype ?? ""];
+  const T = { multi: Multi, tfset: TfSet, match: Match, type: TypeIn, fill: Fill, order: Order, sort: Sort, explain: Explain }[p.q.qtype ?? ""];
   if (!T) return null;
   return (<div className="space-y-3"><p className="text-xs font-black uppercase tracking-widest text-muted">{X_PROMPT[p.q.qtype ?? ""]}</p><T key={p.q.id} {...p} value={xSafe(p.q, p.value)} /></div>);
 }

@@ -4,7 +4,7 @@ import { Icon } from "@/components/Icons";
 
 export const QTYPES = [
   ["mcq", "Multiple choice"], ["multi", "Select all that apply"], ["tfset", "True or false sets"], ["match", "Matching"],
-  ["type", "Type the answer"], ["fill", "Fill in the blanks"], ["order", "Put in order"], ["sort", "Sort into groups"],
+  ["type", "Type the answer"], ["explain", "Explain in words"], ["fill", "Fill in the blanks"], ["order", "Put in order"], ["sort", "Sort into groups"],
 ] as const;
 export const ALL_TYPES = QTYPES.map(([k]) => k as string);
 

@@ -158,6 +158,15 @@ export function startSync(): Promise<void> {
     .finally(emit);
 }
 
+/** Mirrors the database's grade_explain: enough key points of the model answer must be mentioned. */
+function gradeExplain(k: { need?: number; points?: string[][] } | null, r: string): boolean {
+  const toks = r.toLowerCase().replace(/(\d),(\d)/g, "$1$2").replace(/[^a-z0-9.]+/g, " ").replace(/\.(?!\d)/g, " ").split(/\s+/).filter(Boolean);
+  if (!toks.length || !k?.points) return false;
+  const num = /^\d+(\.\d+)?$/;
+  const has = (w: string) => num.test(w) ? toks.some((y) => num.test(y) && Math.abs(Number(y) - Number(w)) <= 0.01 * Math.abs(Number(w))) : toks.some((y) => y.slice(0, 6) === w.slice(0, 6));
+  return k.points.filter((p) => p.length > 0 && p.filter(has).length >= Math.ceil(p.length * 0.4)).length >= Math.max(1, k.need ?? 1);
+}
+
 /** Same checks as the server's check_answer and grade_x, run against the saved answers. */
 export type Verdict = { correct: boolean; correct_option_id: string; explanation: string; key?: unknown; option?: string };
 export function gradeLocal(q: OQ, resp: unknown): Verdict {
@@ -167,6 +176,8 @@ export function gradeLocal(q: OQ, resp: unknown): Verdict {
   if (q.qtype === "type") {
     const r = typeof resp === "string" ? resp : ""; const ks = Array.isArray(k) ? (k as unknown[]).map(String) : [];
     good = nz(r).length > 0 && ks.some((a) => nz(a) === nz(r) || nzs(a) === nzs(r) || nearAnswer(a, r) || hasKeywords(a, r) || nz(numNorm(a)) === nz(numNorm(r)) || hasKeywords(numNorm(a), numNorm(r)) || nzs(syn(a)) === nzs(syn(r)) || nearAnswer(syn(a), syn(r)) || hasKeywords(syn(a), syn(r)));
+  } else if (q.qtype === "explain") {
+    good = gradeExplain(k as { need?: number; points?: string[][] } | null, typeof resp === "string" ? resp : "");
   } else if (q.qtype === "multi") {
     const s = (v: unknown) => JSON.stringify((Array.isArray(v) ? [...v] : []).sort());
     good = s(resp) === s(k);
