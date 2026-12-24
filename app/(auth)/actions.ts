@@ -55,7 +55,7 @@ export async function signup(_: FormState, fd: FormData): Promise<FormState> {
   const { data, error } = await mailer().auth.signUp({ email: String(fd.get("email")).trim(), password, options: { emailRedirectTo: `${origin}/auth/callback`, data: { phone } } });
   if (error) return { error: error.message };
   // No session: the account must be verified from the emailed link before anyone can sign in.
-  return { message: `We sent a verification link to ${String(fd.get("email")).trim()}. Open it to verify your account, then sign in. Check your spam folder if you do not see it.` };
+  return { message: `We sent a verification link to ${String(fd.get("email")).trim()}. Tap the link in the newest email once, then sign in. Check your spam folder if you do not see it.` };
 }
 
 export async function signOut() {

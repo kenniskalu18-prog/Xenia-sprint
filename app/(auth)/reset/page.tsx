@@ -32,7 +32,7 @@ export default function Reset() {
   return (<div className="space-y-4">
     <h1 className="text-3xl font-black text-center">New password</h1>
     {state === "checking" && <p className="text-center font-bold text-muted">Checking your link...</p>}
-    {state === "bad" && <><Notice kind="bad">That link has expired or was already used.</Notice><Link href="/forgot" className="btn btn-gold w-full">Send a new link</Link></>}
+    {state === "bad" && <><Notice kind="bad">That link was already used, or a newer email replaced it.</Notice><Link href="/forgot" className="btn btn-gold w-full">Send a new link</Link></>}
     {state === "done" && <><Notice kind="ok">Your password has been changed.</Notice><Link href="/login" className="btn btn-gold w-full">Sign in</Link></>}
     {state === "ready" && <form onSubmit={save} className="space-y-4">
       <div><label className="label" htmlFor="password">New password</label><input id="password" name="password" type="password" required minLength={8} autoComplete="new-password" className="input" /></div>
