@@ -19,7 +19,7 @@ export async function GET(req: NextRequest) {
   const av = (q.get("av") ?? "").split("|")[0];
   const photo = PHOTO.test(av) ? `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/avatars/${av}` : "";
   const pose = /^bee-[a-z]{2,12}$/.test(av) ? await data(`${origin}/og-mascot/av/${av.slice(4)}.png`) : "";
-  const month = q.get("m") === "800" ? 800 : 1600, naira = (n: number) => `₦${n.toLocaleString("en-NG")}`;
+  const month = 1600, naira = (n: number) => `₦${n.toLocaleString("en-NG")}`;
   const load = (f: string) => fetch(`${origin}/og-mascot/${f}`).then((r) => r.arrayBuffer());
   const [bg, latin, ext] = await Promise.all([data(`${origin}/og-mascot/invite-bg.png`), load("latin.woff"), load("latin-ext.woff")]);
   const face = { width: 112, height: 112, borderRadius: 56, border: "6px solid #FFFFFF", background: "#FFF6CC", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" } as const;
