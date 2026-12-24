@@ -23,7 +23,7 @@ export function InviteCard({ name, avatar, code }: { name: string; avatar?: stri
           <span className="rounded-full bg-black" style={{ fontSize: t(30), color: "#FFC800", padding: `${t(8)} ${t(20)}` }}>20% OFF</span>
         </div>
         <div style={{ fontSize: t(26) }}>your first month</div>
-        <div className="max-w-full truncate rounded-full bg-white" style={{ fontSize: t(30), padding: `${t(10)} ${t(28)}`, marginTop: t(14) }}>my code: {code}</div>
+        <div className="max-w-full truncate rounded-full" style={{ background: "#fff", color: "#000", fontSize: t(30), padding: `${t(10)} ${t(28)}`, marginTop: t(14) }}>my code: {code}</div>
       </div>
     </div>
   </div>);

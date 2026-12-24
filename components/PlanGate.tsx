@@ -7,7 +7,7 @@ import type { MyPlan } from "@/lib/pay/plans";
 
 const Lock = ({ s = 30 }: { s?: number }) => (<svg width={s} height={s} viewBox="0 0 24 24" aria-hidden><rect x="4" y="11" width="16" height="10" rx="3" fill="#111" /><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="#111" strokeWidth="3" /></svg>);
 // Without a plan the app stays open in free mode. These pages need a plan.
-const PAID = ["/blitz", "/lobby", "/match", "/atlas", "/shared", "/planner/shared"];
+const PAID = ["/blitz/mine", "/blitz/links", "/blitz/shared", "/lobby", "/match", "/atlas", "/shared", "/planner/shared"];
 const COUNTDOWN = ["/home", "/learn", "/library", "/profile"];
 const under = (path: string, list: string[]) => list.some((p) => path === p || path.startsWith(p + "/"));
 
@@ -37,7 +37,7 @@ export function PlanGate({ plan, locked, children }: { plan: MyPlan | null; lock
   if (locked && under(path, PAID)) return (<div className="max-w-sm mx-auto pt-10 text-center space-y-3" role="dialog" aria-label="Pick a plan">
     <span className="mx-auto grid size-20 place-items-center rounded-full bg-gold"><Lock s={38} /></span>
     <h1 className="text-2xl font-black">This opens with a plan</h1>
-    <p className="font-semibold text-muted">The first lesson of every topic and 10 questions a day stay free.<span data-noplay> A plan opens everything.</span></p>
+    <p className="font-semibold text-muted">Free mode gives the first lesson, 10 questions and 10 flashcards of each module.<span data-noplay> A plan opens everything.</span></p>
     <Link data-noplay href="/plans" className="btn btn-theme w-full">SEE PLANS</Link>
     <Link href="/learn" className="block min-h-11 pt-2 font-black text-muted">Back to lessons</Link>
   </div>);
@@ -49,6 +49,9 @@ export function PlanGate({ plan, locked, children }: { plan: MyPlan | null; lock
     {locked && path === "/learn" && <div className="flex gap-2">
       <Link href="/practice" className="flex-1 rounded-2xl border-2 border-line bg-white px-3 py-2 text-sm font-black">10 free questions today</Link>
       <Link data-noplay href="/plans" className="rounded-2xl bg-gold px-4 py-2 text-sm font-black text-black">SEE PLANS</Link></div>}
+    {locked && (under(path, ["/blitz"]) || path === "/flashcards") && !path.endsWith("/play") && <Link data-noplay href="/plans" className="mb-3 flex items-center justify-between gap-3 rounded-2xl border-2 border-gold bg-gold-soft px-3 py-2">
+      <span className="text-sm font-black">Free: 10 questions and 10 flashcards in each module</span>
+      <span className="shrink-0 rounded-xl bg-gold px-3 py-1 text-xs font-black text-black">SEE PLANS</span></Link>}
     {children}
   </>);
 }
