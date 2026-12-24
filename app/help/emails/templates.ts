@@ -33,7 +33,7 @@ ${o.code ? `<tr><td style="padding:16px 28px 0;">
 <p style="margin:0;font-size:13px;line-height:1.5;color:#8b8b93;text-align:center;">${o.foot}</p>
 </td></tr>
 </table>
-<p style="${FONT};font-size:12px;color:#8b8b93;margin:16px 0 0;">Xenia Sprint &middot; Learn medicine one sprint at a time</p>
+<p style="${FONT};font-size:12px;color:#8b8b93;margin:16px 0 0;">Xenia Sprint &middot; Study your course like a game</p>
 </td></tr>
 </table>
 </body></html>`;

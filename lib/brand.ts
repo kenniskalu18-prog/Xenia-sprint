@@ -3,7 +3,7 @@ export const BRAND = {
   name: "Xenia Sprint",
   wordmark: "XENIA SPRINT",
   mascot: "Xenia Bee",
-  tagline: "Serious medical learning, made rewarding.",
+  tagline: "Study your course like a game.",
   emblem: "/brand/badge.png",
   gold: "#D6AD18",
   ink: "#111111",
