@@ -80,13 +80,9 @@ const ArtCtx = createContext<string>("");
 const ModCtx = createContext<string>("");
 /** Written-note packs in physiology and biochemistry use the same designed tile as the lesson cards: subject colour, the topic faint behind, the lesson picture in front. */
 function NoteTile({ it }: { it: LibItem; name?: string }) {
-  // One colour only: the lesson picture's own background fills the whole tile (a blown-up, softened copy of the same picture sits behind it), so there is no second colour showing around the picture.
-  return (<span aria-hidden style={{ position: "absolute", inset: 0, overflow: "hidden", display: "block", background: "#fff" }}>
-    {/* eslint-disable-next-line @next/next/no-img-element */}
-    <img src={it.fallback} alt="" decoding="async" style={{ position: "absolute", inset: "-12%", width: "124%", height: "124%", objectFit: "cover", filter: "blur(14px) saturate(1.05)" }} />
-    {/* eslint-disable-next-line @next/next/no-img-element */}
-    <img src={it.fallback} alt="" decoding="async" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain" }} />
-  </span>);
+  // The picture fills the whole tile: no softened copy behind it and no empty sides.
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={it.fallback} alt="" aria-hidden decoding="async" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />;
 }
 const designed = (code: string, it: LibItem) => it.kind === "slides" && !it.x && it.id.startsWith("own-") && !!it.fallback && /^(PHS|BCH)/.test(code);
 /** Subject-colour tile: the topic written big and faint behind, the subject picture in the centre (same look as the Clinical Level tile). */
