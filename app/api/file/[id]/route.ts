@@ -1,4 +1,5 @@
 import { PDFDocument, PDFDict, PDFName, PDFNumber } from "pdf-lib";
+import { isFreeNote } from "@/lib/freeNotes";
 import { HIDDEN } from "@/lib/driveProbe";
 import { supabaseServer } from "@/lib/supabase/server";
 import { readFile } from "node:fs/promises";
@@ -44,7 +45,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   if (!u.user) return new Response("Unauthorized", { status: 401 });
   // In free mode only the first slide of each module opens; textbooks, notes and everything else need a plan.
   const { data: access } = await sb.rpc("has_access");
-  if (access === false && !((await sb.rpc("free_open_ids")).data as string[] | null)?.includes(id)) return new Response("Not found", { status: 404 });
+  if (access === false && !isFreeNote(id) && !((await sb.rpc("free_open_ids")).data as string[] | null)?.includes(id)) return new Response("Not found", { status: 404 });
   const auto = autoSectionId(id);
   if (auto) { const note = await loadSection(sb, auto); if (!note) return new Response("Not found", { status: 404 }); return written(note); }
   if (id.startsWith("own-")) {

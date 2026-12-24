@@ -1,3 +1,4 @@
+import { isFreeNote } from "@/lib/freeNotes";
 import { notFound, redirect } from "next/navigation";
 import { requireUser, getHearts } from "@/lib/session";
 import { LessonFlow } from "./runner";
@@ -53,8 +54,8 @@ export default async function LessonPage({ params, searchParams }: { params: Pro
   if ((await sb.rpc("has_access")).data === false) {
     const open = new Set(((await sb.rpc("free_open_ids")).data as string[] | null) ?? []);
     shown = withNotes.map((x) => {
-      const slides = x.slides.filter((y) => y.kind !== "textbook" && open.has(y.id)), videos = x.videos.filter((v) => open.has(v.id));
-      return { ...x, slides, videos, locked: x.slides.length - slides.length + x.videos.length - videos.length };
+      const slides = x.slides.filter((y) => y.kind !== "textbook" && (open.has(y.id) || isFreeNote(y.id))).map((y) => ({ ...y, title: y.id.startsWith("own-") ? "Handwritten notes" : "Slides", note: undefined })), videos = x.videos.filter((v) => open.has(v.id)).map((v) => ({ id: v.id, title: "Video" }));
+      return { ...x, slides, videos, masked: true, locked: x.slides.length - slides.length + x.videos.length - videos.length };
     });
   }
   return <LessonFlow firstTrial={(tried ?? 0) === 0} cards={cardRows ?? []} lessonNo={lessonNo} lessonTotal={lessonTotal} lockedBy={lockedBy} sections={shown as never} sectionsDone={(sprog ?? []).map((r) => r.section_id)} lessonId={lesson.id} title={lesson.title} body={lesson.body || (lesson.title.startsWith("Clinical Level") ? "**This is a clinical level.** It tests the last five lessons with clinical cases only: injuries, signs, nerve and vessel damage and what you would do. You need 70 percent to pass and unlock the next lessons. Revise the lessons before you start." : lesson.title.startsWith("Final Boss") ? "**This is the final boss.** It mixes everything in this module, including clinical cases. You need 70 percent to pass." : "Add approved class content here.")} objectives={lesson.objectives ?? []}

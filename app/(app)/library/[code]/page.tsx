@@ -2,6 +2,7 @@ import Link from "next/link";
 import { STUDY_PLAN } from "@/lib/studyPlan";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/session";
+import { freeNote } from "@/lib/freeNotes";
 import { FreeLibrary, type FreeData } from "@/components/FreeLibrary";
 import { LibraryView, type LibItem } from "@/components/LibraryView";
 import type { DiagramGroup } from "@/components/DiagramDeck";
@@ -38,7 +39,7 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
   if (!mod) notFound();
   if ((await sb.rpc("has_access")).data === false) {
     const { data: free } = await sb.rpc("free_library", { p_code: code });
-    return <FreeLibrary code={code} title={mod.title as string} data={free as FreeData | null} books={(BOOKS[code] ?? []).map((b) => b.name)} />;
+    return <FreeLibrary code={code} title={mod.title as string} data={free as FreeData | null} books={(BOOKS[code] ?? []).length} note={freeNote(code)} />;
   }
   const { data: lessons } = await sb.from("lessons").select("id,title,position,thumb").eq("module_id", mod.id).eq("status", "published").order("position");
   const ids = (lessons ?? []).map((l) => l.id as string);

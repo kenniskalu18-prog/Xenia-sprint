@@ -1,27 +1,53 @@
+"use client";
+import { useState } from "react";
 import Link from "next/link";
 import { Padlock } from "@/components/Padlock";
 import { BackButton } from "@/components/BackButton";
+import { themeFor, subjectOfCode } from "@/lib/theme";
+import { moduleCover } from "@/lib/moduleArt";
 
-export type FreeData = { topics: { name: string; items: { kind: "slides" | "video"; id: string | null; title: string | null }[] }[]; books: string[] };
+export type FreeData = { topics: { name: string; slides: number; videos: number; slide: string | null; video: string | null }[]; decks: { name: string; lesson: string | null }[]; books: number };
+const TABS = [["slides", "Slides"], ["textbook", "Textbooks"], ["video", "Videos"], ["cards", "Cards"]] as const;
+type Tab = (typeof TABS)[number][0];
+type Row = { label: string; href?: string };
 
-const Locked = ({ label }: { label: string }) => (<Link href="/plans" className="flex min-h-14 items-center gap-3 rounded-2xl border-2 border-line bg-snow px-3 py-2 text-muted" aria-label={`${label}, locked`}>
-  <Padlock /><span className="min-w-0 flex-1 text-sm font-black">{label}</span></Link>);
-
-/** The library without a plan: the first slide and first video of the module open; everything else is padlocked and unnamed. */
-export function FreeLibrary({ code, title, data, books }: { code: string; title: string; data: FreeData | null; books: string[] }) {
+/** The library without a plan: the same tabs and tiles, with the first of each kind open. No file, video, channel, book or card is named. */
+export function FreeLibrary({ code, title, data, books, note }: { code: string; title: string; data: FreeData | null; books: number; note: string | null }) {
+  const [tab, setTab] = useState<Tab>("slides");
+  const [open, setOpen] = useState<number | null>(null);
   const back = encodeURIComponent(`/library/${code}`);
-  const allBooks = Array.from(new Set([...books, ...(data?.books ?? [])]));
-  return (<div className="max-w-xl mx-auto space-y-3">
+  const view = (k: string, id: string) => `/view?k=${k}&id=${encodeURIComponent(id)}&b=${back}`;
+  const nBooks = Math.max(books, data?.books ?? 0);
+  const times = (n: number, label: string): Row[] => Array.from({ length: Math.max(0, n) }, () => ({ label }));
+
+  const tiles: { name: string; count: number; rows: Row[] }[] = !data ? [] : tab === "textbook"
+    ? times(nBooks, "Textbook").map((r) => ({ name: r.label, count: 1, rows: [r] }))
+    : tab === "cards" ? data.decks.map((d, i) => ({ name: d.name, count: 1, rows: [i === 0 && d.lesson ? { label: "Flashcards", href: `/lesson/${d.lesson}` } : { label: "Flashcards" }] }))
+    : data.topics.filter((t) => (tab === "video" ? t.videos : t.slides) > 0).map((t, i) => {
+      const rows: Row[] = tab === "video"
+        ? [...(t.video ? [{ label: "Video", href: view("video", t.video) }] : []), ...times(t.videos - (t.video ? 1 : 0), "Video")]
+        : [...(t.slide ? [{ label: "Slides", href: view("slides", t.slide) }] : []), ...(i === 0 && note ? [{ label: "Handwritten notes", href: view("slides", note) }] : []), ...times(t.slides - (t.slide ? 1 : 0), "Slides"), ...times(Math.min(nBooks, 2), "Textbook pages")];
+      return { name: t.name, count: rows.length, rows };
+    });
+  const free = (t: { rows: Row[] }) => t.rows.some((r) => r.href);
+  const cur = open === null ? null : tiles[open];
+
+  return (<div className="themed space-y-4" style={themeFor(subjectOfCode(code))}>
     <div className="flex items-center gap-3"><BackButton fallback="/library" /><h1 className="min-w-0 text-2xl font-black leading-tight">{code} · {title}</h1></div>
     <Link data-noplay href="/plans" className="flex items-center justify-between gap-3 rounded-2xl border-2 border-gold bg-gold-soft px-3 py-2"><span className="text-sm font-black">A plan opens the whole library</span><span className="rounded-xl bg-gold px-3 py-1 text-xs font-black text-black">SEE PLANS</span></Link>
-    {(data?.topics ?? []).map((t, i) => (
-      <details key={t.name} open={i === 0} className="card">
-        <summary className="flex cursor-pointer items-center justify-between gap-3 font-black"><span className="min-w-0">{t.name}</span>{!t.items.some((x) => x.id) && <Padlock s={18} />}</summary>
-        <div className="mt-3 space-y-2">{t.items.map((x, n) => x.id
-          ? <Link key={x.id} href={`/view?k=${x.kind}&id=${encodeURIComponent(x.id)}&b=${back}`} className="flex min-h-14 items-center gap-3 rounded-2xl border-2 border-gold bg-paper px-3 py-2">
-              <span className="min-w-0 flex-1 text-sm font-black">{x.title}</span><span className="rounded-xl bg-gold px-3 py-1 text-xs font-black text-black">{x.kind === "video" ? "WATCH" : "OPEN"}</span></Link>
-          : <Locked key={n} label={x.kind === "video" ? "Video" : "Slides"} />)}</div>
-      </details>))}
-    {allBooks.length > 0 && <section className="space-y-2" aria-label="Textbooks"><h2 className="pt-2 font-black">Textbooks</h2>{allBooks.map((b) => <Locked key={b} label={b} />)}</section>}
+    <div className="lib-tabs" role="tablist">{TABS.map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => { setTab(k); setOpen(null); }}>{l}</button>)}</div>
+    {cur ? <div className="space-y-3">
+      <button type="button" onClick={() => setOpen(null)} className="min-h-11 font-black text-info">Back to all</button>
+      <h2 className="lib-head">{cur.name}</h2>
+      {cur.rows.map((r, i) => r.href
+        ? <Link key={i} href={r.href} className="lib-card"><span className="min-w-0 flex-1 font-black">{r.label}</span><span className="rounded-xl bg-gold px-3 py-1 text-xs font-black text-black">OPEN</span></Link>
+        : <Link key={i} href="/plans" className="lib-card text-muted" aria-label={`${r.label}, locked`}><Padlock /><span className="min-w-0 flex-1 font-black">{r.label}</span></Link>)}
+    </div> : <ul className="lib-grid">{tiles.map((t, i) => {
+      const inner = (<><span className="lib-item-cov lib-tile-cov" style={{ position: "relative", display: "block" }}>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={moduleCover(code, subjectOfCode(code))} alt="" style={free(t) ? undefined : { filter: "grayscale(1) brightness(.6)" }} />
+        {!free(t) && <span className="absolute inset-0 grid place-items-center text-white"><Padlock s={34} /></span>}</span>
+        <span className="lib-tile-tx"><span className="block font-black lib-tile-name">{t.name}</span></span></>);
+      return <li key={i}>{free(t) ? <button type="button" onClick={() => setOpen(i)} className="lib-tile w-full text-left">{inner}</button> : <Link href="/plans" className="lib-tile" aria-label={`${t.name}, locked`}>{inner}</Link>}</li>;
+    })}</ul>}
+    {!cur && !tiles.length && <p className="card text-center font-bold text-muted">Nothing here yet.</p>}
   </div>);
 }

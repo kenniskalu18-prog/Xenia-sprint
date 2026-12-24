@@ -154,20 +154,22 @@ function BookEdit({ book, onSave }: { book: Book; onSave: (v: { title: string; c
 }
 
 function StickyEdit({ t, onSave }: { t: { text: string; color: string; kind?: string; note?: Note; idx?: number }; onSave: (text: string, color: string) => void }) {
+  const stickyMax = useFree() ? 100 : 400;
   const [text, setText] = useState(t.text); const [color, setColor] = useState(t.color);
   const c = NOTE_COLORS[color] ?? NOTE_COLORS.yellow;
-  return (<div className="space-y-3"><textarea value={text} maxLength={400} onChange={(e) => setText(e.target.value)} aria-label="Sticky note text" rows={4} className="w-full rounded-xl p-3 font-bold outline-none" style={{ background: c.bg, color: "#1f2933" }} />
+  return (<div className="space-y-3"><textarea value={text} maxLength={stickyMax} onChange={(e) => setText(e.target.value)} aria-label="Sticky note text" rows={4} className="w-full rounded-xl p-3 font-bold outline-none" style={{ background: c.bg, color: "#1f2933" }} />
     <div className="flex gap-2">{COLORS.map((k) => <button key={k} type="button" aria-label={k} onClick={() => setColor(k)} className="size-8 rounded-full border-4" style={{ background: NOTE_COLORS[k].bg, borderColor: color === k ? "var(--color-ink)" : NOTE_COLORS[k].edge }} />)}</div>
     <button type="button" onClick={() => onSave(text, color)} className="w-full rounded-2xl min-h-12 font-black text-white" style={{ background: "var(--color-ok)" }}>Save sticky</button></div>);
 }
 
 function StickyZoom({ t, many, onSave, onSend, onCopy, onMove, onDelete }: { t: { text: string; color: string }; many: boolean; onSave: (text: string, color: string) => void; onSend: (text: string, color: string) => void; onCopy: () => void; onMove: () => void; onDelete: () => void }) {
+  const stickyMax = useFree() ? 100 : 400;
   const [text, setText] = useState(t.text); const [color, setColor] = useState(t.color); const ta = useRef<HTMLTextAreaElement>(null);
   const c = NOTE_COLORS[color] ?? NOTE_COLORS.yellow; const btn = "rounded-xl border-2 px-3 min-h-10 font-black text-sm";
   useEffect(() => { const id = setTimeout(() => ta.current?.focus(), 220); return () => clearTimeout(id); }, []);
   return createPortal(<div className="fixed inset-0 z-[150] grid place-items-center p-5 bg-black/55" onClick={() => onSave(text, color)}>
     <div role="dialog" aria-label="Sticky note" className="sn-zoom w-full max-w-sm" style={{ background: c.bg }} onClick={(e) => e.stopPropagation()}>
-      <textarea ref={ta} value={text} maxLength={400} onChange={(e) => setText(e.target.value)} placeholder="Write on your sticky note" aria-label="Sticky note text" className="sn-zoom-text" />
+      <textarea ref={ta} value={text} maxLength={stickyMax} onChange={(e) => setText(e.target.value)} placeholder="Write on your sticky note" aria-label="Sticky note text" className="sn-zoom-text" />
       <div className="flex items-center gap-2">{COLORS.map((k) => <button key={k} type="button" aria-label={k} onClick={() => setColor(k)} className="size-8 rounded-full border-4" style={{ background: NOTE_COLORS[k].bg, borderColor: color === k ? "#1f2933" : NOTE_COLORS[k].edge }} />)}
         <button type="button" onClick={() => onSave(text, color)} className="ml-auto rounded-xl px-5 min-h-10 font-black text-white" style={{ background: "#1f2933" }}>Done</button></div>
       <div className="flex flex-wrap gap-2 pt-1" style={{ color: "#1f2933" }}>
@@ -188,7 +190,20 @@ function PageEditor({ note, num, paper, dark, selecting, onSelect, onMenu, onSti
   const drag = useRef<{ i: number; sx: number; sy: number; moved: boolean } | null>(null); const [dragging, setDragging] = useState<{ i: number; x: number; y: number } | null>(null);
   const fullHtml = () => { const c = ref.current?.cloneNode(true) as HTMLElement | undefined; c?.querySelectorAll(".live-int").forEach((g) => g.remove()); return joinStickies(cleanHtml((c?.innerHTML ?? "").replace(/\u200B/g, "")), stkRef.current); };
   const doSave = useCallback(async () => { if (timer.current) clearTimeout(timer.current); timer.current = null; if (!ref.current) return; await sb.from("notes").update({ title: titleRef.current.slice(0, 80), html: fullHtml(), updated_at: new Date().toISOString() }).eq("id", note.id); setState("saved"); }, [sb, note.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  const save = () => { setState("saving"); if (timer.current) clearTimeout(timer.current); timer.current = setTimeout(doSave, 700); };
+  // Without a plan a page holds five lines. Anything that would pass that is put back.
+  const free = useFree(); const good = useRef({ html: note.html, len: 0 }); const [tooLong, setTooLong] = useState(false);
+  const fits = () => {
+    const el = ref.current; if (!el || !free) return true;
+    const range = document.createRange(); range.selectNodeContents(el);
+    const line = parseFloat(getComputedStyle(el).lineHeight) || 28, len = el.innerText.replace(/\s+$/, "").length;
+    if ((range.getBoundingClientRect().height > line * 5.6 || len > 300) && len > good.current.len) {
+      el.innerHTML = good.current.html; const end = document.createRange(); end.selectNodeContents(el); end.collapse(false);
+      const sel = window.getSelection(); sel?.removeAllRanges(); sel?.addRange(end); lastR.current = end; setTooLong(true); return false;
+    }
+    good.current = { html: el.innerHTML, len }; return true;
+  };
+  useEffect(() => { if (free && ref.current) good.current = { html: ref.current.innerHTML, len: ref.current.innerText.replace(/\s+$/, "").length }; }, [free]);
+  const save = () => { if (!fits()) return; setState("saving"); if (timer.current) clearTimeout(timer.current); timer.current = setTimeout(doSave, 700); };
   const spot = () => ({ x: 82, y: 9 + (stkRef.current.length % 7) * 12 });
   const api: Ed = { save: doSave, html: fullHtml, add: (s) => { setS([...stkRef.current, { ...spot(), ...s }]); save(); return stkRef.current.length - 1; }, take: (i) => { const s = stkRef.current[i]; if (!s) return undefined; setS(stkRef.current.filter((_, k) => k !== i)); save(); return s; }, update: (i, p) => { setS(stkRef.current.map((s, k) => (k === i ? { ...s, ...p } : s))); save(); } };
   useEffect(() => { const sp = splitStickies(cleanHtml(note.html)); if (ref.current) ref.current.innerHTML = sp.text; setS(sp.stickies.filter((x) => x.t.trim())); register(api); return () => { want.current = false; rec.current?.stop(); void doSave(); register(null); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -205,7 +220,7 @@ function PageEditor({ note, num, paper, dark, selecting, onSelect, onMenu, onSti
     if (last) { const n = document.createRange(); n.setStartAfter(last); n.collapse(true); lastR.current = n; if (document.activeElement === el) { const sl = window.getSelection(); sl?.removeAllRanges(); sl?.addRange(n); } }
     save();
   };
-  const addSticky = (text: string) => { api.add({ c: "yellow", t: text, ...spot() }); };
+  const addSticky = (text: string) => { api.add({ c: "yellow", t: free ? text.slice(0, 100) : text, ...spot() }); };
   const pasteSticky = () => onSticky(-1, "yellow", "");
   const chipDown = (e: React.PointerEvent<HTMLElement>, i: number) => { e.stopPropagation(); e.currentTarget.setPointerCapture(e.pointerId); drag.current = { i, sx: e.clientX, sy: e.clientY, moved: false }; };
   const chipMove = (e: React.PointerEvent<HTMLElement>) => {
@@ -308,6 +323,7 @@ function PageEditor({ note, num, paper, dark, selecting, onSelect, onMenu, onSti
     </div>, document.body)}
     {/supported|Allow/.test(live) ? <div className="bk-live" role="status">{live}</div> : null}
     <div ref={stage} data-stage={note.id} className="bk-stage">
+      {tooLong && <p role="alert" className="px-3 text-xs font-black text-bad">Without a plan a page holds 5 lines.</p>}
       <div ref={ref} contentEditable suppressContentEditableWarning role="textbox" aria-multiline aria-label={`Page ${num} text`} className="note-body outline-none"
         onInput={save} onFocus={() => { setFocus(true); onActive(); }} onBlur={() => setTimeout(() => setFocus(false), 250)}
         style={{ background: dark ? "none" : `${LINES[paper]}`, backgroundAttachment: "local", lineHeight: paper === "lined" ? "30px" : "1.7", color: dark ? "#e8ecf3" : "var(--color-ink)", touchAction: "pan-y" }} />

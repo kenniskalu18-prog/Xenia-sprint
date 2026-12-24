@@ -16,20 +16,20 @@ import { XAnswer, OptText } from "@/components/XQuestion";
 import { isX, xInit, xReady, xAnswerText } from "@/lib/xq";
 
 export type SecQ = { id: string; stem: string; image?: string | null; kind?: string; qtype?: string; payload?: import("@/lib/xq").XPayload | null; time_limit?: number; options: { id: string; text: string }[] };
-export type Sec = { locked?: number; id: string; position: number; title: string; body: string; source: "slides" | "textbook" | "both"; textbook_ref: string; videos: { id: string; title: string; channel?: string }[]; slides?: { id: string; title: string; note?: string; kind?: "slides" | "textbook"; page?: number; x?: string; n?: string; r?: string; art?: string; mc?: string }[]; summary: string; checks: string[]; more?: SecQ[]; models?: { key: string; focus?: string[]; caption?: string }[]; status?: string; questions: SecQ[] };
+export type Sec = { locked?: number; masked?: boolean; id: string; position: number; title: string; body: string; source: "slides" | "textbook" | "both"; textbook_ref: string; videos: { id: string; title: string; channel?: string }[]; slides?: { id: string; title: string; note?: string; kind?: "slides" | "textbook"; page?: number; x?: string; n?: string; r?: string; art?: string; mc?: string }[]; summary: string; checks: string[]; more?: SecQ[]; models?: { key: string; focus?: string[]; caption?: string }[]; status?: string; questions: SecQ[] };
 
 export const SEC_COLORS = ["#1CB0F6", "#CE82FF", "#FF9600", "#FF4B4B", "#00B894", "#FF6FB5", "#4C6EF5", "#8E5BD9", "#F2B100", "#0FA3A3"];
 const SRC = { slides: "From class slides", textbook: "From the textbook", both: "Slides and textbook" } as const;
 
 /** All the videos of one section in one player: next and previous step through them, and next fades out on the last one. */
-function SectionVideos({ vids, lessonId }: { vids: Sec["videos"]; lessonId: string }) {
+function SectionVideos({ vids, lessonId, mask }: { vids: Sec["videos"]; lessonId: string; mask?: boolean }) {
   const [i, setI] = useState(0);
   useEffect(() => { warmVideo(); }, []);
   const v = vids[Math.min(i, vids.length - 1)];
   const prev = i > 0 ? vids[i - 1].id : null, next = i < vids.length - 1 ? vids[i + 1].id : null;
   const step = (to: string) => { const k = vids.findIndex((x) => x.id === to); if (k >= 0) setI(k); };
   return (<div className="space-y-1.5">
-    <VideoFrame id={v.id} title={v.title} local={step} prev={prev} next={next} onEnd={() => { void markLessonProgressAction(lessonId, `video-${v.id}`); }} />
+    <VideoFrame id={v.id} title={v.title} mask={mask} local={step} prev={prev} next={next} onEnd={() => { void markLessonProgressAction(lessonId, `video-${v.id}`); }} />
     <div className="text-sm font-bold leading-snug">{v.title}{v.channel ? <span className="text-muted font-semibold"> · {v.channel}</span> : null}</div>
     {vids.length > 1 && <div className="text-xs font-black text-muted">Video {i + 1} of {vids.length}</div>}
   </div>);
@@ -180,7 +180,7 @@ export function Sections({ lessonId, sections, done: doneIds, ticks: savedTicks 
           <Md text={s.body} />
           {(s.models ?? []).map((mm, k) => <Model3D key={k} modelKey={mm.key} focus={mm.focus} caption={mm.caption} />)}
           {s.source !== "slides" && s.textbook_ref && <p className="text-xs font-bold text-muted border-l-4 border-ok pl-3">Textbook reference: {s.textbook_ref}</p>}
-          {s.videos.length > 0 && <div className="space-y-3"><div className="font-black text-lg">Watch to understand it better</div><SectionVideos vids={s.videos} lessonId={lessonId} /></div>}
+          {s.videos.length > 0 && <div className="space-y-3"><div className="font-black text-lg">Watch to understand it better</div><SectionVideos vids={s.videos} lessonId={lessonId} mask={s.masked} /></div>}
           {!!s.locked && <Link data-noplay href="/plans" className="flex items-center gap-3 rounded-2xl border-2 border-line bg-snow p-3"><Padlock /><span className="min-w-0 flex-1 text-sm font-black">{s.locked} more {s.locked === 1 ? "item is" : "items are"} locked</span><span className="text-xs font-black text-info">SEE PLANS</span></Link>}
           {(s.slides ?? []).length > 0 && <div className="space-y-2"><div className="font-black text-lg">Study the slides and textbook</div>{(s.slides ?? []).map((x) => <SlideLink key={`${x.id}-${x.page ?? 0}`} x={x} lessonId={lessonId} />)}</div>}
           {(() => { const mine = cards.filter((c) => c.section_id === s.id).slice(0, 50); return (<div className="flex flex-col gap-2 pt-1">

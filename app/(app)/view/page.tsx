@@ -1,3 +1,4 @@
+import { isFreeNote } from "@/lib/freeNotes";
 import { StudySound } from "@/components/StudySound";
 import { VideoDesc } from "@/components/VideoDesc";
 import { VideoFrame } from "@/components/VideoFrame";
@@ -23,10 +24,10 @@ export default async function View({ searchParams }: { searchParams: Promise<{ a
   const { data: access } = await sb.rpc("has_access");
   // In free mode: the first slide and first video of each module, on their own, with no list of what else there is.
   if (access === false) {
-    if (k === "textbook" || x || !((await sb.rpc("free_open_ids")).data as string[] | null)?.includes(id)) redirect("/plans");
+    if (k === "textbook" || x || (!isFreeNote(id) && !((await sb.rpc("free_open_ids")).data as string[] | null)?.includes(id))) redirect("/plans");
     return (<div className="space-y-3">
       <div className="flex items-center gap-3 pb-1"><BackButton fallback={back} /><h1 className="text-2xl font-black">{k === "video" ? "Video" : "Slides"}</h1></div>
-      {k === "video" ? <VideoFrame id={id} title="Video" /> : <PdfReader id={id} extract={undefined} hidden={[]} label="Slides" fallback={<p className="rounded-2xl border-2 border-line bg-snow p-6 text-center font-black">This file is not available yet</p>} />}
+      {k === "video" ? <VideoFrame id={id} title="Video" mask /> : <PdfReader id={id} extract={undefined} hidden={[]} label="Slides" fallback={<p className="rounded-2xl border-2 border-line bg-snow p-6 text-center font-black">This file is not available yet</p>} />}
     </div>);
   }
   const page = p && /^\d{1,4}$/.test(p) ? p : null;

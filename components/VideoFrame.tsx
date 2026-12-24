@@ -39,7 +39,7 @@ const keepAt = (v: string, t: number, d?: number) => { try { if (t > 5) { localS
  * tap the picture to show or hide them, previous and next follow the library order, and full screen is drawn by the app itself
  * (turned to landscape when the phone is upright) with the full-screen button at the bottom right.
  */
-export function VideoFrame({ id, title, autoplay, flat, back, prev: prevProp, next: nextProp, local, onEnd }: { onEnd?: () => void; local?: (to: string) => void; id: string; title: string; autoplay?: boolean; flat?: boolean; back?: string; prev?: string | null; next?: string | null }) {
+export function VideoFrame({ mask, id, title, autoplay, flat, back, prev: prevProp, next: nextProp, local, onEnd }: { mask?: boolean; onEnd?: () => void; local?: (to: string) => void; id: string; title: string; autoplay?: boolean; flat?: boolean; back?: string; prev?: string | null; next?: string | null }) {
   const router = useRouter();
   const host = useRef<HTMLDivElement>(null);
   const pl = useRef<any>(null);
@@ -227,6 +227,8 @@ export function VideoFrame({ id, title, autoplay, flat, back, prev: prevProp, ne
     {full && <div className="sec-vid" />}
     <div className={full ? "" : `sec-vid relative ${flat ? "!rounded-none" : ""}`} style={box} aria-label={title}>
       <div className="absolute inset-0 [&_iframe]:!w-full [&_iframe]:!h-full [&_iframe]:!object-contain pointer-events-none"><div ref={host} /></div>
+      {/* Free mode: covers the name and channel YouTube prints along the top. */}
+      {mask && <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[64px] bg-black" />}
       {poster && (/* eslint-disable-next-line @next/next/no-img-element */ <img src={`https://i.ytimg.com/vi/${id}/hqdefault.jpg`} alt="" className="absolute inset-0 z-[5] w-full h-full object-cover pointer-events-none" />)}
       {state === 3 && <div className="absolute inset-x-0 bottom-0 z-[6] pointer-events-none" aria-hidden><div className="vload h-0.5 w-full bg-black/30" /></div>}
       <div className="absolute inset-0 z-10 select-none" style={{ touchAction: canSwipe ? "none" : "manipulation", WebkitTouchCallout: "none", WebkitUserSelect: "none" }} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onCancel} onContextMenu={(e) => e.preventDefault()}>
