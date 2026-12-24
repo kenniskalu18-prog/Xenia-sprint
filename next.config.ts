@@ -7,7 +7,9 @@ const config: NextConfig = {
   async redirects() {
     return ["xenia-sprint.vercel.app", "xeniasprint.vercel.app"].map((host) => ({ source: "/:path((?!api/|sw\\.js).*)", has: [{ type: "host" as const, value: host }], destination: "https://xeniasprint.com/:path", permanent: false }));
   },
-  outputFileTracingIncludes: { "/media/[name]": ["./private-assets/lessons/*"], "/api/file/[id]": ["./private-assets/ppt/**/*", "./private-assets/fonts/*", "./private-assets/lessons/*"], "/api/thumb/[id]": ["./private-assets/fonts/*"], "/(app)/library": ["./private-assets/ppt/**/*"], "/lesson/[id]": ["./private-assets/ppt/**/*"], "/level": ["./private-assets/jupeb/*"] },
-  outputFileTracingExcludes: { "/api/file/[id]": ["./private-assets/lessons/jp-*"] },
+  // JUPEB class files are served by their own function (see app/api/deck).
+  async rewrites() { return { beforeFiles: [{ source: "/api/file/jd-:rest", destination: "/api/deck/jd-:rest" }], afterFiles: [], fallback: [] }; },
+  outputFileTracingIncludes: { "/api/deck/[id]": ["./private-assets/jdeck/*.pdf"], "/media/[name]": ["./private-assets/lessons/*"], "/api/file/[id]": ["./private-assets/ppt/**/*", "./private-assets/fonts/*", "./private-assets/lessons/*"], "/api/thumb/[id]": ["./private-assets/fonts/*", "./private-assets/jdeck/*.webp"], "/(app)/library": ["./private-assets/ppt/**/*"], "/lesson/[id]": ["./private-assets/ppt/**/*"], "/level": ["./private-assets/jupeb/*"] },
+  outputFileTracingExcludes: { "/api/file/[id]": ["./private-assets/lessons/jp-*", "./private-assets/jdeck/**"], "/api/thumb/[id]": ["./private-assets/jdeck/*.pdf"], "/api/deck/[id]": ["./private-assets/jdeck/*.webp"] },
 };
 export default config;

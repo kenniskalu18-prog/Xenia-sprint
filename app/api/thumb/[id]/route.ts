@@ -47,6 +47,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     sb.from("lesson_sections").select("id").contains("slides", JSON.stringify([{ id }])).limit(1),
   ]);
   if (!a.data?.length && !b.data?.length) return new Response("Not found", { status: 404 });
+  if (id.startsWith("jd-")) {
+    const pic = await readFile(path.join(process.cwd(), "private-assets", "jdeck", `${id}.webp`)).catch(() => null);
+    return pic ? new Response(new Uint8Array(pic), { headers: { "Content-Type": "image/webp", "Cache-Control": "private, max-age=604800" } }) : new Response("Not found", { status: 404 });
+  }
   const up = await fetch(`https://drive.google.com/thumbnail?id=${driveId(id)}&sz=w360`, { redirect: "follow" });
   const ct = up.headers.get("content-type") ?? "";
   if (!up.ok || !up.body || !ct.startsWith("image/")) return new Response("Unavailable", { status: 404 });
