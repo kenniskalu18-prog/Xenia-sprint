@@ -40,7 +40,7 @@ export default async function Referrals() {
       <h2 className="font-black">Friends who joined</h2>
       {me.joined.length ? <ul className="divide-y divide-line">{me.joined.map((j, i) => (
         <li key={i} className="flex items-center justify-between gap-3 py-2"><span className="font-bold truncate">{j.name}</span>
-          <span data-noplay className={`rounded-full px-3 py-1 text-xs font-black ${j.paid ? "bg-gold-soft text-gold-deep" : "text-muted"}`}>{j.paid ? "Paid" : "Joined"}</span></li>))}</ul>
+          <span data-noplay className={`rounded-full px-3 py-1 text-xs font-black ${j.paid ? "bg-gold-soft text-gold-deep" : "text-muted"}`}>{j.paid ? "Paid" : "Not paid yet"}</span></li>))}</ul>
         : <p className="text-sm font-semibold text-muted">Nobody yet.</p>}
     </section>
   </div>);

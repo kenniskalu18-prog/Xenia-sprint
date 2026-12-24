@@ -21,7 +21,14 @@ export default async function View({ searchParams }: { searchParams: Promise<{ a
   const back = b && /^\/(?!\/)[A-Za-z0-9%_\-\/?=&. +]{1,300}$/.test(b) && !b.startsWith("/view") ? encodeURI(b) : "/library";
   if (!id || !ID.test(id) || !["slides", "textbook", "video"].includes(k ?? "")) redirect("/library");
   const { data: access } = await sb.rpc("has_access");
-  if (access === false && !(await sb.from("lesson_sections").select("id").contains(k === "video" ? "videos" : "slides", JSON.stringify([{ id }])).limit(1)).data?.length) redirect("/plans");
+  // In free mode: the first slide and first video of each module, on their own, with no list of what else there is.
+  if (access === false) {
+    if (k === "textbook" || x || !((await sb.rpc("free_open_ids")).data as string[] | null)?.includes(id)) redirect("/plans");
+    return (<div className="space-y-3">
+      <div className="flex items-center gap-3 pb-1"><BackButton fallback={back} /><h1 className="text-2xl font-black">{k === "video" ? "Video" : "Slides"}</h1></div>
+      {k === "video" ? <VideoFrame id={id} title="Video" /> : <PdfReader id={id} extract={undefined} hidden={[]} label="Slides" fallback={<p className="rounded-2xl border-2 border-line bg-snow p-6 text-center font-black">This file is not available yet</p>} />}
+    </div>);
+  }
   const page = p && /^\d{1,4}$/.test(p) ? p : null;
   const { data: hp } = k === "video" ? { data: [] } : await sb.from("library_hidden_pages").select("page").eq("drive_id", id);
   const hidden = (hp ?? []).map((x) => x.page as number);

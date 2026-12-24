@@ -26,6 +26,7 @@ export function OnboardingForms({ courses, needPhone }: { hasCohort?: boolean; c
   const [picked, setPicked] = useState<string[]>(courses.length === 1 ? [courses[0].id] : []);
   const [goal, setGoal] = useState(1);
   const [code, setCode] = useState("");
+  const [refer, setRefer] = useState("");
   const [school, setSchool] = useState(""); const [otherSchool, setOtherSchool] = useState(""); const [showSchool, setShowSchool] = useState(true);
   const steps: { pose: BeePose; say: string; ok: boolean; body: React.ReactNode }[] = [
     { pose: "welcome", say: "Hi, I am Xenia. What should I call you?", ok: name.trim().length >= 2, body: <>
@@ -48,13 +49,16 @@ export function OnboardingForms({ courses, needPhone }: { hasCohort?: boolean; c
   ];
   steps.push({ pose: "congrats", say: "Do you have a class code? It is optional.", ok: true, body: <>
     <input aria-label="Class code" className="input uppercase tracking-widest" autoComplete="off" placeholder="Leave blank to learn on your own" value={code} onChange={(e) => setCode(e.target.value)} />
-    <p className="text-xs font-semibold text-muted">A class code puts you on your class leaderboard. If you do not have one, just continue. You can add it later from the Compete tab.</p></> });
+    <p className="text-xs font-semibold text-muted">A class code puts you on your class leaderboard. If you do not have one, just continue. You can add it later from the Compete tab.</p>
+    <label htmlFor="ref-new" className="block pt-2 font-black">Did a friend refer you?</label>
+    <input id="ref-new" className="input" autoCapitalize="none" autoComplete="off" placeholder="Their referral code (optional)" value={refer} onChange={(e) => setRefer(e.target.value)} />
+    <p data-noplay className="text-xs font-semibold text-muted">You get 20% off your first month when you pay.</p></> });
   const last = step === steps.length - 1, cur = steps[step];
   // Signs out and returns to the start page, to use another account. Not a submit button, so Enter never triggers it.
   const leave = () => startTransition(() => { void signOut(); });
   return (
     <form action={finish} className="space-y-5" onKeyDown={(e) => { if (e.key === "Enter" && !last) { e.preventDefault(); if (cur.ok) setStep(step + 1); } }}>
-      <input type="hidden" name="name" value={name.trim()} /><input type="hidden" name="study" value={studying} /><input type="hidden" name="phone" value={phone} /><input type="hidden" name="school" value={schoolValue(school, otherSchool)} /><input type="hidden" name="show_school" value={showSchool ? "1" : "0"} /><input type="hidden" name="level" value={level} /><input type="hidden" name="recall" value={recall} /><input type="hidden" name="goal" value={goal} /><input type="hidden" name="class_code" value={code.trim()} />
+      <input type="hidden" name="name" value={name.trim()} /><input type="hidden" name="study" value={studying} /><input type="hidden" name="phone" value={phone} /><input type="hidden" name="school" value={schoolValue(school, otherSchool)} /><input type="hidden" name="show_school" value={showSchool ? "1" : "0"} /><input type="hidden" name="level" value={level} /><input type="hidden" name="recall" value={recall} /><input type="hidden" name="goal" value={goal} /><input type="hidden" name="class_code" value={code.trim()} /><input type="hidden" name="referral" value={refer.trim()} />
       {why.map((w) => <input key={w} type="hidden" name="why" value={w} />)}{picked.map((c) => <input key={c} type="hidden" name="courses" value={c} />)}
       <div className="flex items-center gap-3">
         {step > 0 ? <button type="button" aria-label="Back" className="text-muted" onClick={() => setStep(step - 1)}><Icon name="back" size={26} /></button> : <button type="button" onClick={leave} aria-label="Back to sign in" className="text-muted"><Icon name="back" size={26} /></button>}
@@ -64,7 +68,7 @@ export function OnboardingForms({ courses, needPhone }: { hasCohort?: boolean; c
       <div className="space-y-2">{cur.body}</div>
       {s2?.error && <Notice kind="bad">{s2.error}</Notice>}
       {last
-        ? <button className="btn btn-gold w-full !min-h-14 !text-base" disabled={p2 || !cur.ok} aria-label="Start learning">{p2 ? "Saving" : code.trim() ? "SAVE AND START LEARNING" : "SKIP AND START LEARNING"}</button>
+        ? <button className="btn btn-gold w-full !min-h-14 !text-base" disabled={p2 || !cur.ok} aria-label="Start learning">{p2 ? "Saving" : code.trim() || refer.trim() ? "SAVE AND START LEARNING" : "SKIP AND START LEARNING"}</button>
         : <button type="button" className="btn btn-gold w-full !min-h-14 !text-base" disabled={!cur.ok} onClick={() => setStep(step + 1)} aria-label="Continue">CONTINUE</button>}
       {step === 0 && <p className="text-center"><button type="button" onClick={leave} className="font-black text-info uppercase tracking-wide text-xs p-3">Wrong account? Sign out</button></p>}
     </form>

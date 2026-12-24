@@ -12,6 +12,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const sb = await supabaseServer();
   const { data: u } = await sb.auth.getUser();
   if (!u.user) return new Response("Unauthorized", { status: 401 });
+  const { data: access } = await sb.rpc("has_access");
+  if (access === false && !((await sb.rpc("free_open_ids")).data as string[] | null)?.includes(id)) return new Response("Not found", { status: 404 });
   // The row policies decide who may see a lesson, so a file is served only to someone who can open a lesson that lists it.
   const { data } = await sb.from("lesson_sections").select("id").contains("slides", JSON.stringify([{ id }])).limit(1);
   if (!data?.length) return new Response("Not found", { status: 404 });

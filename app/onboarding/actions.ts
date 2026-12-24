@@ -19,6 +19,8 @@ export async function finishOnboarding(_: FormState, fd: FormData): Promise<Form
   if (name.includes("@")) return { error: "Display names are public. Please do not use an email address." };
   const code = String(fd.get("class_code") ?? "").trim();
   if (code) { const { error: ce } = await sb.rpc("redeem_invite", { p_code: code }); if (ce && !ce.message.includes("different")) return { error: "That class code is not valid or has expired. Clear it to learn on your own, or check it with your course team." }; }
+  const referral = String(fd.get("referral") ?? "").trim();
+  if (referral) { const { data: ok } = await sb.rpc("invite_accept", { p_username: referral }); if (!(ok as { ok?: boolean } | null)?.ok) return { error: "That referral code was not found. Check it with your friend, or clear it to continue." }; }
   const school = String(fd.get("school") ?? "").trim().slice(0, 80);
   const courses = fd.getAll("courses").map(String);
   if (!courses.length) return { error: "Pick at least one course." };
