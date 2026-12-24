@@ -23,7 +23,7 @@ export default function Terms() {
     <p>You are responsible for what happens on your account. We may change, pause or end the service or an account at any time. See the Privacy page for how your information is used.</p>
 
     <h2 className="text-xl font-black">Paid plans</h2>
-    <p>New accounts get a free trial of 2 weeks, or 1 month where we offer it. After that a paid plan is needed to use the learning features. If automatic renewal is on, the card you paid with is charged the plan price each time the plan ends, until you switch renewal off or remove the card on the Plans page. Switching it off keeps your access until the end of the time already paid for.</p>
+    <p>New accounts get a free trial of 1 week. After that the app stays open in free mode (the first lesson of every topic and 10 questions a day) and a paid plan is needed for the rest. If a friend joins with your code and pays for a plan, you get 20% of one month off your next payment, five such friends give a free month, and the friend gets the same 20% off their first payment. Referral rewards have no cash value. If automatic renewal is on, the card you paid with is charged the plan price each time the plan ends, until you switch renewal off or remove the card on the Plans page. Switching it off keeps your access until the end of the time already paid for.</p>
 
     <h2 className="text-xl font-black">Refunds</h2>
     <p>Payments for plans and diamonds are not refundable, except where you were charged twice for the same thing, you were charged and did not receive what you paid for, or you were charged for a renewal after you had switched automatic renewal off. Tell us within 7 days of the charge. If your case is accepted, the money goes back to the card or account you paid with.</p>

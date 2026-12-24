@@ -30,7 +30,7 @@ export function PlanClient({ plan, paid }: { plan: MyPlan; paid: string | null }
   const [deal, setDeal] = useState<number | null>(null);
   useEffect(() => { sb.rpc("my_deal").then(({ data }) => setDeal(typeof data === "number" ? data : null)); }, [sb]);
   /* A second or third place prize: one month of whichever plan you buy costs the prize price. */
-  const price = (id: PlanId) => { const m = PLANS.find((p) => p.id === id)!.months; const full = plan.prices[id]; return deal ? Math.min(full, Math.ceil((full * (m - 1)) / m) + deal) : full; };
+  const price = (id: PlanId) => { const m = PLANS.find((p) => p.id === id)!.months; const full = plan.prices[id]; const prize = deal ? Math.min(full, Math.ceil((full * (m - 1)) / m) + deal) : full; return Math.min(prize, full - (plan.ref_off ?? 0)); };
   const current = PLANS.find((p) => p.id === plan.plan);
   const next = plan.state === "active" ? PLANS.find((p) => p.months > (current?.months ?? 0)) : undefined;
   const full = (months: number) => plan.prices.bronze * months;   // what the same time costs month by month
@@ -68,6 +68,7 @@ export function PlanClient({ plan, paid }: { plan: MyPlan; paid: string | null }
         <button type="button" className="btn btn-theme w-full !min-h-14 !text-base" onClick={() => setRemoving(false)}>KEEP MY CARD</button>
         <button type="button" className="min-h-12 w-full font-black text-bad" onClick={async () => { await forget(); setRemoving(false); }}>Remove card</button>
       </div></div>, document.body)}
+    <a href="/referrals" className="flex items-center justify-between gap-3 rounded-2xl border-2 border-line bg-white px-3 py-3"><span className="text-sm font-black">{plan.ref_off ? `Referral discount: ${naira(plan.ref_off)} off your next payment` : "Invite friends and pay less"}</span><span className="rounded-xl bg-gold px-3 py-1 text-xs font-black text-black">INVITE</span></a>
     <div className="flex items-center justify-between"><h2 id="choose" className="text-lg font-black scroll-mt-20">{plan.state === "active" ? "Upgrade or add time" : "Choose a plan"}</h2>{plan.class_rate && <span className="rounded-full bg-gold-soft px-3 py-1 text-xs font-black text-gold-deep">Class rate</span>}</div>
     <div className="space-y-2" role="radiogroup" aria-label="Plans">{PLANS.map((p) => (<button key={p.id} type="button" role="radio" aria-checked={pick === p.id} onClick={() => setPick(p.id)} className="flex w-full items-center gap-3 rounded-2xl border-2 border-b-4 bg-paper p-3 text-left" style={{ borderColor: pick === p.id ? "var(--color-info)" : "var(--color-line)" }}>
       <LeagueShield league={LEAGUES.find((l) => l.key === p.id)!} size={46} shield label={`${p.name} shield`} />

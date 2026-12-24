@@ -12,6 +12,8 @@ export default async function LessonPage({ params, searchParams }: { params: Pro
   const { sb, user } = await requireUser();
   const { data: lesson } = await sb.from("lessons").select("id,title,body,objectives,source_ref,is_sample,module_id,prerequisite_lesson_id,thumb").eq("id", id).maybeSingle();
   if (!lesson) notFound();
+  const { data: access } = await sb.rpc("has_access");
+  if (access === false && !(((await sb.rpc("free_lessons")).data as string[] | null) ?? []).includes(id)) redirect("/plans");
   const [{ data: qs }, { data: done }, { data: mod }, { data: secs }, { data: sprog }, { data: qstate }, { data: chk }, { data: cardRows }] = await Promise.all([
     sb.from("questions").select("id,stem,image,position,section_id,kind,qtype,payload,model3d,time_limit,question_options(id,text,position)").eq("lesson_id", id).order("position"),
     sb.from("lesson_progress").select("lesson_id").eq("user_id", user.id).eq("lesson_id", id).maybeSingle(),

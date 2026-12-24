@@ -20,6 +20,8 @@ export default async function View({ searchParams }: { searchParams: Promise<{ a
   const extract = x && /^[A-Za-z0-9 ,'-]{3,120}$/.test(x) ? { words: x.split(",").map((w) => w.trim()).filter(Boolean).slice(0, 6), name: (n ?? "the textbook").replace(/[^A-Za-z0-9 ,.'&-]/g, "").slice(0, 80), pages: /^\d{1,4}-\d{1,4}$/.test(r ?? "") ? (r as string).split("-").map(Number) as [number, number] : undefined } : undefined;
   const back = b && /^\/(?!\/)[A-Za-z0-9%_\-\/?=&. +]{1,300}$/.test(b) && !b.startsWith("/view") ? encodeURI(b) : "/library";
   if (!id || !ID.test(id) || !["slides", "textbook", "video"].includes(k ?? "")) redirect("/library");
+  const { data: access } = await sb.rpc("has_access");
+  if (access === false && !(await sb.from("lesson_sections").select("id").contains(k === "video" ? "videos" : "slides", JSON.stringify([{ id }])).limit(1)).data?.length) redirect("/plans");
   const page = p && /^\d{1,4}$/.test(p) ? p : null;
   const { data: hp } = k === "video" ? { data: [] } : await sb.from("library_hidden_pages").select("page").eq("drive_id", id);
   const hidden = (hp ?? []).map((x) => x.page as number);

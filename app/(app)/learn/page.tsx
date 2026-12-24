@@ -72,6 +72,9 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
   const wantMod = mParam ?? (await cookies()).get("xs_mod")?.value;
   const nextAny = course ? nextLesson(course, doneIds) : null;
   const activeMod = course ? (course.modules.find((x) => x.id === wantMod) ?? course.modules.find((x) => nextAny && x.lessons.some((l) => l.id === nextAny.id)) ?? course.modules.find((x) => x.lessons.length) ?? null) : null;
+  // Free mode: only the first lesson of each topic opens.
+  const { data: access } = await sb.rpc("has_access");
+  const open = access === false ? new Set((((await sb.rpc("free_lessons")).data as string[] | null) ?? [])) : null;
   // The picture on each lesson is its first class slide, the same preview the library shows.
   const cover = new Map<string, string>();
   if (activeMod?.lessons.length) {
@@ -141,11 +144,15 @@ export default async function Learn({ searchParams }: { searchParams: Promise<{ 
                     const secOfAll = sectionsOf(activeMod.lessons.map((x) => x.title)).secOf;
                     const clin = l.title.startsWith("Clinical Level");
                     const num = activeMod.lessons.slice(0, i + 1).filter((x) => !x.title.startsWith("Clinical Level")).length;
-                    const done = doneIds.has(l.id), locked = !!l.prerequisite_lesson_id && !doneIds.has(l.prerequisite_lesson_id), current = next?.id === l.id;
+                    const paid = !!open && !open.has(l.id);
+                    const done = doneIds.has(l.id), locked = paid || (!!l.prerequisite_lesson_id && !doneIds.has(l.prerequisite_lesson_id)), current = !paid && next?.id === l.id;
                     const off = OFFSETS[i % OFFSETS.length];
                     const boss = l.title.startsWith("Final Boss");
                     const cls = clin ? (done ? "node-done node-clin-done" : locked ? "node-locked node-clin-locked" : "node-clinical") : boss ? (done ? "node-boss node-done" : locked ? "node-boss node-locked" : "node-boss") : done ? "node-done" : current ? "node-current" : locked ? "node-locked" : "node-open";
                     const label = `${l.title}${done ? ", completed" : current ? ", up next" : locked ? ", locked" : ""}`;
+                    if (paid) return (<li key={l.id} id={`node-${l.id}`} className="track-row" style={{ top: i * ROW + 10 + (secOfAll[i] + 1) * GAP, left: off }}>
+                      <div className="relative" style={{ isolation: "isolate" }}><a href="/plans" aria-label={`${l.title}, opens with a plan`} className="node node-locked" style={{ display: "grid", placeItems: "center" }}><Icon name="lock" size={34} /></a></div>
+                      <span className="node-label">{l.title}</span></li>);
                     return (
                       <li key={l.id} id={`node-${l.id}`} className="track-row" style={{ top: i * ROW + 10 + (secOfAll[i] + 1) * GAP, left: off, "--t": PALETTE[secOfAll[i] % PALETTE.length].t, "--t-d": PALETTE[secOfAll[i] % PALETTE.length].d, "--t-hi": PALETTE[secOfAll[i] % PALETTE.length].h } as React.CSSProperties}>
                         {!clin && <span className={`row-num ${off > 0 ? "r" : "l"}`} aria-hidden>{num}</span>}

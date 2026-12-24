@@ -8,5 +8,5 @@ export const PLANS: { id: PlanId; name: string; months: number; save?: string; c
 ];
 export type MyPlan = {
   state: "staff" | "off" | "trial" | "active" | "locked"; ends: string | null; days_left: number; plan: PlanId | null; auto_renew: boolean;
-  card: { brand: string | null; last4: string | null; exp: string | null } | null; class_rate: boolean; prices: Record<PlanId, number>;
+  card: { brand: string | null; last4: string | null; exp: string | null } | null; class_rate: boolean; ref_off?: number; prices: Record<PlanId, number>;
 };

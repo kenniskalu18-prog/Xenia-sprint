@@ -49,11 +49,13 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     try { const note = await loadDeck(sb, id); if (note) return await written(note, stored, req.headers.get("cookie") ?? ""); } catch (e) { console.error("hand-notes", id, e); }
     return Response.redirect(stored, 307);
   }
+  // In free mode only files that sit in an open lesson are served; the library itself needs a plan.
+  const { data: access } = await sb.rpc("has_access");
   const [a, b] = await Promise.all([
     sb.from("library_items").select("drive_id").eq("drive_id", id).limit(1),
     sb.from("lesson_sections").select("id").contains("slides", JSON.stringify([{ id }])).limit(1),
   ]);
-  if (!a.data?.length && !b.data?.length) return new Response("Not found", { status: 404 });
+  if ((access === false || !a.data?.length) && !b.data?.length) return new Response("Not found", { status: 404 });
   if (hasConverted(id)) {
     const buf = await readFile(convertedPath(id));
     const h = new Headers({ "Content-Type": "application/pdf", "Accept-Ranges": "bytes", "Cache-Control": "private, max-age=3600", "Content-Disposition": "inline" });

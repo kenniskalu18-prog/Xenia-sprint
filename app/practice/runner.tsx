@@ -12,7 +12,7 @@ const NEED = 7;
 const ROUND = 10;
 const SECS = 10;
 
-export function PracticeFlow({ questions, hearts, progress }: { questions: PQ[]; hearts: number; progress: { correct: number; asked: number } }) {
+export function PracticeFlow({ free = false, questions, hearts, progress }: { free?: boolean; questions: PQ[]; hearts: number; progress: { correct: number; asked: number } }) {
   const [idx, setIdx] = useState(0);
   const [chosen, setChosen] = useState<string | null>(null);
   const [fb, setFb] = useState<PracticeResult | null>(null);
@@ -28,7 +28,7 @@ export function PracticeFlow({ questions, hearts, progress }: { questions: PQ[];
   const [log, setLog] = useState<Record<string, { chosen: string; fb: PracticeResult }>>({});
   const [view, setView] = useState<number | null>(null);
   const q = questions[idx];
-  const live = !!q && !fb && !won && !lost && view === null && hearts < 5;
+  const live = !!q && !fb && !won && !lost && view === null && (free || hearts < 5);
   useEffect(() => {
     if (!live) return;
     const end = Date.now() + SECS * 1000; setLeft(SECS); let fired = false;
@@ -46,7 +46,7 @@ export function PracticeFlow({ questions, hearts, progress }: { questions: PQ[];
     </div></header>);
   const footer = (c: React.ReactNode) => <div className="fixed bottom-0 inset-x-0 z-20 border-t-2 border-line bg-white"><div className="max-w-2xl mx-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))] flex gap-3 items-center">{c}</div></div>;
 
-  if (hearts >= 5 && !won) return (<div className="themed">{bar}<div className="max-w-md mx-auto px-4 pt-6 text-center space-y-4 pb-36"><Bee pose="congrats" size={150} /><h1 className="text-3xl">Hearts are full</h1><p className="font-bold text-muted">You have all 5 hearts. Practice is here for when you run low.</p></div>{footer(<Link href="/learn" className="btn btn-theme w-full !min-h-14">Back to learning</Link>)}</div>);
+  if (!free && hearts >= 5 && !won) return (<div className="themed">{bar}<div className="max-w-md mx-auto px-4 pt-6 text-center space-y-4 pb-36"><Bee pose="congrats" size={150} /><h1 className="text-3xl">Hearts are full</h1><p className="font-bold text-muted">You have all 5 hearts. Practice is here for when you run low.</p></div>{footer(<Link href="/learn" className="btn btn-theme w-full !min-h-14">Back to learning</Link>)}</div>);
 
   if (won) return (<div className="themed">{bar}<div className="max-w-md mx-auto px-4 pt-6 text-center space-y-4 pb-36 pop"><Bee pose="congrats" size={170} /><h1 className="text-3xl">Heart earned!</h1>
     <div className="flex justify-center gap-1.5">{[0, 1, 2, 3, 4].map((i) => <span key={i} className={`heart-slot ${i < hl ? "" : "empty"}`}><Icon name="heart" size={32} /></span>)}</div>
@@ -55,6 +55,7 @@ export function PracticeFlow({ questions, hearts, progress }: { questions: PQ[];
 
   if (lost) return (<div className="themed">{bar}<div className="max-w-md mx-auto px-4 pt-6 text-center space-y-4 pb-36 pop"><Bee pose="encourage" size={150} /><h1 className="text-3xl">Not this time</h1><p className="font-bold text-muted">You need {NEED} correct out of {ROUND} to earn a heart. Every question gets {SECS} seconds. Try a fresh round.</p></div>{footer(<><Link href="/learn" className="btn flex-1 !min-h-14">Back to learning</Link><button className="btn btn-theme flex-1 !min-h-14" onClick={() => window.location.reload()}>Try again</button></>)}</div>);
 
+  if (!q && free) return (<div className="themed">{bar}<div className="max-w-md mx-auto px-4 pt-6 text-center space-y-4 pb-36"><Bee pose="congrats" size={150} /><h1 className="text-3xl">That is today's 10</h1><p className="font-bold text-muted">10 new free questions open tomorrow.</p><Link data-noplay href="/plans" className="btn btn-theme w-full">SEE PLANS</Link><Link href="/learn" className="btn w-full">Back to lessons</Link></div></div>);
   if (!q) return (<div className="themed">{bar}<div className="max-w-md mx-auto px-4 pt-6 text-center space-y-4 pb-36"><Bee pose="encourage" size={150} /><h1 className="text-3xl">No more questions right now</h1><p className="font-bold text-muted">You have used all the practice questions available. Come back later, or finish more lessons. Your round stands at {pr} correct out of {asked} answered.</p></div>{footer(<Link href="/learn" className="btn btn-theme w-full !min-h-14">Back to learning</Link>)}</div>);
 
   const check = async (timeout = false) => {

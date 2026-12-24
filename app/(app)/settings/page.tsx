@@ -41,6 +41,7 @@ export default async function Settings() {
       <div className="space-y-7 pt-5">
         <Group title="Account">
           <div data-noplay><Row href="/plans" title="Your plan and upgrade" extra={tag} /></div>
+          <Row href="/referrals" title="Invite friends" />
           {isStaff && <Row href="/level" title="My level" />}
           <Row href="/settings/preferences" title="Preferences" />
           <Row href="/settings/profile" title="Profile" />
