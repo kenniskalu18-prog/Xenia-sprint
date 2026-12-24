@@ -5,6 +5,7 @@ import { BRAND } from "@/lib/brand";
 import { Splash } from "@/components/Splash";
 import { STARTUP } from "@/lib/startup";
 import RegisterSW from "@/components/RegisterSW";
+import { DesktopControls } from "@/components/DesktopControls";
 import { ImageZoom } from "@/components/ImageZoom";
 import { SafeStrip } from "@/components/SafeStrip";
 import { StudySoundKeeper } from "@/components/StudySound";
@@ -24,6 +25,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <StudySoundKeeper />
         {children}
         <RegisterSW />
+        <DesktopControls />
         <ImageZoom />
         <script dangerouslySetInnerHTML={{ __html: `document.addEventListener("contextmenu",function(e){var t=e.target;if(t&&t.closest&&t.closest("input,textarea,[contenteditable=true]"))return;e.preventDefault()},true);["copy","cut","selectstart","dragstart"].forEach(function(n){document.addEventListener(n,function(e){var t=e.target;t=t&&t.nodeType===3?t.parentElement:t;if(t&&t.closest&&t.closest("input,textarea,[contenteditable=true]"))return;e.preventDefault()},true)})` }} />
       </body>

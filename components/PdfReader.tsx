@@ -420,7 +420,9 @@ export function PdfReader({ id, start, hidden, label, fallback, extract }: { id:
   const bw = box.w, bh = box.h;   // the real size of the page area, measured, so it can never disagree with what is on screen
   const aw = Math.max(200, bw - pad), ah = Math.max(200, bh - pad);
   const landscape = aw > ah * 1.15 && asp < 0.85;   // a wide screen: fill its width and scroll down, rather than shrinking a tall page into a strip
-  const width = Math.round((mode === "page" && !landscape ? Math.min(aw, ah * asp) : aw) * zoom);
+  // On a laptop a wide slide is shown whole, and a tall notes page is kept to a comfortable reading width.
+  const desk = typeof window !== "undefined" && window.matchMedia("(hover: hover) and (pointer: fine)").matches && aw >= 700;
+  const width = Math.round((desk ? Math.min(aw, asp > 1 ? ah * asp : 760) : mode === "page" && !landscape ? Math.min(aw, ah * asp) : aw) * zoom);
   const n = vis[cur];
   const peek = () => { setShow(true); clearTimeout(hideT.current); hideT.current = setTimeout(() => setShow(false), 3000); };
   const [dk, setDk] = useState(true);   // dark pages: on by default in the dark and black themes

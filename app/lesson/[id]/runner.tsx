@@ -367,10 +367,10 @@ export function LessonFlow({ lessonId, title, body, objectives, sourceRef, isSam
               <span className="ml-auto flex items-center"><ShareQuestion stem={q.stem} answer={(x ? xAnswerText(q, fb.key) : (q.options.find((o) => o.id === fb.correct_option_id)?.text ?? ""))} /><FlagButton questionId={q.id} /></span>
             </div>
             {fb.correct && fb.explanation && <ExplainAnswer stem={q.stem} answer={(x ? xAnswerText(q, fb.key) : (q.options.find((o) => o.id === fb.correct_option_id)?.text ?? ""))} explanation={fb.explanation} image={q.image} onContinue={next} />}
-            <button className={`btn w-full !min-h-14 !text-base ${fb.correct ? "btn-ok" : "btn-bad"}`} disabled={pending} onClick={next}>{pending ? "Finishing…" : !fb.correct && hl <= 0 ? "Continue" : queue.length > 1 || !fb.correct ? "Continue" : "Finish"}</button>
+            <button data-enter className={`btn w-full !min-h-14 !text-base ${fb.correct ? "btn-ok" : "btn-bad"}`} disabled={pending} onClick={next}>{pending ? "Finishing…" : !fb.correct && hl <= 0 ? "Continue" : queue.length > 1 || !fb.correct ? "Continue" : "Finish"}</button>
           </div>
         </div>)
-        : footer(<button className="btn btn-theme flex-1 !min-h-14 !text-base" disabled={!ready || checking} onClick={doCheck}>{checking ? "Checking" : "Check"}</button>)}
+        : footer(<button data-enter className="btn btn-theme flex-1 !min-h-14 !text-base" disabled={!ready || checking} onClick={doCheck}>{checking ? "Checking" : "Check"}</button>)}
     </div>);
   }
 

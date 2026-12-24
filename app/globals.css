@@ -1712,3 +1712,11 @@ html:not([data-seen]):not([data-done]) { background: #FFC800; }
 /* Google Play app: nothing is sold inside it, so prices and payment buttons are hidden. */
 html[data-play] [data-noplay] { display: none !important; }
 html:not([data-play]) [data-playonly] { display: none !important; }
+/* Laptops and PCs: sheets that rise from the bottom on a phone sit in the middle of a wide screen. */
+@media (min-width: 768px) {
+  .confirm-back, .fixed.inset-0.items-end { align-items: center; }
+  .hearts-sheet { align-items: center; }
+  .confirm-back > .confirm-sheet, .hearts-sheet > div, .fixed.inset-0.items-end > * { border-radius: 24px; }
+  .confirm-back > .confirm-sheet, .fixed.inset-0.items-end > * { max-height: 90dvh; overflow-y: auto; }
+}
+.text-center > img[src^="/mascot/"] { display: block; margin-inline: auto; }

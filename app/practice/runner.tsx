@@ -113,7 +113,7 @@ export function PracticeFlow({ questions, hearts, progress }: { questions: PQ[];
     {fb ? <div className={`fb fixed bottom-0 inset-x-0 z-20 ${fb.correct ? "fb-ok" : "fb-bad"}`} role="status"><div className="max-w-2xl mx-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-3">
         <div className="flex items-start gap-3"><span className={`grid place-items-center size-10 rounded-full text-white text-xl font-black shrink-0 ${fb.correct ? "bg-ok" : "bg-bad"}`} aria-hidden>{fb.correct ? "✓" : "✗"}</span>
           <div className="min-w-0"><div className="text-xl font-black">{fb.correct ? "Correct!" : timedOut ? "Time is up" : "Not quite"}</div>{fb.explanation && <p className="text-sm font-bold mt-1 leading-snug">{fb.explanation}</p>}</div></div>
-        <button className={`btn w-full !min-h-14 !text-base ${fb.correct ? "btn-ok" : "btn-bad"}`} onClick={next}>{fb.earned ? "Collect heart" : fb.done ? "See result" : "Continue"}</button></div></div>
-      : footer(<button className="btn btn-theme flex-1 !min-h-14 !text-base" disabled={!chosen || busy} onClick={() => check()}>{busy ? "Checking…" : "Check"}</button>)}
+        <button data-enter className={`btn w-full !min-h-14 !text-base ${fb.correct ? "btn-ok" : "btn-bad"}`} onClick={next}>{fb.earned ? "Collect heart" : fb.done ? "See result" : "Continue"}</button></div></div>
+      : footer(<button data-enter className="btn btn-theme flex-1 !min-h-14 !text-base" disabled={!chosen || busy} onClick={() => check()}>{busy ? "Checking…" : "Check"}</button>)}
   </div>);
 }

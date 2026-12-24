@@ -167,8 +167,8 @@ export function PartQuiz({ exam = false, qs, count, title = "Quiz", timed = true
             {!exam && !fb.correct && <div className="text-sm font-black">Right answer: {x ? xAnswerText(q, fb.key) : <AnsText t={q.options.find((o) => o.id === fb.correct_option_id)?.text} />}</div>}
             {!exam && fb.explanation && !fb.correct && <p className="text-sm font-bold mt-1 leading-snug">{fb.explanation}</p>}</div><span className="ml-auto flex items-center"><ShareQuestion stem={q.stem} answer={(x ? xAnswerText(q, fb.key) : (q.options.find((o) => o.id === fb.correct_option_id)?.text ?? ""))} /><FlagButton questionId={q.id} /></span></div>
         {!exam && fb.correct && fb.explanation && <ExplainAnswer stem={q.stem} answer={(x ? xAnswerText(q, fb.key) : (q.options.find((o) => o.id === fb.correct_option_id)?.text ?? ""))} explanation={fb.explanation} image={(q as { image?: string | null }).image} onContinue={next} />}
-        <button type="button" className={`btn w-full !min-h-14 !text-base ${fb.correct ? "btn-ok" : "btn-bad"}`} onClick={next}>{i + 1 < set.length ? "Continue" : "Finish"}</button>
+        <button data-enter type="button" className={`btn w-full !min-h-14 !text-base ${fb.correct ? "btn-ok" : "btn-bad"}`} onClick={next}>{i + 1 < set.length ? "Continue" : "Finish"}</button>
       </div></div>)
-      : foot(<button type="button" className="btn btn-theme flex-1 !min-h-14 !text-base" disabled={!ready || busy} onClick={check}>{busy ? "Checking" : "Check"}</button>)}
+      : foot(<button data-enter type="button" className="btn btn-theme flex-1 !min-h-14 !text-base" disabled={!ready || busy} onClick={check}>{busy ? "Checking" : "Check"}</button>)}
   </>);
 }
