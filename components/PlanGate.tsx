@@ -5,7 +5,7 @@ import type { MyPlan } from "@/lib/pay/plans";
 
 const Lock = ({ s = 30 }: { s?: number }) => (<svg width={s} height={s} viewBox="0 0 24 24" aria-hidden><rect x="4" y="11" width="16" height="10" rx="3" fill="#111" /><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="#111" strokeWidth="3" /></svg>);
 // Without a plan the app stays open in free mode. These pages need a plan.
-const PAID = ["/blitz", "/lobby", "/match", "/atlas", "/shared"];
+const PAID = ["/blitz", "/lobby", "/match", "/atlas", "/shared", "/planner/shared"];
 const COUNTDOWN = ["/home", "/learn", "/library", "/profile"];
 const under = (path: string, list: string[]) => list.some((p) => path === p || path.startsWith(p + "/"));
 

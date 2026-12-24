@@ -18,6 +18,8 @@ export function DeviceGuard({ userId }: { userId: string }) {
     const out = async () => { if (dead) return; dead = true; try { localStorage.removeItem(CLAIM); } catch { /* ignore */ } await sb.auth.signOut(); window.location.href = "/login?device=1"; };
     const run = async () => {
       let claimed = ""; try { claimed = localStorage.getItem(CLAIM) ?? ""; } catch { /* ignore */ }
+      const { data: why } = await sb.rpc("account_gate", { p_device: dev, p_label: label() });
+      if (why === "limit" || why === "suspended") { if (dead) return; dead = true; try { localStorage.removeItem(CLAIM); } catch { /* ignore */ } await sb.auth.signOut(); window.location.href = `/login?blocked=${why}`; return; }
       if (claimed !== userId) { await sb.rpc("device_claim", { p_device: dev, p_label: label() }); try { localStorage.setItem(CLAIM, userId); } catch { /* ignore */ } return; }
       const { data, error } = await sb.rpc("device_check", { p_device: dev });
       if (!error && data === false) await out();

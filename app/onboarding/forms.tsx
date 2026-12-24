@@ -40,8 +40,7 @@ export function OnboardingForms({ courses, needPhone }: { hasCohort?: boolean; c
     { pose: "encourage", say: "Which school are you from?", ok: schoolValue(school, otherSchool).length >= 2, body: <SchoolPicker school={school} other={otherSchool} show={showSchool} onSchool={setSchool} onOther={setOtherSchool} onShow={setShowSchool} /> },
     { pose: "study", say: "What course are you studying?", ok: studying.length >= 2, body: <>
       <select aria-label="Course of study" className="input !text-lg" value={study} onChange={(e) => setStudy(e.target.value)}><option value="" disabled>Choose your course</option>{STUDY_COURSES.map((c) => <option key={c}>{c}</option>)}</select>
-      {study === "Other" && <input aria-label="Your course" className="input" maxLength={80} placeholder="Type your course" value={otherStudy} onChange={(e) => setOtherStudy(e.target.value)} />}
-      <p className="text-xs font-semibold text-muted">Only you can see this.</p></> },
+      {study === "Other" && <input aria-label="Your course" className="input" maxLength={80} placeholder="Type your course" value={otherStudy} onChange={(e) => setOtherStudy(e.target.value)} />}</> },
     ...(needPhone ? [{ pose: "encourage" as BeePose, say: "What is your phone number?", ok: /^\+?\d{10,15}$/.test(phone.replace(/[\s().-]/g, "")), body: <>
       <input aria-label="Phone number" className="input !text-lg" type="tel" inputMode="tel" autoComplete="tel" placeholder="08012345678" value={phone} onChange={(e) => setPhone(e.target.value)} />
       <p className="text-xs font-semibold text-muted">So we can reach you when you win a prize. Only Xenia Sprint admins can see it.</p></> }] : []),

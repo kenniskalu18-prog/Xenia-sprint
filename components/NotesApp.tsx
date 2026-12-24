@@ -1,4 +1,5 @@
 "use client";
+import { FreeLimit, useFree } from "@/components/FreeLimit";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/client";
@@ -15,6 +16,7 @@ const COLORS = Object.keys(NOTE_COLORS);
 const btn = "rounded-2xl px-4 min-h-11 font-black text-white inline-flex items-center justify-center gap-2 active:translate-y-[2px] transition-transform";
 
 export function NotesApp({ modules, openNote }: { modules: string[]; openNote?: string }) {
+  const free = useFree(); const [limit, setLimit] = useState("");
   const sb = supabaseBrowser();
   const [books, setBooks] = useState<Book[] | null>(null); const [book, setBook] = useState<Book | null>(null); const [openId, setOpenId] = useState<string | undefined>(openNote);
   const [filter, setFilter] = useState(""); const [making, setMaking] = useState(false);
@@ -24,13 +26,14 @@ export function NotesApp({ modules, openNote }: { modules: string[]; openNote?: 
   const shown = (books ?? []).filter((b) => !filter || b.module_code === filter);
   return (<div className="max-w-xl mx-auto space-y-4">
     <div className="flex items-center gap-3"><Link href="/planner" aria-label="Back to planner" className="grid size-10 place-items-center rounded-xl border-2 border-line text-muted"><Icon name="back" size={20} /></Link><h1 className="text-2xl flex-1">Notes</h1>
-      <button type="button" onClick={() => setMaking(true)} aria-label="New notebook" className="grid size-11 place-items-center rounded-2xl text-white" style={{ background: "var(--color-info)", boxShadow: "0 3px 0 color-mix(in srgb, var(--color-info) 70%, black)" }}><Icon name="plus" size={22} /></button></div>
+      <button type="button" onClick={() => (free && (books?.length ?? 0) >= 1 ? setLimit("Without a plan you can keep one notebook.") : setMaking(true))} aria-label="New notebook" className="grid size-11 place-items-center rounded-2xl text-white" style={{ background: "var(--color-info)", boxShadow: "0 3px 0 color-mix(in srgb, var(--color-info) 70%, black)" }}><Icon name="plus" size={22} /></button></div>
     {modules.length > 0 && <div className="flex gap-2 overflow-x-auto -mx-1 px-1 pb-1">{["", ...modules].map((m) => <button key={m || "all"} type="button" onClick={() => setFilter(m)} className="shrink-0 rounded-full border-2 px-3 py-1 text-sm font-black" style={{ borderColor: filter === m ? "var(--color-info)" : "var(--color-line)", color: filter === m ? "var(--color-info)" : "var(--color-muted)" }}>{m || "All"}</button>)}</div>}
     {books === null ? <p className="text-center font-bold text-muted py-8">Loading...</p> : !shown.length ? <div className="text-center space-y-3 py-10"><p className="font-semibold text-muted">No notebooks yet. Make one for each module, like ANA 201 or ANA 203.</p><button type="button" onClick={() => setMaking(true)} className={btn + " mx-auto"} style={{ background: "var(--color-info)" }}>New notebook</button></div>
       : <ul className="grid grid-cols-2 gap-4">{shown.map((b) => { const c = NOTE_COLORS[b.color] ?? NOTE_COLORS.blue; return (<li key={b.id}><button type="button" onClick={() => setBook(b)} className="nb-cover w-full text-left" style={{ ["--nb" as string]: c.edge, ["--nb2" as string]: c.bg }}>
         <span className="nb-spine" aria-hidden />
         <span className="nb-body"><span className="nb-badge">{b.module_code ?? "General"}</span><span className="nb-title">{b.title}</span>
           <span className="nb-label"><Icon name="notes" size={14} />{b.paper} paper</span></span></button></li>); })}</ul>}
+    {limit && <FreeLimit text={limit} onClose={() => setLimit("")} />}
     {making && <NewBook modules={modules} onClose={() => setMaking(false)} onMade={async () => { setMaking(false); await loadBooks(); }} />}
   </div>);
 }

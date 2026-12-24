@@ -1,4 +1,5 @@
 "use client";
+import { FreeLimit, useFree } from "@/components/FreeLimit";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
@@ -55,7 +56,9 @@ export function NotesBook({ book: bookIn, books, openNote, onBack, onDeleted }: 
       await sb.from("notes").delete().in("id", loose.map((n) => n.id)); load();
     })();
   }, [loaded]); // eslint-disable-line react-hooks/exhaustive-deps
-  const addPage = async () => { const { data: u } = await sb.auth.getUser(); const { data } = await sb.from("notes").insert({ user_id: u.user!.id, book_id: book.id, sticky: false, color: "yellow", title: "" }).select(COLS).single(); if (data) { setNotes((n) => [...n, data as Note]); setTimeout(() => document.getElementById(`pg-${(data as Note).id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 60); } };
+  const free = useFree(); const [limit, setLimit] = useState("");
+  const stickyFull = () => free && notes.reduce((a, n) => a + (n.sticky ? 1 : stickyList(editors.current.get(n.id)?.html?.() ?? n.html).length), 0) >= 1;
+  const addPage = async () => { if (free && pages.length >= 1) { setLimit("Without a plan you can keep one page."); return; } const { data: u } = await sb.auth.getUser(); const { data } = await sb.from("notes").insert({ user_id: u.user!.id, book_id: book.id, sticky: false, color: "yellow", title: "" }).select(COLS).single(); if (data) { setNotes((n) => [...n, data as Note]); setTimeout(() => document.getElementById(`pg-${(data as Note).id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 60); } };
   const flush = () => editors.current.forEach((e) => e.save());
   const bookPayload = async () => { flush(); const { data } = await sb.from("notes").select("title,html,sticky,color").eq("book_id", book.id).order("created_at"); return { book: { title: book.title, module_code: book.module_code, paper: book.paper, color: book.color }, notes: (data ?? []).slice(0, 200) }; };
   const payloadOf = (list: Note[]) => ({ book: { title: book.title, module_code: book.module_code, paper: book.paper, color: book.color }, notes: list.slice(0, 200).map((n) => ({ title: n.title, html: htmlOf(n), sticky: n.sticky, color: n.color })) });
@@ -106,7 +109,7 @@ export function NotesBook({ book: bookIn, books, openNote, onBack, onDeleted }: 
     {prog && <MakingBar pct={prog.pct} label={prog.label} />}
     {!loaded ? <p className="text-center font-bold text-muted py-8">Loading...</p> : <>
       {pages.map((n, k) => <PageEditor key={n.id} note={n} num={k + 1} paper={book.paper} dark={false} selecting={sel ? sel.has(n.id) : null} onSelect={() => tog(n.id)} onMenu={() => setSheet({ kind: "page", note: n })}
-        onSticky={(idx, color, text) => setSheet({ kind: "sticky", note: n, idx, color, text })} onDrop={dropSticky} isActive={(actId ?? pages[0]?.id) === n.id} onActive={() => { active.current = n.id; setActId(n.id); }} register={(e) => { if (e) editors.current.set(n.id, e); else editors.current.delete(n.id); }} />)}
+        onSticky={(idx, color, text) => (idx < 0 && stickyFull() ? setLimit("Without a plan you can keep one sticky note.") : setSheet({ kind: "sticky", note: n, idx, color, text }))} onDrop={dropSticky} isActive={(actId ?? pages[0]?.id) === n.id} onActive={() => { active.current = n.id; setActId(n.id); }} register={(e) => { if (e) editors.current.set(n.id, e); else editors.current.delete(n.id); }} />)}
       <button type="button" onClick={addPage} className="w-full rounded-2xl border-2 border-dashed border-line min-h-14 font-black text-info inline-flex items-center justify-center gap-2"><Icon name="plus" size={18} />Add page</button>
       <button type="button" onClick={delBook} className="w-full min-h-11 font-black text-bad">Delete notebook</button>
       <div className="h-16" /></>}
@@ -121,6 +124,7 @@ export function NotesBook({ book: bookIn, books, openNote, onBack, onDeleted }: 
     {menu && <Sheet title="Share this book" onClose={() => setMenu(false)}>
       <Row label="Send the whole book to a friend" onClick={() => { setMenu(false); setSend({ title: book.title, build: bookPayload }); }} />
       <Row label="Pick pages to share" onClick={() => { setMenu(false); setSel(new Set()); }} /></Sheet>}
+    {limit && <FreeLimit text={limit} onClose={() => setLimit("")} />}
     {send && <SendToFriends kind="book" title={send.title} onClose={() => setSend(null)} build={send.build as () => Promise<unknown>} />}
     {sheet && sheet.kind === "sticky" && !picker && <StickyZoom t={sheet} many={books.length > 1 && sheet.idx >= 0}
       onSave={(text, color) => { const e = editors.current.get(sheet.note.id); if (e && text.trim()) { if (sheet.idx < 0) e.add({ c: color, t: text }); else e.update(sheet.idx, { t: text, c: color }); } else if (e && sheet.idx >= 0) e.take(sheet.idx); setSheet(null); }}

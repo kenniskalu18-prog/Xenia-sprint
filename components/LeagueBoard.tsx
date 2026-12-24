@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Icon } from "@/components/Icons";
 import { LEAGUES, leagueTarget } from "@/lib/league";
+import { MonthLeft } from "@/components/MonthLeft";
 import { LeagueShield } from "@/components/LeagueShield";
 import { Avatar } from "@/components/Avatar";
 import { StatusAvatar, StatusSheet } from "@/components/StatusBadge";
@@ -48,7 +49,7 @@ export function LeagueBoard() {
   </div>);
   const strip = (<div className="space-y-2">
     <Link href="/prizes" className="flex items-center gap-2 rounded-2xl border-2 border-b-4 border-line px-3 py-2 active:translate-y-px">
-      <Medal rank={1} /><span className="min-w-0 flex-1"><span className="block text-sm font-black">Top 3 this month win prizes</span><span className="block text-xs font-bold text-muted">See prizes and how ranking works</span></span><span className="set-chev" aria-hidden /></Link>
+      <Medal rank={1} /><span className="min-w-0 flex-1"><span className="block text-sm font-black">Top 3 this month win prizes</span><MonthLeft /><span className="block text-xs font-bold text-muted">See prizes and how ranking works</span></span><span className="set-chev" aria-hidden /></Link>
     <div className="grid grid-cols-2 gap-1 rounded-2xl border-2 border-line p-1" role="tablist" aria-label="Board">{([["all", "Everyone"], ["league", "My league"]] as const).map(([k, t]) => (
       <button key={k} type="button" role="tab" aria-selected={view === k} onClick={() => setView(k)} className={`min-h-10 rounded-xl text-sm font-black ${view === k ? "bg-gold-soft text-gold-deep" : "text-muted"}`}>{t}</button>))}</div>
   </div>);

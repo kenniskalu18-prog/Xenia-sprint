@@ -1,4 +1,5 @@
 "use client";
+import { FreeLimit, useFree } from "@/components/FreeLimit";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { SendToFriends } from "@/components/SendToFriends";
 import Link from "next/link";
@@ -42,7 +43,9 @@ export function Planner({ userId, courses }: { userId: string; courses: Course[]
   const toggle = (id: string) => { const day = { ...(d.done[kSel] ?? {}) }; if (day[id]) { delete day[id]; tickPartner(id, kSel, false); } else { day[id] = true; tickPartner(id, kSel, true); } commit({ ...d, done: { ...d.done, [kSel]: day } }); };
   const allDone = cur.list.length > 0 && cur.list.every((x) => d.done[kSel]?.[x.id]);
   const markDay = () => { const day: Record<string, true> = {}; if (!allDone) for (const x of cur.list) day[x.id] = true; for (const x of cur.list) tickPartner(x.id, kSel, !allDone); commit({ ...d, done: { ...d.done, [kSel]: day } }); };
-  const saveSession = (s: Session) => { const i = d.sessions.findIndex((x) => x.id === s.id); const list = i >= 0 ? d.sessions.map((x) => (x.id === s.id ? s : x)) : [...d.sessions, s]; commit({ ...d, sessions: list }); setEdit(null); if (s.remind != null && perm === "default") ask(); };
+  const free = useFree(); const [limit, setLimit] = useState("");
+  const full = () => { if (free && d.sessions.length >= 1) { setLimit("Without a plan your timetable holds one session."); return true; } return false; };
+  const saveSession = (raw: Session) => { const s = free ? { ...raw, days: raw.days.slice(0, 1) } : raw; if (!d.sessions.some((x) => x.id === s.id) && full()) { setEdit(null); return; } const i = d.sessions.findIndex((x) => x.id === s.id); const list = i >= 0 ? d.sessions.map((x) => (x.id === s.id ? s : x)) : [...d.sessions, s]; commit({ ...d, sessions: list }); setEdit(null); if (s.remind != null && perm === "default") ask(); };
   const remove = (id: string) => { commit({ ...d, sessions: d.sessions.filter((x) => x.id !== id) }); setEdit(null); };
   async function ask() { if (typeof Notification === "undefined") return; setPerm(await Notification.requestPermission()); }
   const blank = (): Session => ({ id: uid(), course: courses[0]?.code ?? "", goal: "", days: [sel], start: "18:00", mins: 60, remind: 10 });
@@ -51,8 +54,9 @@ export function Planner({ userId, courses }: { userId: string; courses: Course[]
   return (<div className="max-w-xl mx-auto space-y-4">
     <div className="flex items-center gap-3">
       <h1 className="text-2xl flex-1">Planner &amp; Notes</h1>
+      {limit && <FreeLimit text={limit} onClose={() => setLimit("")} />}
       {sendTt && <SendToFriends kind="timetable" title="My timetable" onClose={() => setSendTt(false)} build={() => ({ sessions: d.sessions.map(({ course, goal, days, start, mins, remind }) => ({ course, goal, days, start, mins, remind })) })} />}
-      <button type="button" aria-label="Add a study session" title="Add a study session" onClick={() => setEdit(blank())} className="h-11 w-11 rounded-full bg-gold text-ink flex items-center justify-center shadow-[0_3px_0_var(--color-gold-dark)] active:translate-y-0.5"><Icon name="plus" size={22} /></button>
+      <button type="button" aria-label="Add a study session" title="Add a study session" onClick={() => { if (!full()) setEdit(blank()); }} className="h-11 w-11 rounded-full bg-gold text-ink flex items-center justify-center shadow-[0_3px_0_var(--color-gold-dark)] active:translate-y-0.5"><Icon name="plus" size={22} /></button>
       <Link href="/planner/notes" aria-label="Notes" title="Notes" className="h-11 w-11 rounded-full border-2 border-line bg-paper flex items-center justify-center text-info"><Icon name="notes" size={22} /></Link>
       <div className="relative">
         <button type="button" aria-label="More" title="More" aria-expanded={menu} onClick={() => setMenu((v) => !v)} className="h-11 w-11 rounded-full border-2 border-line bg-paper flex items-center justify-center text-ink"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden><path d="M5 12h.01M12 12h.01M19 12h.01" /></svg></button>
@@ -62,7 +66,7 @@ export function Planner({ userId, courses }: { userId: string; courses: Course[]
               { l: "Reading partners", i: "friends", c: "text-ok", h: "/planner/partners" },
               { l: "Shared timetables", i: "planner", c: "text-[#7C3AED]", h: "/planner/shared" },
               ...(d.sessions.length > 0 ? [{ l: "Send my timetable", i: "share", c: "text-info", f: () => setSendTt(true) }] : []),
-              { l: "Build a whole timetable", i: "planner", c: "text-[#7C3AED]", f: () => setBuild(true) },
+              { l: "Build a whole timetable", i: "planner", c: "text-[#7C3AED]", f: () => (free ? setLimit("Building a whole timetable needs a plan.") : setBuild(true)) },
               ...(perm === "default" ? [{ l: "Turn on reminders", i: "bell", c: "text-ink", f: ask }] : []),
             ] as { l: string; i: string; c: string; h?: string; f?: () => void }[]).map((m) => {
               const inner = (<><span className={`grid size-9 place-items-center rounded-xl bg-snow border-2 border-line ${m.c}`}>{m.i === "bell" ? <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9zM10 20a2 2 0 0 0 4 0" /></svg> : <Icon name={m.i as "notes"} size={20} />}</span><span className="font-black text-sm">{m.l}</span></>);
@@ -76,8 +80,8 @@ export function Planner({ userId, courses }: { userId: string; courses: Course[]
     {ready && d.sessions.length === 0 && <div className="rounded-2xl border-2 border-line bg-paper p-4 space-y-3">
       <h2 className="font-black text-lg">Plan your study week</h2>
       <p className="text-sm font-semibold text-muted">Pick a module, tap the hours you want on a weekly grid, and set your reminders in one go. Reminders then run on their own every week.</p>
-      <button type="button" className="btn btn-gold w-full" onClick={() => setBuild(true)}>Build my timetable</button>
-      <button type="button" className="btn w-full" onClick={() => setEdit(blank())}>Add a single session instead</button>
+      <button type="button" className="btn btn-gold w-full" onClick={() => (free ? setLimit("Building a whole timetable needs a plan.") : setBuild(true))}>Build my timetable</button>
+      <button type="button" className="btn w-full" onClick={() => { if (!full()) setEdit(blank()); }}>Add a single session instead</button>
     </div>}
     <div className="grid grid-cols-3 gap-2">
       <Stat label="Week done" value={`${pct(wGot, wPlan)}%`} sub={wPlan ? `${hrs(wGot)} of ${hrs(wPlan)}` : "Nothing planned"} />
@@ -101,7 +105,7 @@ export function Planner({ userId, courses }: { userId: string; courses: Course[]
       <div className="flex items-baseline gap-2"><h2 className="font-black text-lg flex-1">{DAYS[sel]}</h2>{cur.plan > 0 && <span className="text-sm font-bold text-muted">{hrs(cur.got)} of {hrs(cur.plan)} done</span>}</div>
       {cur.list.length > 0 && <div className="flex items-center gap-2"><p className="flex-1 text-xs font-semibold text-muted">Tap the circle beside a session when you have finished it. {cur.list.filter((x) => d.done[kSel]?.[x.id]).length} of {cur.list.length} done today.</p><button type="button" onClick={markDay} className="shrink-0 px-3 h-9 rounded-full border-2 border-line bg-paper text-xs font-black">{allDone ? "Clear the day" : "Tick the whole day"}</button></div>}
       {cur.plan > 0 && <div className="h-3 rounded-full bg-snow border-2 border-line overflow-hidden"><div className="h-full bg-ok transition-all" style={{ width: `${pct(cur.got, cur.plan)}%` }} /></div>}
-      {ready && d.sessions.length > 0 && cur.list.length === 0 && <div className="rounded-2xl border-2 border-dashed border-line p-6 text-center space-y-3"><p className="font-black">Nothing planned for {DAYS[sel]}</p><button type="button" className="btn btn-gold" onClick={() => setEdit(blank())}>Add a session</button></div>}
+      {ready && d.sessions.length > 0 && cur.list.length === 0 && <div className="rounded-2xl border-2 border-dashed border-line p-6 text-center space-y-3"><p className="font-black">Nothing planned for {DAYS[sel]}</p><button type="button" className="btn btn-gold" onClick={() => { if (!full()) setEdit(blank()); }}>Add a session</button></div>}
       {cur.list.map((s) => { const ok = !!d.done[kSel]?.[s.id]; return (
         <div key={s.id} className="rounded-2xl border-2 border-line bg-paper p-3 flex items-center gap-3">
           <button type="button" role="checkbox" aria-checked={ok} aria-label={ok ? "Mark as not done" : "Mark as done"} onClick={() => toggle(s.id)} className={`h-9 w-9 shrink-0 rounded-full border-2 flex items-center justify-center ${ok ? "bg-ok border-ok text-white" : "border-line bg-paper text-transparent"}`}><Icon name="check" size={18} /></button>
