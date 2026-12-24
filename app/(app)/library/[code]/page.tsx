@@ -149,13 +149,13 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
   // Map order: a topic named like a lesson takes that lesson's place in the map, whatever number its file was stored with; past questions and revision always come last, on their own.
   const lessonPos = new Map((lessons ?? []).map((l) => [l.title as string, l.position as number]));
   // A lesson with one of the coloured topic tiles shows that tile on its slides and cards too, so previews match the map.
-  const tileOf = (topic: string) => { const t = (lessons ?? []).find((x) => x.title === topic)?.thumb as string | undefined; return t && /^bt-/.test(t) ? `/media/${t}` : undefined; };
+  const tileOf = (topic: string) => { const t = (lessons ?? []).find((x) => (x.title as string).toLowerCase() === topic.toLowerCase())?.thumb as string | undefined; return t && /^bt-/.test(t) ? `/media/${t}` : undefined; };
   const items = rawItems.map((i0) => {
     // Slide and written slide previews of a topic are the topic's 3D picture. Books and videos keep their own covers.
     // Extra topics that are not lessons (introductions, revision) borrow the picture of the lesson nearest to them.
     const near = () => { const t = (lessons ?? []).filter((x) => /^bt-/.test((x.thumb as string) ?? "")).sort((x, y) => Math.abs((x.position as number) - i0.sort) - Math.abs((y.position as number) - i0.sort))[0]?.thumb; return t ? `/media/${t}` : undefined; };
     // Videos keep their own YouTube picture, so the video and channel are recognised at once.
-    const tile = i0.kind === "video" ? undefined : tileOf(i0.topic) ?? (lessonPos.has(i0.topic) ? undefined : near());
+    const tile = i0.kind === "video" ? undefined : tileOf(i0.topic) ?? near();
     const i = tile ? { ...i0, tile, ...(i0.kind === "slides" && !i0.x ? { cov: tile } : {}) } : i0;
     if (i.kind === "textbook") return i;
     if (i.sort >= 2000 && i.sort < 2700) return { ...i, topic: "Past questions and revision" };
