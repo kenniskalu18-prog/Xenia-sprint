@@ -1,21 +1,41 @@
 import Link from "next/link";
 import { Medal } from "@/components/LeagueBoard";
 import { Gem, Gold } from "@/components/Currency";
+import { Tiles, Steps, ScoreBar } from "@/components/Infographic";
 
 export const metadata = { title: "Monthly prizes" };
-const PRIZES = [["₦10,000", "30 days free", 35, 15], ["₦7,000", "A month for ₦500", 20, 7], ["₦5,000", "A month for ₦800", 15, 3]] as const;
+// Shown in podium order: second, first, third.
+const PODIUM = [
+  { rank: 2, cash: "₦7,000", extra: "A month for ₦500", gold: 20, gems: 7, height: 96, tint: "#9aa6b5" },
+  { rank: 1, cash: "₦10,000", extra: "30 days free", gold: 35, gems: 15, height: 132, tint: "#f5b800" },
+  { rank: 3, cash: "₦5,000", extra: "A month for ₦800", gold: 15, gems: 3, height: 72, tint: "#d07c34" },
+];
 
 export default function Page() {
-  return (<div className="mx-auto max-w-xl space-y-4">
-    <h1 className="text-3xl font-black">Monthly prizes</h1>
-    <ul className="rounded-2xl border-2 border-b-4 border-line px-3 py-1">{PRIZES.map(([cash, t, c, g], i) => (
-      <li key={t} className="flex items-center gap-3 py-2"><Medal rank={i + 1} /><span className="min-w-0 flex-1"><span className="block text-lg font-black">{cash} cash</span><span className="block text-xs font-bold text-muted">+ {t.includes("₦") ? <><span data-noplay>{t}</span><span data-playonly>A discounted month</span></> : t}</span></span><span className="inline-flex items-center gap-1 text-sm font-black"><Gold size={18} />{c}</span><span className="inline-flex w-12 items-center justify-end gap-1 text-sm font-black"><Gem size={18} />{g}</span></li>))}</ul>
-    <p className="text-sm font-semibold text-muted">The top 3 are ranked on the XP earned in that month, lifted by accuracy and speed. Prize counting starts in January 2027. Cash is sent by bank transfer after the month ends; we ask winners for their account details.</p>
-    <p data-noplay className="text-sm font-semibold text-muted">On a 3, 6 or 12 month plan? 30 free days are added after your plan ends. A ₦500 or ₦800 month replaces one month of your next plan, so you pay that much less.</p>
-    <div className="rounded-2xl border-2 border-line px-3 py-2"><div className="font-black">To win a prize</div>
-      <ul className="list-disc pl-5 text-sm font-semibold text-muted"><li>Your account is at least 2 weeks old.</li><li>You are on a paid plan when the month ends.</li><li>You stay on the General leaderboard all month. You may hide on at most 3 days of the month; hide on a fourth day and you cannot win that month.</li></ul></div>
-    <Link href="/help#ranking" className="btn w-full">HOW RANKING WORKS</Link>
-    <Link href="/winners" className="btn w-full">SEE LAST WINNERS</Link>
+  return (<div className="mx-auto max-w-xl space-y-5">
+    <header className="text-center">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/email/point.png" alt="" className="mx-auto h-24 w-auto object-contain" />
+      <h1 className="text-3xl font-black">Monthly prizes</h1>
+      <p className="text-sm font-bold text-muted">Top 3 win cash. Starts January 2027.</p>
+    </header>
+    <ol className="grid grid-cols-3 items-end gap-2" aria-label="Prizes">{PODIUM.map((p) => (
+      <li key={p.rank} className="grid justify-items-center gap-1 text-center">
+        <Medal rank={p.rank} />
+        <span className="text-xl font-black leading-none">{p.cash}</span>
+        <span className="flex gap-2 text-xs font-black"><span className="inline-flex items-center gap-0.5"><Gold size={14} />{p.gold}</span><span className="inline-flex items-center gap-0.5"><Gem size={14} />{p.gems}</span></span>
+        <span className="grid w-full place-items-center rounded-t-2xl px-1 text-[11px] font-black leading-tight" style={{ height: p.height, background: `color-mix(in srgb, ${p.tint} 28%, transparent)`, borderTop: `5px solid ${p.tint}` }}>
+          {p.rank === 1 ? p.extra : <><span data-noplay>{p.extra}</span><span data-playonly>A discounted month</span></>}
+        </span>
+      </li>))}</ol>
+    <section className="space-y-2"><h2 className="text-lg font-black">How you get paid</h2>
+      <Steps items={[{ icon: "bolt", text: "Earn XP all month" }, { icon: "trophy", text: "Finish top 3" }, { icon: "bank", text: "Cash to your bank" }]} /></section>
+    <section className="space-y-2"><h2 className="text-lg font-black">To qualify</h2>
+      <Tiles items={[{ icon: "calendar", tone: "blue", big: "2 weeks", small: "account age or more" }, { icon: "plan", tone: "green", big: "Paid plan", small: "when the month ends" }, { icon: "eye", tone: "purple", big: "Stay visible", small: "hide on 3 days at most" }]} /></section>
+    <section className="space-y-2"><h2 className="text-lg font-black">Your score</h2><ScoreBar /></section>
+    <details data-noplay className="rounded-2xl border-2 border-line px-3 py-2"><summary className="cursor-pointer text-sm font-black">On a 3, 6 or 12 month plan?</summary>
+      <p className="pt-1 text-sm font-semibold text-muted">30 free days are added after your plan ends. A ₦500 or ₦800 month replaces one month of your next plan.</p></details>
+    <div className="grid grid-cols-2 gap-2"><Link href="/help#ranking" className="btn w-full !text-xs">HOW RANKING WORKS</Link><Link href="/winners" className="btn w-full !text-xs">LAST WINNERS</Link></div>
     <Link href="/compete" className="btn btn-theme w-full">BACK TO THE LEADERBOARD</Link>
   </div>);
 }
