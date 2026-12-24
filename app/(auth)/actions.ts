@@ -61,7 +61,12 @@ export async function signup(_: FormState, fd: FormData): Promise<FormState> {
   const origin = await siteOrigin();
   const email = String(fd.get("email")).trim();
   const { data, error } = await mailer().auth.signUp({ email, password, options: { emailRedirectTo: `${origin}/auth/callback`, data: { phone } } });
-  if (error) return { error: error.message };
+  // "Too soon" means an email for this address went out less than a minute ago, so go to the code box for that one.
+  if (error && /security purposes|only request this after/i.test(error.message)) {
+    await remember(email);
+    return { verify: email, kind: "signup", message: `An email has already gone to ${email}. Type the code from it here, or tap the button in it.` };
+  }
+  if (error) return { error: /rate/i.test(error.message) ? "Too many emails for now. Try again in a little while." : error.message };
   // Supabase answers "fine" for an address that already has an account, and sends nothing. Say so.
   if (data.user && data.user.identities?.length === 0) return { error: "This email already has an account. Tap Sign in below, or use Forgot password." };
   await remember(email);
