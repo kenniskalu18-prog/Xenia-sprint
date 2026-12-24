@@ -23,6 +23,12 @@ export async function finishOnboarding(_: FormState, fd: FormData): Promise<Form
   const courses = fd.getAll("courses").map(String);
   if (!courses.length) return { error: "Pick at least one course." };
   const goal = Math.min(10, Math.max(1, Number(fd.get("goal")) || 1));
+  const study = String(fd.get("study") ?? "").trim().slice(0, 80);
+  if (study.length < 2) return { error: "Choose the course you are studying." };
+  const { error: se } = await sb.from("user_courses").upsert({ user_id: user.id, course: study });
+  if (se) return { error: "Your course could not be saved. Please try again." };
+  const phone = String(fd.get("phone") ?? "").trim();
+  if (phone) { const { data: saved } = await sb.rpc("set_phone", { p_phone: phone }); if (saved !== true) return { error: "Check your phone number and try again, for example 08012345678." }; }
   const { error } = await sb.from("profiles").update({ display_name: name, school: school.length >= 2 ? school : null, show_school: fd.get("show_school") !== "0", daily_goal_lessons: goal, avatar: String(fd.get("avatar") || `bee-${["welcome", "study", "celebrate", "encourage", "congrats", "sprint"][Math.floor(Math.random() * 6)]}`), onboarded: true, onboarding_answers: { why: fd.getAll("why").map(String).slice(0, 8), level: String(fd.get("level") ?? ""), recall: String(fd.get("recall") ?? "") } }).eq("id", user.id);
   if (error) return { error: error.message };
   const { error: e2 } = await sb.from("course_enrollments").upsert(courses.map((course_id) => ({ user_id: user.id, course_id })), { ignoreDuplicates: true });

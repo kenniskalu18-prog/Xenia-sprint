@@ -1,6 +1,7 @@
 "use client";
 import { startTransition, useActionState, useState } from "react";
 import { finishOnboarding } from "./actions";
+import { STUDY_COURSES } from "@/lib/studyCourses";
 import { signOut } from "@/app/(auth)/actions";
 import { Notice } from "@/components/ui";
 import { Icon } from "@/components/Icons";
@@ -13,7 +14,9 @@ const LEVEL: [string, string][] = [["new", "I am new to this course"], ["some", 
 const RECALL: [string, string][] = [["little", "Hardly anything yet"], ["some", "Some of it"], ["most", "Most of it"]];
 
 /** One question per screen, like a short chat. The form is submitted on the last screen. */
-export function OnboardingForms({ courses }: { hasCohort?: boolean; courses: C[] }) {
+export function OnboardingForms({ courses, needPhone }: { hasCohort?: boolean; courses: C[]; needPhone?: boolean }) {
+  const [study, setStudy] = useState(""); const [otherStudy, setOtherStudy] = useState(""); const [phone, setPhone] = useState("");
+  const studying = (study === "Other" ? otherStudy : study).trim();
   const [s2, finish, p2] = useActionState(finishOnboarding, undefined);
   const [step, setStep] = useState(0);
   const [name, setName] = useState("");
@@ -29,11 +32,18 @@ export function OnboardingForms({ courses }: { hasCohort?: boolean; courses: C[]
       <input aria-label="Display name" autoFocus maxLength={40} className="input !text-lg" placeholder="Your first name" value={name} onChange={(e) => setName(e.target.value)} />
       <p className="text-xs font-semibold text-muted">Only this name is shown to classmates. Your email is never displayed.</p></> },
     { pose: "study", say: "Why are you learning with us? Pick all that apply.", ok: why.length > 0, body: <>{WHY.map((w) => <Opt key={w} on={why.includes(w)} onClick={() => setWhy((a) => a.includes(w) ? a.filter((x) => x !== w) : [...a, w])} multi>{w}</Opt>)}</> },
-    { pose: "encourage", say: "Which course do you want to start with?", ok: picked.length > 0, body: <>{courses.map((c) => <Opt key={c.id} on={picked.includes(c.id)} onClick={() => setPicked((a) => a.includes(c.id) ? a.filter((x) => x !== c.id) : [...a, c.id])} multi><span className="font-black">{c.title}</span>{c.description && <span className="block text-sm font-semibold text-muted">{c.description}</span>}</Opt>)}
+    { pose: "encourage", say: "What do you want to start learning?", ok: picked.length > 0, body: <>{courses.map((c) => <Opt key={c.id} on={picked.includes(c.id)} onClick={() => setPicked((a) => a.includes(c.id) ? a.filter((x) => x !== c.id) : [...a, c.id])} multi><span className="font-black">{c.title}</span>{c.description && <span className="block text-sm font-semibold text-muted">{c.description}</span>}</Opt>)}
       {!courses.length && <Notice>No courses are published yet. Ask an administrator.</Notice>}</> },
     { pose: "study", say: "How much do you know about it already?", ok: !!level, body: <>{LEVEL.map(([v, t]) => <Opt key={v} on={level === v} onClick={() => setLevel(v)}>{t}</Opt>)}</> },
     { pose: "celebrate", say: "How much can you remember from your last classes?", ok: !!recall, body: <>{RECALL.map(([v, t]) => <Opt key={v} on={recall === v} onClick={() => setRecall(v)}>{t}</Opt>)}</> },
     { pose: "encourage", say: "Which school are you from?", ok: schoolValue(school, otherSchool).length >= 2, body: <SchoolPicker school={school} other={otherSchool} show={showSchool} onSchool={setSchool} onOther={setOtherSchool} onShow={setShowSchool} /> },
+    { pose: "study", say: "What course are you studying?", ok: studying.length >= 2, body: <>
+      <select aria-label="Course of study" className="input !text-lg" value={study} onChange={(e) => setStudy(e.target.value)}><option value="" disabled>Choose your course</option>{STUDY_COURSES.map((c) => <option key={c}>{c}</option>)}</select>
+      {study === "Other" && <input aria-label="Your course" className="input" maxLength={80} placeholder="Type your course" value={otherStudy} onChange={(e) => setOtherStudy(e.target.value)} />}
+      <p className="text-xs font-semibold text-muted">Only you can see this.</p></> },
+    ...(needPhone ? [{ pose: "encourage" as BeePose, say: "What is your phone number?", ok: /^\+?\d{10,15}$/.test(phone.replace(/[\s().-]/g, "")), body: <>
+      <input aria-label="Phone number" className="input !text-lg" type="tel" inputMode="tel" autoComplete="tel" placeholder="08012345678" value={phone} onChange={(e) => setPhone(e.target.value)} />
+      <p className="text-xs font-semibold text-muted">So we can reach you when you win a prize. Only Xenia Sprint admins can see it.</p></> }] : []),
     { pose: "sprint", say: "Set a daily goal. You can change it later.", ok: true, body: <>{([[1, "Casual", "1 lesson a day"], [2, "Steady", "2 lessons a day"], [3, "Serious", "3 lessons a day"]] as [number, string, string][]).map(([v, n, d]) => <Opt key={v} on={goal === v} onClick={() => setGoal(v)}><span className="font-black">{n}</span><span className="block text-sm font-semibold text-muted">{d}</span></Opt>)}</> },
   ];
   steps.push({ pose: "congrats", say: "Do you have a class code? It is optional.", ok: true, body: <>
@@ -44,7 +54,7 @@ export function OnboardingForms({ courses }: { hasCohort?: boolean; courses: C[]
   const leave = () => startTransition(() => { void signOut(); });
   return (
     <form action={finish} className="space-y-5" onKeyDown={(e) => { if (e.key === "Enter" && !last) { e.preventDefault(); if (cur.ok) setStep(step + 1); } }}>
-      <input type="hidden" name="name" value={name.trim()} /><input type="hidden" name="school" value={schoolValue(school, otherSchool)} /><input type="hidden" name="show_school" value={showSchool ? "1" : "0"} /><input type="hidden" name="level" value={level} /><input type="hidden" name="recall" value={recall} /><input type="hidden" name="goal" value={goal} /><input type="hidden" name="class_code" value={code.trim()} />
+      <input type="hidden" name="name" value={name.trim()} /><input type="hidden" name="study" value={studying} /><input type="hidden" name="phone" value={phone} /><input type="hidden" name="school" value={schoolValue(school, otherSchool)} /><input type="hidden" name="show_school" value={showSchool ? "1" : "0"} /><input type="hidden" name="level" value={level} /><input type="hidden" name="recall" value={recall} /><input type="hidden" name="goal" value={goal} /><input type="hidden" name="class_code" value={code.trim()} />
       {why.map((w) => <input key={w} type="hidden" name="why" value={w} />)}{picked.map((c) => <input key={c} type="hidden" name="courses" value={c} />)}
       <div className="flex items-center gap-3">
         {step > 0 ? <button type="button" aria-label="Back" className="text-muted" onClick={() => setStep(step - 1)}><Icon name="back" size={26} /></button> : <button type="button" onClick={leave} aria-label="Back to sign in" className="text-muted"><Icon name="back" size={26} /></button>}

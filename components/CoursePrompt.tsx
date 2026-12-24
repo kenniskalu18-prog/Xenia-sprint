@@ -1,8 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/client";
-
-const COURSES = ["Medicine and Surgery (MBBS)", "Dentistry", "Nursing Science", "Pharmacy", "Physiotherapy", "Medical Laboratory Science", "Radiography", "Anatomy", "Physiology", "Biochemistry", "Public Health", "Other"];
+import { STUDY_COURSES as COURSES } from "@/lib/studyCourses";
 
 /** Everyone says what course they are on, once. It is private: only the person can read it back. */
 export function CoursePrompt({ userId }: { userId: string }) {
