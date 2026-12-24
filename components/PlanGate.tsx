@@ -1,5 +1,7 @@
 "use client";
 import Link from "next/link";
+import { useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import type { MyPlan } from "@/lib/pay/plans";
 
@@ -9,17 +11,29 @@ const PAID = ["/blitz", "/lobby", "/match", "/atlas", "/shared", "/planner/share
 const COUNTDOWN = ["/home", "/learn", "/library", "/profile"];
 const under = (path: string, list: string[]) => list.some((p) => path === p || path.startsWith(p + "/"));
 
+/** The drawer is put on the page itself, above the 3D viewer, which otherwise paints over anything beside it once it has loaded. */
+function LockedAtlas({ children }: { children: React.ReactNode }) {
+  const ready = useSyncExternalStore(() => () => {}, () => true, () => false);
+  return (<>
+    {/* Nothing of the atlas shows until the drawer is in place, and it can never be focused or touched. */}
+    <div inert aria-hidden className={`pointer-events-none relative isolate z-0 select-none ${ready ? "" : "invisible"}`}>{children}</div>
+    {ready && createPortal(<div className="fixed inset-0 z-[25] flex touch-none items-end md:[html[data-side]_&]:left-64" role="dialog" aria-label="The atlas opens with a plan">
+      <div className="w-full rounded-t-[2rem] border-t-4 border-gold bg-paper px-5 pt-3 text-center text-ink shadow-[0_-12px_40px_rgba(0,0,0,.45)]" style={{ paddingBottom: "calc(5.75rem + env(safe-area-inset-bottom))" }}>
+        <div className="mx-auto max-w-sm space-y-3">
+          <span className="mx-auto block h-1.5 w-12 rounded-full bg-line" />
+          <span className="mx-auto grid size-16 place-items-center rounded-full bg-gold"><Lock s={30} /></span>
+          <p className="text-xl font-black">The atlas opens with a plan</p>
+          <Link data-noplay href="/plans" className="btn btn-theme w-full">SEE PLANS</Link>
+          <Link href="/learn" className="block min-h-11 pt-2 font-black text-muted">Back to lessons</Link>
+        </div></div></div>, document.body)}
+  </>);
+}
+
 /** Countdown line during the free week (and near the end of a plan), and what free mode leaves locked. */
 export function PlanGate({ plan, locked, children }: { plan: MyPlan | null; locked: boolean; children: React.ReactNode }) {
   const path = usePathname() ?? "";
-    // The atlas can be seen behind its padlock, but not turned or touched.
-  if (locked && under(path, ["/atlas"])) return (<div className="relative max-h-[75dvh] overflow-hidden">
-    <div inert aria-hidden className="pointer-events-none select-none">{children}</div>
-    <div className="absolute inset-0 z-20 grid place-items-center bg-black/35 p-6"><div className="w-full max-w-xs space-y-3 rounded-3xl border-2 border-line bg-paper p-5 text-center text-ink">
-      <span className="mx-auto grid size-16 place-items-center rounded-full bg-gold"><Lock s={30} /></span>
-      <p className="text-lg font-black">The atlas opens with a plan</p>
-      <Link data-noplay href="/plans" className="btn btn-theme w-full">SEE PLANS</Link></div></div>
-  </div>);
+  // The atlas can be seen behind its drawer, but not turned or touched.
+  if (locked && under(path, ["/atlas"])) return <LockedAtlas>{children}</LockedAtlas>;
   if (locked && under(path, PAID)) return (<div className="max-w-sm mx-auto pt-10 text-center space-y-3" role="dialog" aria-label="Pick a plan">
     <span className="mx-auto grid size-20 place-items-center rounded-full bg-gold"><Lock s={38} /></span>
     <h1 className="text-2xl font-black">This opens with a plan</h1>
