@@ -1,6 +1,6 @@
 "use client";
 import { supabaseBrowser } from "@/lib/supabase/client";
-import { useState, useTransition } from "react";
+import { useCallback, useEffect, useState, useTransition } from "react";
 import { setLeaderboardVisibilityAction, setGeneralVisibilityAction, setPrivateAccountAction, setLeagueVisibilityAction } from "@/app/(app)/actions";
 
 /** Saves immediately on tap, so the choice survives a refresh without pressing "Save changes". */
@@ -35,12 +35,18 @@ export function PrivateAccountToggle({ initial }: { initial: boolean }) {
     {err && <p className="mt-2 text-sm font-bold text-bad" role="alert">{err}</p>}</div>);
 }
 
-/** Separate choice for the general (all learners) leaderboard. */
+/** Separate choice for the general (all learners) leaderboard. Hiding on more than 3 days of a month rules out that month's prize. */
 export function GeneralBoardToggle({ initial }: { initial: boolean }) {
   const [on, setOn] = useState(initial); const [err, setErr] = useState(""); const [pending, start] = useTransition();
-  function flip(next: boolean) { setOn(next); setErr(""); start(async () => { const ok = await setGeneralVisibilityAction(next); if (!ok) { setOn(!next); setErr("Could not save. Check your connection and try again."); } }); }
+  const [days, setDays] = useState<{ used: number; max: number; left: number } | null>(null);
+  const load = useCallback(() => { void supabaseBrowser().rpc("my_hidden_days").then(({ data }) => { if (data) setDays(data as { used: number; max: number; left: number }); }); }, []);
+  useEffect(load, [load]);
+  function flip(next: boolean) {
+    if (!next && days && days.left === 0 && !window.confirm("You have used all 3 hidden days this month. If you hide on another day you cannot win this month's prize. Hide anyway?")) return;
+    setOn(next); setErr(""); start(async () => { const ok = await setGeneralVisibilityAction(next); if (!ok) { setOn(!next); setErr("Could not save. Check your connection and try again."); } load(); }); }
   return (<div><label className="flex items-center justify-between gap-4 font-bold"><span>Show me on the general leaderboard<span className="block text-xs text-muted font-semibold">{on ? "Everyone in your league can see your name and XP." : "You are hidden from the general leaderboard."}</span></span>
     <input type="checkbox" checked={on} disabled={pending} onChange={(e) => flip(e.target.checked)} className="size-7 accent-[#d9a600] shrink-0" /></label>
+    {days && <p className={`mt-2 text-sm font-black ${days.used > days.max ? "text-bad" : "text-gold-deep"}`}>{days.used > days.max ? "Hidden on more than 3 days: you cannot win this month's prize." : `${days.left} of ${days.max} hidden days left this month`}</p>}
     {err && <p className="mt-2 text-sm font-bold text-bad" role="alert">{err}</p>}</div>);
 }
 

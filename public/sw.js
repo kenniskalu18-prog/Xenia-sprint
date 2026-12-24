@@ -1,6 +1,6 @@
 // Service worker: installable app + offline practice. Pages, scripts, pictures and downloaded books are kept for offline use;
 // scores, XP and the map always go to the network. Lessons and questions for offline practice live in IndexedDB (lib/offline.ts).
-const CACHE = "xenia-offline-v7", PAGES = "xs-pages-v1", MEDIA = "xs-media-v1";
+const CACHE = "xenia-offline-v8", PAGES = "xs-pages-v1", MEDIA = "xs-media-v1";
 const FILES = "xs-files-v1", CHUNKS = "xs-chunks-v1";
 // Scripts, styles and fonts live in a cache that survives version bumps: saved pages keep pointing at the hashed files they were built with.
 const ASSETS = "xs-assets-v1";
@@ -25,7 +25,9 @@ async function precache() {
   const res = await fetch("/offline", { cache: "reload" });
   const html = await res.clone().text();
   await c.put("/offline", res);
-  const assets = new Set(["/mascot/encourage.webp"]);
+  // Every Blitz picture and character, so none shows as a broken box with data off.
+  const assets = new Set("back celebrate cheer congrats cool doctor encourage grad heart hero jog laptop pack point shield sleep sprint study welcome".split(" ").map((n) => `/mascot/${n}.webp`)
+    .concat("beaker blitz capsule cranio femo flexo germina heartley helix lungo mito nephra neura optic scopey stetho".split(" ").map((n) => `/mascot/chars/${n}.webp`)));
   for (const m of html.matchAll(/\/_next\/static\/[^"'\\\s)]+\.(?:css|js|woff2)/g)) assets.add(m[0]);
   const ac = await caches.open(ASSETS);
   await Promise.all([...assets].map((a) => ac.add(a).catch(() => {})));
@@ -48,7 +50,8 @@ self.addEventListener("fetch", (e) => {
   if (r.mode === "navigate") {
     e.respondWith((async () => {
       try {
-        const res = await fetch(r);
+        // One more try before giving up: a phone that has just woken often fails its first request.
+        const res = await fetch(r.clone()).catch(async () => { await new Promise((ok) => setTimeout(ok, 900)); return fetch(r); });
         if (res.ok && u.origin === location.origin && keepPage(u.pathname)) {
           const c = await caches.open(PAGES); c.put(u.pathname + u.search, res.clone()).catch(() => {});
           const copy = res.clone(); let done; e.waitUntil(new Promise((ok) => { done = ok; }));

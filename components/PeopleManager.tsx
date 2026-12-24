@@ -5,7 +5,7 @@ import { Avatar } from "@/components/Avatar";
 import Link from "next/link";
 import { setRole, setUserStatus, removeFromClass, resetUserSafe } from "@/app/admin/actions";
 
-export type Person = { id: string; name: string; avatar: string | null; status: string; cohort: string | null; roles: string[]; me: boolean; school: string | null; classes: string[]; plan?: string | null };
+export type Person = { id: string; name: string; avatar: string | null; status: string; cohort: string | null; roles: string[]; me: boolean; school: string | null; classes: string[]; plan?: string | null; email?: string | null; phone?: string | null };
 const ROLE_INFO: Record<string, string> = {
   editor: "Can write and edit lessons, notes, questions and flashcards.",
   moderator: "Can look at reports and flagged questions and mark them handled. Cannot change content or people.",
@@ -18,7 +18,7 @@ const label = (r: string) => r.replace("_", " ");
 export function PeopleManager({ people, isSuper }: { people: Person[]; isSuper: boolean }) {
   const [open, setOpen] = useState<Person | null>(null);
   const [q, setQ] = useState("");
-  const list = people.filter((p) => !q.trim() || p.name.toLowerCase().includes(q.toLowerCase().trim()));
+  const list = people.filter((p) => !q.trim() || `${p.name} ${p.email ?? ""} ${p.phone ?? ""}`.toLowerCase().includes(q.toLowerCase().trim()));
   const roles = ["editor", "moderator", "admin", "super_admin"].filter((r) => isSuper || !r.includes("admin"));
   const act = "flex w-full items-center justify-between gap-3 border-t border-line py-3 text-left font-bold active:bg-snow";
   return (<>
@@ -35,6 +35,8 @@ export function PeopleManager({ people, isSuper }: { people: Person[]; isSuper: 
       <div onClick={(e) => e.stopPropagation()} className="mx-auto w-full max-w-md rounded-t-3xl bg-paper px-5 pt-5 space-y-3 max-h-[80dvh] overflow-y-auto" style={{ paddingBottom: "max(1.25rem, env(safe-area-inset-bottom))" }}>
         <div className="flex items-center gap-3"><Avatar avatar={open.avatar} name={open.name} size={52} /><div className="min-w-0"><h2 className="text-lg font-black truncate">{open.name}</h2><p className="text-xs font-bold text-muted">{open.roles.length ? open.roles.map(label).join(", ") : "Student"}</p></div></div>
         <dl className="rounded-2xl bg-snow px-4 py-2.5 text-sm">
+          <div className="flex justify-between gap-4 py-1"><dt className="font-bold text-muted">Phone</dt><dd className="min-w-0 text-right font-black">{open.phone ? <a className="text-info" href={`tel:${open.phone}`}>{open.phone}</a> : "Not given yet"}</dd></div>
+          <div className="flex justify-between gap-4 py-1"><dt className="font-bold text-muted">Email</dt><dd className="min-w-0 text-right font-black break-all">{open.email ? <a className="text-info" href={`mailto:${open.email}`}>{open.email}</a> : "None"}</dd></div>
           <div className="flex justify-between gap-4 py-1"><dt className="font-bold text-muted">School</dt><dd className="min-w-0 text-right font-black">{open.school ?? "No school selected yet"}</dd></div>
           <div className="flex justify-between gap-4 py-1"><dt className="font-bold text-muted">{open.classes.length === 1 ? "Class" : "Classes"}</dt><dd className="min-w-0 text-right font-black">{open.classes.length ? open.classes.join(", ") : "Not in a class yet"}</dd></div>
         </dl>

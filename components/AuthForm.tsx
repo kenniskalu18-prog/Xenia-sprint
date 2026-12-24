@@ -10,6 +10,7 @@ export function AuthForm({ action, mode }: { action: (s: FormState, f: FormData)
   return (
     <form action={run} className="space-y-4" noValidate={false}>
       <div><label className="label" htmlFor="email">Email</label><input id="email" name="email" type="email" required autoComplete="email" className="input" placeholder="you@example.com" /></div>
+      {mode === "signup" && <div><label className="label" htmlFor="phone">Phone number</label><input id="phone" name="phone" type="tel" inputMode="tel" required autoComplete="tel" className="input" placeholder="08012345678" /></div>}
       <div><label className="label" htmlFor="password">Password</label>
         <div className="relative">
           <input id="password" name="password" type={show ? "text" : "password"} required minLength={8} autoComplete={mode === "login" ? "current-password" : "new-password"} className="input !pr-14" />

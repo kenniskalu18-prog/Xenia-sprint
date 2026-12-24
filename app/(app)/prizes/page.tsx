@@ -13,7 +13,7 @@ export default function Page() {
     <p className="text-sm font-semibold text-muted">The top 3 are ranked on the XP earned in that month, lifted by accuracy and speed. Prize counting starts in January 2027. Cash is sent by bank transfer after the month ends; we ask winners for their account details.</p>
     <p data-noplay className="text-sm font-semibold text-muted">On a 3, 6 or 12 month plan? 30 free days are added after your plan ends. A ₦500 or ₦800 month replaces one month of your next plan, so you pay that much less.</p>
     <div className="rounded-2xl border-2 border-line px-3 py-2"><div className="font-black">To win a prize</div>
-      <ul className="list-disc pl-5 text-sm font-semibold text-muted"><li>Your account is at least 2 weeks old.</li><li>You are on a paid plan when the month ends.</li><li>You stay visible on the General leaderboard for the whole month. Hiding at any time that month rules you out.</li></ul></div>
+      <ul className="list-disc pl-5 text-sm font-semibold text-muted"><li>Your account is at least 2 weeks old.</li><li>You are on a paid plan when the month ends.</li><li>You stay on the General leaderboard all month. You may hide on at most 3 days of the month; hide on a fourth day and you cannot win that month.</li></ul></div>
     <Link href="/help#ranking" className="btn w-full">HOW RANKING WORKS</Link>
     <Link href="/winners" className="btn w-full">SEE LAST WINNERS</Link>
     <Link href="/compete" className="btn btn-theme w-full">BACK TO THE LEADERBOARD</Link>

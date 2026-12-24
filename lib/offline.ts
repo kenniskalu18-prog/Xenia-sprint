@@ -79,11 +79,12 @@ export type SyncResult = "updated" | "uptodate";
 export async function syncOffline(onProgress?: (p: Progress) => void): Promise<SyncResult> {
   const sb = supabaseBrowser();
   onProgress?.({ phase: "Checking for updates", done: 0, total: 1 });
-  const [{ data: mods, error: e1 }, { data: ls, error: e2 }, man] = await Promise.all([
+  const late = new Promise<never>((_, no) => setTimeout(() => no(new Error("no connection")), 25000));   // a dead network must not leave "Checking" on screen for ever
+  const [{ data: mods, error: e1 }, { data: ls, error: e2 }, man] = await Promise.race([late, Promise.all([
     sb.from("modules").select("id,code,title,position,course:courses(slug,position)").order("position"),
     sb.from("lessons").select("id,module_id,title,position").eq("status", "published").order("position"),
     sb.rpc("offline_manifest"),
-  ]);
+  ])]);
   if (e1 || e2 || !mods || !ls) throw new Error(`course list: ${e1?.message ?? e2?.message ?? "empty"}`);
   const remote = (man.data ?? {}) as Record<string, string>;
   const have = (await getKV<Record<string, string>>("hashes-v2")) ?? {};
@@ -96,6 +97,12 @@ export async function syncOffline(onProgress?: (p: Progress) => void): Promise<S
   try { await navigator.storage?.persist?.(); } catch { /* ignore */ }
   const per = 3, batches: string[][] = []; for (let i = 0; i < todo.length; i += per) batches.push(todo.slice(i, i + per));
   const images = new Set<string>(); let bytes = existing?.bytes ?? 0;
+  const nq = new Map((existing?.lessons ?? []).map((l) => [l.id, l.nq]));
+  const metaFor = (only: (id: string) => boolean): OMeta => ({
+    at: Date.now(), bytes,
+    mods: mods.map((m) => ({ id: m.id as string, code: m.code as string, title: m.title as string, position: m.position as number, slug: ((m.course as unknown as { slug?: string } | null)?.slug) ?? "" })),
+    lessons: ls.filter((l) => only(l.id as string)).map((l) => ({ id: l.id as string, module_id: l.module_id as string, title: l.title as string, position: l.position as number, nq: nq.get(l.id as string) ?? 0 })),
+  });
   for (let b = 0; b < batches.length; b++) {
     onProgress?.({ phase: existing ? "Downloading what is new" : "Downloading lessons and questions", done: b, total: batches.length });
     let data: unknown = null, error: { message: string } | null = null;
@@ -112,20 +119,18 @@ export async function syncOffline(onProgress?: (p: Progress) => void): Promise<S
     const p = data as { lessons: OLesson[]; sections: OSection[]; questions: (SecQ & { lesson_id: string })[]; cards: OCard[]; diagrams: ODia[] };
     bytes += JSON.stringify(p).length;
     try { await replaceLessons(batches[b], p); } catch (e) { throw new Error(`saving: ${e instanceof Error ? e.message : String(e)}`); }
-    for (const id of batches[b]) have[id] = remote[id];
+    for (const id of batches[b]) { have[id] = remote[id]; nq.set(id, 0); }
+    for (const q of p.questions) nq.set(q.lesson_id, (nq.get(q.lesson_id) ?? 0) + 1);
     await setKV("hashes-v2", have); // saved batch by batch, so an interrupted download keeps what it got
+    await setMeta(metaFor((id) => !!have[id]));   // and what it got can be used offline straight away
     for (const q of p.questions) if (q.image) images.add(q.image);
     for (const c of p.cards) { if (c.image) images.add(c.image); if (c.image_back) images.add(c.image_back); }
     for (const d of p.diagrams) { images.add(d.labeled); images.add(d.unlabeled); }
   }
   for (const id of gone) delete have[id];
   await setKV("hashes-v2", have);
-  const counts = new Map<string, number>(); for (const q of await loadQuestions()) counts.set(q.lesson_id, (counts.get(q.lesson_id) ?? 0) + 1);
-  const meta: OMeta = {
-    at: Date.now(), bytes,
-    mods: mods.map((m) => ({ id: m.id as string, code: m.code as string, title: m.title as string, position: m.position as number, slug: ((m.course as unknown as { slug?: string } | null)?.slug) ?? "" })),
-    lessons: ls.map((l) => ({ id: l.id as string, module_id: l.module_id as string, title: l.title as string, position: l.position as number, nq: counts.get(l.id as string) ?? 0 })),
-  };
+  nq.clear(); for (const q of await loadQuestions()) nq.set(q.lesson_id, (nq.get(q.lesson_id) ?? 0) + 1);
+  const meta = metaFor(() => true);
   await setMeta(meta);
   try { await prune(new Set(ids)); } catch { /* ignore */ }
   // Pictures: fetching them once lets the service worker keep them for offline use.

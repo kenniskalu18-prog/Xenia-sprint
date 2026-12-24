@@ -19,7 +19,20 @@ const COUNTS = [10, 20, 30, 50];
 
 function useOnline() {
   const [on, setOn] = useState(true);
-  useEffect(() => { const f = () => setOn(navigator.onLine); f(); window.addEventListener("online", f); window.addEventListener("offline", f); return () => { window.removeEventListener("online", f); window.removeEventListener("offline", f); }; }, []);
+  useEffect(() => {
+    let dead = false;
+    // A phone on Wi-Fi with no data still calls itself online, so ask the server.
+    const f = async () => {
+      let ok = navigator.onLine;
+      if (ok) { try { const c = new AbortController(); const t = setTimeout(() => c.abort(), 6000); ok = (await fetch(`/manifest.webmanifest?t=${Date.now()}`, { cache: "no-store", signal: c.signal })).ok; clearTimeout(t); } catch { ok = false; } }
+      if (dead) return;
+      setOn(ok);
+      // This screen stood in for another page that failed to load: go to that page now that the connection works.
+      if (ok && location.pathname !== "/offline") { try { if (Date.now() - Number(sessionStorage.getItem("xs-back-on") ?? 0) > 60000) { sessionStorage.setItem("xs-back-on", String(Date.now())); location.reload(); } } catch { /* ignore */ } }
+    };
+    void f(); window.addEventListener("online", f); window.addEventListener("offline", f); const i = setInterval(f, 15000);
+    return () => { dead = true; clearInterval(i); window.removeEventListener("online", f); window.removeEventListener("offline", f); };
+  }, []);
   return on;
 }
 
@@ -116,11 +129,11 @@ export default function OfflineHub() {
       <button type="button" className="btn btn-theme !min-h-12" disabled={!online || !!prog} onClick={download}><Icon name="library" size={22} />{prog ? "Downloading" : online ? "Download now" : "Connect to download"}</button>
     </section>}
 
-    {prog && <section className="bz-card" role="status">
+    {prog && (meta === null || prog.phase !== "Checking for updates") && <section className="bz-card" role="status">
       <div className="bz-title"><h2>{prog.phase}</h2><span className="bz-count">{Math.round((prog.done / Math.max(1, prog.total)) * 100)}%</span></div>
       <div className="h-3 rounded-full bg-line overflow-hidden"><div className="h-full rounded-full bar-theme transition-all" style={{ width: `${Math.round((prog.done / Math.max(1, prog.total)) * 100)}%` }} /></div>
     </section>}
-    {err && <p className="text-sm font-black text-bad-dark">{err}</p>}
+    {err && (online || !meta) && <p className="text-sm font-black text-bad-dark">{err}</p>}
 
     {meta && view === "home" && <>
       <div className="oh-tiles">
