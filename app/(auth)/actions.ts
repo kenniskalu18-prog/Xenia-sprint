@@ -16,7 +16,7 @@ export async function login(_: FormState, fd: FormData): Promise<FormState> {
   const email = String(fd.get("email")).trim();
   const { data, error } = await sb.auth.signInWithPassword({ email, password: String(fd.get("password")) });
   if (error) return { error: /not confirmed/i.test(error.message) ? "Verify your email first. Open the link we sent you, then sign in." : "Email or password is not correct." };
-  // Staff accounts: the database refuses a password-only session, so the sign-in is finished from the email.
+  // The database refuses a password-only session, so the sign-in is finished from the email.
   const { error: guard } = await sb.from("user_roles").select("role").eq("user_id", data.user.id).limit(1);
   if (guard && /from your email/i.test(guard.message)) {
     await sb.auth.signOut({ scope: "local" });

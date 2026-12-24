@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { supabaseServer } from "@/lib/supabase/server";
 
-/** A staff session that was never confirmed by email is ended here (cookies can only be cleared in a route). */
+/** A session that was never confirmed by email is ended here (cookies can only be cleared in a route). */
 export async function GET(req: NextRequest) {
   const sb = await supabaseServer();
   const { data } = await sb.auth.getClaims();
