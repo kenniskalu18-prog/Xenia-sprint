@@ -9,7 +9,7 @@ const Ask = ({ q, children }: { q: string; children: ReactNode }) => (<details c
 
 export default function Help() {
   return (<main id="main" className="mx-auto max-w-xl space-y-4 p-4 pb-10">
-    <p><Link href="/learn" className="inline-block py-2 text-sm font-black uppercase tracking-wide text-muted">Back</Link></p>
+    <p><Link href="/" className="inline-block py-2 text-sm font-black uppercase tracking-wide text-muted">Back</Link></p>
     <header className="text-center">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/email/point.png" alt="" className="mx-auto h-24 w-auto object-contain" />
