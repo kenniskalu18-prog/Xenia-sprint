@@ -29,6 +29,9 @@ export function FreeLibrary({ code, title, data, books, note }: { code: string; 
         : [...(t.slide ? [{ label: "Slides", href: view("slides", t.slide) }] : []), ...(i === 0 && note ? [{ label: "Handwritten notes", href: view("slides", note) }] : []), ...times(t.slides - (t.slide ? 1 : 0), "Slides"), ...times(Math.min(nBooks, 2), "Textbook pages")];
       return { name: t.name, count: rows.length, rows };
     });
+  // Only one of each kind opens in a module, however many tiles hold a candidate.
+  const seen = new Set<string>();
+  for (const t of tiles) t.rows = t.rows.map((r) => { if (!r.href) return r; if (seen.has(r.label)) return { label: r.label }; seen.add(r.label); return r; });
   const free = (t: { rows: Row[] }) => t.rows.some((r) => r.href);
   const cur = open === null ? null : tiles[open];
 

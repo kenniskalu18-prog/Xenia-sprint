@@ -14,7 +14,7 @@ export default async function ReplayPage({ params, searchParams }: { params: Pro
   ]);
   if (!lesson) notFound();
   if (!done) return (<div className="p-6 space-y-3"><Link href="/learn" className="text-sm font-black text-info">‹ Back</Link><p className="font-bold text-muted">Finish this lesson first.</p></div>);
-  const n = mode === "legendary" ? 25 : 10;
+  const n = mode === "legendary" ? 25 : 20;
   // Legendary prefers hard questions and tops up from the rest of the lesson when there are too few.
   let { data } = mode === "legendary" ? await sb.rpc("blitz_quiz", { p_lessons: [id], p_level: "hard", p_type: "all", p_n: n, p_order: "random", p_style: "all" }) : { data: [] as SecQ[] };
   let qs = (data as SecQ[] | null) ?? [];

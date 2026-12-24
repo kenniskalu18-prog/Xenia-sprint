@@ -34,12 +34,12 @@ export function Replay({ id, mode, qs, title, gold, gems }: { id: string; mode: 
       </div></div>
       <div className="shrink-0 border-t-2 border-line p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"><div className="max-w-2xl mx-auto"><button type="button" className="btn btn-theme w-full !min-h-14 !text-base" onClick={() => setGo(true)}>START LEGENDARY</button></div></div>
     </div>);
-  return <><StreakTouch /><PartQuiz qs={qs} count={qs.length} title={leg ? `Legendary, ${title}` : `Review, ${title}`} timed={leg} limit={leg ? 15 : 20} leave="/learn" saveKey={`replay:${mode}:${id}`}
+  return <><StreakTouch /><PartQuiz qs={qs} count={qs.length} title={leg ? `Legendary, ${title}` : `Review, ${title}`} timed={leg} limit={leg ? 15 : 20} leave="/learn" saveKey={`replay:${mode}:${qs.length}:${id}`}
     coinRun={leg ? { cost: 2, gold, gems, maxMiss: 2 } : undefined}
     onDone={async (good, total, answered) => {
       if (leg && good < total - 2) return legendaryPartialAction(id, answered, total);
       if (leg && answered < total) return legendaryPartialAction(id, answered, total);
       return replayAwardAction(id, mode, good, total);
     }}
-    practiceNote={leg ? "Legendary: at most two mistakes, 2 coins a question. 40 XP the first time you pass." : "Review: 5 XP once a day when you get at least half right."} /></>;
+    practiceNote={leg ? "Legendary: at most two mistakes, 2 coins a question. 40 XP the first time you pass." : "Review: 20 questions. 5 XP when you get at least half right, for your first 3 reviews of this lesson."} /></>;
 }
