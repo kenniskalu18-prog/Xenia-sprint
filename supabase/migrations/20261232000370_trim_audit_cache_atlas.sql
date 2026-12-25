@@ -1,11 +1,8 @@
--- 1) Keep the audit log to the last 7 days. It had grown to half the database. A job trims it every night at 02:30 Lagos time.
-create or replace function public._trim_audit_logs() returns void language sql security definer set search_path = public as $$
-  delete from audit_logs where created_at < now() - interval '7 days'
-$$;
-revoke all on function public._trim_audit_logs() from public, anon, authenticated;
-select cron.schedule('trim-audit-logs', '30 1 * * *', 'select public._trim_audit_logs()');
--- One run right now (the job removes itself after it has run).
-select cron.schedule('trim-audit-logs-now', '* * * * *', $$select public._trim_audit_logs(); select cron.unschedule('trim-audit-logs-now')$$);
+-- 1) Removed on 25 December: jobs that deleted old audit_logs rows. The audit_logs_immutable trigger refuses every delete, so the
+--    "run once" job failed, never removed itself and scanned the whole table every minute until the database stopped answering.
+--    Never schedule a "* * * * *" job that relies on its own success to stop. These lines clear the jobs if they were ever added.
+select cron.unschedule(jobid) from cron.job where jobname in ('trim-audit-logs', 'trim-audit-logs-now', 'atlas-parts-now');
+drop function if exists public._trim_audit_logs();
 
 -- 2) Atlas: the part counts were rebuilt by scanning every question on every visit. Keep them in a small table, refreshed each hour.
 create table if not exists public.atlas_part_counts_cache (key text primary key, n int not null);
@@ -18,7 +15,7 @@ create or replace function public._refresh_atlas_parts() returns void language s
 $$;
 revoke all on function public._refresh_atlas_parts() from public, anon, authenticated;
 select cron.schedule('atlas-parts', '23 * * * *', 'select public._refresh_atlas_parts()');
-select cron.schedule('atlas-parts-now', '* * * * *', $$select public._refresh_atlas_parts(); select cron.unschedule('atlas-parts-now')$$);
+-- The table fills at the next hourly run (23 minutes past).
 create or replace function public.atlas_part_counts() returns table(key text, n integer)
 language sql stable security definer set search_path = public as $$ select key, n from atlas_part_counts_cache $$;
 revoke all on function public.atlas_part_counts() from public, anon;

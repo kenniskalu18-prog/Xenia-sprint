@@ -53,7 +53,7 @@ export function ChestUnlocked() {
     }
   }, [kind]);
   useEffect(() => { const t = setTimeout(() => void check(), 2500); return () => clearTimeout(t); }, [path, check]);
-  useEffect(() => { const i = setInterval(() => void check(), 60000); return () => clearInterval(i); }, [check]);
+  useEffect(() => { const i = setInterval(() => { if (document.visibilityState === "visible") void check(); }, 60000); return () => clearInterval(i); }, [check]);
   useEffect(() => { const f = () => void check(); window.addEventListener("xs-lesson-done", f); return () => window.removeEventListener("xs-lesson-done", f); }, [check]);
   if (!kind || typeof document === "undefined") return null;
   const open = async () => {

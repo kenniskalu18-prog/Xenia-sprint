@@ -14,18 +14,20 @@ const id = () => { try { let d = localStorage.getItem(KEY); if (!d) { d = crypto
 /** One device at a time: signing in on a new device signs the old one out. */
 export function DeviceGuard({ userId }: { userId: string }) {
   useEffect(() => {
-    const sb = supabaseBrowser(); const dev = id(); if (!dev) return; let dead = false;
+    const sb = supabaseBrowser(); const dev = id(); if (!dev) return; let dead = false; let ranAt = 0;
     const out = async () => { if (dead) return; dead = true; try { localStorage.removeItem(CLAIM); } catch { /* ignore */ } await sb.auth.signOut(); window.location.href = "/login?device=1"; };
     const run = async () => {
+      if (dead || document.visibilityState !== "visible" || Date.now() - ranAt < 60_000) return; ranAt = Date.now();
       let claimed = ""; try { claimed = localStorage.getItem(CLAIM) ?? ""; } catch { /* ignore */ }
-      const { data: why } = await sb.rpc("account_gate", { p_device: dev, p_label: label() });
+      const { data: why, error: gate } = await sb.rpc("account_gate", { p_device: dev, p_label: label() });
+      if (gate?.code === "42501") { dead = true; return; }   // signed out in this tab: stop asking until the page is opened again
       if (why === "limit" || why === "suspended") { if (dead) return; dead = true; try { localStorage.removeItem(CLAIM); } catch { /* ignore */ } await sb.auth.signOut(); window.location.href = `/login?blocked=${why}`; return; }
       if (claimed !== userId) { await sb.rpc("device_claim", { p_device: dev, p_label: label() }); try { localStorage.setItem(CLAIM, userId); } catch { /* ignore */ } return; }
       const { data, error } = await sb.rpc("device_check", { p_device: dev });
       if (!error && data === false) await out();
     };
     void run();
-    const t = setInterval(run, 45000); const vis = () => { if (document.visibilityState === "visible") void run(); };
+    const t = setInterval(run, 300_000); const vis = () => { if (document.visibilityState === "visible") void run(); };
     document.addEventListener("visibilitychange", vis);
     return () => { clearInterval(t); document.removeEventListener("visibilitychange", vis); };
   }, [userId]);

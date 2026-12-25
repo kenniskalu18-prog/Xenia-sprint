@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Wordmark } from "@/components/Brand";
 import { Bee } from "@/components/Bee";
@@ -35,8 +35,6 @@ export function Nav({ isStaff, locked = false }: { isStaff: boolean; locked?: bo
   useEffect(() => { try { setSide(localStorage.getItem("xs-side") === "1"); } catch { /* ignore */ } }, []);
   useEffect(() => { document.documentElement.toggleAttribute("data-side", side); return () => document.documentElement.removeAttribute("data-side"); }, [side]);
   const flip = () => setSide((v) => { try { localStorage.setItem("xs-side", v ? "0" : "1"); } catch { /* ignore */ } return !v; });
-  const router = useRouter();
-  useEffect(() => { items.forEach((i) => router.prefetch(i.href)); }, [router]);
   const active = (h: string) => path === h || (h === "/profile" && path.startsWith("/settings")) || path.startsWith(h + "/") || (h === "/learn" && (path.startsWith("/subjects") || path.startsWith("/lesson")));
   return (<>
     <button type="button" onClick={flip} aria-label={side ? "Close menu" : "Open menu"} aria-expanded={side} aria-controls="side-menu" className="side-btn hidden md:grid">
@@ -46,7 +44,7 @@ export function Nav({ isStaff, locked = false }: { isStaff: boolean; locked?: bo
       <Link href="/learn" className="flex items-center gap-2 mb-3 px-2"><Bee pose="welcome" size={44} /><Wordmark /></Link>
       <nav aria-label="Main" className="flex flex-col gap-1.5">
         {items.map((i) => (
-          <Link key={i.href} href={i.href} prefetch aria-current={active(i.href) ? "page" : undefined}
+          <Link key={i.href} href={i.href} prefetch={false} aria-current={active(i.href) ? "page" : undefined}
             className={`side flex items-center gap-4 rounded-2xl border-2 px-4 py-2.5 font-black uppercase tracking-wide text-sm ${active(i.href) ? "is-active border-gold bg-gold-soft text-gold-deep" : "border-transparent text-muted hover:bg-snow"}`}>
             <span className="relative"><Icon name={i.icon} size={26} />{locked && PAID.has(i.href) && <Padlock />}</span>{i.label}
           </Link>))}
@@ -57,7 +55,7 @@ export function Nav({ isStaff, locked = false }: { isStaff: boolean; locked?: bo
       <ul className="flex max-w-md mx-auto">
         {items.map((i) => { const on = active(i.href); return (
           <li key={i.href} className="flex-1">
-            <Link href={i.href} prefetch onClick={() => setTap(i.href)} aria-label={i.label} aria-current={on ? "page" : undefined} className={`tab ${on ? "is-active" : ""}`}>
+            <Link href={i.href} prefetch={false} onClick={() => setTap(i.href)} aria-label={i.label} aria-current={on ? "page" : undefined} className={`tab ${on ? "is-active" : ""}`}>
               <span className="tab-pip" aria-hidden /><span className="relative" style={{ color: i.color }}><Icon name={i.icon} size={30} />{locked && PAID.has(i.href) && <Padlock />}</span><span>{i.label}</span>
             </Link>
           </li>); })}

@@ -26,10 +26,11 @@ export function NotifyWatcher() {
       list.forEach((x) => seen.current!.add(x.id));
       if (fresh.length) { const f = fresh[fresh.length - 1]; setToast(f); clearTimeout(hide); hide = setTimeout(() => setToast(null), 6000); try { navigator.vibrate?.(30); } catch { /* ignore */ } try { sfx.notify(); } catch { /* ignore */ } }
     };
-    const flush = () => { fetch("/api/push/flush", { method: "POST" }).catch(() => {}); };
+    const flush = () => { if (document.visibilityState !== "visible") return; fetch("/api/push/flush", { method: "POST" }).catch(() => {}); };
     check(); flush();
-    const t = setInterval(() => { void check(); flush(); }, 20000);
-    const vis = () => { if (document.visibilityState === "visible") void check(); };
+    const t = setInterval(() => { void check(); flush(); }, 90_000);   // each check costs the database, so keep it slow; xs-poke-notif still checks at once
+    let seenAt = Date.now();   // coming back to the app checks again, but not more than twice a minute
+    const vis = () => { if (document.visibilityState === "visible" && Date.now() - seenAt > 30_000) { seenAt = Date.now(); void check(); flush(); } };
     document.addEventListener("visibilitychange", vis);
     const poke = () => { void check(); flush(); };
     window.addEventListener("xs-poke-notif", poke);

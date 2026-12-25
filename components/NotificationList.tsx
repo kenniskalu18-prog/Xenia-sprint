@@ -23,7 +23,7 @@ export function NotificationList({ pendingIds }: { pendingIds: string[] }) {
   const sb = supabaseBrowser();
   const [d, setD] = useState<Data | null>(null);
   const load = useCallback(() => sb.rpc("my_notifications").then((r) => { if (r.data) setD(r.data as Data); }), [sb]);
-  useEffect(() => { load(); const t = setInterval(() => { if (document.visibilityState === "visible") load(); }, 15000); const v = () => load(); document.addEventListener("visibilitychange", v); return () => { clearInterval(t); document.removeEventListener("visibilitychange", v); }; }, [load]);
+  useEffect(() => { load(); const t = setInterval(() => { if (document.visibilityState === "visible") load(); }, 60_000); const v = () => { if (document.visibilityState === "visible") load(); }; document.addEventListener("visibilitychange", v); return () => { clearInterval(t); document.removeEventListener("visibilitychange", v); }; }, [load]);
   if (!d) return <div className="space-y-2">{[0, 1, 2].map((i) => <div key={i} className="skel h-20" />)}</div>;
   if (!d.items.length) return (
     <div className="flex flex-col items-center text-center gap-3 py-16">
