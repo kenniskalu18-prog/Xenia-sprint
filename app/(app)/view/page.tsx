@@ -32,7 +32,7 @@ export default async function View({ searchParams }: { searchParams: Promise<{ a
     if (k === "textbook" || x || !(k === "video" ? ((await sb.rpc("free_open_ids")).data as string[] | null)?.includes(id) : isFreeNote(id))) redirect("/plans");
     return (<div className="space-y-3">
       <div className="flex items-center gap-3 pb-1"><BackButton fallback={back} /><h1 className="text-2xl font-black">{k === "video" ? "Video" : "Handwritten notes"}</h1></div>
-      {k === "video" ? <VideoFrame id={id} title="Video" mask /> : <PdfReader id={id} extract={undefined} hidden={[]} label="Notes" fallback={<p className="rounded-2xl border-2 border-line bg-snow p-6 text-center font-black">This file is not available yet</p>} />}
+      {k === "video" ? <VideoFrame id={id} title="Video" /> : <PdfReader id={id} extract={undefined} hidden={[]} label="Notes" fallback={<p className="rounded-2xl border-2 border-line bg-snow p-6 text-center font-black">This file is not available yet</p>} />}
       {k !== "video" && <Link data-noplay href="/plans" className="flex items-center justify-between gap-3 rounded-2xl border-2 border-gold bg-gold-soft px-3 py-3"><span className="flex items-center gap-2 text-sm font-black"><Padlock s={18} />The rest of these notes is locked</span><span className="rounded-xl bg-gold px-3 py-1 text-xs font-black text-black">SEE PLANS</span></Link>}
     </div>);
   }
