@@ -10,7 +10,7 @@ type Pair = { id: string; q: string; a: string };
 const shuffle = <T,>(a: T[]) => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 const Star = ({ on, size = 16 }: { on: boolean; size?: number }) => <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden><path d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.400l6.600-.9z" fill={on ? "#FFC800" : "rgba(120,130,150,.35)"} stroke={on ? "#D9A600" : "rgba(120,130,150,.6)"} strokeWidth="1.5" strokeLinejoin="round" /></svg>;
 
-/** A character on the map. Pay 15 coins, match five pairs, earn up to 10 XP and up to three stars. */
+/** A character on the map. Pay 15 coins, match five pairs, earn up to 5 XP and up to three stars. */
 export function BonusChar({ id, lessonId, char, side }: { id: string; lessonId: string; char: CharName; side: "l" | "r" }) {
   const key = `xs-bonus-${id}`;
   const [stars, setStars] = useState(0);
@@ -18,7 +18,7 @@ export function BonusChar({ id, lessonId, char, side }: { id: string; lessonId: 
   useEffect(() => { try { setStars(Number(localStorage.getItem(key)) || 0); } catch { /* ignore */ } }, [key]);
   const saved = (n: number) => { if (n > stars) { setStars(n); try { localStorage.setItem(key, String(n)); } catch { /* ignore */ } } };
   return (<>
-    <button type="button" onClick={() => setOpen(true)} aria-label="Bonus round. Pay 15 coins to earn up to 10 XP" className="grid justify-items-center active:scale-95 transition-transform" style={{ filter: "drop-shadow(0 6px 6px rgba(0,0,0,.18))" }}>
+    <button type="button" onClick={() => setOpen(true)} aria-label="Bonus round. Pay 15 coins to earn up to 5 XP" className="grid justify-items-center active:scale-95 transition-transform" style={{ filter: "drop-shadow(0 6px 6px rgba(0,0,0,.18))" }}>
       <span className="bonus-glow"><Mascot name={char} size={74} motion={side === "l" ? "sway" : "hop"} /></span>
       <span className="-mt-1 flex gap-0.5">{[1, 2, 3].map((n) => <span key={n} className="bstar"><Star on={n <= stars} /></span>)}</span>
     </button>
@@ -84,7 +84,7 @@ function Round({ lessonId, char, onClose: closeIt, onStars }: { lessonId: string
         <h2 className="mt-5 text-2xl max-w-xs">Match all the pairs to collect stars!</h2>
         <div className="mt-5 grid grid-cols-2 rounded-2xl border-2 border-line overflow-hidden w-full max-w-sm">
           <div className="py-3 border-r-2 border-line"><div className="text-xs font-black uppercase text-muted">Pairs</div><div className="text-xl font-black text-info">5</div></div>
-          <div className="py-3"><div className="text-xs font-black uppercase text-muted">Earn up to</div><div className="text-xl font-black text-gold-deep">10 XP</div></div></div>
+          <div className="py-3"><div className="text-xs font-black uppercase text-muted">Earn up to</div><div className="text-xl font-black text-gold-deep">5 XP</div></div></div>
         {err && <p className="mt-3 font-bold text-bad" role="alert">{err}</p>}
         <div className="flex-1" />
         <button type="button" className="btn btn-ok w-full max-w-sm !min-h-14 mt-6" disabled={busy} onClick={() => setRules(true)}><span className="inline-flex items-center gap-2 text-base">PLAY FOR <Gold size={22} />15</span></button>
@@ -96,7 +96,7 @@ function Round({ lessonId, char, onClose: closeIt, onStars }: { lessonId: string
             <li>Tap one card on the left, then the card it belongs with on the right.</li>
             <li>A wrong match counts as a mistake. Fewer mistakes earn more stars.</li>
             <li>You are timed. You have 20 seconds, and any pairs left when it runs out count as mistakes.</li>
-            <li>Up to three stars and 10 XP. The round costs 15 coins.</li>
+            <li>Up to three stars and 5 XP. The round costs 15 coins.</li>
           </ol>
           <button type="button" className="btn btn-ok w-full" onClick={() => { setRules(false); setSure(true); }}>GOT IT</button></div></div>}
         {sure && <ConfirmPay title="Play this round?" body="Match five pairs to collect stars and XP." cost={15} currency="gold" have={coins} busy={busy} confirmLabel="Play" onCancel={() => setSure(false)} onConfirm={() => { setSure(false); start(); }} />}

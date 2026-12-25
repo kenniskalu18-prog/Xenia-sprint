@@ -1,6 +1,6 @@
 import { Mascot, type CharName } from "@/components/Mascot";
 
-export const MONTH_GOAL = 5000;
+export const MONTH_GOAL = 4000;
 export const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 export const MONTH_CHAR: CharName[] = ["helix", "heartley", "femo", "scopey", "flexo", "mito", "lungo", "beaker", "neura", "cranio", "nephra", "germina"];
 export const MONTH_TONE: [string, string][] = [["#CFE0FF", "#2F6BFF"], ["#FFD0D6", "#EF4B5A"], ["#D6F5C8", "#58CC02"], ["#C8F1F5", "#1AA6B7"], ["#FFD9EC", "#E86AB0"], ["#FFF0A8", "#FFB020"],

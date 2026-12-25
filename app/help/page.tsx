@@ -17,8 +17,8 @@ export default function Help() {
     </header>
 
     <Card title="Earn XP">
-      <Tiles items={[{ icon: "book", tone: "blue", big: "Finish a lesson" }, { icon: "check", tone: "green", big: "Right first time" }, { icon: "flag", tone: "pink", big: "Finish a quiz" }, { icon: "star", tone: "gold", big: "Perfect first try" }, { icon: "trophy", tone: "purple", big: "Finish a unit" }, { icon: "bolt", tone: "blue", big: "Answer fast", small: "up to 10 XP" }]} />
-      <p className="text-center text-xs font-bold text-muted">Each is paid once. Retries add nothing. XP is not an exam score.</p>
+      <Tiles items={[{ icon: "book", tone: "blue", big: "Finish a lesson" }, { icon: "check", tone: "green", big: "Right first time" }, { icon: "flag", tone: "pink", big: "Finish a quiz" }, { icon: "star", tone: "gold", big: "Perfect first try" }, { icon: "trophy", tone: "purple", big: "Finish a unit" }, { icon: "bolt", tone: "blue", big: "Answer fast", small: "up to 3 XP" }]} />
+      <p className="text-center text-xs font-bold text-muted">Each is paid once. Retries add nothing. The most in one day is 300 XP. XP is not an exam score.</p>
     </Card>
 
     <Card title="Keep your streak">

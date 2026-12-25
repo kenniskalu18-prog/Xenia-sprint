@@ -11,13 +11,13 @@ import type { SecQ } from "@/components/Sections";
 
 const RULES = [
   "Answer every question. You can miss at most two.",
-  "Pass and you earn 40 XP, once for each lesson.",
+  "Pass and you earn 20 XP, once for each lesson.",
   "Each question costs 2 coins, right or wrong.",
   "Run out of coins and the run pauses. Refill with diamonds to carry on, or stop and keep a little XP for how far you got.",
   "Questions are the hardest ones from this lesson, and the clock is short.",
 ];
 
-/** Replay of a finished lesson: Review (+5 XP) or Legendary (+40 XP, at most two mistakes, 2 coins a question). */
+/** Replay of a finished lesson: Review (+5 XP) or Legendary (+20 XP, at most two mistakes, 2 coins a question). */
 export function Replay({ id, mode, qs, title, gold, gems }: { id: string; mode: "review" | "legendary"; qs: SecQ[]; title: string; gold: number; gems: number }) {
   const leg = mode === "legendary";
   const [go, setGo] = useState(!leg);
@@ -41,5 +41,5 @@ export function Replay({ id, mode, qs, title, gold, gems }: { id: string; mode: 
       if (leg && answered < total) return legendaryPartialAction(id, answered, total);
       return replayAwardAction(id, mode, good, total);
     }}
-    practiceNote={leg ? "Legendary: at most two mistakes, 2 coins a question. 40 XP the first time you pass." : "Review: 20 questions. 5 XP when you get at least half right, for your first 3 reviews of this lesson."} /></>;
+    practiceNote={leg ? "Legendary: at most two mistakes, 2 coins a question. 20 XP the first time you pass." : "Review: 20 questions. 5 XP when you get at least half right, for your first 2 reviews of this lesson."} /></>;
 }

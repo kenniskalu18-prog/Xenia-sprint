@@ -371,7 +371,7 @@ export async function sendFeedbackAction(_: unknown, fd: FormData): Promise<{ ok
   return error ? { error: "Could not send. Try again." } : { ok: true };
 }
 
-/** Review (+5 XP, first three passes of a lesson) and Legendary (+40 XP, once ever) replays of a finished lesson. The server checks the lesson is done and the score. */
+/** Review (+5 XP, first two passes of a lesson) and Legendary (+20 XP, once ever) replays of a finished lesson. The server checks the lesson is done and the score. */
 export async function replayAwardAction(lessonId: string, mode: "review" | "legendary", good: number, total: number): Promise<{ xp: number; passed: boolean } | null> {
   const sb = await supabaseServer();
   const { data, error } = await sb.rpc("replay_award", { p_lesson: lessonId, p_mode: mode, p_good: good, p_total: total });
