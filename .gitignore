@@ -9,3 +9,7 @@ next-env.d.ts
 shots
 handoff/
 public/xf/
+.open-next
+.wrangler
+.dev.vars*
+public/_private-*/

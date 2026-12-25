@@ -1,8 +1,6 @@
 import { PDFDocument, rgb, degrees, type PDFFont, type PDFImage, type PDFPage, type RGB } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
-import sharp from "sharp";
-import { readFile } from "node:fs/promises";
-import path from "node:path";
+import { lessonJpeg, readPrivate } from "@/lib/assets";
 
 /** Hand-written style notes on tall pages with large writing, built from a section's text and flashcards. */
 export type HandData = { module: string; lesson: string; title: string; body: string; summary: string; cards: { front: string; back: string }[]; hero?: string; pictures?: { name: string; caption: string }[] };
@@ -59,14 +57,13 @@ function wrap(t: string, f: PDFFont, size: number, w: number) {
   if (cur) out.push(cur); return out;
 }
 
-const asset = (n: string) => readFile(path.join(process.cwd(), "private-assets", "fonts", n));
+const asset = (n: string) => readPrivate(`fonts/${n}`);
 
 /** An app picture as a JPEG the PDF can hold; null if it is missing. */
 async function picture(doc: PDFDocument, name: string) {
   if (!/^[a-z0-9-]{1,80}$/.test(name)) return null;
   try {
-    const raw = await readFile(path.join(process.cwd(), "private-assets", "lessons", `${name}.webp`));
-    return await doc.embedJpg(await sharp(raw).flatten({ background: "#ffffff" }).resize({ width: 900, height: 900, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 78 }).toBuffer());
+    return await doc.embedJpg(await lessonJpeg(name));
   } catch { return null; }
 }
 

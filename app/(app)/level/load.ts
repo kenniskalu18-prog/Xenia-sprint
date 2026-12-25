@@ -1,6 +1,5 @@
-import { readFile } from "node:fs/promises";
+import { readPrivate } from "@/lib/assets";
 import { gunzipSync } from "node:zlib";
-import path from "node:path";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 type Row = Record<string, unknown>;
@@ -8,7 +7,7 @@ type Seed = Record<"courses" | "modules" | "lessons" | "sections" | "cards" | "q
 
 /** Adds the JUPEB lessons with the signed-in admin's own access. Safe to run again: rows already there are left alone. */
 export async function loadJupeb(sb: SupabaseClient): Promise<string | null> {
-  const seed = JSON.parse(gunzipSync(await readFile(path.join(process.cwd(), "private-assets/jupeb/seed.json.gz"))).toString()) as Seed;
+  const seed = JSON.parse(gunzipSync(await readPrivate("jupeb/seed.json.gz")).toString()) as Seed;
   const tables: [keyof Seed, string, string, number][] = [
     ["courses", "courses", "id", 50], ["modules", "modules", "id", 50], ["lessons", "lessons", "id", 100],
     ["sections", "lesson_sections", "id", 100], ["cards", "flashcards", "id", 600], ["questions", "questions", "id", 300],

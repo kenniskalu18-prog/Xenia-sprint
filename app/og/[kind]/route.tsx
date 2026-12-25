@@ -1,7 +1,6 @@
 import { ImageResponse } from "next/og";
 import type { NextRequest } from "next/server";
-
-export const runtime = "edge";
+import { readPublic } from "@/lib/assets";
 
 const KINDS: Record<string, { a: string; b: string; tag: string; sub: string; mascot: string }> = {
   blitz: { a: "#1CB0F6", b: "#6A3FD0", tag: "BLITZ", sub: "Quick practice questions", mascot: "blitz" },
@@ -22,10 +21,10 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ kind: strin
   const t = clean(q.get("t"), 70); const by = clean(q.get("by"), 30);
   const av = (q.get("av") ?? "").split("|")[0]; const photo = PHOTO.test(av) ? `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/avatars/${av}` : null;
   let mascot = "";
-  try { const r = await fetch(`${req.nextUrl.origin}/og-mascot/${k.mascot}.png`); const b = new Uint8Array(await r.arrayBuffer()); let bin = ""; for (let i = 0; i < b.length; i += 8192) bin += String.fromCharCode(...b.subarray(i, i + 8192)); mascot = `data:image/png;base64,${btoa(bin)}`; } catch { /* card still renders without the mascot */ }
+  try { const b = new Uint8Array(await readPublic(`og-mascot/${k.mascot}.png`, req.nextUrl.origin)); let bin = ""; for (let i = 0; i < b.length; i += 8192) bin += String.fromCharCode(...b.subarray(i, i + 8192)); mascot = `data:image/png;base64,${btoa(bin)}`; } catch { /* card still renders without the mascot */ }
   const g = (q.get("g") ?? "").replace(/[^a-z_]/g, "").slice(0, 30);
   let gameArt = "";
-  if (g && kind === "game") { try { const r = await fetch(`${req.nextUrl.origin}/og-game/${g}.png`); if (r.ok) { const b = new Uint8Array(await r.arrayBuffer()); let bin = ""; for (let i = 0; i < b.length; i += 8192) bin += String.fromCharCode(...b.subarray(i, i + 8192)); gameArt = `data:image/png;base64,${btoa(bin)}`; } } catch { gameArt = ""; } }
+  if (g && kind === "game") { try { { const b = new Uint8Array(await readPublic(`og-game/${g}.png`, req.nextUrl.origin)); let bin = ""; for (let i = 0; i < b.length; i += 8192) bin += String.fromCharCode(...b.subarray(i, i + 8192)); gameArt = `data:image/png;base64,${btoa(bin)}`; } } catch { gameArt = ""; } }
   const initial = (by.trim()[0] ?? "X").toUpperCase();
   return new ImageResponse((
     <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", padding: "60px 70px", background: `linear-gradient(135deg, ${k.a}, ${k.b})`, color: "#fff", fontFamily: "sans-serif", position: "relative" }}>

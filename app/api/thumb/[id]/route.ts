@@ -5,13 +5,12 @@ import { ImageResponse } from "next/og";
 import { createElement as h } from "react";
 import { loadNote, autoSectionId } from "@/lib/autoNotesLoad";
 import { OWN_DECKS } from "@/lib/ownSlides";
-import { readFile } from "node:fs/promises";
-import path from "node:path";
+import { readPrivate } from "@/lib/assets";
 
 export const dynamic = "force-dynamic";
 const ID = /^[A-Za-z0-9_-]{10,80}$/;
 
-const font = (n: string) => readFile(path.join(process.cwd(), "private-assets", "fonts", n));
+const font = (n: string) => readPrivate(`fonts/${n}`);
 
 /** The first page of a set of handwritten notes, so it is never mistaken for a lecturer's slide. */
 async function notebook(module: string, title: string) {
@@ -48,7 +47,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   ]);
   if (!a.data?.length && !b.data?.length) return new Response("Not found", { status: 404 });
   if (id.startsWith("jd-")) {
-    const pic = await readFile(path.join(process.cwd(), "private-assets", "jdeck", `${id}.webp`)).catch(() => null);
+    const pic = await readPrivate(`jdeck/${id}.webp`).catch(() => null);
     return pic ? new Response(new Uint8Array(pic), { headers: { "Content-Type": "image/webp", "Cache-Control": "private, max-age=604800" } }) : new Response("Not found", { status: 404 });
   }
   const up = await fetch(`https://drive.google.com/thumbnail?id=${driveId(id)}&sz=w360`, { redirect: "follow" });

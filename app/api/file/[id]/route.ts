@@ -13,9 +13,8 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 const ID = /^[A-Za-z0-9_-]{10,80}$/;
 
-async function withDiagrams(made: Uint8Array, stored: URL, cookie: string) {
-  const res = await fetch(stored, { headers: { cookie } }); if (!res.ok) return made;
-  const old = await PDFDocument.load(await res.arrayBuffer());
+async function withDiagrams(made: Uint8Array, stored: string) {
+  const old = await PDFDocument.load(await readAsset("own", stored));
   // 1280 wide is the paper background; any other picture is a diagram.
   const pick = old.getPages().flatMap((p, i) => {
     const x = p.node.Resources()?.lookupMaybe(PDFName.of("XObject"), PDFDict);
@@ -29,9 +28,9 @@ async function withDiagrams(made: Uint8Array, stored: URL, cookie: string) {
 }
 
 /** A written deck as tall pages. Diagram pages of the ready-made file are kept at the end. */
-async function written(note: HandData, stored?: URL, cookie = "") {
+async function written(note: HandData, stored?: string) {
   let out = await handPdf(note);
-  if (stored) out = await withDiagrams(out, stored, cookie).catch(() => out);
+  if (stored) out = await withDiagrams(out, stored).catch(() => out);
   return new Response(Buffer.from(out), { headers: { "Content-Type": "application/pdf", "Cache-Control": "private, max-age=3600", "Content-Disposition": "inline" } });
 }
 
@@ -57,7 +56,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   if (auto) { const note = await loadSection(sb, auto); if (!note) return new Response("Not found", { status: 404 }); return written(note); }
   if (id.startsWith("own-")) {
     const stored = new URL(`/own/${id.slice(4)}.pdf`, req.url);
-    try { const note = await loadDeck(sb, id); if (note) return await written(note, stored, req.headers.get("cookie") ?? ""); } catch (e) { console.error("hand-notes", id, e); }
+    try { const note = await loadDeck(sb, id); if (note) return await written(note, `${id.slice(4)}.pdf`); } catch (e) { console.error("hand-notes", id, e); }
     return Response.redirect(stored, 307);
   }
   const [a, b] = await Promise.all([

@@ -1,5 +1,4 @@
-import { readFile } from "node:fs/promises";
-import path from "node:path";
+import { readPrivate } from "@/lib/assets";
 import { supabaseServer } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +16,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   // The row policies decide who may see a lesson, so a file is served only to someone who can open a lesson that lists it.
   const { data } = await sb.from("lesson_sections").select("id").contains("slides", JSON.stringify([{ id }])).limit(1);
   if (!data?.length) return new Response("Not found", { status: 404 });
-  const buf = await readFile(path.join(process.cwd(), "private-assets", "jdeck", `${id}.pdf`)).catch(() => null);
+  const buf = await readPrivate(`jdeck/${id}.pdf`).catch(() => null);
   if (!buf) return new Response("Not found", { status: 404 });
   const h = new Headers({ "Content-Type": "application/pdf", "Accept-Ranges": "bytes", "Cache-Control": "private, max-age=3600", "Content-Disposition": "inline" });
   const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.get("range") ?? "");
