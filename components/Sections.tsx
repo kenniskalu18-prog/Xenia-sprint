@@ -59,6 +59,12 @@ function SlideLink({ x, lessonId }: { x: NonNullable<Sec["slides"]>[number]; les
   const [gone, setGone] = useState(false);
   useEffect(() => { if (x.x) try { setGone(!!localStorage.getItem(`xs-miss:${x.id}:${x.x}`)); } catch { /* ignore */ } }, [x.id, x.x]);
   if (gone) return null;
+  // A free book on its own website: opens there.
+  if (x.id.startsWith("https://")) return (<a className="slide-card" href={x.id} target="_blank" rel="noopener noreferrer">
+    <span className="slide-thumb book" aria-hidden><span className="book-cover"><span><b>OpenStax</b><i>Free to read</i></span><s /></span></span>
+    <span className="min-w-0 flex-1"><span className="block text-sm font-black leading-snug">{x.title}</span>
+      {x.note && <span className="block text-xs font-semibold text-muted leading-snug">{x.note}</span>}
+      <span className="block text-sm font-black text-info mt-0.5">Read the free chapter →</span></span></a>);
   return (<a className="slide-card" onClick={(e) => { if (!book && !x.x) void markLessonProgressAction(lessonId, `slides-${x.id}`); const a = e.currentTarget; if (!a.href.includes("&b=")) a.href += `&b=${encodeURIComponent(location.pathname + location.search)}`; }} href={`/view?k=${book ? "textbook" : "slides"}${x.x && !x.page ? `&x=${encodeURIComponent(x.x)}&n=${encodeURIComponent(x.n ?? "")}${x.r ? `&r=${x.r}` : ""}` : ""}&id=${encodeURIComponent(x.id)}${x.page ? `&p=${x.page}` : ""}`}>
     <span className={`slide-thumb ${book ? "book" : ""}`} aria-hidden>{book ? <BookThumb id={x.id} words={x.x && !x.page ? x.x.split(",") : undefined} name={x.title.includes(": ") ? x.title.slice(x.title.indexOf(": ") + 2) : x.title} /> : <SlideThumb x={x} />}</span>
     <span className="min-w-0 flex-1"><span className="block text-sm font-black leading-snug">{x.title}{book && x.page ? `, page ${x.page}` : ""}</span>

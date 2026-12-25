@@ -1,4 +1,4 @@
-import { textbooksHidden } from "@/lib/textbookLock";
+import { freeChapter } from "@/lib/freeBooks";
 import { isFreeNote } from "@/lib/freeNotes";
 import { notFound, redirect } from "next/navigation";
 import { requireUser, getHearts } from "@/lib/session";
@@ -51,8 +51,8 @@ export default async function LessonPage({ params, searchParams }: { params: Pro
   const lt = (lesson as unknown as { thumb?: string | null }).thumb; const art = lt && /^[a-z0-9-]{1,80}$/.test(lt) && !/^(e|p|fc|mod)-/.test(lt) ? `/media/${lt}` : "";
   const withNotes = sections.map((x, i) => ({ ...x, slides: studyFor(code, lesson.title, titles, i, (x.slides as Study[] | null) ?? [], blocked).map((y) => ({ ...y, art, mc: code ?? "" })) }));
   // Free mode: only the first slide and first video of the module play here; no textbooks. The rest show as padlocks with no names.
-  const noBooks = await textbooksHidden(sb);
-  let shown = noBooks ? withNotes.map((x) => ({ ...x, slides: x.slides.filter((y) => y.kind !== "textbook" && !(y as { x?: string }).x) })) : withNotes;
+  // Class textbooks are not shown inside sections for now; free chapters are linked instead.
+  let shown = withNotes.map((x) => ({ ...x, slides: x.slides.filter((y) => y.kind !== "textbook" && !(y as { x?: string }).x) }));
   if ((await sb.rpc("has_access")).data === false) {
     const open = new Set(((await sb.rpc("free_open_ids")).data as string[] | null) ?? []);
     shown = shown.map((x) => {
@@ -60,6 +60,14 @@ export default async function LessonPage({ params, searchParams }: { params: Pro
       return { ...x, slides, videos, masked: true, locked: x.slides.length - slides.length + x.videos.length - videos.length };
     });
   }
-  return <LessonFlow firstTrial={(tried ?? 0) === 0} cards={cardRows ?? []} lessonNo={lessonNo} lessonTotal={lessonTotal} lockedBy={lockedBy} sections={shown as never} sectionsDone={(sprog ?? []).map((r) => r.section_id)} lessonId={lesson.id} title={lesson.title} body={lesson.body || (lesson.title.startsWith("Clinical Level") ? "**This is a clinical level.** It tests the last five lessons with clinical cases only: injuries, signs, nerve and vessel damage and what you would do. You need 70 percent to pass and unlock the next lessons. Revise the lessons before you start." : lesson.title.startsWith("Final Boss") ? "**This is the final boss.** It mixes everything in this module, including clinical cases. You need 70 percent to pass." : "Add approved class content here.")} objectives={lesson.objectives ?? []}
+  // One free chapter card wherever the topic changes, so the same link is not repeated under every section.
+  let last = "";
+  const linked = shown.map((x) => {
+    const c = freeChapter(code ?? "", x.title as string, lesson.title);
+    if (!c || c.id === last) return x;
+    last = c.id;
+    return { ...x, slides: [...x.slides, { ...c, kind: "textbook", art: "", mc: code ?? "" }] };
+  });
+  return <LessonFlow firstTrial={(tried ?? 0) === 0} cards={cardRows ?? []} lessonNo={lessonNo} lessonTotal={lessonTotal} lockedBy={lockedBy} sections={linked as never} sectionsDone={(sprog ?? []).map((r) => r.section_id)} lessonId={lesson.id} title={lesson.title} body={lesson.body || (lesson.title.startsWith("Clinical Level") ? "**This is a clinical level.** It tests the last five lessons with clinical cases only: injuries, signs, nerve and vessel damage and what you would do. You need 70 percent to pass and unlock the next lessons. Revise the lessons before you start." : lesson.title.startsWith("Final Boss") ? "**This is the final boss.** It mixes everything in this module, including clinical cases. You need 70 percent to pass." : "Add approved class content here.")} objectives={lesson.objectives ?? []}
     sourceRef={lesson.source_ref} isSample={lesson.is_sample} courseSlug={course?.slug ?? null} backHref={backTo ?? (course ? `/learn?c=${course.slug}&m=${lesson.module_id}&l=${lesson.id}` : "/learn")} questions={questions} saved={(qstate as QuizState | null) ?? null} ticks={(chk?.ticks as Record<string, boolean> | undefined) ?? {}} alreadyDone={!!done} hearts={hearts.hearts} nextIn={hearts.next_in} />;
 }
