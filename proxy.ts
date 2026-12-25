@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { withTimeout } from "@/lib/supabase/timeout";
 
 // Refreshes the auth session cookie and gates signed-in areas.
 const PUBLIC = ["/", "/.well-known", "/login", "/signup", "/forgot", "/reset", "/privacy", "/terms", "/delete-account", "/help", "/auth", "/offline", "/invite", "/api/cron", "/og", "/og-mascot", "/preview", "/xf"];
@@ -12,6 +13,7 @@ export async function proxy(req: NextRequest) {
   if (bp && BOT.test(req.headers.get("user-agent") ?? "")) { const u = req.nextUrl.clone(); u.pathname = `/preview/${bp[1]}/${bp[2]}`; u.search = ""; return NextResponse.rewrite(u); }
   let res = NextResponse.next({ request: req });
   const supabase = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
+    global: { fetch: withTimeout },
     cookies: {
       getAll: () => req.cookies.getAll(),
       setAll: (list) => {

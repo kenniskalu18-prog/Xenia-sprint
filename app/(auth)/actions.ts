@@ -3,9 +3,10 @@ import { redirect } from "next/navigation";
 import { cookies, headers } from "next/headers";
 import { createClient } from "@supabase/supabase-js";
 import { supabaseServer } from "@/lib/supabase/server";
+import { withTimeout } from "@/lib/supabase/timeout";
 
 /** Sends emails whose link works in whichever browser opens it (no secret has to be waiting in this one). */
-const mailer = () => createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, { auth: { flowType: "implicit", persistSession: false, autoRefreshToken: false } });
+const mailer = () => createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, { global: { fetch: withTimeout }, auth: { flowType: "implicit", persistSession: false, autoRefreshToken: false } });
 
 // Remembers that a code was sent, so the code box is still there if the phone reloads the page.
 const PENDING = "xs_verify";
