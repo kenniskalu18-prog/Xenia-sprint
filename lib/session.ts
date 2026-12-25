@@ -9,13 +9,17 @@ export const requireUser = cache(async () => {
   const id = data?.claims?.sub;
   if (!id) redirect("/login");
   const user = { id: id as string, email: data?.claims?.email as string | undefined };
-  const [{ data: profile }, { data: roleRows, error: guard }] = await Promise.all([
+  const load = () => Promise.all([
     sb.from("profiles").select("*").eq("id", user.id).single(),
     sb.from("user_roles").select("role").eq("user_id", user.id),
   ]);
+  let [{ data: profile, error: perr }, { data: roleRows, error: guard }] = await load();
   if (guard && /from your email/i.test(guard.message)) redirect("/auth/reconfirm");
+  // A busy database answers with an error and no row. Ask once more, then say so plainly instead of crashing on an empty profile.
+  if (!profile && perr?.code !== "PGRST116") { await new Promise((r) => setTimeout(r, 600)); [{ data: profile, error: perr }, { data: roleRows, error: guard }] = await load(); }
+  if (!profile) { if (perr?.code === "PGRST116") redirect("/login"); throw new Error("Xenia Sprint is busy for a moment. Try again."); }
   const roles = (roleRows ?? []).map((r) => r.role as string);
-  return { sb, user, profile: profile!, roles, isStaff: roles.some((r) => r !== "student"), isAdmin: roles.some((r) => r === "admin" || r === "super_admin") };
+  return { sb, user, profile, roles, isStaff: roles.some((r) => r !== "student"), isAdmin: roles.some((r) => r === "admin" || r === "super_admin") };
 });
 
 export type Stats = { total_xp: number; current_streak: number; best_streak: number; week_xp: number; today_lessons: number; daily_goal: number; goal_met: boolean; timezone: string };
