@@ -22,27 +22,25 @@ export async function GET(req: NextRequest) {
   const month = 1600, naira = (n: number) => `₦${n.toLocaleString("en-NG")}`;
   const load = (f: string) => fetch(`${origin}/og-mascot/${f}`).then((r) => r.arrayBuffer());
   const [bg, latin, ext] = await Promise.all([data(`${origin}/og-mascot/invite-bg.png`), load("latin.woff"), load("latin-ext.woff")]);
-  const face = { width: 112, height: 112, borderRadius: 56, border: "6px solid #FFFFFF", background: "#FFF6CC", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" } as const;
+  const face = { width: 250, height: 250, borderRadius: 125, border: "9px solid #FFFFFF", background: "#FFF6CC", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" } as const;
   return new ImageResponse((
     <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", color: "#111111", fontFamily: "Card" }}>
       {bg ? <img src={bg} width={1200} height={630} style={{ position: "absolute", left: 0, top: 0 }} /> : null}
-      <div style={{ position: "absolute", left: 60, top: 24, width: 590, display: "flex", flexDirection: "column" }}>
-        <div style={{ display: "flex", alignItems: "center" }}>
-          <div style={face}>{photo ? <img src={photo} width={100} height={100} style={{ objectFit: "cover" }} /> : pose ? <img src={pose} height={92} /> : <div style={{ display: "flex", fontSize: 54 }}>{by.trim()[0]?.toUpperCase()}</div>}</div>
-          <div style={{ display: "flex", flexDirection: "column", marginLeft: 20 }}>
-            <div style={{ display: "flex", fontSize: 40 }}>{by}</div>
-            <div style={{ display: "flex", fontSize: 26 }}>invites you to join</div>
-          </div>
-        </div>
-        <div style={{ display: "flex", fontSize: 100, lineHeight: 1, marginTop: 16, letterSpacing: -2 }}>xenia</div>
+      <div style={{ position: "absolute", left: 36, top: 190, ...face }}>{photo ? <img src={photo} width={232} height={232} style={{ objectFit: "cover" }} /> : pose ? <img src={pose} height={212} /> : <div style={{ display: "flex", fontSize: 120 }}>{by.trim()[0]?.toUpperCase()}</div>}</div>
+      <div style={{ position: "absolute", left: 308, top: 0, width: 350, height: 630, display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "flex-start" }}>
+        <div style={{ display: "flex", fontSize: by.length > 12 ? 30 : 44 }}>{by}</div>
+        <div style={{ display: "flex", fontSize: 28 }}>invites you to join</div>
+        <div style={{ display: "flex", fontSize: 100, lineHeight: 1, marginTop: 10, letterSpacing: -2 }}>xenia</div>
         <div style={{ display: "flex", fontSize: 100, lineHeight: 0.96, color: "#FFFFFF", letterSpacing: -2, textShadow: "0 7px 0 #C99A00" }}>sprint</div>
-        <div style={{ display: "flex", alignItems: "center", marginTop: 20 }}>
-          <div style={{ display: "flex", position: "relative", fontSize: 40, color: "#6E5600" }}>{naira(month)}<div style={{ position: "absolute", left: -4, right: -4, top: 26, height: 6, borderRadius: 3, background: "#111111" }} /></div>
-          <div style={{ display: "flex", fontSize: 70, marginLeft: 22 }}>{naira(month * 0.8)}</div>
-          <div style={{ display: "flex", fontSize: 28, marginLeft: 22, whiteSpace: "nowrap", flexShrink: 0, padding: "8px 20px", borderRadius: 999, background: "#111111", color: "#FFC800" }}>20% OFF</div>
+        <div style={{ display: "flex", alignItems: "center", marginTop: 18 }}>
+          <div style={{ display: "flex", position: "relative", fontSize: 32, color: "#6E5600" }}>{naira(month)}<div style={{ position: "absolute", left: -4, right: -4, top: 21, height: 5, borderRadius: 3, background: "#111111" }} /></div>
+          <div style={{ display: "flex", fontSize: 60, marginLeft: 14 }}>{naira(month * 0.8)}</div>
         </div>
-        <div style={{ display: "flex", fontSize: 24, marginTop: 2 }}>your first month</div>
-        {code ? <div style={{ display: "flex", alignSelf: "flex-start", marginTop: 14, padding: "10px 28px", borderRadius: 999, background: "#FFFFFF", fontSize: code.length > 16 ? 24 : 30, boxShadow: "0 7px 0 #C99A00" }}>my code: {code}</div> : null}
+        <div style={{ display: "flex", alignItems: "center" }}>
+          <div style={{ display: "flex", fontSize: 26, whiteSpace: "nowrap", padding: "6px 16px", borderRadius: 999, background: "#111111", color: "#FFC800" }}>20% OFF</div>
+          <div style={{ display: "flex", fontSize: 24, marginLeft: 12 }}>first month</div>
+        </div>
+        {code ? <div style={{ display: "flex", marginTop: 16, padding: "10px 24px", borderRadius: 999, background: "#FFFFFF", fontSize: code.length > 22 ? 18 : code.length > 14 ? 23 : 30, boxShadow: "0 7px 0 #C99A00" }}>my code: {code}</div> : null}
       </div>
     </div>
   ), { width: 1200, height: 630, fonts: [{ name: "Card", data: latin, weight: 900, style: "normal" }, { name: "CardExt", data: ext, weight: 900, style: "normal" }] });
