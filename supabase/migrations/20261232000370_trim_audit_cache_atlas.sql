@@ -1,6 +1,6 @@
--- 1) Keep the audit log to the last 3 days. It had grown to half the database. A job trims it every night at 02:30 Lagos time.
+-- 1) Keep the audit log to the last 7 days. It had grown to half the database. A job trims it every night at 02:30 Lagos time.
 create or replace function public._trim_audit_logs() returns void language sql security definer set search_path = public as $$
-  delete from audit_logs where created_at < now() - interval '3 days'
+  delete from audit_logs where created_at < now() - interval '7 days'
 $$;
 revoke all on function public._trim_audit_logs() from public, anon, authenticated;
 select cron.schedule('trim-audit-logs', '30 1 * * *', 'select public._trim_audit_logs()');
