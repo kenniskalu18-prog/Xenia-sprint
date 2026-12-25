@@ -12,12 +12,12 @@ type Tab = (typeof TABS)[number][0];
 type Row = { label: string; href?: string };
 
 /** The library without a plan: the same tabs and tiles, with the first of each kind open. No file, video, channel, book or card is named. */
-export function FreeLibrary({ code, title, data, books, note }: { code: string; title: string; data: FreeData | null; books: number; note: string | null }) {
+export function FreeLibrary({ code, title, data, books, note, booksLocked }: { booksLocked?: boolean; code: string; title: string; data: FreeData | null; books: number; note: string | null }) {
   const [tab, setTab] = useState<Tab>("slides");
   const [open, setOpen] = useState<number | null>(null);
   const back = encodeURIComponent(`/library/${code}`);
   const view = (k: string, id: string) => `/view?k=${k}&id=${encodeURIComponent(id)}&b=${back}`;
-  const nBooks = Math.max(books, data?.books ?? 0);
+  const nBooks = booksLocked ? 0 : Math.max(books, data?.books ?? 0);
   const times = (n: number, label: string): Row[] => Array.from({ length: Math.max(0, n) }, () => ({ label }));
 
   const tiles: { name: string; count: number; rows: Row[] }[] = !data ? [] : tab === "textbook"
@@ -51,6 +51,6 @@ export function FreeLibrary({ code, title, data, books, note }: { code: string; 
         <span className="lib-tile-tx"><span className="block font-black lib-tile-name">{t.name}</span></span></>);
       return <li key={i}>{free(t) ? <button type="button" onClick={() => setOpen(i)} className="lib-tile w-full text-left">{inner}</button> : <Link href="/plans" className="lib-tile" aria-label={`${t.name}, locked`}>{inner}</Link>}</li>;
     })}</ul>}
-    {!cur && !tiles.length && <p className="card text-center font-bold text-muted">Nothing here yet.</p>}
+    {!cur && !tiles.length && <p className="card text-center font-bold text-muted">{booksLocked && tab === "textbook" ? "Textbooks are locked for now." : "Nothing here yet."}</p>}
   </div>);
 }

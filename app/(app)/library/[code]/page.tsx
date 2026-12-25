@@ -1,3 +1,4 @@
+import { textbooksHidden } from "@/lib/textbookLock";
 import Link from "next/link";
 import { STUDY_PLAN } from "@/lib/studyPlan";
 import { notFound } from "next/navigation";
@@ -37,9 +38,10 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
   const { sb, user } = await requireUser();
   const { data: mod } = await sb.from("modules").select("id,code,title").eq("code", code).maybeSingle();
   if (!mod) notFound();
+  const noBooks = await textbooksHidden(sb);
   if ((await sb.rpc("has_access")).data === false) {
     const { data: free } = await sb.rpc("free_library", { p_code: code });
-    return <FreeLibrary code={code} title={mod.title as string} data={free as FreeData | null} books={(BOOKS[code] ?? []).length} note={freeNote(code)} />;
+    return <FreeLibrary code={code} title={mod.title as string} data={free as FreeData | null} books={noBooks ? 0 : (BOOKS[code] ?? []).length} booksLocked={noBooks} note={freeNote(code)} />;
   }
   const { data: lessons } = await sb.from("lessons").select("id,title,position,thumb").eq("module_id", mod.id).eq("status", "published").order("position");
   const ids = (lessons ?? []).map((l) => l.id as string);
@@ -188,6 +190,6 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
   const done = (pr ?? []).map((r) => r.item_key as string);
   return (<>
     {STUDY_PLAN[code] && <Link href={`/plan/${encodeURIComponent(code)}`} className="card mb-3 flex items-center justify-between font-black"><span>Week-by-week study plan</span><span className="text-info">Open ›</span></Link>}
-    <LibraryView items={items} code={code} title={mod.title as string} diagrams={diagrams} done={done} />
+    <LibraryView items={noBooks ? items.filter((i) => i.kind !== "textbook" && !i.x) : items} booksLocked={noBooks} code={code} title={mod.title as string} diagrams={diagrams} done={done} />
   </>);
 }

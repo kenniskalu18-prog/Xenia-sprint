@@ -2,6 +2,7 @@ import { PDFDocument, PDFDict, PDFName, PDFNumber } from "pdf-lib";
 import { isFreeNote } from "@/lib/freeNotes";
 import { HIDDEN } from "@/lib/driveProbe";
 import { supabaseServer } from "@/lib/supabase/server";
+import { textbookLocked } from "@/lib/textbookLock";
 import { readAsset } from "@/lib/assets";
 import { driveId } from "@/lib/driveCopies";
 import { autoSectionId } from "@/lib/autoNotesLoad";
@@ -47,6 +48,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const sb = await supabaseServer();
   const { data: u } = await sb.auth.getUser();
   if (!u.user) return new Response("Unauthorized", { status: 401 });
+  if (await textbookLocked(sb, id)) return new Response("Not found", { status: 404 });
   // In free mode only the first slide of each module opens; textbooks, notes and everything else need a plan.
   const { data: access } = await sb.rpc("has_access");
   if (access === false) {

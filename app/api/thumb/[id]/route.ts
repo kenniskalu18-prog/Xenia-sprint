@@ -1,5 +1,6 @@
 import { HIDDEN } from "@/lib/driveProbe";
 import { supabaseServer } from "@/lib/supabase/server";
+import { textbookLocked } from "@/lib/textbookLock";
 import { driveId } from "@/lib/driveCopies";
 import { ImageResponse } from "next/og";
 import { createElement as h } from "react";
@@ -34,6 +35,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const sb = await supabaseServer();
   const { data: u } = await sb.auth.getUser();
   if (!u.user) return new Response("Unauthorized", { status: 401 });
+  if (await textbookLocked(sb, id)) return new Response("Not found", { status: 404 });
   const auto = autoSectionId(id);
   if (auto) { const note = await loadNote(sb, auto); if (!note) return new Response("Not found", { status: 404 }); return notebook(note.module, note.title); }
   if (id.startsWith("own-")) {

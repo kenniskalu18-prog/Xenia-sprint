@@ -160,7 +160,7 @@ function Thumb({ it }: { it: LibItem }) {
   </span>);
 }
 
-export function LibraryView({ items: all, code, title = "", diagrams = [], done: doneProp = [] }: { items: LibItem[]; code: string; title?: string; diagrams?: DiagramGroup[]; done?: string[] }) {
+export function LibraryView({ booksLocked, items: all, code, title = "", diagrams = [], done: doneProp = [] }: { booksLocked?: boolean; items: LibItem[]; code: string; title?: string; diagrams?: DiagramGroup[]; done?: string[] }) {
   // Ticks: tap the circle on a card when you have watched, read or finished it. Videos tick themselves when they end.
   // Ticks are also kept on this device, so they survive leaving the page even before the server copy comes back.
   const lk = `xs-libdone:${code}`;
@@ -283,7 +283,7 @@ export function LibraryView({ items: all, code, title = "", diagrams = [], done:
       </div>
     </div>
     {tab === "diagrams" ? <CardsTab groups={diagrams} q={q} code={code} items={items} /> : <>
-    {groups.length === 0 && <p className="text-center text-muted font-bold py-8">Nothing matches. Try another word.</p>}
+    {groups.length === 0 && <p className="text-center text-muted font-bold py-8">{booksLocked && tab === "textbook" ? "Textbooks are locked for now." : "Nothing matches. Try another word."}</p>}
     {bookMode && (() => {
       const all0 = groups.flatMap((g) => g.list); const PQ = /^Past questions:\s*/i;
       const pq = all0.filter((b) => PQ.test(b.title));

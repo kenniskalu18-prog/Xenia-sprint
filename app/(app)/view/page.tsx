@@ -1,3 +1,4 @@
+import { textbookLocked, textbooksHidden } from "@/lib/textbookLock";
 import Link from "next/link";
 import { Padlock } from "@/components/Padlock";
 import { isFreeNote } from "@/lib/freeNotes";
@@ -23,6 +24,8 @@ export default async function View({ searchParams }: { searchParams: Promise<{ a
   const extract = x && /^[A-Za-z0-9 ,'-]{3,120}$/.test(x) ? { words: x.split(",").map((w) => w.trim()).filter(Boolean).slice(0, 6), name: (n ?? "the textbook").replace(/[^A-Za-z0-9 ,.'&-]/g, "").slice(0, 80), pages: /^\d{1,4}-\d{1,4}$/.test(r ?? "") ? (r as string).split("-").map(Number) as [number, number] : undefined } : undefined;
   const back = b && /^\/(?!\/)[A-Za-z0-9%_\-\/?=&. +]{1,300}$/.test(b) && !b.startsWith("/view") ? encodeURI(b) : "/library";
   if (!id || !ID.test(id) || !["slides", "textbook", "video"].includes(k ?? "")) redirect("/library");
+  // Locked textbooks: no book, no extract from one.
+  if (((k === "textbook" || x) && (await textbooksHidden(sb))) || (k !== "video" && (await textbookLocked(sb, id)))) redirect("/library");
   const { data: access } = await sb.rpc("has_access");
   // In free mode: the first slide and first video of each module, on their own, with no list of what else there is.
   if (access === false) {
