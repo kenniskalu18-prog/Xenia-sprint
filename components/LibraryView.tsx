@@ -160,7 +160,7 @@ function Thumb({ it }: { it: LibItem }) {
   </span>);
 }
 
-export function LibraryView({ items: all, code, title = "", diagrams = [], done: doneProp = [] }: { items: LibItem[]; code: string; title?: string; diagrams?: DiagramGroup[]; done?: string[] }) {
+export function LibraryView({ booksLocked, items: all, code, title = "", diagrams = [], done: doneProp = [] }: { booksLocked?: boolean; items: LibItem[]; code: string; title?: string; diagrams?: DiagramGroup[]; done?: string[] }) {
   // Ticks: tap the circle on a card when you have watched, read or finished it. Videos tick themselves when they end.
   // Ticks are also kept on this device, so they survive leaving the page even before the server copy comes back.
   const lk = `xs-libdone:${code}`;
@@ -282,7 +282,8 @@ export function LibraryView({ items: all, code, title = "", diagrams = [], done:
         {q && <button type="button" aria-label="Clear search" onClick={() => { setQ(""); inputRef.current?.focus(); }} className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8 rounded-full bg-black/10 flex items-center justify-center text-ink"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" aria-hidden><path d="M5 5l14 14M19 5 5 19" /></svg></button>}
       </div>
     </div>
-    {tab === "diagrams" ? <CardsTab groups={diagrams} q={q} code={code} items={items} /> : <>
+    {tab === "textbook" && booksLocked ? <div className="card text-center space-y-2 py-10"><span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-line text-muted"><Icon name="lock" size={28} /></span><p className="text-lg font-black">Textbooks are locked for now</p><p className="text-sm font-semibold text-muted">Use the slides, videos and cards in the meantime.</p></div>
+    : tab === "diagrams" ? <CardsTab groups={diagrams} q={q} code={code} items={items} /> : <>
     {groups.length === 0 && <p className="text-center text-muted font-bold py-8">Nothing matches. Try another word.</p>}
     {bookMode && (() => {
       const all0 = groups.flatMap((g) => g.list); const PQ = /^Past questions:\s*/i;

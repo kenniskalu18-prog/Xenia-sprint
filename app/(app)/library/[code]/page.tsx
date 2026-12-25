@@ -1,4 +1,3 @@
-import { freeShelf } from "@/lib/freeBooks";
 import { textbooksHidden } from "@/lib/textbookLock";
 import Link from "next/link";
 import { STUDY_PLAN } from "@/lib/studyPlan";
@@ -191,6 +190,6 @@ export default async function ModuleLibrary({ params }: { params: Promise<{ code
   const done = (pr ?? []).map((r) => r.item_key as string);
   return (<>
     {STUDY_PLAN[code] && <Link href={`/plan/${encodeURIComponent(code)}`} className="card mb-3 flex items-center justify-between font-black"><span>Week-by-week study plan</span><span className="text-info">Open ›</span></Link>}
-    <LibraryView items={noBooks ? [...items.filter((i) => i.kind !== "textbook" && !i.x), ...freeShelf(code).map((b, n): LibItem => ({ key: `free-${b.id}`, kind: "textbook", title: b.title, id: b.id, topic: "Textbooks", sort: n, where: "", blurb: "Free to read online" }))] : items} code={code} title={mod.title as string} diagrams={diagrams} done={done} />
+    <LibraryView booksLocked={noBooks} items={noBooks ? items.filter((i) => i.kind !== "textbook" && !i.x) : items} code={code} title={mod.title as string} diagrams={diagrams} done={done} />
   </>);
 }
