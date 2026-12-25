@@ -86,7 +86,7 @@ function Hub() {
   const prog = job.running ? job.prog ?? { phase: "Checking for updates", done: 0, total: 1 } : null;
   const err = job.err;
   useEffect(() => { getMeta().then(setMeta); }, [job.running, job.last]);
-  const download = useCallback(() => { void startSync(); }, []);
+  const download = useCallback(() => { try { localStorage.setItem("xs-offline-auto", "on"); } catch { /* ignore */ } void startSync(); }, []);
 
   // Blitz state
   const [sel, setSel] = useState<Set<string>>(new Set());
