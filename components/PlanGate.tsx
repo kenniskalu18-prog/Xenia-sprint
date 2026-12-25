@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import type { MyPlan } from "@/lib/pay/plans";
@@ -32,6 +32,8 @@ function LockedAtlas({ children }: { children: React.ReactNode }) {
 /** Countdown line during the free week (and near the end of a plan), and what free mode leaves locked. */
 export function PlanGate({ plan, locked, children }: { plan: MyPlan | null; locked: boolean; children: React.ReactNode }) {
   const path = usePathname() ?? "";
+  // Offline mode works without the network, so the phone has to remember whether this account has a plan.
+  useEffect(() => { try { if (locked) localStorage.setItem("xs-locked", "1"); else localStorage.removeItem("xs-locked"); } catch { /* private window */ } }, [locked]);
   // The atlas can be seen behind its drawer, but not turned or touched.
   if (locked && under(path, ["/atlas"])) return <LockedAtlas>{children}</LockedAtlas>;
   if (locked && under(path, PAID)) return (<div className="max-w-sm mx-auto pt-10 text-center space-y-3" role="dialog" aria-label="Pick a plan">

@@ -25,6 +25,7 @@ export async function POST(req: Request) {
     body: JSON.stringify({ email: user.email, amount: kobo, currency: "NGN", reference, callback_url: `${origin}/plans?ref=${reference}`, ...(card ? { channels: ["card"] } : {}), metadata: { app: "xenia-sprint", player_id: user.id, plan }, ...(process.env.PAYSTACK_SUBACCOUNT ? { subaccount: process.env.PAYSTACK_SUBACCOUNT } : {}) }),
   }).catch(() => null);
   const j = r ? ((await r.json().catch(() => null)) as { status?: boolean; data?: { authorization_url?: string } } | null) : null;
+  if (!r?.ok || !j?.status || !j.data?.authorization_url) console.error("paystack-init", r?.status ?? "none", (j as { message?: string } | null)?.message ?? "");
   if (!r?.ok || !j?.status || !j.data?.authorization_url) return Response.json({ error: "Paystack could not start the payment. Try again." }, { status: 502 });
   return Response.json({ url: j.data.authorization_url });
 }

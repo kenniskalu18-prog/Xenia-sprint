@@ -1,5 +1,6 @@
 "use client";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { supabaseBrowser } from "@/lib/supabase/client";
 import { mixStyles } from "@/lib/mixStyles";
 import { Mascot } from "@/components/Mascot";
 import { Bee } from "@/components/Bee";
@@ -61,7 +62,22 @@ const Tile = ({ icon, title, sub, onClick, tone }: { icon: IconName; title: stri
 
 const shuffle = <T,>(a: T[]): T[] => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 
+/** Offline mode is part of a plan. The phone remembers the answer, and asks again whenever there is a network. */
 export default function OfflineHub() {
+  const saved = useSyncExternalStore(() => () => {}, () => { try { return localStorage.getItem("xs-locked") === "1"; } catch { return false; } }, () => null);
+  const [live, setLive] = useState<boolean | null>(null);
+  useEffect(() => { supabaseBrowser().rpc("my_plan").then(({ data }) => { const st = (data as { state?: string } | null)?.state; if (!st) return; setLive(st === "locked"); try { if (st === "locked") localStorage.setItem("xs-locked", "1"); else localStorage.removeItem("xs-locked"); } catch { /* ignore */ } }); }, []);
+  const locked = live ?? saved;
+  if (locked === null) return null;
+  if (!locked) return <Hub />;
+  return (<div className="mx-auto max-w-sm space-y-3 pt-16 text-center">
+    <h1 className="text-2xl font-black">Offline mode opens with a plan</h1>
+    <p className="font-semibold text-muted">Pick a plan to download your modules and study without data.</p>
+    <a data-noplay href="/plans" className="btn btn-theme w-full">SEE PLANS</a>
+    <a href="/learn" className="block min-h-11 pt-2 font-black text-muted">Back to lessons</a>
+  </div>);
+}
+function Hub() {
   const online = useOnline();
   const [meta, setMeta] = useState<OMeta | null | undefined>(undefined);
   const [view, setView] = useState<View>("home");
