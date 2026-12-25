@@ -5,7 +5,7 @@ import { driveId } from "@/lib/driveCopies";
 
 /** PowerPoint decks converted to PDF ahead of time live in private-assets/ppt/<id>.pdf. */
 export const convertedPath = (id: string) => join(process.cwd(), "private-assets", "ppt", `${id}.pdf`);
-export const hasConverted = (id: string) => /^[A-Za-z0-9_-]{10,80}$/.test(id) && existsSync(convertedPath(id));
+export const hasConverted = (id: string) => /^[A-Za-z0-9_-]{10,80}$/.test(id) && (existsSync(convertedPath(id)) || (process.env.XS_PPT_IDS ?? "").split(",").includes(id));
 
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
 /** Can an anonymous visitor download this Drive file? Only a clear "no" returns false; any doubt (network, throttling) counts as yes. */

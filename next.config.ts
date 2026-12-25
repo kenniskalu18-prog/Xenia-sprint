@@ -1,5 +1,10 @@
 import type { NextConfig } from "next";
+import { readdirSync } from "node:fs";
+
+// Netlify's server function must stay small: class files are served from beside the site (tools/netlify-assets.mjs) and the admin-only JUPEB decks are left out.
+const netlify = !!process.env.NETLIFY;
 const config: NextConfig = {
+  ...(netlify ? { env: { XS_ASSET_ORIGIN: process.env.URL ?? "", XS_PPT_IDS: readdirSync("private-assets/ppt").map((f) => f.replace(/\.pdf$/, "")).join(",") } } : {}),
   poweredByHeader: false,
   // Keep visited pages in the client cache briefly so tab switching is instant. Server actions that change data revalidate it.
   experimental: { staleTimes: { dynamic: 60, static: 180 } },
@@ -9,7 +14,7 @@ const config: NextConfig = {
   },
   // JUPEB class files are served by their own function (see app/api/deck).
   async rewrites() { return { beforeFiles: [{ source: "/api/file/jd-:rest", destination: "/api/deck/jd-:rest" }], afterFiles: [], fallback: [] }; },
-  outputFileTracingIncludes: { "/api/deck/[id]": ["./private-assets/jdeck/*.pdf"], "/media/[name]": ["./private-assets/lessons/*"], "/api/file/[id]": ["./public/own/phs201a-what-physiology-is-v1.pdf", "./public/own/femoral-triangle-v3.pdf", "./public/own/brachial-roots-v3.pdf", "./public/own/ana203-epithelium-features-v3.pdf", "./public/own/ana205-l10-1-v1.pdf", "./public/own/phs203-body-fluid-compartments-1-v2.pdf", "./public/own/phs205-the-heart-structure-and-two-pumps-1-v2.pdf", "./public/own/bch201-water-the-molecule-of-life-1-v2.pdf", "./public/own/bch203-what-are-carbohydrates-1-v2.pdf", "./public/own/bch205-l1-1-v1.pdf", "./public/own/bch209-l1-1-v1.pdf", "./private-assets/ppt/**/*", "./private-assets/fonts/*", "./private-assets/lessons/*"], "/api/thumb/[id]": ["./private-assets/fonts/*", "./private-assets/jdeck/*.webp"], "/(app)/library": ["./private-assets/ppt/**/*"], "/lesson/[id]": ["./private-assets/ppt/**/*"], "/level": ["./private-assets/jupeb/*"], "/admin/levels": ["./private-assets/jupeb/*"] },
-  outputFileTracingExcludes: { "/api/file/[id]": ["./private-assets/lessons/jp-*", "./private-assets/jdeck/**"], "/api/thumb/[id]": ["./private-assets/jdeck/*.pdf"], "/api/deck/[id]": ["./private-assets/jdeck/*.webp"] },
+  outputFileTracingIncludes: netlify ? { "/media/[name]": ["./private-assets/lessons/*"], "/api/file/[id]": ["./private-assets/fonts/*", "./private-assets/lessons/*"], "/api/thumb/[id]": ["./private-assets/fonts/*"], "/level": ["./private-assets/jupeb/*"], "/admin/levels": ["./private-assets/jupeb/*"] } : { "/api/deck/[id]": ["./private-assets/jdeck/*.pdf"], "/media/[name]": ["./private-assets/lessons/*"], "/api/file/[id]": ["./public/own/phs201a-what-physiology-is-v1.pdf", "./public/own/femoral-triangle-v3.pdf", "./public/own/brachial-roots-v3.pdf", "./public/own/ana203-epithelium-features-v3.pdf", "./public/own/ana205-l10-1-v1.pdf", "./public/own/phs203-body-fluid-compartments-1-v2.pdf", "./public/own/phs205-the-heart-structure-and-two-pumps-1-v2.pdf", "./public/own/bch201-water-the-molecule-of-life-1-v2.pdf", "./public/own/bch203-what-are-carbohydrates-1-v2.pdf", "./public/own/bch205-l1-1-v1.pdf", "./public/own/bch209-l1-1-v1.pdf", "./private-assets/ppt/**/*", "./private-assets/fonts/*", "./private-assets/lessons/*"], "/api/thumb/[id]": ["./private-assets/fonts/*", "./private-assets/jdeck/*.webp"], "/(app)/library": ["./private-assets/ppt/**/*"], "/lesson/[id]": ["./private-assets/ppt/**/*"], "/level": ["./private-assets/jupeb/*"], "/admin/levels": ["./private-assets/jupeb/*"] },
+  outputFileTracingExcludes: netlify ? { "/*": ["./private-assets/ppt/**", "./private-assets/jdeck/**", "./public/**"] } : { "/api/file/[id]": ["./private-assets/lessons/jp-*", "./private-assets/jdeck/**"], "/api/thumb/[id]": ["./private-assets/jdeck/*.pdf"], "/api/deck/[id]": ["./private-assets/jdeck/*.webp"] },
 };
 export default config;

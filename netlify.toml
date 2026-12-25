@@ -1,0 +1,10 @@
+[build]
+  command = "node tools/netlify-assets.mjs && npm run build"
+  publish = ".next"
+
+# Public values only. Secret keys are set in the Netlify dashboard.
+[build.environment]
+  NODE_VERSION = "22"
+  NEXT_PUBLIC_SUPABASE_URL = "https://tqazuypqnjlpjgbmicli.supabase.co"
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_aummOjY-ADd8G6-4mUtHJw_ErnxbBGA"
+  SECRETS_SCAN_OMIT_KEYS = "NEXT_PUBLIC_SUPABASE_URL,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,NEXT_PUBLIC_VAPID_PUBLIC_KEY"

@@ -2,13 +2,12 @@ import { PDFDocument, PDFDict, PDFName, PDFNumber } from "pdf-lib";
 import { isFreeNote } from "@/lib/freeNotes";
 import { HIDDEN } from "@/lib/driveProbe";
 import { supabaseServer } from "@/lib/supabase/server";
-import { readFile } from "node:fs/promises";
-import path from "node:path";
+import { readAsset } from "@/lib/assets";
 import { driveId } from "@/lib/driveCopies";
 import { autoSectionId } from "@/lib/autoNotesLoad";
 import { handPdf, type HandData } from "@/lib/handNotes";
 import { loadSection, loadDeck } from "@/lib/handNotesLoad";
-import { hasConverted, convertedPath } from "@/lib/driveProbe";
+import { hasConverted } from "@/lib/driveProbe";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -49,7 +48,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   if (access === false) {
     if (!isFreeNote(id)) return new Response("Not found", { status: 404 });
     // The first three pages of the one free note of a module. The rest is never sent.
-    const full = await PDFDocument.load(await readFile(path.join(process.cwd(), "public", "own", `${id.slice(4)}.pdf`)));
+    const full = await PDFDocument.load(await readAsset("own", `${id.slice(4)}.pdf`));
     const cut = await PDFDocument.create();
     for (const p of await cut.copyPages(full, full.getPageIndices().slice(0, 3))) cut.addPage(p);
     return new Response(Buffer.from(await cut.save()), { headers: { "Content-Type": "application/pdf", "Cache-Control": "private, no-store", "Content-Disposition": "inline" } });
@@ -67,7 +66,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   ]);
   if (!a.data?.length && !b.data?.length) return new Response("Not found", { status: 404 });
   if (hasConverted(id)) {
-    const buf = await readFile(convertedPath(id));
+    const buf = await readAsset("ppt", `${id}.pdf`);
     const h = new Headers({ "Content-Type": "application/pdf", "Accept-Ranges": "bytes", "Cache-Control": "private, max-age=3600", "Content-Disposition": "inline" });
     const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.get("range") ?? "");
     if (m && (m[1] || m[2])) {
