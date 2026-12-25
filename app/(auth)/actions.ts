@@ -9,9 +9,12 @@ const mailer = () => createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process
 
 // Remembers that a code was sent, so the code box is still there if the phone reloads the page.
 const PENDING = "xs_verify";
+// Same for a new account waiting for its confirmation link, so a trip to the mail app does not bring the person back to an empty sign-up form.
+const SIGNUP = "xs_signup";
 
 export type FormState = { error?: string; message?: string; verify?: string; kind?: "signup" } | undefined;
 
+const rememberSignup = async (email: string) => (await cookies()).set(SIGNUP, email, { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 3600 });
 const remember = async (email: string) => (await cookies()).set(PENDING, email, { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 900 });
 
 async function siteOrigin() {
@@ -40,6 +43,7 @@ export async function login(_: FormState, fd: FormData): Promise<FormState> {
     await remember(email);
     return { verify: email, message: `Confirm it is you. We sent an email to ${email}. Tap the button in it. If the email shows a code, you can type it here instead.` };
   }
+  (await cookies()).delete(SIGNUP);
   redirect("/learn");
 }
 
@@ -62,11 +66,13 @@ export async function signup(_: FormState, fd: FormData): Promise<FormState> {
   const { data, error } = await mailer().auth.signUp({ email, password, options: { emailRedirectTo: `${origin}/auth/callback`, data: { phone } } });
   // "Too soon" means an email for this address went out less than a minute ago, so go to the code box for that one.
   if (error && /security purposes|only request this after/i.test(error.message)) {
+    await rememberSignup(email);
     return { verify: email, kind: "signup", message: `A confirmation link has already gone to ${email}. Tap it, then sign in.` };
   }
   if (error) return { error: /rate/i.test(error.message) ? "Too many emails for now. Try again in a little while." : error.message };
   // Supabase answers "fine" for an address that already has an account, and sends nothing. Say so.
   if (data.user && data.user.identities?.length === 0) return { error: "This email already has an account. Tap Sign in below, or use Forgot password." };
+  await rememberSignup(email);
   return { verify: email, kind: "signup", message: `We sent a confirmation link to ${email}. Tap it, then sign in.` };
 }
 
@@ -88,4 +94,9 @@ export async function signOut() {
 export async function restartSignIn() {
   (await cookies()).delete(PENDING);
   redirect("/login");
+}
+
+export async function restartSignup() {
+  (await cookies()).delete(SIGNUP);
+  redirect("/signup");
 }

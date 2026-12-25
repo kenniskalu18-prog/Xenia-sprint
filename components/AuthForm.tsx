@@ -2,22 +2,24 @@
 import { useActionState, useState } from "react";
 import Link from "next/link";
 import { Notice } from "@/components/ui";
-import { confirmCode, resendCode, restartSignIn, type FormState } from "@/app/(auth)/actions";
+import { confirmCode, resendCode, restartSignIn, restartSignup, type FormState } from "@/app/(auth)/actions";
 
-export function AuthForm({ action, mode, pending: waiting }: { action: (s: FormState, f: FormData) => Promise<FormState>; mode: "login" | "signup"; pending?: string }) {
+export function AuthForm({ action, mode, pending: waiting, signupPending }: { action: (s: FormState, f: FormData) => Promise<FormState>; mode: "login" | "signup"; pending?: string; signupPending?: string }) {
   const [state, run, pending] = useActionState(action, undefined);
   const [show, setShow] = useState(false);
   const [checked, check, checking] = useActionState(confirmCode, undefined);
   const [sent, resend, resending] = useActionState(resendCode, undefined);
   const step = checked?.verify ? checked : state?.verify ? state : waiting ? { verify: waiting } : null;
   // A new account is confirmed with the link in the email, so there is no code to type.
-  if (step && state?.kind === "signup") return (
+  const su = state?.kind === "signup" && step ? { email: step.verify, message: state.message } : !state && signupPending ? { email: signupPending, message: `We sent a confirmation link to ${signupPending}. Tap it, then sign in.` } : null;
+  if (su) return (
     <form action={resend} className="space-y-4">
-      <Notice kind="ok">{state.message} Check your spam folder too.</Notice>
-      <input type="hidden" name="email" value={step.verify} /><input type="hidden" name="kind" value="signup" />
+      <Notice kind="ok">{su.message} Check your spam folder too.</Notice>
+      <input type="hidden" name="email" value={su.email} /><input type="hidden" name="kind" value="signup" />
       {sent?.error && <Notice kind="bad">{sent.error}</Notice>}{sent?.message && <Notice kind="ok">{sent.message}</Notice>}
       <Link href="/login" className="btn btn-gold w-full !min-h-14 !text-base">Sign in</Link>
       <button disabled={resending} className="min-h-11 w-full rounded-2xl border-2 border-line font-black text-info">{resending ? "Sending…" : "Send it again"}</button>
+      <p className="text-center"><button formAction={restartSignup} formNoValidate className="font-black text-info uppercase tracking-wide text-xs p-3">Use a different email</button></p>
     </form>
   );
   if (step) return (

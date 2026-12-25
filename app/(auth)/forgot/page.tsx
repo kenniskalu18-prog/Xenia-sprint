@@ -4,8 +4,9 @@ import Link from "next/link";
 import { recoveryClient } from "@/lib/supabase/recovery";
 import { Notice } from "@/components/ui";
 
-// Remembered for this tab, so the code box is still there after a trip to the mail app.
+// Remembered on this phone for 30 minutes, so the code box is still there after a trip to the mail app (even if the browser reloaded or reopened the page).
 const KEY = "xs-reset-email";
+const load = () => { try { const v = JSON.parse(localStorage.getItem(KEY) ?? "null"); return v && typeof v.e === "string" && Date.now() - v.t < 1800000 ? (v.e as string) : null; } catch { return null; } };
 const TOO_MANY = /rate|limit|seconds|security purposes/i;
 
 export default function Forgot() {
@@ -14,15 +15,15 @@ export default function Forgot() {
   const [step, setStep] = useState<"email" | "code" | "password" | "done">("email");
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false); const [err, setErr] = useState(""); const [note, setNote] = useState("");
-  useEffect(() => { try { const e = sessionStorage.getItem(KEY); if (e) { setEmail(e); setStep("code"); } } catch { /* ignore */ } }, []);
-  const forget = () => { try { sessionStorage.removeItem(KEY); } catch { /* ignore */ } };
+  useEffect(() => { const e = load(); if (e) { setEmail(e); setStep("code"); } }, []);
+  const forget = () => { try { localStorage.removeItem(KEY); } catch { /* ignore */ } };
 
   const send = async (address: string) => {
     setBusy(true); setErr(""); setNote("");
     const { error } = await client().auth.resetPasswordForEmail(address, { redirectTo: `${window.location.origin}/reset` });
     setBusy(false);
     if (error) return setErr(TOO_MANY.test(error.message) ? "Too many emails have been sent. Wait a while and try again." : "The email could not be sent. Try again.");
-    try { sessionStorage.setItem(KEY, address); } catch { /* ignore */ }
+    try { localStorage.setItem(KEY, JSON.stringify({ e: address, t: Date.now() })); } catch { /* ignore */ }
     setEmail(address); setStep("code");
     setNote(`If there is an account for ${address}, a code is on its way. Check your spam folder too.`);
   };
