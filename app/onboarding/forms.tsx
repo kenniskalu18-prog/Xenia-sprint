@@ -56,7 +56,7 @@ export function OnboardingForms({ courses, needPhone }: { hasCohort?: boolean; c
   // Signs out and returns to the start page, to use another account. Not a submit button, so Enter never triggers it.
   const leave = () => startTransition(() => { void signOut(); });
   return (
-    <form action={finish} className="space-y-5" onKeyDown={(e) => { if (e.key === "Enter" && !last) { e.preventDefault(); if (cur.ok) setStep(step + 1); } }}>
+    <form action={finish} className="space-y-5" onKeyDown={(e) => { if (e.key !== "Enter" || (e.target as HTMLElement).tagName === "BUTTON") return; e.preventDefault(); if (!last && cur.ok) setStep(step + 1); }}>
       <input type="hidden" name="name" value={name.trim()} /><input type="hidden" name="study" value={studying} /><input type="hidden" name="phone" value={phone} /><input type="hidden" name="school" value={schoolValue(school, otherSchool)} /><input type="hidden" name="show_school" value={showSchool ? "1" : "0"} /><input type="hidden" name="level" value={level} /><input type="hidden" name="recall" value={recall} /><input type="hidden" name="goal" value={goal} /><input type="hidden" name="class_code" value={code.trim()} /><input type="hidden" name="referral" value={refer.trim()} />
       {why.map((w) => <input key={w} type="hidden" name="why" value={w} />)}{picked.map((c) => <input key={c} type="hidden" name="courses" value={c} />)}
       <div className="flex items-center gap-3">
@@ -66,9 +66,10 @@ export function OnboardingForms({ courses, needPhone }: { hasCohort?: boolean; c
       <div className="flex items-center gap-3"><Bee pose={cur.pose} size={84} /><div className="rounded-2xl border-2 border-line bg-paper px-4 py-3 font-black text-lg leading-snug">{cur.say}</div></div>
       <div className="space-y-2">{cur.body}</div>
       {s2?.error && <Notice kind="bad">{s2.error}</Notice>}
+      {/* The two buttons need their own keys. Sharing one, "Continue" turned into "submit" during the same tap, so the code screen sent itself before anyone could type. */}
       {last
-        ? <button className="btn btn-gold w-full !min-h-14 !text-base" disabled={p2 || !cur.ok} aria-label="Start learning">{p2 ? "Saving" : code.trim() || refer.trim() ? "SAVE AND START LEARNING" : "SKIP AND START LEARNING"}</button>
-        : <button type="button" className="btn btn-gold w-full !min-h-14 !text-base" disabled={!cur.ok} onClick={() => setStep(step + 1)} aria-label="Continue">CONTINUE</button>}
+        ? <button key="finish" type="submit" className="btn btn-gold w-full !min-h-14 !text-base" disabled={p2 || !cur.ok} aria-label="Start learning">{p2 ? "Saving" : code.trim() || refer.trim() ? "SAVE AND START LEARNING" : "SKIP AND START LEARNING"}</button>
+        : <button key="next" type="button" className="btn btn-gold w-full !min-h-14 !text-base" disabled={!cur.ok} onClick={() => setStep(step + 1)} aria-label="Continue">CONTINUE</button>}
       {step === 0 && <p className="text-center"><button type="button" onClick={leave} className="font-black text-info uppercase tracking-wide text-xs p-3">Wrong account? Sign out</button></p>}
     </form>
   );
