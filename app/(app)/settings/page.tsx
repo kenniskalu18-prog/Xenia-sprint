@@ -51,7 +51,6 @@ export default async function Settings() {
         </Group>
 
         <Group title="Study">
-          <Row href="/offline" title="Offline mode" />
           <TourButton />
         </Group>
 

@@ -20,7 +20,7 @@ import { PhonePrompt } from "@/components/PhonePrompt";
 import { NotifyWatcher } from "@/components/NotifyWatcher";
 import { AnnouncementPop } from "@/components/AnnouncementPop";
 import { ReminderRunner } from "@/components/ReminderRunner";
-import OfflineSync from "@/components/OfflineSync";
+import NetworkBanner from "@/components/NetworkBanner";
 import { StreakNudge } from "@/components/StreakNudge";
 import { AppTour } from "@/components/AppTour";
 import { GlobalHaptics } from "@/components/GlobalHaptics";
@@ -43,7 +43,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <Suspense fallback={null}><NavProgress /></Suspense><PayRecheck /><WinnersGate /><CoursePrompt userId={profile.id} />
       <Suspense fallback={null}><UsagePing /></Suspense>
       <NotifyWatcher /><SchoolPrompt /><PhonePrompt /><AnnouncementPop />
-      <OfflineSync />
+      <NetworkBanner />
       <AppTour userId={profile.id} fresh={Date.now() - new Date((profile as { created_at?: string }).created_at ?? 0).getTime() < 3 * 86400000} />
       <GlobalHaptics /><DeviceGuard userId={profile.id} />
       <StreakCelebration /><DailyChest /><ChestUnlocked /><InviteApply />

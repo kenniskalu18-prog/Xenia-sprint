@@ -51,7 +51,6 @@ const PROMOS: { tag: string; text: string; cta: string; href: string; c: CharNam
   { tag: "CLASS", text: "Join your class or switch between classes from your profile to see classmates and the class board.", cta: "MY CLASSES", href: "/class", c: "helix", tone: "--color-info" },
   { tag: "FLASHCARDS", text: "Diagram cards make labels stick. Five minutes of cards before bed beats an hour of rereading.", cta: "PRACTISE CARDS", href: "/flashcards", c: "lungo", tone: "--color-ok" },
   { tag: "PROFILE", text: "Add a profile picture so your classmates can recognise you on the board.", cta: "EDIT PROFILE", href: "/profile", c: "mito", tone: "--color-info" },
-  { tag: "OFFLINE", text: "Download a module and study with no data. Try offline mode before your next commute or power cut.", cta: "SET UP OFFLINE", href: "/offline", c: "capsule", tone: "--color-info" },
   { tag: "ATLAS", text: "Rotate the 3D skeleton, tap a bone or muscle and quiz yourself on it.", cta: "OPEN THE ATLAS", href: "/atlas", c: "scopey", tone: "--color-ok" },
   { tag: "VIDEOS", text: "Watch a short video for the module you are on. Seeing it moving makes it easier to remember.", cta: "WATCH A VIDEO", href: "/library", c: "optic", tone: "--color-bad" },
   { tag: "PRACTICE", text: "Read past questions or run a quick practice round to find the topics you keep missing.", cta: "PRACTISE", href: "/blitz", c: "beaker", tone: "--color-gold" },

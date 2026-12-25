@@ -1,6 +1,6 @@
 // Service worker: installable app + offline practice. Pages, scripts, pictures and downloaded books are kept for offline use;
 // scores, XP and the map always go to the network. Lessons and questions for offline practice live in IndexedDB (lib/offline.ts).
-const CACHE = "xenia-offline-v15", PAGES = "xs-pages-v1", MEDIA = "xs-media-v1";
+const CACHE = "xenia-offline-v16", PAGES = "xs-pages-v1", MEDIA = "xs-media-v1";
 const FILES = "xs-files-v1", CHUNKS = "xs-chunks-v1";
 // Scripts, styles and fonts live in a cache that survives version bumps: saved pages keep pointing at the hashed files they were built with.
 const ASSETS = "xs-assets-v1";
@@ -22,9 +22,7 @@ async function warmPage(path) {
 }
 async function precache() {
   const c = await caches.open(CACHE);
-  const res = await fetch("/offline", { cache: "reload" });
-  const html = await res.clone().text();
-  await c.put("/offline", res);
+  const html = "";
   // Every Blitz picture and character, so none shows as a broken box with data off.
   const assets = new Set("back celebrate cheer congrats cool doctor encourage grad heart hero jog laptop pack point shield sleep sprint study welcome".split(" ").map((n) => `/mascot/${n}.webp`)
     .concat("beaker blitz capsule cranio femo flexo germina heartley helix lungo mito nephra neura optic scopey stetho".split(" ").map((n) => `/mascot/chars/${n}.webp`)));
@@ -33,7 +31,6 @@ async function precache() {
   const ac = await caches.open(ASSETS);
   await Promise.all([...assets].map((a) => ac.add(a).catch(() => {})));
 }
-self.addEventListener("message", (e) => { if (e.data === "refresh") e.waitUntil(precache().then(() => warmPage("/library")).catch(() => {})); });
 self.addEventListener("install", (e) => e.waitUntil(precache().catch(() => {}).then(() => self.skipWaiting())));
 self.addEventListener("activate", (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => ![CACHE, FILES, CHUNKS, PAGES, MEDIA, ASSETS].includes(k)).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
 const keepPage = (p) => p === "/library" || p.startsWith("/library/") || p.startsWith("/view/");
@@ -52,16 +49,10 @@ self.addEventListener("fetch", (e) => {
     e.respondWith((async () => {
       try {
         // One more try before giving up: a phone that has just woken often fails its first request.
-        const res = await fetch(r.clone()).catch(async () => { await new Promise((ok) => setTimeout(ok, 900)); return fetch(r); });
-        if (res.ok && u.origin === location.origin && keepPage(u.pathname)) {
-          const c = await caches.open(PAGES); c.put(u.pathname + u.search, res.clone()).catch(() => {});
-          const copy = res.clone(); let done; e.waitUntil(new Promise((ok) => { done = ok; }));
-          copy.text().then(warmAssets).catch(() => {}).finally(() => done());
-        }
-        return res;
+        return await fetch(r.clone()).catch(async () => { await new Promise((ok) => setTimeout(ok, 900)); return fetch(r); });
       } catch {
-        const c = await caches.open(PAGES); const hit = await c.match(u.pathname + u.search);
-        return hit || (await caches.match("/offline")) || Response.error();
+        // Offline mode is switched off: say so plainly and let the person try again, instead of opening another screen.
+        return new Response('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>No connection</title><body style="margin:0;min-height:100dvh;display:grid;place-items:center;background:#000;color:#fff;font-family:system-ui,sans-serif;text-align:center"><div style="padding:24px"><p style="font-size:20px;font-weight:800;margin:0 0 8px">No internet connection</p><p style="color:#aaa;margin:0 0 20px">Check your data or Wi-Fi, then try again.</p><button onclick="location.reload()" style="background:#FFC800;color:#000;font-weight:800;border:0;border-radius:14px;padding:14px 28px;font-size:16px">Try again</button></div>', { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } });
       }
     })());
   } else if (u.origin === location.origin && (u.pathname.startsWith("/_next/static/") || u.pathname.startsWith("/mascot/") || u.pathname.startsWith("/icons/") || u.pathname.startsWith("/quiz/") || u.pathname === "/og-mascot/invite-bg.png")) {
