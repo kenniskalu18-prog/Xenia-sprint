@@ -17,7 +17,7 @@ import { libraryFlashAction, setLibraryDoneAction, saveLibraryTotalAction } from
 
 export type LibItem = { key: string; kind: "slides" | "textbook" | "video"; title: string; id: string; topic: string; sort: number; where: string; blurb?: string; channel?: string; art?: string; fallback?: string; cov?: string; tile?: string; x?: string; n?: string; r?: string; pages?: { label: string; page: number }[] };
 const TABS = [["slides", "Slides"], ["textbook", "Textbooks"], ["video", "Videos"], ["diagrams", "Cards"]] as const;
-const href = (it: LibItem, code: string, page?: number) => /^https:\/\//.test(it.id) ? it.id : `/view?k=${it.x ? "textbook" : it.kind}${it.x ? `&x=${encodeURIComponent(it.x)}&n=${encodeURIComponent(it.n ?? "")}${it.r ? `&r=${it.r}` : ""}` : ""}&id=${encodeURIComponent(it.id)}${page ? `&p=${page}` : ""}&b=${encodeURIComponent(`/library/${code}`)}`;
+const href = (it: LibItem, code: string, page?: number) => it.id.startsWith("https://openstax.org/") ? `/read?u=${encodeURIComponent(it.id)}&b=${encodeURIComponent(`/library/${code}`)}` : /^https:\/\//.test(it.id) ? it.id : `/view?k=${it.x ? "textbook" : it.kind}${it.x ? `&x=${encodeURIComponent(it.x)}&n=${encodeURIComponent(it.n ?? "")}${it.r ? `&r=${it.r}` : ""}` : ""}&id=${encodeURIComponent(it.id)}${page ? `&p=${page}` : ""}&b=${encodeURIComponent(`/library/${code}`)}`;
 
 // Top label colours: a different one for each neighbouring tile so lessons are easy to tell apart (the rest of the tile keeps the subject colour).
 const LABELS = ["#1CB0F6", "#58CC02", "#FF9600", "#FF4B4B", "#FF86D0", "#14B8A6", "#FFC800", "#2B70C9"];
@@ -296,12 +296,12 @@ export function LibraryView({ items: all, code, title = "", diagrams = [], done:
       const cur = books.find((b) => b.key === openTopic && b.key !== "past-questions");
       if (cur) return (<section className="space-y-3">
         <div className="flex items-center gap-2"><button type="button" aria-label="Back to all textbooks" onClick={() => setOpenTopic(null)} className="shrink-0 h-10 w-10 rounded-full border-2 border-line bg-paper grid place-items-center text-ink"><span aria-hidden className="set-chev" style={{ rotate: "135deg", marginLeft: 3 }} /></button><span className="min-w-0 flex-1 font-black leading-tight text-lg">{cur.title}</span></div>
-        <a href={href(cur, code)} {...(/^https:\/\//.test(cur.id) ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="lib-card"><Thumb it={cur} /><span className="min-w-0 flex-1"><span className="block font-black">Open the book</span>{cur.blurb && <span className="block text-xs font-semibold text-muted mt-0.5">{cur.blurb}</span>}</span></a>
+        <a href={href(cur, code)} {...(/^https:/.test(href(cur, code)) ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="lib-card"><Thumb it={cur} /><span className="min-w-0 flex-1"><span className="block font-black">Open the book</span>{cur.blurb && <span className="block text-xs font-semibold text-muted mt-0.5">{cur.blurb}</span>}</span></a>
         <h3 className="text-sm font-black text-muted uppercase tracking-wide">Pages to study</h3>
         <ul className="rounded-2xl border-2 border-line bg-paper divide-y divide-line">{(cur.pages ?? []).map((pg) => <li key={pg.label + pg.page}><a className="flex justify-between gap-3 px-3 py-3 font-bold text-sm" href={href(cur, code, pg.page)}><span>{pg.label}</span><span className="text-info whitespace-nowrap">p. {pg.page}</span></a></li>)}</ul>
       </section>);
       return (<ul className="lib-grid">{books.map((b, bi) => { const inner = (<><span className="lib-item-cov lib-tile-cov lib-tile-book"><Thumb it={b} /></span><span className="lib-tile-tx"><span className="block font-black lib-tile-name">{b.title}</span><span className="block text-xs font-semibold text-muted">{b.key === "past-questions" ? b.blurb : b.pages && b.pages.length ? `${b.pages.length} study section${b.pages.length === 1 ? "" : "s"}` : b.blurb ?? "Open to read"}</span></span></>); const st = { borderTop: `5px solid ${LABELS[bi % LABELS.length]}` };
-        return (<li key={b.key}>{b.pages && b.pages.length ? <button type="button" onClick={() => setOpenTopic(b.key)} className="lib-tile w-full text-left" style={st}>{inner}</button> : <a href={href(b, code)} {...(/^https:\/\//.test(b.id) ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="lib-tile" style={st}>{inner}</a>}</li>); })}</ul>);
+        return (<li key={b.key}>{b.pages && b.pages.length ? <button type="button" onClick={() => setOpenTopic(b.key)} className="lib-tile w-full text-left" style={st}>{inner}</button> : <a href={href(b, code)} {...(/^https:/.test(href(b, code)) ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="lib-tile" style={st}>{inner}</a>}</li>); })}</ul>);
     })()}
     {accordion && !groups.some((g) => g.head === openTopic) && (() => {
       const stats = groups.map((g, gi) => ({ g, gi, p: topicPct(g) }));
@@ -330,7 +330,7 @@ export function LibraryView({ items: all, code, title = "", diagrams = [], done:
       {open && <div className="grid gap-2 sm:grid-cols-2">{g.list.map((i, ii) => (
         <div key={i.key} className="lib-card !block">
           <div className="flex items-center gap-2">
-          <a href={href(i, code)} {...(/^https:\/\//.test(i.id) ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="flex gap-3 items-center flex-1 min-w-0">
+          <a href={href(i, code)} {...(/^https:/.test(href(i, code)) ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="flex gap-3 items-center flex-1 min-w-0">
             {accordion && <span className="h-7 w-7 shrink-0 rounded-full text-white text-xs font-black flex items-center justify-center" style={{ background: tone }}>{ii + 1}</span>}
             <Thumb it={i} />
             <span className="min-w-0 flex-1"><span className="block font-black leading-snug text-sm">{i.title}</span>

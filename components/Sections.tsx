@@ -59,8 +59,8 @@ function SlideLink({ x, lessonId }: { x: NonNullable<Sec["slides"]>[number]; les
   const [gone, setGone] = useState(false);
   useEffect(() => { if (x.x) try { setGone(!!localStorage.getItem(`xs-miss:${x.id}:${x.x}`)); } catch { /* ignore */ } }, [x.id, x.x]);
   if (gone) return null;
-  // A free book on its own website: opens there.
-  if (x.id.startsWith("https://")) return (<a className="slide-card" href={x.id} target="_blank" rel="noopener noreferrer">
+  // A free book: opens in the in-app reader.
+  if (x.id.startsWith("https://")) return (<a className="slide-card" onClick={(e) => { const a = e.currentTarget; if (!a.href.includes("&b=")) a.href += `&b=${encodeURIComponent(location.pathname + location.search)}`; }} href={`/read?u=${encodeURIComponent(x.id)}`}>
     <span className="slide-thumb book" aria-hidden><span className="book-cover"><span><b>OpenStax</b><i>Free to read</i></span><s /></span></span>
     <span className="min-w-0 flex-1"><span className="block text-sm font-black leading-snug">{x.title}</span>
       {x.note && <span className="block text-xs font-semibold text-muted leading-snug">{x.note}</span>}
