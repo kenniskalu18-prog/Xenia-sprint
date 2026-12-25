@@ -19,6 +19,6 @@ export default async function Preferences() {
           <div className="set-card space-y-4"><select id="goal" name="goal" aria-label="Daily goal" defaultValue={profile.daily_goal_lessons} className="input">{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n} {n === 1 ? "lesson" : "lessons"} a day</option>)}</select>
             <button className="btn btn-gold w-full">Save</button></div></section></form>
       <section className="set-group" aria-labelledby="s-look"><h2 id="s-look" className="set-h">Appearance</h2>
-        <div className="set-card space-y-3"><ThemePicker /><p className="text-xs text-muted">Saved on this device. Black uses a pure black background and saves battery on OLED screens.</p></div></section>
+        <div className="set-card space-y-3"><ThemePicker /></div></section>
     </div>);
 }

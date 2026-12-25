@@ -11,9 +11,9 @@ export async function POST(req: Request) {
   const sb = await supabaseServer();
   const { data: { user } } = await sb.auth.getUser();
   if (!user?.email) return Response.json({ error: "Sign in first." }, { status: 401 });
-  let body: { plan?: unknown; auto?: unknown; card?: unknown } = {};
+  let body: { plan?: unknown; auto?: unknown } = {};
   try { body = await req.json(); } catch { /* empty */ }
-  const plan = String(body.plan ?? ""); const card = body.card !== false; const auto = card && body.auto !== false;
+  const plan = String(body.plan ?? ""); const auto = body.auto !== false;
   if (!["bronze", "silver", "gold", "diamond"].includes(plan)) return Response.json({ error: "Unknown plan." }, { status: 400 });
   const reference = "xsp_" + randomUUID().replace(/-/g, "");
   const { data: kobo, error } = await payDb().rpc("sub_create", { p_secret: paySecret(), p_user: user.id, p_plan: plan, p_reference: reference, p_auto: auto });
@@ -21,8 +21,8 @@ export async function POST(req: Request) {
   const origin = new URL(req.url).origin;
   const r = await fetch("https://api.paystack.co/transaction/initialize", {
     method: "POST", headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}`, "Content-Type": "application/json" },
-    // Choosing Card shows the card form (only a card can renew by itself). The other choice leaves every method on.
-    body: JSON.stringify({ email: user.email, amount: kobo, currency: "NGN", reference, callback_url: `${origin}/plans?ref=${reference}`, ...(card ? { channels: ["card"] } : {}), metadata: { app: "xenia-sprint", player_id: user.id, plan }, ...(process.env.PAYSTACK_SUBACCOUNT ? { subaccount: process.env.PAYSTACK_SUBACCOUNT } : {}) }),
+    // No channel list: Paystack offers every method switched on for the account. Only a card can renew by itself.
+    body: JSON.stringify({ email: user.email, amount: kobo, currency: "NGN", reference, callback_url: `${origin}/plans?ref=${reference}`, metadata: { app: "xenia-sprint", player_id: user.id, plan }, ...(process.env.PAYSTACK_SUBACCOUNT ? { subaccount: process.env.PAYSTACK_SUBACCOUNT } : {}) }),
   }).catch(() => null);
   const j = r ? ((await r.json().catch(() => null)) as { status?: boolean; data?: { authorization_url?: string } } | null) : null;
   if (!r?.ok || !j?.status || !j.data?.authorization_url) console.error("paystack-init", r?.status ?? "none", (j as { message?: string } | null)?.message ?? "");

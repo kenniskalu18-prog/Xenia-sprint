@@ -16,7 +16,6 @@ export function PlanClient({ plan, paid }: { plan: MyPlan; paid: string | null }
   const router = useRouter(); const sb = supabaseBrowser();
   const [pick, setPick] = useState<PlanId>(plan.plan ?? "gold"); 
   const [auto, setAuto] = useState(true);
-  const [way, setWay] = useState<"card" | "other">("card");
   const [removing, setRemoving] = useState(false);
   const [busy, setBusy] = useState(false); const [msg, setMsg] = useState("");
   // Back from paying: unlock the rest of the app at once, and keep asking for half a minute if Paystack is still confirming.
@@ -28,6 +27,13 @@ export function PlanClient({ plan, paid }: { plan: MyPlan; paid: string | null }
     const t = setTimeout(() => { tries.current += 1; router.refresh(); }, ok ? 50 : 3000);
     return () => clearTimeout(t);
   });
+  // The menu is drawn alongside this page, so straight after a payment it can still show padlocks. Draw it again once.
+  const unlocked = useRef(false);
+  useEffect(() => {
+    if (plan.state === "locked") return;
+    const t = setTimeout(() => { try { if (!unlocked.current && localStorage.getItem("xs-locked") === "1") { unlocked.current = true; localStorage.removeItem("xs-locked"); router.refresh(); } } catch { /* private window */ } }, 300);
+    return () => clearTimeout(t);
+  }, [plan.state, router]);
   const [deal, setDeal] = useState<number | null>(null);
   useEffect(() => { sb.rpc("my_deal").then(({ data }) => setDeal(typeof data === "number" ? data : null)); }, [sb]);
   /* A second or third place prize: one month of whichever plan you buy costs the prize price. */
@@ -39,7 +45,7 @@ export function PlanClient({ plan, paid }: { plan: MyPlan; paid: string | null }
   const upgrade = () => { if (next) setPick(next.id); document.getElementById("choose")?.scrollIntoView({ behavior: "smooth", block: "start" }); };
   const pay = async () => {
     setBusy(true); setMsg("");
-    const r = await fetch("/api/pay/plan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan: pick, card: way === "card", auto: way === "card" && (plan.card ? plan.auto_renew : auto) }) }).catch(() => null);
+    const r = await fetch("/api/pay/plan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan: pick, auto: plan.card ? plan.auto_renew : auto }) }).catch(() => null);
     const j = r ? ((await r.json().catch(() => null)) as { url?: string; error?: string } | null) : null;
     if (j?.url) { window.location.href = j.url; return; }
     setMsg(j?.error ?? "Could not start the payment. Check your connection."); setBusy(false);
@@ -76,10 +82,7 @@ export function PlanClient({ plan, paid }: { plan: MyPlan; paid: string | null }
       <span className="flex-1 min-w-0"><span className="block font-black">{p.name}</span><span className="block text-xs font-bold text-muted">{p.months === 1 ? "1 month" : `${p.months} months`}</span></span>
       <span className="text-right">{full(p.months) > plan.prices[p.id] && <s className="block text-xs font-bold text-muted" aria-label={`${naira(full(p.months))} if paid monthly`}>{naira(full(p.months))}</s>}{price(p.id) < plan.prices[p.id] && <s className="block text-xs font-bold text-muted">{naira(plan.prices[p.id])}</s>}<span className="block text-lg font-black">{naira(price(p.id))}</span>{price(p.id) < plan.prices[p.id] && <span className="block text-xs font-black text-ok">{deal ? "Your prize" : "Friend discount"}</span>}{full(p.months) > plan.prices[p.id] && p.save && <span className="block text-xs font-black text-ok">{p.save}</span>}</span></button>))}</div>
     {saving > 0 && <p className="text-sm font-bold text-center">Paying monthly for {chosen.months} months costs <s className="text-muted">{naira(full(chosen.months))}</s>. Pay once and save <b className="text-ok">{naira(saving)}</b>.</p>}
-    <h2 className="pt-1 text-lg font-black">How do you want to pay?</h2>
-    <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="How to pay">{([["card", "Card", "Can renew by itself"], ["other", "Transfer or other", "Bank transfer, USSD and more"]] as const).map(([v, t, d]) => (
-      <button key={v} type="button" role="radio" aria-checked={way === v} onClick={() => setWay(v)} className="rounded-2xl border-2 border-b-4 bg-paper p-3 text-left" style={{ borderColor: way === v ? "var(--color-info)" : "var(--color-line)" }}><span className="block font-black">{t}</span><span className="block text-xs font-bold text-muted">{d}</span></button>))}</div>
-    {way === "card" && !plan.card && <button type="button" role="switch" aria-checked={auto} onClick={() => setAuto(!auto)} className="flex w-full items-center justify-between gap-4 rounded-2xl border-2 border-line p-3 text-left"><span className="font-black">Renew automatically</span><span className={`tgl ${auto ? "is-on" : ""}`} aria-hidden><i /></span></button>}
+    {!plan.card && <button type="button" role="switch" aria-checked={auto} onClick={() => setAuto(!auto)} className="flex w-full items-center justify-between gap-4 rounded-2xl border-2 border-line p-3 text-left"><span><span className="block font-black">Renew automatically</span><span className="block text-xs font-bold text-muted">Works when you pay by card</span></span><span className={`tgl ${auto ? "is-on" : ""}`} aria-hidden><i /></span></button>}
     <button type="button" onClick={pay} disabled={busy} className="btn btn-theme w-full">{busy ? "OPENING..." : `PAY ${naira(price(pick))}`}</button>
     {msg && <p role="alert" className="text-sm font-bold text-bad text-center">{msg}</p>}
     <section className="rounded-2xl border-2 border-line p-3" aria-label="Payment safety">
