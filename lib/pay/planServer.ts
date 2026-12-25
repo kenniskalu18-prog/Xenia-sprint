@@ -2,7 +2,8 @@ import { payDb, paySecret } from "@/lib/pay/server";
 import { paidAmount } from "@/lib/pay/verify";
 
 /** Plans need our own Paystack key, because only that can charge a saved card again. Nothing is ever locked without it. */
-export const plansOn = () => !!process.env.PAYSTACK_SECRET_KEY && !!process.env.CRON_SECRET;
+// The Paystack account is shared with another app, so without the subaccount code the money would go to the wrong place.
+export const plansOn = () => !!process.env.PAYSTACK_SECRET_KEY && !!process.env.PAYSTACK_SUBACCOUNT && !!process.env.CRON_SECRET;
 
 /** Asks Paystack what happened to a plan payment, then records it once. */
 export async function settlePlan(reference: string): Promise<string> {

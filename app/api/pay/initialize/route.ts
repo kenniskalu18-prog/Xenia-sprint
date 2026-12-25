@@ -30,9 +30,10 @@ export async function POST(req: Request) {
     await db.rpc("pay_log", { p_secret: paySecret(), p_ref: reference, p_event: "initialize", p_ok: true, p_note: "levromart " + pack.id });
     return Response.json({ url, reference });
   }
+  if (!process.env.PAYSTACK_SUBACCOUNT) return Response.json({ error: "Payments are not open yet." }, { status: 503 });
   const r = await fetch("https://api.paystack.co/transaction/initialize", {
     method: "POST", headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ email: user.email, amount: kobo, currency: "NGN", reference, callback_url: `${origin}/shop/paid?ref=${reference}`, metadata: { app: "xenia-sprint", player_id: user.id, pack_id: pack.id }, ...(process.env.PAYSTACK_SUBACCOUNT ? { subaccount: process.env.PAYSTACK_SUBACCOUNT } : {}) }),
+    body: JSON.stringify({ email: user.email, amount: kobo, currency: "NGN", reference, callback_url: `${origin}/shop/paid?ref=${reference}`, metadata: { app: "xenia-sprint", player_id: user.id, pack_id: pack.id }, subaccount: process.env.PAYSTACK_SUBACCOUNT }),
   }).catch(() => null);
   const j = r ? ((await r.json().catch(() => null)) as { status?: boolean; data?: { authorization_url?: string } } | null) : null;
   if (!r || !r.ok || !j?.status || !j.data?.authorization_url) {
