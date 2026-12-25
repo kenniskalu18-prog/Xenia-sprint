@@ -21,7 +21,6 @@ export function ClassBoardView() {
   const [classes, setClasses] = useState<Cls[] | null>(null);
   const [sel, setSel] = useState<string | null>(null);
   const [rows, setRows] = useState<Row[] | null>(null);
-  const [cap, setCap] = useState(15);
   const url = useSearchParams();
   const [scope, setScope] = useState<"week" | "all">(url.get("scope") === "all" ? "all" : "week");
   const [course, setCourse] = useState<string | null>(url.get("course"));
@@ -34,7 +33,7 @@ export function ClassBoardView() {
     sb.from("modules").select("id,code,title,course_id").order("code").then((r) => setModules(((r.data ?? []) as typeof modules).filter((m) => m.code)));
   }, [sb]);
   const q = useRef({ scope, course, mod }); q.current = { scope, course, mod };
-  const load = useCallback((id: string, o?: { scope: string; course: string | null; mod: string | null }) => { const f = o ?? q.current; setRows(null); setCap(15); sb.rpc("class_board_scoped", { p_cohort: id, p_scope: f.scope, p_course: f.course, p_module: f.mod }).then((r) => setRows((r.data ?? []) as Row[])); }, [sb]);
+  const load = useCallback((id: string, o?: { scope: string; course: string | null; mod: string | null }) => { const f = o ?? q.current; setRows(null); sb.rpc("class_board_scoped", { p_cohort: id, p_scope: f.scope, p_course: f.course, p_module: f.mod }).then((r) => setRows((r.data ?? []) as Row[])); }, [sb]);
   const pick = (n: { scope?: "week" | "all"; course?: string | null; mod?: string | null }) => {
     const f = { scope: n.scope ?? scope, course: n.course === undefined ? course : n.course, mod: n.mod === undefined ? mod : n.mod };
     setScope(f.scope as "week" | "all"); setCourse(f.course); setMod(f.mod); if (sel) load(sel, f);
@@ -59,7 +58,6 @@ export function ClassBoardView() {
   const choose = (id: string) => { setSel(id); sb.rpc("switch_class", { p_cohort: id }).then(() => router.refresh()); };
 
   if (!classes) return <div className="skel h-40" />;
-  const n = rows?.length ?? 0;
   return (<div className="space-y-4">
     {classes.length > 1 && <ul className="space-y-2" aria-label="Your classes">{classes.map((c) => {
       const on = c.id === sel; return (<li key={c.id}><button type="button" onClick={() => choose(c.id)} aria-pressed={on} className="w-full flex items-center gap-3 rounded-2xl border-2 px-3 py-2.5 text-left"
@@ -89,7 +87,7 @@ export function ClassBoardView() {
         <button type="button" className="btn btn-gold w-full" onClick={() => setHelp(false)}>Got it</button></div></div>}
     {sel && <ol className="-mx-1" aria-label="Class standings">
       {!rows && <li><div className="skel h-48" /></li>}
-      {rows?.slice(0, cap).map((r) => (<li key={r.rank}>
+      {rows?.map((r) => (<li key={r.rank}>
         <div className="flex items-center gap-3 px-3 py-2.5 rounded-2xl cursor-pointer active:scale-[.99] transition-transform" role="link" tabIndex={0} aria-label={`Open ${r.is_me ? "your" : r.name + "'s"} profile`}
           onClick={() => router.push(r.is_me ? "/profile" : `/u/${r.username}`)} onKeyDown={(e) => { if (e.key === "Enter") router.push(r.is_me ? "/profile" : `/u/${r.username}`); }}
           style={r.is_me ? { background: "color-mix(in srgb, var(--color-info) 16%, transparent)", boxShadow: "inset 0 0 0 2px color-mix(in srgb, var(--color-info) 45%, transparent)" } : undefined}>
@@ -99,6 +97,5 @@ export function ClassBoardView() {
           <span className="font-black tabular-nums text-muted">{r.xp} XP</span>
         </div></li>))}
     </ol>}
-    {n > cap && <button type="button" className="btn w-full" onClick={() => setCap((c) => c + 15)}>Show 15 more ({n - cap} left)</button>}
   </div>);
 }
