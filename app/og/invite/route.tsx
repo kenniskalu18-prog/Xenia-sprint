@@ -1,12 +1,11 @@
 import { ImageResponse } from "next/og";
 import type { NextRequest } from "next/server";
-
-export const runtime = "edge";
+import { readPublic } from "@/lib/assets";
 
 const PHOTO = /^[0-9a-f-]{36}\/[0-9]{10,16}\.jpg$/;
-const data = async (url: string) => {
-  const r = await fetch(url); if (!r.ok) return "";
-  const b = new Uint8Array(await r.arrayBuffer()); let bin = "";
+const data = async (file: string, origin: string) => {
+  const f = await readPublic(file, origin).catch(() => null); if (!f) return "";
+  const b = new Uint8Array(f); let bin = "";
   for (let i = 0; i < b.length; i += 8192) bin += String.fromCharCode(...b.subarray(i, i + 8192));
   return `data:image/png;base64,${btoa(bin)}`;
 };
@@ -18,10 +17,10 @@ export async function GET(req: NextRequest) {
   const code = (q.get("c") ?? "").replace(/[^A-Za-z0-9_.-]/g, "").slice(0, 30);
   const av = (q.get("av") ?? "").split("|")[0];
   const photo = PHOTO.test(av) ? `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/avatars/${av}` : "";
-  const pose = /^bee-[a-z]{2,12}$/.test(av) ? await data(`${origin}/og-mascot/av/${av.slice(4)}.png`) : "";
+  const pose = /^bee-[a-z]{2,12}$/.test(av) ? await data(`og-mascot/av/${av.slice(4)}.png`, origin) : "";
   const month = 1600, naira = (n: number) => `₦${n.toLocaleString("en-NG")}`;
-  const load = (f: string) => fetch(`${origin}/og-mascot/${f}`).then((r) => r.arrayBuffer());
-  const [bg, latin, ext] = await Promise.all([data(`${origin}/og-mascot/invite-bg.png`), load("latin.woff"), load("latin-ext.woff")]);
+  const load = (f: string) => readPublic(`og-mascot/${f}`, origin);
+  const [bg, latin, ext] = await Promise.all([data("og-mascot/invite-bg.png", origin), load("latin.woff"), load("latin-ext.woff")]);
   const face = { width: 250, height: 250, borderRadius: 125, border: "9px solid #FFFFFF", background: "#FFF6CC", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" } as const;
   return new ImageResponse((
     <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", color: "#111111", fontFamily: "Card" }}>
