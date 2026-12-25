@@ -12,9 +12,10 @@ async function stored(file: string): Promise<Buffer> {
   return Buffer.from(await r.arrayBuffer());
 }
 
-/** A file under private-assets/, for example "fonts/hand.ttf". Throws when it is missing. */
+/** A file under private-assets/, for example "fonts/hand.ttf". Throws when it is missing.
+ *  The build is told not to guess these paths (it would pack the whole project), so a new folder must be listed in next.config.ts. */
 export const readPrivate = (file: string): Promise<Buffer> =>
-  onCloudflare ? stored(`${process.env.XS_PRIVATE_DIR}/${file}`) : readFile(path.join(process.cwd(), "private-assets", file));
+  onCloudflare ? stored(`${process.env.XS_PRIVATE_DIR}/${file}`) : readFile(path.join(/*turbopackIgnore: true*/ process.cwd(), "private-assets", file));
 
 /** A file under public/, read by the server itself. */
 export async function readPublic(file: string, origin: string): Promise<ArrayBuffer> {
@@ -34,7 +35,7 @@ export async function lessonJpeg(name: string): Promise<Buffer> {
 export async function readAsset(kind: "ppt" | "own", name: string): Promise<Buffer> {
   if (onCloudflare) return kind === "ppt" ? readPrivate(`ppt/${name}`) : stored(`own/${name}`);
   const base = process.env.XS_ASSET_ORIGIN;
-  if (!base) return readFile(path.join(process.cwd(), kind === "ppt" ? "private-assets/ppt" : "public/own", name));
+  if (!base) return readFile(path.join(/*turbopackIgnore: true*/ process.cwd(), kind === "ppt" ? "private-assets/ppt" : "public/own", name));
   const token = createHash("sha256").update(`${process.env.CRON_SECRET}:files`).digest("hex").slice(0, 40);
   const r = await fetch(`${base}/xf/${token}/${kind}/${encodeURIComponent(name)}`, { cache: "no-store" });
   if (!r.ok) throw new Error(`file ${kind}/${name} ${r.status}`);

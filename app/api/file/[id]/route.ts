@@ -13,8 +13,13 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 const ID = /^[A-Za-z0-9_-]{10,80}$/;
 
-async function withDiagrams(made: Uint8Array, stored: string) {
-  const old = await PDFDocument.load(await readAsset("own", stored));
+async function withDiagrams(made: Uint8Array, stored: URL, cookie: string) {
+  // Vercel carries only a few of the ready-made decks inside this function, so the rest are fetched from the site itself.
+  const file = await readAsset("own", stored.pathname.slice("/own/".length)).catch(async () => {
+    const res = await fetch(stored, { headers: { cookie } }); if (!res.ok) throw new Error(`file ${stored.pathname} ${res.status}`);
+    return res.arrayBuffer();
+  });
+  const old = await PDFDocument.load(file);
   // 1280 wide is the paper background; any other picture is a diagram.
   const pick = old.getPages().flatMap((p, i) => {
     const x = p.node.Resources()?.lookupMaybe(PDFName.of("XObject"), PDFDict);
@@ -28,9 +33,9 @@ async function withDiagrams(made: Uint8Array, stored: string) {
 }
 
 /** A written deck as tall pages. Diagram pages of the ready-made file are kept at the end. */
-async function written(note: HandData, stored?: string) {
+async function written(note: HandData, stored?: URL, cookie = "") {
   let out = await handPdf(note);
-  if (stored) out = await withDiagrams(out, stored).catch(() => out);
+  if (stored) out = await withDiagrams(out, stored, cookie).catch(() => out);
   return new Response(Buffer.from(out), { headers: { "Content-Type": "application/pdf", "Cache-Control": "private, max-age=3600", "Content-Disposition": "inline" } });
 }
 
@@ -56,7 +61,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   if (auto) { const note = await loadSection(sb, auto); if (!note) return new Response("Not found", { status: 404 }); return written(note); }
   if (id.startsWith("own-")) {
     const stored = new URL(`/own/${id.slice(4)}.pdf`, req.url);
-    try { const note = await loadDeck(sb, id); if (note) return await written(note, `${id.slice(4)}.pdf`); } catch (e) { console.error("hand-notes", id, e); }
+    try { const note = await loadDeck(sb, id); if (note) return await written(note, stored, req.headers.get("cookie") ?? ""); } catch (e) { console.error("hand-notes", id, e); }
     return Response.redirect(stored, 307);
   }
   const [a, b] = await Promise.all([
