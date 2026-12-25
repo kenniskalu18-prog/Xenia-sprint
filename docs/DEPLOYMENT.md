@@ -18,7 +18,7 @@
 - [ ] Browser console free of errors; page source contains no secret keys.
 ## Cloudflare Workers
 Built with OpenNext (`open-next.config.ts`, `wrangler.jsonc`, `worker.ts`, `tools/cloudflare-build.mjs`). Needs the Workers Paid plan: the free plan allows 10 ms of processing a request.
-1. Workers & Pages > Create > import the GitHub repo. Worker name `xenia-sprint`, build command `npm run cf:build`, deploy command `npx wrangler deploy`.
+1. Workers & Pages > Create > import the GitHub repo. Worker name `xenia-sprint`, production branch `main` (every push to it deploys), build command `npm run cf:build`, deploy command `npx wrangler deploy`.
 2. Build variable: `NEXT_PUBLIC_VAPID_PUBLIC_KEY`.
 3. Worker secrets (Settings > Variables and Secrets): `CRON_SECRET`, `PAYSTACK_SECRET_KEY`, `PAYSTACK_SUBACCOUNT` (if used), `XS_PAY_SHARED_SECRET` (if used), `VAPID_PRIVATE_KEY`. Copy the same values as Vercel: `CRON_SECRET` must match the database, and a new VAPID pair would drop every phone already subscribed.
 4. Domains: add `xeniasprint.com` as a custom domain. Copy every existing DNS record first, email records included.
