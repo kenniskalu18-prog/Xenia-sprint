@@ -188,7 +188,7 @@ export function Sections({ lessonId, sections, done: doneIds, ticks: savedTicks 
           {s.source !== "slides" && s.textbook_ref && <p className="text-xs font-bold text-muted border-l-4 border-ok pl-3">Textbook reference: {s.textbook_ref}</p>}
           {s.videos.length > 0 && <div className="space-y-3"><div className="font-black text-lg">Watch to understand it better</div><SectionVideos vids={s.videos} lessonId={lessonId} /></div>}
           {!!s.locked && <Link data-noplay href="/plans" className="flex items-center gap-3 rounded-2xl border-2 border-line bg-snow p-3"><Padlock /><span className="min-w-0 flex-1 text-sm font-black">{s.locked} more {s.locked === 1 ? "item is" : "items are"} locked</span><span className="text-xs font-black text-info">SEE PLANS</span></Link>}
-          {(s.slides ?? []).length > 0 && <div className="space-y-2"><div className="font-black text-lg">Study the slides and textbook</div>{(s.slides ?? []).map((x) => <SlideLink key={`${x.id}-${x.page ?? 0}`} x={x} lessonId={lessonId} />)}</div>}
+          {(s.slides ?? []).length > 0 && <div className="space-y-2"><div className="font-black text-lg">Study the slides and notes</div>{(s.slides ?? []).map((x) => <SlideLink key={`${x.id}-${x.page ?? 0}`} x={x} lessonId={lessonId} />)}</div>}
           {(() => { const mine = cards.filter((c) => c.section_id === s.id).slice(0, 50); return (<div className="flex flex-col gap-2 pt-1">
             <button type="button" className={`btn w-full ${d ? "btn-ok" : ""}`} aria-pressed={d} onClick={() => toggle(s.id)}>{d ? "Section finished ✓" : "I finished this section"}</button>
             {(s.questions.length > 0 || mine.length > 0) && <div className="grid grid-cols-2 gap-2">
