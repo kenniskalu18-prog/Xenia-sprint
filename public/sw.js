@@ -1,6 +1,6 @@
 // Service worker: installable app + offline practice. Pages, scripts, pictures and downloaded books are kept for offline use;
 // scores, XP and the map always go to the network. Lessons and questions for offline practice live in IndexedDB (lib/offline.ts).
-const CACHE = "xenia-offline-v17", PAGES = "xs-pages-v1", MEDIA = "xs-media-v1";
+const CACHE = "xenia-offline-v18", PAGES = "xs-pages-v1", MEDIA = "xs-media-v1";
 const FILES = "xs-files-v1", CHUNKS = "xs-chunks-v1";
 // Scripts, styles and fonts live in a cache that survives version bumps: saved pages keep pointing at the hashed files they were built with.
 const ASSETS = "xs-assets-v1";
@@ -41,15 +41,22 @@ async function cacheFirst(r, name) {
   if (res.ok && res.status === 200) c.put(r, res.clone()).catch(() => {});
   return res;
 }
-const SHELL = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#FFC800"><title>Xenia Sprint</title><style>html,body{margin:0;height:100%;background:#FFC800}body{display:grid;place-items:center;font-family:system-ui,-apple-system,sans-serif;color:#111;text-align:center}img{width:150px;height:auto;animation:b .9s ease-in-out infinite alternate}@keyframes b{to{transform:translateY(-8px)}}h1{margin:10px 0 4px;font-size:34px;font-weight:900;letter-spacing:-1px}p{margin:0;font-weight:700;opacity:.75;min-height:1.4em}</style></head><body><div><img src="/mascot/sprint.webp" alt=""><h1>Xenia Sprint</h1><p id="m">Opening</p></div><script>var m=document.getElementById("m");function go(){if(!navigator.onLine){m.textContent="Waiting for a connection";return setTimeout(go,2000)}m.textContent="Opening";var c=new AbortController(),t=setTimeout(function(){c.abort()},20000);fetch(location.href,{cache:"no-store",signal:c.signal}).then(function(r){clearTimeout(t);if(r.status<500)location.replace(location.href);else setTimeout(go,3000)}).catch(function(){clearTimeout(t);m.textContent="Still trying";setTimeout(go,3000)})}addEventListener("online",go);go();<\/script></body></html>';
+const SHELL = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#FFC800"><title>Xenia Sprint</title><style>html,body{margin:0;height:100%;background:#FFC800}body{display:grid;place-items:center;font-family:system-ui,-apple-system,sans-serif;color:#111;text-align:center}img{width:150px;height:auto;animation:b .9s ease-in-out infinite alternate}@keyframes b{to{transform:translateY(-8px)}}h1{margin:10px 0 4px;font-size:34px;font-weight:900;letter-spacing:-1px}p{margin:0;font-weight:700;opacity:.75;min-height:1.4em}</style></head><body><div><img src="/mascot/sprint.webp" alt=""><h1>Xenia Sprint</h1><p id="m">Connecting</p></div><script>var m=document.getElementById("m"),n=0;function go(){if(!navigator.onLine){m.textContent="No internet connection. Waiting to reconnect";return setTimeout(go,2000)}m.textContent=n++>1?"Slow connection. Still trying":"Connecting";var c=new AbortController(),t=setTimeout(function(){c.abort()},20000);fetch(location.href,{cache:"no-store",signal:c.signal}).then(function(r){clearTimeout(t);if(r.status<500)location.replace(location.href);else setTimeout(go,3000)}).catch(function(){clearTimeout(t);m.textContent="Slow connection. Still trying";setTimeout(go,3000)})}addEventListener("online",go);go();<\/script></body></html>';
+const NOCONN = '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>No connection</title><body style="margin:0;min-height:100dvh;display:grid;place-items:center;background:#000;color:#fff;font-family:system-ui,sans-serif;text-align:center"><div style="padding:24px"><p style="font-size:20px;font-weight:800;margin:0 0 8px">No internet connection</p><p style="color:#aaa;margin:0 0 20px">Check your data or Wi-Fi, then try again.</p><button onclick="location.reload()" style="background:#FFC800;color:#000;font-weight:800;border:0;border-radius:14px;padding:14px 28px;font-size:16px">Try again</button></div>';
 self.addEventListener("fetch", (e) => {
   const r = e.request;
   if (r.method !== "GET") return;
   const u = new URL(r.url);
   if (r.mode === "navigate") {
     e.respondWith((async () => {
-      // Never leave a blank screen: if the page has not started to arrive in 2.5 seconds, or there is no connection, show the Xenia Sprint screen at once and keep trying behind it.
+      // Only when the app is first opened: never leave a blank screen. If the page has not started in 2.5 seconds, show the Xenia Sprint screen and keep trying behind it.
+      // Anything else (a reload or jump while someone is using the app) is never covered, so a quiz is not interrupted.
       const real = fetch(r).catch(async () => { await new Promise((ok) => setTimeout(ok, 900)); return fetch(r); });
+      if (r.referrer) {
+        try { return await real; } catch {
+          return new Response(NOCONN, { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } });
+        }
+      }
       const late = new Promise((ok) => setTimeout(() => ok(null), 2500));
       let res = null;
       try { res = await Promise.race([real, late]); } catch { res = null; }
