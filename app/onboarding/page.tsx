@@ -10,7 +10,7 @@ export default async function Onboarding() {
   const { data: hasPhone } = await sb.rpc("has_phone");
   return (
     <main id="main" className="max-w-md mx-auto p-5 space-y-5">
-      <OnboardingForms hasCohort={!!profile.cohort_id} courses={courses ?? []} needPhone={hasPhone === false} />
+      <OnboardingForms uid={profile.id} hasCohort={!!profile.cohort_id} courses={courses ?? []} needPhone={hasPhone === false} initialName={/^Scholar-[0-9a-f]{5}$/.test(profile.display_name ?? "") ? "" : (profile.display_name ?? "")} />
     </main>
   );
 }

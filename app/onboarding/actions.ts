@@ -10,7 +10,27 @@ export async function joinCohort(_: FormState, fd: FormData): Promise<FormState>
   redirect("/onboarding");
 }
 
+/** Saves the name as soon as it is typed, so a stalled or reloaded sign-up never leaves an account called "Scholar-xxxxx". */
+export async function saveOnboardName(raw: string): Promise<boolean> {
+  try {
+    const name = String(raw).trim();
+    if (name.length < 2 || name.length > 40 || name.includes("@")) return false;
+    const sb = await supabaseServer();
+    const { data: { user } } = await sb.auth.getUser();
+    if (!user) return false;
+    const { error } = await sb.from("profiles").update({ display_name: name }).eq("id", user.id);
+    return !error;
+  } catch { return false; }
+}
+
 export async function finishOnboarding(_: FormState, fd: FormData): Promise<FormState> {
+  try { return await finishInner(fd); } catch (e) {
+    if (e && typeof e === "object" && "digest" in e && String((e as { digest: unknown }).digest).startsWith("NEXT_REDIRECT")) throw e;
+    return { error: "Xenia Sprint is busy for a moment. Your answers are kept: tap the button again." };
+  }
+}
+
+async function finishInner(fd: FormData): Promise<FormState> {
   const sb = await supabaseServer();
   const { data: { user } } = await sb.auth.getUser();
   if (!user) redirect("/login");

@@ -1,6 +1,6 @@
 "use client";
-import { startTransition, useActionState, useState } from "react";
-import { finishOnboarding } from "./actions";
+import { startTransition, useActionState, useEffect, useState } from "react";
+import { finishOnboarding, saveOnboardName } from "./actions";
 import { STUDY_COURSES } from "@/lib/studyCourses";
 import { signOut } from "@/app/(auth)/actions";
 import { Notice } from "@/components/ui";
@@ -11,16 +11,30 @@ import { SchoolPicker, schoolValue } from "@/components/SchoolPicker";
 type C = { id: string; title: string; description: string; color: string };
 
 /** One question per screen, like a short chat. The form is submitted on the last screen. */
-export function OnboardingForms({ courses, needPhone }: { hasCohort?: boolean; courses: C[]; needPhone?: boolean }) {
+export function OnboardingForms({ courses, needPhone, initialName = "", uid = "" }: { hasCohort?: boolean; courses: C[]; needPhone?: boolean; initialName?: string; uid?: string }) {
   const [study, setStudy] = useState(""); const [otherStudy, setOtherStudy] = useState(""); const [phone, setPhone] = useState("");
   const studying = (study === "Other" ? otherStudy : study).trim();
   const [s2, finish, p2] = useActionState(finishOnboarding, undefined);
   const [step, setStep] = useState(0);
-  const [name, setName] = useState("");
+  const [name, setName] = useState(initialName);
   const [picked, setPicked] = useState<string[]>(courses.length === 1 ? [courses[0].id] : []);
   const [code, setCode] = useState("");
   const [refer, setRefer] = useState("");
   const [school, setSchool] = useState(""); const [otherSchool, setOtherSchool] = useState(""); const [showSchool, setShowSchool] = useState(true);
+  // Answers are kept on the phone, so a reload or a slow connection never sends anyone back to the first question.
+  const KEY = `xs-onb-${uid}`;
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    try { const d = JSON.parse(localStorage.getItem(KEY) ?? "null"); if (d && Date.now() - d.t < 86400000) {
+      if (d.name && !initialName) setName(d.name); if (Array.isArray(d.picked) && d.picked.length) setPicked(d.picked.filter((x: string) => courses.some((c) => c.id === x)));
+      if (d.school) setSchool(d.school); if (d.otherSchool) setOtherSchool(d.otherSchool); if (d.study) setStudy(d.study); if (d.otherStudy) setOtherStudy(d.otherStudy); if (d.phone) setPhone(d.phone);
+      if (d.code) setCode(d.code); if (d.refer) setRefer(d.refer); if (typeof d.step === "number" && d.name) setStep(d.step);
+    } } catch { /* ignore */ }
+    setReady(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => { if (!ready) return; try { localStorage.setItem(KEY, JSON.stringify({ t: Date.now(), name, picked, school, otherSchool, study, otherStudy, phone, code, refer, step })); } catch { /* ignore */ } }, [ready, name, picked, school, otherSchool, study, otherStudy, phone, code, refer, step]);
+  const next = () => { if (step === 0) void saveOnboardName(name); setStep(step + 1); };
   const steps: { pose: BeePose; say: string; ok: boolean; body: React.ReactNode }[] = [
     { pose: "welcome", say: "Hi, I am Xenia. What should I call you?", ok: name.trim().length >= 2, body: <>
       <input aria-label="Display name" autoFocus maxLength={40} className="input !text-lg" placeholder="Your first name" value={name} onChange={(e) => setName(e.target.value)} />
@@ -45,7 +59,7 @@ export function OnboardingForms({ courses, needPhone }: { hasCohort?: boolean; c
   // Signs out and returns to the start page, to use another account. Not a submit button, so Enter never triggers it.
   const leave = () => startTransition(() => { void signOut(); });
   return (
-    <form action={finish} className="space-y-5" onKeyDown={(e) => { if (e.key !== "Enter" || (e.target as HTMLElement).tagName === "BUTTON") return; e.preventDefault(); if (!last && cur.ok) setStep(step + 1); }}>
+    <form action={finish} className="space-y-5" onKeyDown={(e) => { if (e.key !== "Enter" || (e.target as HTMLElement).tagName === "BUTTON") return; e.preventDefault(); if (!last && cur.ok) next(); }}>
       <input type="hidden" name="name" value={name.trim()} /><input type="hidden" name="study" value={studying} /><input type="hidden" name="phone" value={phone} /><input type="hidden" name="school" value={schoolValue(school, otherSchool)} /><input type="hidden" name="show_school" value={showSchool ? "1" : "0"} /><input type="hidden" name="class_code" value={code.trim()} /><input type="hidden" name="referral" value={refer.trim()} />
       {picked.map((c) => <input key={c} type="hidden" name="courses" value={c} />)}
       <div className="flex items-center gap-3">
@@ -58,7 +72,7 @@ export function OnboardingForms({ courses, needPhone }: { hasCohort?: boolean; c
       {/* The two buttons need their own keys. Sharing one, "Continue" turned into "submit" during the same tap, so the code screen sent itself before anyone could type. */}
       {last
         ? <button key="finish" type="submit" className="btn btn-gold w-full !min-h-14 !text-base" disabled={p2 || !cur.ok} aria-label="Start learning">{p2 ? "Saving" : code.trim() || refer.trim() ? "SAVE AND START LEARNING" : "SKIP AND START LEARNING"}</button>
-        : <button key="next" type="button" className="btn btn-gold w-full !min-h-14 !text-base" disabled={!cur.ok} onClick={() => setStep(step + 1)} aria-label="Continue">CONTINUE</button>}
+        : <button key="next" type="button" className="btn btn-gold w-full !min-h-14 !text-base" disabled={!cur.ok} onClick={next} aria-label="Continue">CONTINUE</button>}
       {step === 0 && <p className="text-center"><button type="button" onClick={leave} className="font-black text-info uppercase tracking-wide text-xs p-3">Wrong account? Sign out</button></p>}
     </form>
   );

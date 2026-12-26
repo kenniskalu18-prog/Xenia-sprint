@@ -1,6 +1,6 @@
 // Service worker: installable app + offline practice. Pages, scripts, pictures and downloaded books are kept for offline use;
 // scores, XP and the map always go to the network. Lessons and questions for offline practice live in IndexedDB (lib/offline.ts).
-const CACHE = "xenia-offline-v16", PAGES = "xs-pages-v1", MEDIA = "xs-media-v1";
+const CACHE = "xenia-offline-v17", PAGES = "xs-pages-v1", MEDIA = "xs-media-v1";
 const FILES = "xs-files-v1", CHUNKS = "xs-chunks-v1";
 // Scripts, styles and fonts live in a cache that survives version bumps: saved pages keep pointing at the hashed files they were built with.
 const ASSETS = "xs-assets-v1";
@@ -41,19 +41,21 @@ async function cacheFirst(r, name) {
   if (res.ok && res.status === 200) c.put(r, res.clone()).catch(() => {});
   return res;
 }
+const SHELL = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#FFC800"><title>Xenia Sprint</title><style>html,body{margin:0;height:100%;background:#FFC800}body{display:grid;place-items:center;font-family:system-ui,-apple-system,sans-serif;color:#111;text-align:center}img{width:150px;height:auto;animation:b .9s ease-in-out infinite alternate}@keyframes b{to{transform:translateY(-8px)}}h1{margin:10px 0 4px;font-size:34px;font-weight:900;letter-spacing:-1px}p{margin:0;font-weight:700;opacity:.75;min-height:1.4em}</style></head><body><div><img src="/mascot/sprint.webp" alt=""><h1>Xenia Sprint</h1><p id="m">Opening</p></div><script>var m=document.getElementById("m");function go(){if(!navigator.onLine){m.textContent="Waiting for a connection";return setTimeout(go,2000)}m.textContent="Opening";var c=new AbortController(),t=setTimeout(function(){c.abort()},20000);fetch(location.href,{cache:"no-store",signal:c.signal}).then(function(r){clearTimeout(t);if(r.status<500)location.replace(location.href);else setTimeout(go,3000)}).catch(function(){clearTimeout(t);m.textContent="Still trying";setTimeout(go,3000)})}addEventListener("online",go);go();<\/script></body></html>';
 self.addEventListener("fetch", (e) => {
   const r = e.request;
   if (r.method !== "GET") return;
   const u = new URL(r.url);
   if (r.mode === "navigate") {
     e.respondWith((async () => {
-      try {
-        // One more try before giving up: a phone that has just woken often fails its first request.
-        return await fetch(r.clone()).catch(async () => { await new Promise((ok) => setTimeout(ok, 900)); return fetch(r); });
-      } catch {
-        // Offline mode is switched off: say so plainly and let the person try again, instead of opening another screen.
-        return new Response('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>No connection</title><body style="margin:0;min-height:100dvh;display:grid;place-items:center;background:#000;color:#fff;font-family:system-ui,sans-serif;text-align:center"><div style="padding:24px"><p style="font-size:20px;font-weight:800;margin:0 0 8px">No internet connection</p><p style="color:#aaa;margin:0 0 20px">Check your data or Wi-Fi, then try again.</p><button onclick="location.reload()" style="background:#FFC800;color:#000;font-weight:800;border:0;border-radius:14px;padding:14px 28px;font-size:16px">Try again</button></div>', { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } });
-      }
+      // Never leave a blank screen: if the page has not started to arrive in 2.5 seconds, or there is no connection, show the Xenia Sprint screen at once and keep trying behind it.
+      const real = fetch(r).catch(async () => { await new Promise((ok) => setTimeout(ok, 900)); return fetch(r); });
+      const late = new Promise((ok) => setTimeout(() => ok(null), 2500));
+      let res = null;
+      try { res = await Promise.race([real, late]); } catch { res = null; }
+      if (res) return res;
+      real.catch(() => {});
+      return new Response(SHELL, { status: 200, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
     })());
   } else if (u.origin === location.origin && (u.pathname.startsWith("/_next/static/") || u.pathname.startsWith("/mascot/") || u.pathname.startsWith("/icons/") || u.pathname.startsWith("/quiz/") || u.pathname === "/og-mascot/invite-bg.png")) {
     e.respondWith(caches.match(r, { ignoreVary: true }).then((hit) => hit || cacheFirst(r, ASSETS)));
