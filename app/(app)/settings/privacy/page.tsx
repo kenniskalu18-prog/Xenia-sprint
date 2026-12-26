@@ -2,7 +2,7 @@ import { SchoolSetting } from "@/components/SchoolSetting";
 import Link from "next/link";
 import { requireUser } from "@/lib/session";
 import { Icon } from "@/components/Icons";
-import { PrivacyToggle, PrivateAccountToggle, GeneralBoardToggle, LeagueBadgeToggle, GroupAddToggle } from "@/components/PrivacyToggle";
+import { PrivacyToggle, PrivateAccountToggle, GeneralBoardToggle, LeagueBadgeToggle, GroupAddToggle, FeedShareToggle } from "@/components/PrivacyToggle";
 
 export const metadata = { title: "Privacy" };
 export default async function PrivacySettings() {
@@ -18,6 +18,7 @@ export default async function PrivacySettings() {
         <p className="text-xs text-muted mt-2">Everyone appears on the general leaderboard unless they turn this off. To win a monthly prize you may hide on at most 3 days of that month.</p></section>
       <section className="set-group"><div className="set-card"><PrivacyToggle initial={profile.show_on_leaderboards} /></div>
         <p className="text-xs text-muted mt-2">When this is off you stay off class boards and out of friend search and suggestions, and only people you accept as followers see your progress.</p></section>
+      <section className="set-group"><div className="set-card"><FeedShareToggle initial={(profile as { share_feed?: boolean }).share_feed !== false} /></div></section>
       <section className="set-group"><div className="set-card"><LeagueBadgeToggle initial={(profile as { show_league?: boolean }).show_league !== false} /></div></section>
       <section className="set-group"><div className="set-card"><GroupAddToggle initial={!!(profile as { group_add_approval?: boolean }).group_add_approval} /></div></section>
       <section className="set-group"><div className="set-card"><SchoolSetting /></div></section>
